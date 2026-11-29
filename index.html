@@ -8,11 +8,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Gestão Estratégica e Des. Institucional · IFPB</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <script>
 /* Versão desta publicação. Se o navegador estiver com arquivos antigos guardados (cache),
    o GEDI compara com versao.json (sempre buscado sem cache) e recarrega a página uma vez. */
-window.GEDI_VERSAO = '5.5';
+window.GEDI_VERSAO = '6.3';
 (function(){
   const hashInicial = location.hash;
   try{
@@ -26,11 +26,13 @@ window.GEDI_VERSAO = '5.5';
   } catch(e){}
 })();
 </script>
-<link rel="stylesheet" href="assets/css/base.css?v=5.5">
-<link rel="stylesheet" href="assets/css/tables.css?v=5.5">
-<link rel="stylesheet" href="assets/css/modal.css?v=5.5">
-<link rel="stylesheet" href="assets/css/auth.css?v=5.5">
-<link rel="stylesheet" href="assets/css/cadastros.css?v=5.5">
+<link rel="stylesheet" href="assets/css/base.css?v=6.3">
+<link rel="stylesheet" href="assets/css/tables.css?v=6.3">
+<link rel="stylesheet" href="assets/css/modal.css?v=6.3">
+<link rel="stylesheet" href="assets/css/auth.css?v=6.3">
+<link rel="stylesheet" href="assets/css/cadastros.css?v=6.3">
+<link rel="stylesheet" href="assets/css/layout.css?v=6.3">
+<link rel="stylesheet" href="assets/css/integracoes.css?v=6.3">
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -39,134 +41,70 @@ window.GEDI_VERSAO = '5.5';
 </head>
 <body>
 
-<!-- ============ PORTÃO DE LOGIN (Google, restrito a @ifpb.edu.br) ============ -->
-<div class="auth-gate" id="authGate">
-  <img src="assets/img/ifpb-logo-vertical.png" alt="IFPB" class="auth-logo-corner" />
-  <p class="auth-subtitle">Ferramenta de apoio à Gestão Estratégica e ao Desenvolvimento Institucional</p>
-  <div class="auth-panel">
-    <div class="auth-box">
-      <p class="auth-card-label">Acesso:</p>
+<!-- ============ ENTRADA (login com Google, restrito a @ifpb.edu.br) ============ -->
+<div class="auth-gate entrada" id="authGate">
+  <section class="entrada-vitrine">
+    <div class="marca">
+      <span class="marca-nome">GEDI</span>
+      <span class="marca-sub">DPI · Reitoria · IFPB</span>
+    </div>
+    <div class="entrada-tese">
+      <span class="sobrescrito">Planejamento e orçamento</span>
+      <h1>Gestão Estratégica e Desenvolvimento Institucional</h1>
+      <p>Receitas, despesas, transferências, estrutura e indicadores do IFPB, do planejamento à execução.</p>
+    </div>
+  </section>
+  <section class="entrada-forma">
+    <div class="forma-caixa">
+      <img src="assets/img/ifpb-logo-vertical.png" alt="Instituto Federal da Paraíba" class="forma-logo">
+      <h2>Entrar</h2>
+      <p class="subtitulo">Use a sua conta Google institucional.</p>
       <button type="button" class="auth-google-btn" onclick="entrarComGoogle()">
         <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84c-.21 1.13-.84 2.08-1.8 2.72v2.26h2.91c1.7-1.57 2.69-3.88 2.69-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.91-2.26c-.81.54-1.84.86-3.05.86-2.35 0-4.34-1.58-5.05-3.71H.96v2.33C2.44 15.98 5.48 18 9 18z"/><path fill="#FBBC05" d="M3.95 10.71c-.18-.54-.28-1.11-.28-1.71s.1-1.17.28-1.71V4.96H.96C.35 6.18 0 7.55 0 9s.35 2.82.96 4.04l2.99-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0 5.48 0 2.44 2.02.96 4.96l2.99 2.33C4.66 5.16 6.65 3.58 9 3.58z"/></svg>
         <span>Entrar com o Google</span>
       </button>
       <p class="auth-loading" id="authLoading" style="display:none;"></p>
       <p class="auth-error" id="authError" style="display:none;"></p>
+      <div class="aviso-acesso">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        <span>Acesso restrito a contas <strong>@ifpb.edu.br</strong> cadastradas pela DPI. Os perfis definem quais módulos cada pessoa vê.</span>
+      </div>
+      <p class="rodape-forma">Sem acesso? Fale com a DPI · <a href="mailto:dpi@ifpb.edu.br">dpi@ifpb.edu.br</a></p>
     </div>
-    <div class="auth-warning">
-      <p>Acesso restrito a contas do domínio <strong>@ifpb.edu.br</strong>.</p>
-    </div>
-  </div>
+  </section>
 </div>
 
 <div id="appRoot" style="display:none;">
 
-<div class="sidebar collapsed" id="sidebar">
+<aside class="sidebar collapsed" id="sidebar">
   <div class="brand">
-    <div class="brand-top">
-      <span class="brand-acronym">GEDI</span>
-      <button type="button" class="collapse-btn" id="collapseBtn"></button>
-    </div>
+    <span class="brand-acronym">GEDI</span>
+    <span class="brand-sub">DPI · IFPB</span>
   </div>
+  <!-- o menu é montado por montarMenu() (app.js) a partir de MODULOS (config.js), conforme os perfis -->
+  <nav class="nav-list-wrap" id="railNav" aria-label="Menu principal"></nav>
+</aside>
+<div class="veu-menu" onclick="document.getElementById('sidebar').classList.add('collapsed'); updateCollapseIcon();"></div>
 
-  <div class="nav-list-wrap">
-
-    <div class="nav-item active" id="navSobre" onclick="switchPage('sobre')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-9"/><path d="M10 20v-6h4v6"/></svg>
-      <span class="nav-label">Início</span>
-    </div>
-
-    <div class="nav-section-label">Orçamento</div>
-    <div class="nav-item" id="navPainelOrc" onclick="switchPage('painelOrc')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
-      <span class="nav-label">Painel do Orçamento</span>
-    </div>
-    <div class="nav-item" id="navReceitas" onclick="switchPage('receitas')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18"/><path d="M8 2v4"/><path d="M16 2v4"/><path d="M8 14h3"/><path d="M8 17h6"/></svg>
-      <span class="nav-label">Receitas</span>
-    </div>
-    <div class="nav-item" id="navLista" onclick="switchPage('lista')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5"/><path d="M12 11v6"/><path d="M9 14h6"/></svg>
-      <span class="nav-label">Despesas</span>
-      <span class="nav-badge" id="navListaBadge" style="display:none;"></span>
-    </div>
-    <div class="nav-item" id="navTransferencias" onclick="switchPage('transferencias')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13"/><path d="M14 5l3 3-3 3"/><path d="M20 16H7"/><path d="M10 13l-3 3 3 3"/></svg>
-      <span class="nav-label">Transferências</span>
-    </div>
-    <div class="nav-item" id="navFormacao" onclick="switchPage('formacao')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 8c0-2 2-3 4-2s2 4 0 4-4-1-4-3"/><path d="M15 15c0 2 2 3 4 2s2-4 0-4-4 1-4 3"/></svg>
-      <span class="nav-label">Formação do Orçamento</span>
-    </div>
-
-    <div class="nav-item" id="navTotais" onclick="switchPage('totais')" style="display:none;">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
-      <span class="nav-label">Totais</span>
-    </div>
-    <div class="nav-item" id="navDetalhe" onclick="switchPage('detalhe')" style="display:none;">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
-      <span class="nav-label">Detalhamento</span>
-    </div>
-    <div class="nav-item" id="navExtra" onclick="switchPage('extra')" style="display:none;">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="M16 21l4-4-4-4"/><path d="M20 17H4"/></svg>
-      <span class="nav-label">Nova Dist. de Custeio</span>
-    </div>
-
-    <div class="nav-section-label">Organização e Pessoal</div>
-    <div class="nav-item" id="navEstrutura" onclick="switchPage('estrutura')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="18" cy="19" r="2"/><path d="M6 7v10a2 2 0 0 0 2 2h8"/><path d="M6 12h10"/></svg>
-      <span class="nav-label">Estrutura Organizacional</span>
-    </div>
-    <div class="nav-item" id="navFuncoes" onclick="switchPage('funcoes')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v6c0 5 4 8 9 9 5-1 9-4 9-9V7l-9-5Z"/><path d="M9 12.5l2 2 4-4.5"/></svg>
-      <span class="nav-label">Funções Gratificadas</span>
-    </div>
-
-    <div class="nav-section-label">Indicadores</div>
-    <div class="nav-item" id="navIndicadores" onclick="switchPage('indicadores')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
-      <span class="nav-label">Base</span>
-    </div>
-    <div class="nav-item" id="navHistorico" onclick="switchPage('historico')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-5 3 3 5-7"/></svg>
-      <span class="nav-label">Série Histórica</span>
-    </div>
-
-    <div class="nav-section-label" style="display:none;">Análises Estratégicas</div>
-    <div class="nav-item" id="navPares" onclick="switchPage('pares')" style="display:none;">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3.2"/><circle cx="17" cy="7" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M13 14c.6-.3 1.3-.5 2-.5 3.3 0 6 2.7 6 6"/></svg>
-      <span class="nav-label">Análise dos Pares</span>
-    </div>
-    <div class="nav-item" id="navSimulador" onclick="switchPage('simulador')" style="display:none;">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v4H9z"/><rect x="4" y="7" width="16" height="14" rx="2"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>
-      <span class="nav-label">Simulador QE</span>
-    </div>
-    <div class="nav-item" id="navSimuladorF" onclick="switchPage('simuladorF')" style="display:none;">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V10l5-4 5 4v11"/><path d="M15 21V13l4-2v10"/></svg>
-      <span class="nav-label">Simulador Funcionamento</span>
-    </div>
-
-    <div class="nav-section-label">Administração</div>
-    <div class="nav-item" id="navTabelas" onclick="switchPage('tabelas')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/><circle cx="18" cy="18" r="2"/></svg>
-      <span class="nav-label">Cadastros</span>
-    </div>
-    <div class="nav-item" id="navAuditoria" style="display:none;"><span class="nav-label">Histórico de alterações</span></div>
-    <div class="nav-item" id="navUsuarios" onclick="switchPage('usuarios')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.6 3.1-6.5 7-6.5s7 2.9 7 6.5"/></svg>
-      <span class="nav-label">Usuários</span>
-    </div>
-  </div>
-
-  <div class="auth-user" id="authUser" title="Clique em Sair para encerrar a sessão">
-    <span class="auth-user-avatar" id="authUserAvatar"></span>
-    <span class="auth-user-name" id="authUserLabel"></span>
-    <button type="button" class="auth-signout" onclick="signOut()">Sair</button>
-  </div>
-</div>
-
-<button type="button" class="menu-mobile" id="btnMenuMobile" aria-label="Abrir menu" onclick="document.getElementById('sidebar').classList.remove('collapsed'); updateCollapseIcon();">☰</button>
 <div class="main">
+  <!-- ============ FAIXA DO TOPO: menu, contexto e usuário ============ -->
+  <header class="faixa">
+    <button type="button" class="faixa-menu" id="collapseBtn" aria-label="Abrir ou fechar o menu"></button>
+    <div class="faixa-contexto">
+      <div class="faixa-bloco"><span class="rotulo">Módulo</span><span class="valor" id="faixaModulo"></span></div>
+      <span class="faixa-divisor" aria-hidden="true"></span>
+      <div class="faixa-bloco faixa-escopo"><span class="rotulo">Escopo</span><span class="valor" id="faixaEscopo"></span></div>
+    </div>
+    <div class="auth-user" id="authUser">
+      <span class="auth-user-avatar" id="authUserAvatar"></span>
+      <span class="auth-user-texto">
+        <span class="auth-user-perfil" id="authUserPerfil"></span>
+        <span class="auth-user-name" id="authUserLabel"></span>
+      </span>
+      <button type="button" class="auth-signout" onclick="signOut()">Sair</button>
+    </div>
+  </header>
+
 
   <!-- ============ TELA 1 · TOTAIS ============ -->
   <div id="page-totais" style="display:none;">
@@ -389,16 +327,27 @@ window.GEDI_VERSAO = '5.5';
     <div class="content" id="contentTransferencias"></div>
   </div>
 
+  <!-- ============ MÓDULO INTEGRAÇÕES · TESOURO GERENCIAL ============ -->
+  <div id="page-integracoes" style="display:none;">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Tesouro Gerencial</h1>
+        <p>Relatórios de dotação e de notas de crédito: o que chegou, quando, o que mudou e como os números são usados nas análises.</p>
+      </div>
+    </div>
+    <div class="content" id="contentIntegracoes"></div>
+  </div>
+
   <!-- ============ MÓDULO DESPESAS · LISTA ============ -->
   <div id="page-lista" style="display:none;">
     <div class="topbar">
       <div class="topbar-left">
-        <h1>Despesas</h1>
-        <p>Despesas registradas pelas unidades. O ID é gerado quando a despesa é deferida na análise.</p>
+        <h1>Demandas</h1>
+        <p>Do registro à execução: análise, ajuste, priorização (gera o ID), recurso, empenho e pagamento.</p>
       </div>
       <div class="topbar-right">
         <button class="acao-btn secundario" id="btnImportarDespesas" onclick="abrirImportacao()" style="display:none;">Importar</button>
-        <button class="acao-btn" id="btnRegistrarDespesa" onclick="abrirFormRegistro()" style="display:none;">+ Registrar despesa</button>
+        <button class="acao-btn" id="btnRegistrarDespesa" onclick="abrirFormRegistro()" style="display:none;">+ Nova demanda</button>
       </div>
     </div>
     <div class="content" id="contentLista"></div>
@@ -441,6 +390,17 @@ window.GEDI_VERSAO = '5.5';
   </div>
 
   <!-- ============ TELA · INÍCIO (SOBRE O GEDI) ============ -->
+  <!-- ============ AJUDA · PERGUNTAS FREQUENTES ============ -->
+  <div id="page-ajuda" style="display:none;">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Perguntas frequentes</h1>
+        <p>Como funciona cada parte do GEDI. Busque por palavra ou escolha uma seção; aparecem só as seções das telas que você acessa.</p>
+      </div>
+    </div>
+    <div class="content" id="contentAjuda"></div>
+  </div>
+
   <div id="page-sobre">
     <div class="content" style="padding-top:32px;">
       <div class="sobre-panel-full">
@@ -461,6 +421,33 @@ window.GEDI_VERSAO = '5.5';
       </div>
     </div>
   </div>
+
+
+  <!-- ============ FORMULÁRIO DE CADASTRO (aberto dentro da área principal; ver formularios.js) ============ -->
+  <section class="form-pagina hidden" id="formModal" aria-labelledby="formModalTitle">
+    <div class="form-topo">
+      <button type="button" class="form-voltar" onclick="fecharFormModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        <span id="formModalVoltar">Voltar</span>
+      </button>
+      <span class="sobrescrito" id="formModalTrilha"></span>
+      <h1 id="formModalTitle"></h1>
+      <p id="formModalDesc"></p>
+    </div>
+    <div class="form-cartao">
+      <div class="form-corpo">
+        <div id="formModalBody"></div>
+        <div class="form-erro" id="formModalErro" role="alert"></div>
+      </div>
+      <div class="form-pe">
+        <button type="button" class="acao-btn perigo" id="formModalExtra" onclick="executarAcaoExtraModal()" style="display:none;"></button>
+        <span class="espaco"></span>
+        <button type="button" class="acao-btn secundario" id="formModalCancelar" onclick="fecharFormModal()">Cancelar</button>
+        <span class="form-sec" id="formModalSec"></span>
+        <button type="button" class="acao-btn" id="formModalSalvar" onclick="salvarFormModal()">Salvar</button>
+      </div>
+    </div>
+  </section>
 
 </div>
 
@@ -507,58 +494,39 @@ window.GEDI_VERSAO = '5.5';
 </div>
 
 
-<!-- ============ MODAL · FORMULÁRIO DE CADASTRO (reutilizável) ============ -->
-<!-- Painel lateral de cadastro (no celular ocupa a tela inteira) -->
-<div class="modal-overlay drawer-overlay hidden" id="formModal">
-  <div class="modal-card drawer" id="formModalCard" role="dialog" aria-modal="true" aria-labelledby="formModalTitle">
-    <div class="modal-header drawer-header">
-      <button type="button" class="drawer-voltar" onclick="fecharFormModal()" aria-label="Voltar">←</button>
-      <h3 class="modal-title" id="formModalTitle"></h3>
-      <div class="modal-actions">
-        <button type="button" class="drawer-fechar" onclick="fecharFormModal()" aria-label="Fechar">✕</button>
-      </div>
-    </div>
-    <div class="modal-body">
-      <div id="formModalBody"></div>
-      <div class="form-erro" id="formModalErro"></div>
-    </div>
-    <div class="modal-footer">
-      <button type="button" class="acao-btn perigo" id="formModalExtra" onclick="executarAcaoExtraModal()" style="display:none;"></button>
-      <span class="espaco"></span>
-      <button type="button" class="acao-btn secundario" onclick="fecharFormModal()">Cancelar</button>
-      <button type="button" class="acao-btn" id="formModalSalvar" onclick="salvarFormModal()">Salvar</button>
-    </div>
-  </div>
-</div>
-
 <div class="toast" id="toast"></div>
 
 </div><!-- /#appRoot -->
 
-<script src="assets/js/data/firebase-config.js?v=5.5"></script>
-<script src="assets/js/data/firebase-data-loader.js?v=5.5"></script>
-<script src="assets/js/auth.js?v=5.5"></script>
-<script src="assets/js/config.js?v=5.5"></script>
-<script src="assets/js/utils.js?v=5.5"></script>
-<script src="assets/js/data/repo.js?v=5.5"></script>
-<script src="assets/js/data/assinaturas.js?v=5.5"></script>
-<script src="assets/js/data/live-loaders.js?v=5.5"></script>
-<script src="assets/js/pages/totais.js?v=5.5"></script>
-<script src="assets/js/pages/detalhamento.js?v=5.5"></script>
-<script src="assets/js/pages/nova-dist-custeio.js?v=5.5"></script>
-<script src="assets/js/pages/formacao-orcamento.js?v=5.5"></script>
-<script src="assets/js/pages/estrutura-organizacional.js?v=5.5"></script>
-<script src="assets/js/pages/funcoes-gratificadas.js?v=5.5"></script>
-<script src="assets/js/pages/indicadores.js?v=5.5"></script>
-<script src="assets/js/pages/indicadores-historico.js?v=5.5"></script>
-<script src="assets/js/pages/simulador-qe.js?v=5.5"></script>
-<script src="assets/js/pages/simulador-funcionamento.js?v=5.5"></script>
-<script src="assets/js/pages/analise-pares.js?v=5.5"></script>
-<script src="assets/js/pages/cadastros-ui.js?v=5.5"></script>
-<script src="assets/js/pages/lista-despesas.js?v=5.5"></script>
-<script src="assets/js/pages/orcamento.js?v=5.5"></script>
-<script src="assets/js/pages/administracao.js?v=5.5"></script>
-<script src="assets/js/pages/auditoria.js?v=5.5"></script>
-<script src="assets/js/app.js?v=5.5"></script>
+<script src="assets/js/data/firebase-config.js?v=6.3"></script>
+<script src="assets/js/data/firebase-data-loader.js?v=6.3"></script>
+<script src="assets/js/nucleo/auth.js?v=6.3"></script>
+<script src="assets/js/nucleo/config.js?v=6.3"></script>
+<script src="assets/js/nucleo/utils.js?v=6.3"></script>
+<script src="assets/js/data/repo.js?v=6.3"></script>
+<script src="assets/js/data/assinaturas.js?v=6.3"></script>
+<script src="assets/js/data/live-loaders.js?v=6.3"></script>
+<script src="assets/js/modulos/orcamento/totais.js?v=6.3"></script>
+<script src="assets/js/modulos/orcamento/detalhamento.js?v=6.3"></script>
+<script src="assets/js/modulos/orcamento/nova-dist-custeio.js?v=6.3"></script>
+<script src="assets/js/modulos/orcamento/formacao-orcamento.js?v=6.3"></script>
+<script src="assets/js/modulos/pessoal/estrutura-organizacional.js?v=6.3"></script>
+<script src="assets/js/modulos/pessoal/funcoes-gratificadas.js?v=6.3"></script>
+<script src="assets/js/modulos/indicadores/indicadores.js?v=6.3"></script>
+<script src="assets/js/modulos/indicadores/indicadores-historico.js?v=6.3"></script>
+<script src="assets/js/modulos/analises/simulador-qe.js?v=6.3"></script>
+<script src="assets/js/modulos/analises/simulador-funcionamento.js?v=6.3"></script>
+<script src="assets/js/modulos/analises/analise-pares.js?v=6.3"></script>
+<script src="assets/js/nucleo/formularios.js?v=6.3"></script>
+<script src="assets/js/modulos/orcamento/despesas.js?v=6.3"></script>
+<script src="assets/js/modulos/orcamento/orcamento.js?v=6.3"></script>
+<script src="assets/js/modulos/administracao/administracao.js?v=6.3"></script>
+<script src="assets/js/modulos/administracao/dados-basicos.js?v=6.3"></script>
+<script src="assets/js/modulos/administracao/auditoria.js?v=6.3"></script>
+<script src="assets/js/modulos/integracoes/tg-leitor.js?v=6.3"></script>
+<script src="assets/js/modulos/integracoes/integracoes.js?v=6.3"></script>
+<script src="assets/js/modulos/ajuda/perguntas.js?v=6.3"></script>
+<script src="assets/js/modulos/ajuda/ajuda.js?v=6.3"></script>
+<script src="assets/js/nucleo/app.js?v=6.3"></script>
 </body>
 </html>

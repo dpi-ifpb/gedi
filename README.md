@@ -28,12 +28,12 @@ Cada valor é visto em dois momentos:
 
 | | **Receita** (de onde vem o dinheiro) | **Despesa** (para onde vai) |
 |---|---|---|
-| **Planejado** | Previsão orçamentária (ex.: LOA de cada unidade) + transferências planejadas | Despesas registradas e deferidas |
+| **Planejado** | Previsão orçamentária (ex.: LOA de cada unidade) + transferências planejadas | Despesas priorizadas |
 | **Formalizado / executado** | Receita que chegou + NCs efetivamente emitidas | Empenhos e pagamentos |
 
 Os **saldos** respondem às perguntas do dia a dia:
 
-- **Para planejar** = receita prevista − despesa deferida → *quanto ainda posso comprometer?*
+- **Para planejar** = receita prevista − despesa priorizada → *quanto ainda posso comprometer?*
 - **Para empenhar** = receita recebida − despesa empenhada → *quanto do que chegou ainda está livre?*
 - **A pagar** = despesa empenhada − despesa paga → *quanto falta pagar do que já empenhei?*
 - **A receber** = receita prevista − receita recebida → *quanto ainda falta chegar?*
@@ -65,21 +65,40 @@ Quem trouxe o recurso, quando for o caso: um parlamentar (emenda) ou uma empresa
 
 ### 2.6 Despesa: unidade executora, fonte e beneficiárias
 - **Unidade executora**: quem **recebe e executa** o recurso. É a unidade informada no registro e a que aparece no ID.
-- **Fonte do recurso**: de onde o dinheiro sai. Por padrão, a **Reitoria**. (No futuro, unidades poderão registrar despesas com recurso próprio.)
+- **Fonte do recurso**: de onde o dinheiro sai, definida na **priorização**: a própria unidade executora ou, se quem prioriza tiver a Reitoria no seu escopo, a **Reitoria** (padrão nesse caso).
 - **Unidades beneficiadas**: quem **usufrui** da despesa. Areia pode executar uma compra que beneficia Areia, Esperança e Picuí. É informativo; o valor fica todo na executora.
 
-### 2.7 Fluxo da despesa
+### 2.7 Fluxo da demanda
 ```
-Registro ──► Análise ──┬──► Deferida  (ganha o ID; entra nos saldos) ──► Empenho ──► Pagamento
-(sem ID)               └──► Indeferida (com justificativa; pode ser reanalisada)
+                   ┌──► Devolver para ajuste ──► Em ajuste ──► (demandante ajusta e reenvia) ──┐
+Nova demanda ──► Em análise ◄──────────────────────────────────────────────────────────────────┘
+                   ├──► Não priorizar ──► Não priorizada (com justificativa; pode ser reavaliada)
+                   └──► Priorizar ──► Priorizada (ganha o ID) ──► [NC da transferência] ──► Empenho ──► Pagamento ──► Concluída
+                                                                         (se a fonte é outra unidade)    (Em execução)
+Cancelar: até o 1º empenho (com NC lançada, anule a NC antes).
 ```
-- **Registro**: ano, unidade executora, descrição, valor, natureza, processo eletrônico e link do SUAP, e se a despesa é *acompanhada em percentual* (obras e serviços de engenharia).
-- **Análise**: o analista define **origem, ação, financiador e beneficiárias** e **defere** ou **indefere**.
-- **Execução** (só nas deferidas): empenhos (empenho, reforço, anulação), pagamentos parciais e, se for o caso, a evolução física de 0 a 100%. A fase é calculada: *Deferida → Empenhada → Em pagamento → Quitada*.
-- Despesas **não são excluídas**: são **inativadas** e saem dos saldos.
+| Situação | O que significa | Próximo passo · com quem |
+|---|---|---|
+| **Em análise** | Registrada, aguardando o gestor de planejamento | Analisar · gestor de planejamento da unidade |
+| **Em ajuste** | Devolvida com o motivo | Editar e reenviar · quem registrou |
+| **Priorizada** | Tem ID e entra nos saldos | NC da transferência · gestor de orçamento da fonte; depois Empenhar · gestor de orçamento da executora |
+| **Em execução** | Já tem empenho | Pagar · gestor de orçamento da executora |
+| **Concluída** | Pagamento igual ao empenhado | — |
+| **Não priorizada** | Com justificativa; pode ser reavaliada | — |
+| **Cancelada** | Retirada antes do 1º empenho; sai dos saldos | — |
+
+- **Demandar**: ano, unidade executora, descrição, valor, natureza, processo eletrônico e link do SUAP, e se a demanda é *acompanhada em percentual* (obras e serviços de engenharia).
+- **Analisar** (gestor de planejamento): **Priorizar** (define origem, financiador, ação, unidades beneficiadas e fonte do recurso e gera o ID), **Devolver para ajuste** ou **Não priorizar**. Para devolver e para não priorizar, o motivo é obrigatório.
+- **Duas etapas**: o formulário de *Nova demanda* tem **Salvar** (a demanda fica em análise) e, para o gestor de planejamento da unidade, **Salvar e priorizar**, que grava a demanda e abre a análise.
+- **Editar**: em análise ou em ajuste, só **quem registrou** a demanda (o demandante da unidade, ou o gestor que registrou a própria demanda). Quem analisa não edita: se algo precisa mudar, usa **Devolver para ajuste**. Depois de priorizada, o gestor de planejamento pode corrigir a priorização (valor, fonte, beneficiárias).
+- **Editar e reenviar** (demanda em ajuste): a tela mostra o motivo da devolução; **Reenviar para análise** devolve a demanda ao gestor (ou **Salvar sem reenviar**, para continuar depois).
+- **Execução** (gestor de orçamento da unidade executora): empenhos (empenho, reforço, anulação), pagamentos parciais e, se for o caso, a evolução física de 0 a 100%. **Empenho só com recurso**: se a fonte é outra unidade, o empenho só é liberado depois que a transferência estiver *realizada* (NC lançada). O lançamento manual é **provisório**: empenhos e pagamentos passarão a ser importados diretamente do Tesouro Gerencial.
+- **Cancelar**: só **antes do 1º empenho**, com motivo. Em análise ou em ajuste, o próprio demandante pode retirar a demanda; depois de priorizada, só o gestor de planejamento. **Atenção:** o setor de orçamento pode já ter iniciado o processo de geração do empenho; antes de cancelar uma demanda priorizada, confirme com o gestor de orçamento da unidade executora (a tela pede essa confirmação). Se a transferência já tiver NC, é preciso anulá-la antes.
+- Ação do orçamento, unidades e financiador são escolhidos **digitando parte do código ou do nome**; nas unidades beneficiadas, dá para incluir várias.
+- Demandas **não são excluídas**: canceladas, continuam no histórico e podem ser vistas pelo filtro de status.
 
 ### 2.8 O ID da despesa
-Gerado **no deferimento**:
+Gerado **na priorização**:
 
 ```
 #AR.0001.2.000.840100
@@ -91,7 +110,7 @@ Gerado **no deferimento**:
 ```
 
 - A **base** (`#AR.0001.2.000`) é a identidade permanente: **nunca muda**. Como o sequencial reinicia a cada ano, a identificação completa é **ano + ID**.
-- O **bloco das beneficiárias** pode ser ajustado depois do deferimento (com histórico).
+- O **bloco das beneficiárias** pode ser ajustado depois da priorização (com histórico).
 
 **Como ler o bloco das beneficiárias.** Cada ano tem uma **tabela de posições** (Administração → Cadastros → Posições no ID) que ordena as unidades. Cada caractere hexadecimal representa **4 unidades**, com os valores **8, 4, 2, 1**:
 
@@ -138,7 +157,7 @@ Movimentação de recurso planejada no GEDI. Há **três tipos**, cada um com um
 - **Realizada**: a soma **bate** com o planejado;
 - **Cancelada**.
 
-**A automática acompanha a despesa**: mudar valor, ação, origem ou natureza atualiza o planejado. Inativar a despesa cancela a transferência; se já houver NC, a transferência fica e o GEDI pede a anulação.
+**A automática acompanha a despesa**: mudar valor, ação, origem ou natureza atualiza o planejado. Cancelar a demanda cancela a transferência; se já houver NC, é preciso registrar a anulação antes.
 
 **Efeito nos saldos**: a transferência tira da origem e soma no destino. O planejado entra na **receita prevista**; as NCs entram na **receita recebida**. No total do IFPB, as transferências se anulam.
 
@@ -150,11 +169,14 @@ Os perfis são **acumuláveis** (uma pessoa pode ter vários). O acesso é pela 
 
 | Perfil | O que pode fazer |
 |---|---|
-| **Administrador** | Tudo: usuários, cadastros (unidades/UG, origens, ações, financiadores, posições), importação, além do que o gestor faz |
-| **Gestor de Planejamento** | Analisa despesas (defere/indefere), registra e edita despesas, lança execução, receitas e transferências, consulta o histórico (página `#auditoria`) |
-| **Registrador de Despesas** | Registra despesas **das unidades marcadas no seu usuário** e as edita enquanto não forem analisadas |
-| **Leitor Orçamentário-Financeiro** | Consulta o módulo Orçamento e as telas de Despesas |
+| **Administrador** | Tudo, em todas as unidades: usuários, cadastros (unidades/UG, origens, ações, financiadores, posições), importação, além do que os gestores fazem |
+| **Gestor de Planejamento** *(por unidade)* | Demanda e **analisa** as demandas das suas unidades: **prioriza** (fonte: a própria unidade ou, se tiver a Reitoria, a Reitoria), **devolve para ajuste**, **não prioriza** e **cancela** (até o 1º empenho) |
+| **Gestor de Orçamento** *(por unidade)* | Lança **receitas** (previsões e chegadas), **transferências** (repasses, trocas, NCs e anulações) e a **execução das demandas** (empenhos, pagamentos, evolução física) das suas unidades |
+| **Demandante de Despesas** *(por unidade)* | **Demanda** nas suas unidades, edita enquanto está em análise, **ajusta e reenvia** as devolvidas e pode retirar (cancelar) as que ainda não foram priorizadas |
+| **Leitor Orçamentário-Financeiro** | Consulta o módulo Orçamento e as Demandas |
 | **Leitor de Recursos Humanos** | Consulta Estrutura Organizacional e Funções Gratificadas |
+
+**Escopo por perfil.** Para cada perfil marcado *(por unidade)*, o administrador indica em *Administração → Usuários* as unidades em que ele vale (busca digitável, várias unidades) ou marca **Todas as unidades** (caso da DPI; vale também para unidades criadas depois). Uma pessoa pode, por exemplo, ser gestora de planejamento de Areia e Picuí e gestora de orçamento só de Areia. Gestores e leitores consultam todas as unidades; o escopo limita o que podem **gravar**. Gestores também consultam o histórico (`#auditoria`).
 
 As permissões são aplicadas **no servidor** (regras do Firestore), não só escondidas na tela.
 
@@ -170,30 +192,33 @@ Exemplo: em 2026, a Reitoria vai bancar a estruturação de um laboratório em A
 2. Na aba **Posições no ID**, crie a tabela de posições do ano.
 3. Na aba **Financiadores**, cadastre os financiadores, se houver emendas.
 
-**Passo 1 · Previsão orçamentária (gestor)**
+**Passo 1 · Previsão orçamentária (gestor de orçamento)**
 *Orçamento → Receitas → + Lançar receita*, com a caixa **Previsão orçamentária** marcada: Reitoria · ação 20RL · RP2 · Custeio · R$ 1.000.000,00. Faça o mesmo com a LOA de cada unidade.
 
-**Passo 2 · Registro da demanda (registrador ou gestor)**
-*Orçamento → Despesas → + Registrar despesa*: Areia · "Estruturação de laboratório" · R$ 100.000,00 · Custeio · processo e link do SUAP. A despesa entra em **Não analisadas** (o contador aumenta).
+**Passo 2 · Demanda (demandante ou gestor de planejamento)**
+*Orçamento → Demandas → + Nova demanda*: Areia · "Estruturação de laboratório" · R$ 100.000,00 · Custeio · processo e link do SUAP. A demanda fica **Em análise** e aparece em **Minhas pendências** do gestor de planejamento (o contador do menu aumenta).
+> Se faltar algo, o gestor usa **Devolver para ajuste** com o motivo; a demanda vai para **Em ajuste** e aparece nas pendências do demandante, que clica em **Editar**, faz os ajustes e usa **Reenviar para análise**.
 
-**Passo 3 · Análise (gestor)**
-Clique em **Analisar**: escolha RP2, ação 20RL, financiador 000 e marque **Esperança** e **Picuí** como beneficiárias. A prévia mostra `#AR.····.2.000.840100`. Clique em **Deferir e gerar ID**.
+**Passo 3 · Priorização (gestor de planejamento da DPI, com todas as unidades)**
+Clique em **Analisar**: escolha a origem RP2, o financiador 000, digite "20RL" (ou "funcionamento") na ação, inclua **Esperança** e **Picuí** nas unidades beneficiadas e deixe a fonte **Reitoria**. A prévia mostra `#AR.····.2.000.840100`. Clique em **Priorizar e gerar ID**.
+> Atalho: o gestor de planejamento usa **Salvar e priorizar** no passo 2 e cai direto no passo 3. Um gestor de planejamento só de Areia faria o mesmo, mas com fonte Areia (sem transferência).
 - O ID gerado é `#AR.0001.2.000.840100`.
 - Como a fonte (Reitoria) é diferente da executora (Areia), nasce a **transferência automática** `#AR.0001.2.000`, *prevista*, Reitoria → Areia, R$ 100.000,00.
 
 **Passo 4 · Emissão da NC no SIAFI (equipe de orçamento)**
 A equipe emite a NC da Reitoria para a UG de Areia, com **`#AR.0001.2.000` na observação**.
 
-**Passo 5 · Registro da NC no GEDI**
-*Orçamento → Transferências → NCs*. Hoje o lançamento é manual: número, data e valor. Depois virá da importação do Tesouro Gerencial.
+**Passo 5 · Registro da NC no GEDI (gestor de orçamento da Reitoria)**
+*Orçamento → Transferências → NCs*. A demanda aparece em **Minhas pendências** do gestor de orçamento da fonte até a NC ser lançada. Hoje o lançamento é manual: número, data e valor. Depois virá da importação do Tesouro Gerencial.
 - NC de 60 mil → **parcial**; NC de mais 40 mil → **realizada**.
 - Se uma NC for anulada, lance a **anulação**: o realizado cai, e o saldo a realizar reaparece.
 
-**Passo 6 · Execução (gestor)**
-*Orçamento → Despesas → Analisadas → Execução*: lance os empenhos (nº da NE) e os pagamentos. Em obras, informe a evolução física.
+**Passo 6 · Execução (gestor de orçamento de Areia)**
+Com a transferência *realizada*, a demanda passa para **Minhas pendências** do gestor de orçamento da executora. *Orçamento → Demandas → Execução*: lance os empenhos (nº da NE) e os pagamentos. Em obras, informe a evolução física. Antes da NC, o empenho fica bloqueado (**empenho só com recurso**).
+> Provisório: empenhos e pagamentos passarão a ser importados diretamente do Tesouro Gerencial.
 
 **Passo 7 · Acompanhamento**
-*Orçamento → Painel do Orçamento*, agrupado por unidade: a Reitoria mostra a previsão reduzida pela transferência; Areia mostra a receita recebida (pela NC), a despesa deferida, a empenhada e a paga, com os saldos.
+*Orçamento → Painel do Orçamento*, agrupado por unidade: a Reitoria mostra a previsão reduzida pela transferência; Areia mostra a receita recebida (pela NC), a despesa priorizada, a empenhada e a paga, com os saldos.
 
 **Remanejamentos:**
 - Para mandar recurso a uma unidade **sem objeto definido**, use *Transferências → **+ Repasse*** (código `#TR`).
@@ -203,10 +228,12 @@ A equipe emite a NC da Reitoria para a UG de Areia, com **`#AR.0001.2.000` na ob
 
 ## 5. Tela por tela
 
+**Perguntas frequentes** (no menu, logo abaixo de Início, para todos os perfis): perguntas organizadas por seção (Acesso e navegação, Demandas, Análise e priorização, Transferências e NCs, Execução, Receitas e Painel do Orçamento, Administração), com busca por palavra (ignora acentos e destaca o termo) e filtro por seção. Cada pessoa vê só as seções das telas que acessa. O conteúdo fica em `assets/js/modulos/ajuda/perguntas.js`: para incluir uma pergunta, acrescente `{ p, r }` na seção certa.
+
 **Orçamento** (receitas e despesas no mesmo módulo)
 - **Painel do Orçamento**: indicadores de receita, despesa e saldos, e tabela agrupada por origem, unidade, ação ou natureza. Mostra também o total de transferências ainda a realizar. Saldos negativos aparecem em vermelho. Substitui a antiga tela de Totais.
 - **Receitas**: lançamentos de previsão e de chegada, com filtros por tipo, unidade, origem, ação e natureza.
-- **Despesas**: abas **Não analisadas** (com contador, também no menu) e **Analisadas** (com resultado, origem e fase). Ações: Registrar, Analisar, Editar, Execução, Ver, Inativar/Reativar e Importar (administrador; planilha antiga → despesas já deferidas).
+- **Demandas**: abas **Todas**, **Minhas pendências** (o que depende de você, com contador também no menu) e **Em análise**. As demais situações (Em ajuste, Priorizada, Em execução, Concluída, Não priorizada, Cancelada) ficam no filtro **Situação**, junto com Unidade, Ano e Busca. Ao escolher uma situação, nenhuma aba fica marcada e o filtro vale para todas as demandas; clicar numa aba limpa a situação. Canceladas só aparecem quando filtradas. Cada linha mostra a situação e o **próximo passo** com o responsável. Ações: **Nova demanda** (Salvar ou Salvar e priorizar), **Analisar**, **Editar** (só quem registrou, enquanto em análise ou em ajuste; o gestor de planejamento, depois de priorizada), Execução, Ver, **Cancelar** (até o 1º empenho), Reativar (administrador) e Importar (administrador; planilha antiga → demandas já priorizadas).
 - **Transferências**: automáticas, repasses e trocas. Botões: **NCs/Documentos** (lançamentos e anulações), **Ver**, **Editar** e **Cancelar** (só manuais e enquanto previstas).
 - **Formação do Orçamento**: continua lendo a planilha "Bases e reforços orçamentários".
 
@@ -214,11 +241,15 @@ A equipe emite a NC da Reitoria para a UG de Areia, com **`#AR.0001.2.000` na ob
 - **Cadastros**, em abas: **Unidades** (sigla, nome, UG), **Origens** (sigla e código no ID), **Ações do orçamento**, **Financiadores** (código de 3 dígitos) e **Posições no ID** (tabela por ano).
   - **Importar lista de ações**: cole linhas de planilha. Servem a exportação do **Painel do Orçamento Federal (SIOP)** (`20RL - Funcionamento…`) ou o CSV de despesas do **Portal da Transparência** filtrado pelo órgão 26417 (o GEDI acha as colunas de código e nome da ação e remove repetições). As duas fontes são públicas.
     Também serve uma planilha com as colunas "Código da ação" e "Descrição da ação".
-- **Usuários**: e-mail, perfis e, para o registrador, as unidades em que pode registrar.
+- **Usuários**: e-mail, perfis e, para cada perfil por unidade, as unidades em que vale (ou todas).
 
 **Histórico de alterações** (gestor e administrador): página fora do menu, aberta pelo endereço do GEDI terminado em **`#auditoria`** (ex.: `https://dpi-ifpb.github.io/gedi/#auditoria`). Mostra, por entidade, cada gravação com data, usuário, operação e o que mudou.
 
-**No celular**: o menu vira ☰, as listas aparecem em cartões e os formulários ocupam a tela inteira.
+**Textos**: as letras ficaram cerca de 10% maiores. Nos formulários, os dados já preenchidos aparecem como *Rótulo: valor*, e a segunda linha começa alinhada ao valor.
+
+**Layout**: menu lateral por módulos (abre e fecha pelo botão no topo; a tela atual tem uma linha à esquerda e o nome em negrito), faixa no topo com o módulo, o escopo e o usuário (com **Sair**). Os formulários abrem **dentro da área principal**, no lugar da lista, com "Voltar" e os botões no rodapé; não há janelas por cima.
+
+**No celular**: o menu abre por cima do conteúdo pelo mesmo botão, as listas aparecem em cartões e os formulários ocupam a largura da tela.
 
 ---
 
@@ -233,7 +264,7 @@ O GEDI **planeja**; o SIAFI **executa**; o **Tesouro Gerencial** lê o SIAFI e d
 | NC de despesa bancada pela Reitoria | Base do ID da despesa: `#AR.0001.2.000` |
 | NC de repasse | `#TR.NNNN` |
 | Documento da troca orçamentária | `#TO.NNNN` |
-| Nota de empenho (futuro) | ID da despesa |
+| Nota de empenho | ID da demanda |
 
 **Como o cruzamento vai funcionar** (importação em construção):
 
@@ -245,7 +276,32 @@ O GEDI **planeja**; o SIAFI **executa**; o **Tesouro Gerencial** lê o SIAFI e d
 | Origem | Só no GEDI (LOA/EFQ/RTC…), identificada pelo código do GEDI na observação do documento |
 | Transferência | NC (ou documento de alteração), reconhecida pelo código |
 
-Documentos importados **com** código são vinculados automaticamente e atualizam o realizado. Documentos **sem** código vão para uma fila de **não conciliados**, para o gestor vincular. No futuro, a importação também trará **dotações** (previsão), **empenhos** e **pagamentos**.
+### 6.1 Relatórios já integrados (v6.3)
+
+A tela **Integrações → Tesouro Gerencial** recebe os relatórios em CSV, confere e grava. Hoje o envio é manual (administrador ou gestor de orçamento com todas as unidades); a leitura automática das submissões que chegam ao e-mail do GEDI virá em seguida, com o mesmo processamento (`assets/js/modulos/integracoes/tg-leitor.js`).
+
+| Relatório | Linhas | Métrica | Regra principal |
+|---|---|---|---|
+| **Dotação** | dia, evento, UG executora, fonte, RP, plano orçamentário (ação + PO), grupo de despesa | itens 9, 10, 11, 12, 14 e 20 em Movim. Credor + Movim. Devedor | valor = credor + devedor; o evento classifica o movimento (inicial, suplementação, cancelamento, remanejamento, contingenciamento, bloqueio, pré-empenho, detalhamento) |
+| **Notas de crédito** | dia de emissão, documento, observação, emitente, UG executora, RP, favorecida, plano orçamentário, natureza, PTRES, PI, conta contábil | Movim. Líquido | crédito da UG = recebido (contas 5…) − concedido (contas 6…), pela UG executora |
+
+- Cada arquivo traz o **ano inteiro** e substitui o anterior; a conferência mostra novas, alteradas e as que saíram. Arquivo idêntico é recusado.
+- **Saldo** é recusado como métrica: no Tesouro Gerencial ele soma o saldo de cada mês.
+- Remover uma importação exige motivo; a anterior volta a valer. As linhas ficam guardadas nas 10 importações mais recentes de cada relatório e exercício.
+- Banco: `tg_lotes/{id}` (resumo e nomes) e `tg_lotes/{id}/partes/pNNN` (até 1000 linhas por documento, em texto separado por tabulação).
+- Análises: dotação atualizada, indisponível por tipo, descentralizado pela setorial e saldo na setorial (aba Dotação); crédito líquido por UG e documentos (aba Notas de crédito). As UGs são ligadas às unidades pelo campo **UG** do cadastro de unidades.
+
+### 6.2 Unidades, vigência e UGR
+
+- **Dados básicos** versionados em `dados/base/` (`unidades.json`, `ugrs.json`, `acoes.json`, `origens.json`). Em Cadastros, **Conferir dados básicos** compara arquivo × cadastro (novos, diferentes, só no cadastro) e aplica o que o administrador escolher, com histórico. Instalação nova: aplica tudo sozinho.
+- **Vigência** (`vigencia: [{ de, ate }]`) em unidades e UGRs: define os exercícios em que contam. Ex.: as 7 unidades que passam ao IF Sertão-PB (Cajazeiras, Catolé do Rocha, Itaporanga, Patos, Princesa Isabel, Santa Luzia, Sousa) valem até 2026; Alagoa Grande, Mamanguape, Queimadas e Sapé, desde 2027.
+- **Unidade sem UG** (Areia, Cabedelo Centro, João Pessoa Zona Sul, Pedras de Fogo, Soledade e as em implantação): campo `administradaPor` (em geral, RE).
+- **UGR** (`ugrs/{código}`): `unidade` (valores vão para a unidade ligada), `setor` (separado dentro da UG executora, ex.: Extensão) ou `outro` (somado à UG).
+- Nas importações, UG ou UGR sem cadastro (ou fora da vigência) vira pendência com cadastro pré-preenchido; os valores ficam na UG executora até lá.
+
+### 6.3 Próximas etapas
+
+Documentos importados **com** código são vinculados automaticamente e atualizam o realizado. Documentos **sem** código vão para uma fila de **não conciliados**, para o gestor vincular. A importação também trará **dotações** (previsão), **empenhos** e **pagamentos**: os empenhos e pagamentos das demandas virão diretamente do Tesouro Gerencial, substituindo o lançamento manual (provisório) da tela Execução.
 
 ---
 
@@ -264,7 +320,9 @@ Documentos importados **com** código são vinculados automaticamente e atualiza
 |---|---|
 | **Anulação** | Lançamento negativo que reduz o realizado de uma transferência (anulação de NC) |
 | **Beneficiárias** | Unidades que usufruem de uma despesa |
-| **Deferir / indeferir** | Resultado da análise: aprova (gera o ID) ou recusa (com justificativa) |
+| **Demandar** | Registrar a necessidade de uma despesa (sem ID) |
+| **Priorizar / não priorizar** | Decisão do gestor de planejamento: aprova (gera o ID) ou recusa (com justificativa) |
+| **Salvar e priorizar** | Grava a demanda e segue para a priorização (gestor de planejamento) |
 | **Executora** | Unidade que recebe e executa o recurso da despesa |
 | **Fonte do recurso** | Unidade de onde sai o recurso (Reitoria, por padrão) |
 | **GND** | Grupo de natureza de despesa: 3 = custeio, 4 = investimento |
@@ -285,23 +343,31 @@ Documentos importados **com** código são vinculados automaticamente e atualiza
 **Hospedagem**: site estático no GitHub Pages (repositório `dpi-ifpb/gedi`), sem build e sem framework.
 **Banco e login**: Firebase, projeto `gedi-351e0` (Authentication com Google + Cloud Firestore). As chaves em `config.js` não são secretas; a proteção está em `firebase/firestore.rules`.
 
+**Módulos e perfis.** O GEDI é organizado em módulos (Orçamento, Organização e Pessoal, Indicadores, Análises Estratégicas, Administração). O registro `MODULOS`, em `assets/js/nucleo/config.js`, lista as telas de cada módulo e os perfis que as veem; dele saem o menu lateral, as permissões de tela e a lista de telas. Cada pessoa vê só os módulos que os seus perfis liberam (com vários perfis, a soma deles). Para criar uma tela ou um módulo: acrescente-o em `MODULOS`, crie a `<div id="page-…">` no `index.html` e o código em `assets/js/modulos/<módulo>/`.
+
 ```
-index.html                     estrutura da página, menu e portão de login
-versao.json                    número da versão publicada (controle de cache)
-ferramentas/nova-versao.py     marca uma versão nova antes de publicar
-firebase/firestore.rules       regras de segurança (publicar no Console do Firebase)
-IMPLANTACAO.md                 passo a passo da versão atual
-assets/css/                    base, tabelas, modal, login, cadastros (painel lateral e celular)
-assets/js/config.js            constantes, perfis, telas por perfil
-assets/js/auth.js              login e perfis do usuário
-assets/js/app.js               navegação
-assets/js/data/repo.js         ÚNICA camada de acesso ao banco (gravação com auditoria + histórico)
-assets/js/data/assinaturas.js  dados ao vivo do Firestore
-assets/js/pages/lista-despesas.js   Orçamento → Despesas (registro, análise, execução, importação)
-assets/js/pages/orcamento.js        Orçamento → Painel, Receitas, Transferências
-assets/js/pages/administracao.js    Administração
-assets/js/pages/auditoria.js        histórico de alterações (#auditoria)
-assets/js/pages/cadastros-ui.js     painel lateral e utilidades
+index.html                         estrutura: entrada (login), menu, faixa do topo, telas e formulário
+versao.json                        número da versão publicada (controle de cache)
+ferramentas/nova-versao.py         marca uma versão nova antes de publicar
+firebase/firestore.rules           regras de segurança (publicar no Console do Firebase)
+IMPLANTACAO.md                     passo a passo da versão atual
+assets/css/                        base, tabelas, modal, auth (entrada), cadastros, layout (menu, faixa, formulários)
+assets/js/nucleo/
+  config.js                        perfis, MÓDULOS (menu e permissões), valores padrão
+  auth.js                          login e perfis do usuário
+  app.js                           navegação, menu por módulos, faixa do topo
+  formularios.js                   formulário na área principal, busca digitável, histórico, utilidades
+  utils.js                         formatação
+assets/js/data/
+  repo.js                          ÚNICA camada de acesso ao banco (gravação com auditoria + histórico)
+  assinaturas.js                   dados ao vivo e escopo (unidades) de cada perfil
+assets/js/modulos/
+  orcamento/                       despesas.js, orcamento.js (painel, receitas, transferências), formacao-orcamento.js…
+  pessoal/                         estrutura-organizacional.js, funcoes-gratificadas.js
+  indicadores/                     indicadores.js, indicadores-historico.js
+  analises/                        análise dos pares e simuladores (ocultos no menu)
+  administracao/                   administracao.js (cadastros, usuários), auditoria.js (#auditoria)
+  ajuda/                           perguntas.js (conteúdo das perguntas frequentes), ajuda.js (tela)
 ```
 
 **Coleções do Firestore**: `usuarios`, `unidades`, `origens`, `acoes`, `posicoes`, `financiadores`, `receitas`, `transferencias`, `despesas`, `ids`, `contadores`, `historico`, `dados_estaticos`.

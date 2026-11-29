@@ -1,0 +1,34 @@
+{
+ "versao": "2026-11-29",
+ "sobre": "Origens do recurso. codigo: 1 caractere usado no ID das demandas (não muda depois de criado).",
+ "origens": [
+  {
+   "sigla": "EFQ",
+   "codigo": "Q"
+  },
+  {
+   "sigla": "LOA",
+   "codigo": "L"
+  },
+  {
+   "sigla": "PAC",
+   "codigo": "P"
+  },
+  {
+   "sigla": "RP2",
+   "codigo": "2"
+  },
+  {
+   "sigla": "RP6",
+   "codigo": "6"
+  },
+  {
+   "sigla": "RP7",
+   "codigo": "7"
+  },
+  {
+   "sigla": "RTC",
+   "codigo": "R"
+  }
+ ]
+}

@@ -27,6 +27,9 @@ const Repo = (() => {
   const emailAtual = () => ((firebase.auth().currentUser || {}).email || '').toLowerCase();
   const paraData = (ts) => (ts && typeof ts.toDate === 'function') ? ts.toDate() : null;
   const arred2 = (v) => Math.round(Number(v) * 100) / 100;
+  // vigência: lista de períodos { de, ate } (null = sem limite); vazia = sempre
+  const normalizarVigencia = v => (Array.isArray(v) ? v : []).map(p => ({
+    de: Number.isInteger(p && p.de) ? p.de : null, ate: Number.isInteger(p && p.ate) ? p.ate : null }));
   const META = ['criadoPor', 'criadoEm', 'atualizadoPor', 'atualizadoEm', 'versao'];
 
   /* ---------------- ID ---------------- */
@@ -133,23 +136,38 @@ const Repo = (() => {
     if(Array.isArray(dados.perfis)) return dados.perfis;
     return PERFIS_LEGADO[dados.grupo] || [];
   }
+  // escopo por perfil; cadastro antigo do registrador usava o campo "unidades"
+  function escoposDe(d){
+    const e = (d && typeof d.escopos === 'object' && d.escopos) || {};
+    const out = {};
+    PERFIS_COM_UNIDADES.forEach(p => {
+      const x = e[p] || (p === 'registrador_despesas' && Array.isArray(d.unidades) && d.unidades.length ? { todas: false, unidades: d.unidades } : null);
+      if(x) out[p] = { todas: !!x.todas, unidades: Array.isArray(x.unidades) ? x.unidades : [] };
+    });
+    return out;
+  }
   const usuarios = {
     async acessoDoUsuario(email){
       const doc = await db().collection('usuarios').doc(email.toLowerCase()).get();
       if(!doc.exists) return null;
       const d = doc.data();
-      return { perfis: perfisDe(d), unidades: Array.isArray(d.unidades) ? d.unidades : [] };
+      return { perfis: perfisDe(d), escopos: escoposDe(d) };
     },
     observar(onDados, onErro){
       return observarColecao('usuarios', (email, d) => ({
-        email, perfis: perfisDe(d), unidades: Array.isArray(d.unidades) ? d.unidades : [],
+        email, perfis: perfisDe(d), escopos: escoposDe(d),
         legado: !Array.isArray(d.perfis) && d.grupo ? d.grupo : null, ...auditoria(d),
       }), onDados, onErro);
     },
-    // unidades: só para o perfil registrador_despesas
-    salvar(email, perfis, unidadesLista, novo){
+    // escopos = { perfil: { todas: bool, unidades: [...] } } — só para os perfis ligados a unidades
+    salvar(email, perfis, escopos, novo){
       const ref = db().collection('usuarios').doc(email.toLowerCase());
-      const dados = { perfis, unidades: perfis.includes('registrador_despesas') ? (unidadesLista || []) : [] };
+      const esc = {};
+      PERFIS_COM_UNIDADES.filter(p => perfis.includes(p)).forEach(p => {
+        const e = (escopos || {})[p] || {};
+        esc[p] = { todas: !!e.todas, unidades: e.todas ? [] : (e.unidades || []).slice().sort() };
+      });
+      const dados = { perfis, escopos: esc, unidades: [] };
       return db().runTransaction(async tx => {
         const antes = await ler(tx, ref);
         if(novo && antes) throw new Error('Este e-mail já está cadastrado.');
@@ -165,12 +183,29 @@ const Repo = (() => {
   /* ---------------- tabelas de apoio ---------------- */
   const unidades = {
     observar(onDados, onErro){
-      return observarColecao('unidades', (codigo, d) => ({ codigo, nome: d.nome, ug: d.ug || '', ativo: d.ativo !== false, ...auditoria(d) }), onDados, onErro);
+      return observarColecao('unidades', (codigo, d) => ({ codigo, nome: d.nome, ug: d.ug || '', ativo: d.ativo !== false,
+        tipo: d.tipo || '', administradaPor: d.administradaPor || '', vigencia: normalizarVigencia(d.vigencia), ...auditoria(d) }), onDados, onErro);
     },
-    criar(codigo, nome, ug){
-      return salvar(db().collection('unidades').doc(codigo), { nome, ug: ug || '', ativo: true }, { criar: true, msgExiste: `Já existe uma unidade com o código ${codigo}.` });
+    // extra: { tipo, administradaPor, vigencia }
+    criar(codigo, nome, ug, extra){
+      return salvar(db().collection('unidades').doc(codigo), { nome, ug: ug || '', ativo: true, ...(extra || {}) }, { criar: true, msgExiste: `Já existe uma unidade com o código ${codigo}.` });
     },
     atualizar(codigo, dados){ return salvar(db().collection('unidades').doc(codigo), dados, { exigirExistente: true, acao: 'ativo' in dados ? (dados.ativo ? 'reativar' : 'inativar') : 'alterar' }); },
+  };
+  /* UG Responsável (UGR) do SIAFI: ugrs/{código de 6 dígitos} → { nome, tipo, ug, unidade, vigencia, ativo }
+   *   tipo "unidade": os valores vão para a unidade indicada (ex.: Pedras de Fogo, executada pela Reitoria)
+   *   tipo "setor":   aparece separado dentro da UG executora (ex.: Pró-Reitoria de Extensão); não é unidade
+   *   tipo "outro":   fica somado à UG executora */
+  const ugrs = {
+    observar(onDados, onErro){
+      return observarColecao('ugrs', (codigo, d) => ({ codigo, nome: d.nome || '', tipo: d.tipo || 'outro', ug: d.ug || '', unidade: d.unidade || '',
+        vigencia: normalizarVigencia(d.vigencia), ativo: d.ativo !== false, ...auditoria(d) }), onDados, onErro);
+    },
+    salvar(codigo, dados, novo){
+      return salvar(db().collection('ugrs').doc(codigo), dados, novo
+        ? { criar: true, msgExiste: `A UGR ${codigo} já está cadastrada.` }
+        : { exigirExistente: true, acao: 'ativo' in dados && Object.keys(dados).length === 1 ? (dados.ativo ? 'reativar' : 'inativar') : 'alterar' });
+    },
   };
   const origens = {
     observar(onDados, onErro){
@@ -223,17 +258,18 @@ const Repo = (() => {
   };
   // carga inicial: só cria o que ainda não existe
   // carga dos valores padrão: cria só o que ainda não existe (nada é sobrescrito) e devolve quantos criou
-  async function carregarTabelasIniciais(existentes){
-    const ja = { unidades: new Set(existentes.unidades), origens: new Set(existentes.origens), acoes: new Set(existentes.acoes) };
-    const criados = { unidades: 0, origens: 0, acoes: 0 };
-    const criar = async (col, id, dados) => {
-      if(ja[col].has(id)) return;
-      try{ await salvar(db().collection(col).doc(id), dados, { criar: true }); criados[col]++; } catch(e){ /* já existe */ }
-    };
-    for(const [codigo, nome] of UNIDADES_INICIAIS) await criar('unidades', codigo, { nome, ativo: true });
-    for(const [sigla, codigo] of ORIGENS_INICIAIS) await criar('origens', sigla, { codigo, ativo: true });
-    for(const [codigo, descricao] of ACOES_INICIAIS) await criar('acoes', codigo, { descricao, ativo: true });
-    return criados;
+  /* Dados básicos (pasta dados/base do repositório): aplica o que a conferência mandou.
+   * operacoes: [{ colecao, id, dados, novo }] — cria (novo) ou altera só os campos informados. */
+  async function aplicarDadosBasicos(operacoes){
+    const feitos = { criados: 0, alterados: 0, erros: [] };
+    for(const op of operacoes){
+      try{
+        await salvar(db().collection(op.colecao).doc(op.id), op.dados, op.novo
+          ? { criar: true, acao: 'carga de dados básicos' } : { exigirExistente: true, acao: 'atualização pelos dados básicos' });
+        feitos[op.novo ? 'criados' : 'alterados']++;
+      } catch(e){ feitos.erros.push(`${op.colecao}/${op.id}: ${e.message || e}`); }
+    }
+    return feitos;
   }
 
   const financiadores = {
@@ -282,6 +318,7 @@ const Repo = (() => {
    * status (calculado): prevista (nada lançado) · parcial (realizado ≠ planejado) · realizada (bate) · cancelada.
    */
   const TIPOS_TRANSF = ['despesa', 'repasse', 'troca'];
+  const realizadoTransf = t => (t.lancamentos || []).reduce((s, l) => s + (Number(l.valor) || 0), 0);
   function statusTransferencia(t){
     if(t.cancelada) return 'cancelada';
     const realizado = (t.lancamentos || []).reduce((s, l) => s + (Number(l.valor) || 0), 0);
@@ -367,7 +404,7 @@ const Repo = (() => {
   };
 
   /* ---------------- despesas ---------------- */
-  const STATUS = { PENDENTE: 'pendente', DEFERIDA: 'deferida', INDEFERIDA: 'indeferida' };
+  const STATUS = { PENDENTE: 'pendente', AJUSTE: 'ajuste', DEFERIDA: 'deferida', INDEFERIDA: 'indeferida' };
   const FONTE_PADRAO = 'RE';
   const SEM_TRANSFERENCIA = ['RE', 'IF']; // Reitoria e "- Institucional -" usam o recurso da própria Reitoria
 
@@ -382,6 +419,8 @@ const Repo = (() => {
       beneficiarias: Array.isArray(d.beneficiarias) ? d.beneficiarias : (d.unidade ? [d.unidade] : []),
       transferencia: d.transferencia || null,
       analise: { observacao: a.observacao || '', por: a.por || '', em: paraData(a.em) },
+      ajuste: d.ajuste ? { motivo: d.ajuste.motivo || '', por: d.ajuste.por || '', em: paraData(d.ajuste.em) } : null,
+      cancelamento: d.cancelamento ? { motivo: d.cancelamento.motivo || '', por: d.cancelamento.por || '', em: paraData(d.cancelamento.em) } : null,
       situacaoLegado: d.situacaoLegado || '', percentual: !!d.percentual,
       empenhos: Array.isArray(d.empenhos) ? d.empenhos : [],
       pagamentos: Array.isArray(d.pagamentos) ? d.pagamentos : [],
@@ -391,7 +430,7 @@ const Repo = (() => {
   }
   function camposRegistro(x){
     return {
-      ano: Number(x.ano), unidade: x.unidade, fonte: x.fonte || FONTE_PADRAO,
+      ano: Number(x.ano), unidade: x.unidade, fonte: x.fonte || x.unidade,
       descricao: String(x.descricao).trim(), valor: arred2(x.valor), natureza: x.natureza,
       processo: String(x.processo || '').trim(), linkSuap: String(x.linkSuap || '').trim(), percentual: !!x.percentual,
     };
@@ -420,7 +459,7 @@ const Repo = (() => {
     }
     const temLanc = (transfAntes.lancamentos || []).length > 0;
     if(!deveExistir){
-      if(temLanc){ avisos.push('A transferência desta despesa já tem NC lançada e não foi cancelada. Registre a anulação da NC na tela Transferências.'); return ref.id; }
+      if(temLanc && realizadoTransf(transfAntes) > 0.004){ avisos.push('A transferência desta despesa já tem NC lançada e não foi cancelada. Registre a anulação da NC na tela Transferências.'); return ref.id; }
       if(!transfAntes.cancelada) escrever(tx, ref, transfAntes, { cancelada: true, status: 'cancelada' }, 'cancelar (despesa)');
       return ref.id;
     }
@@ -469,14 +508,24 @@ const Repo = (() => {
     },
 
     // REGISTRO: pendente, sem ID
-    registrar(x){
-      return salvar(db().collection('despesas').doc(), {
+    // DEMANDA: aguarda priorização, sem ID; devolve o id do documento
+    async registrar(x){
+      const ref = db().collection('despesas').doc();
+      await salvar(ref, {
         ...camposRegistro(x), status: STATUS.PENDENTE, id: null, idBase: null, origem: null, acao: null,
         financiador: null, beneficiarias: [x.unidade], ativo: true,
-      }, { acao: 'registrar' });
+      }, { acao: 'demandar' });
+      return ref.id;
+    },
+    // CADASTRO completo (gestor de planejamento): demanda + priorização em seguida. Devolve o ID gerado.
+    async cadastrar(x, a){
+      const docId = await despesas.registrar(x);
+      try{ return await despesas.deferir(docId, a); }
+      catch(e){ e.message = `A demanda foi gravada, mas a priorização falhou: ${e.message || e}. Ela está em "Aguardando priorização".`; throw e; }
     },
     // edição dos campos do registro; em deferida, sincroniza a transferência automática
-    async atualizarRegistro(docId, x){
+    async atualizarRegistro(docId, x, opcoes){
+      const reenviar = !!(opcoes && opcoes.reenviar);
       const ref = db().collection('despesas').doc(docId);
       const tRef = db().collection('transferencias').doc(`auto_${docId}`);
       const avisos = [];
@@ -485,8 +534,12 @@ const Repo = (() => {
         if(!antes) throw new Error('Despesa não encontrada.');
         const campos = camposRegistro(x);
         if(antes.status === STATUS.DEFERIDA){ delete campos.ano; delete campos.unidade; } // ano e executora fazem parte do ID
+        if(reenviar){
+          if(antes.status !== STATUS.AJUSTE) throw new Error('Só demandas em ajuste podem ser reenviadas.');
+          campos.status = STATUS.PENDENTE;
+        }
         const transfAntes = antes.status === STATUS.DEFERIDA ? await ler(tx, tRef) : null;
-        escrever(tx, ref, antes, campos);
+        escrever(tx, ref, antes, campos, reenviar ? 'reenviar para análise' : undefined);
         if(antes.status === STATUS.DEFERIDA) sincronizarTransferencia(tx, docId, { ...antes, ...campos }, transfAntes, avisos);
       });
       return avisos;
@@ -508,6 +561,7 @@ const Repo = (() => {
         const id = idCompleto(r.idBase, antes.unidade, a.beneficiarias, pos);
         const mud = {
           status: STATUS.DEFERIDA, idBase: r.idBase, id, origem: a.origem, ptres: a.ptres || '', acao: a.acao, financiador,
+          ...(a.fonte ? { fonte: a.fonte } : {}),
           beneficiarias: a.beneficiarias && a.beneficiarias.length ? a.beneficiarias : [antes.unidade],
           analise: { resultado: STATUS.DEFERIDA, observacao: String(a.observacao || '').trim(), por: emailAtual(), em: agora() },
         };
@@ -516,15 +570,46 @@ const Repo = (() => {
         if(tid) mud.transferencia = tid;
         tx.set(r.contadorRef, { ultimo: r.seq });
         tx.set(r.idxRef, { despesa: docId });
-        escrever(tx, ref, antes, mud, 'deferir');
+        escrever(tx, ref, antes, mud, 'priorizar');
         return id;
       });
+    },
+    // DEVOLVER PARA AJUSTE: em análise → em ajuste, com o motivo (o demandante ajusta e reenvia)
+    async devolver(docId, motivo){
+      const ref = db().collection('despesas').doc(docId);
+      await db().runTransaction(async tx => {
+        const antes = await ler(tx, ref);
+        if(!antes) throw new Error('Demanda não encontrada.');
+        if((antes.status || STATUS.PENDENTE) !== STATUS.PENDENTE) throw new Error('Só demandas em análise podem ser devolvidas para ajuste.');
+        escrever(tx, ref, antes, {
+          status: STATUS.AJUSTE, ajuste: { motivo: String(motivo).trim(), por: emailAtual(), em: agora() },
+        }, 'devolver para ajuste');
+      });
+    },
+    /* CANCELAR (até o 1º empenho). Se a transferência automática já tem NC (saldo realizado),
+     * é preciso anular a NC antes; sem saldo, a transferência é cancelada junto. */
+    async cancelar(docId, motivo){
+      const ref = db().collection('despesas').doc(docId);
+      const tRef = db().collection('transferencias').doc(`auto_${docId}`);
+      const avisos = [];
+      await db().runTransaction(async tx => {
+        const antes = await ler(tx, ref);
+        if(!antes) throw new Error('Demanda não encontrada.');
+        if(antes.ativo === false) throw new Error('Esta demanda já está cancelada.');
+        if((antes.empenhos || []).length) throw new Error('A demanda já tem empenho e não pode mais ser cancelada.');
+        const transfAntes = antes.status === STATUS.DEFERIDA ? await ler(tx, tRef) : null;
+        if(transfAntes && !transfAntes.cancelada && realizadoTransf(transfAntes) > 0.004)
+          throw new Error('A transferência desta demanda já tem NC lançada. Peça ao gestor de orçamento a anulação da NC antes de cancelar.');
+        escrever(tx, ref, antes, { ativo: false, cancelamento: { motivo: String(motivo).trim(), por: emailAtual(), em: agora() } }, 'cancelar');
+        if(antes.status === STATUS.DEFERIDA) sincronizarTransferencia(tx, docId, { ...antes, ativo: false }, transfAntes, avisos);
+      });
+      return avisos;
     },
     indeferir(docId, observacao){
       return salvar(db().collection('despesas').doc(docId), {
         status: STATUS.INDEFERIDA,
         analise: { resultado: STATUS.INDEFERIDA, observacao: String(observacao).trim(), por: emailAtual(), em: agora() },
-      }, { exigirExistente: true, acao: 'indeferir' });
+      }, { exigirExistente: true, acao: 'não priorizar' });
     },
     /* analista corrige origem, ação, financiador e beneficiárias de uma deferida.
      * A base do ID não muda; o bloco de beneficiárias acompanha a correção. */
@@ -540,12 +625,13 @@ const Repo = (() => {
         const beneficiarias = a.beneficiarias && a.beneficiarias.length ? a.beneficiarias : [antes.unidade];
         const mud = {
           origem: a.origem, ptres: a.ptres || '', acao: a.acao, financiador: a.financiador || FINANCIADOR_NENHUM, beneficiarias,
+          ...(a.fonte ? { fonte: a.fonte } : {}),
           id: idCompleto(antes.idBase || antes.id, antes.unidade, beneficiarias, pos),
           analise: { resultado: STATUS.DEFERIDA, observacao: String(a.observacao || '').trim(), por: emailAtual(), em: agora() },
         };
         const tid = sincronizarTransferencia(tx, docId, { ...antes, ...mud }, transfAntes, avisos);
         if(tid) mud.transferencia = tid;
-        escrever(tx, ref, antes, mud, 'alterar análise');
+        escrever(tx, ref, antes, mud, 'alterar priorização');
       });
       return avisos;
     },
@@ -567,7 +653,13 @@ const Repo = (() => {
       const ref = db().collection('despesas').doc(docId);
       await db().runTransaction(async tx => {
         const d = await ler(tx, ref);
-        if(!d || d.status !== STATUS.DEFERIDA) throw new Error('Só despesas deferidas recebem empenho, pagamento ou evolução.');
+        if(!d || d.status !== STATUS.DEFERIDA) throw new Error('Só demandas priorizadas recebem empenho, pagamento ou evolução.');
+        if(d.ativo === false) throw new Error('A demanda está cancelada.');
+        if(lista === 'empenhos'){
+          const t = await ler(tx, db().collection('transferencias').doc(`auto_${docId}`));
+          if(t && !['realizada', 'cancelada'].includes(t.status))
+            throw new Error('O recurso ainda não está na unidade executora: a transferência precisa estar realizada (NC lançada) antes do empenho.');
+        }
         const itens = Array.isArray(d[lista]) ? d[lista].slice() : [];
         itens.push({ ...item, id: Math.random().toString(36).slice(2, 10), por: emailAtual(), registradoEm: new Date().toISOString() });
         escrever(tx, ref, d, { [lista]: itens }, `lançar ${lista}`);
@@ -624,9 +716,70 @@ const Repo = (() => {
     },
   };
 
+  /* ---------------- integrações (Tesouro Gerencial) ----------------
+   * tg_lotes/{id}: uma importação (relatório, exercício, arquivo, resumo, nomes de UG/PO/evento)
+   * tg_lotes/{id}/partes/{pNNN}: as linhas, em partes de até 1000 (texto separado por tabulação).
+   * Cada importação traz o ano inteiro; a vigente é a mais recente ativa com linhas guardadas.
+   * Remover marca o lote como removido (a anterior volta a valer); nada é apagado, exceto as
+   * linhas de importações antigas (além das 10 mais recentes de cada relatório e exercício). */
+  const PARTES_POR_DOC = 1000;
+  const mapearLote = (id, d) => ({
+    id, tipo: d.tipo, ano: d.ano, arquivo: d.arquivo || '', digital: d.digital || '', origem: d.origem || 'manual',
+    codificacao: d.codificacao || '', resumo: d.resumo || {}, nomes: d.nomes || {}, partes: d.partes || 0,
+    status: d.status || 'ativo', motivo: d.motivo || '', partesDescartadas: !!d.partesDescartadas,
+    em: paraData(d.criadoEm), removidoEm: paraData(d.removidoEm),
+  });
+  const integracoes = {
+    PARTES_POR_DOC,
+    async listarLotes(){
+      const s = await db().collection('tg_lotes').get();
+      return s.docs.map(d => mapearLote(d.id, d.data())).sort((a, b) => (b.em || 0) - (a.em || 0));
+    },
+    // linhas (texto) de um lote, na ordem das partes
+    async lerPartes(loteId){
+      const s = await db().collection('tg_lotes').doc(loteId).collection('partes').get();
+      return s.docs.sort((a, b) => a.id.localeCompare(b.id)).flatMap(d => d.data().linhas || []);
+    },
+    // grava o lote, as partes e o registro no histórico numa só operação
+    async importar(lote, textos){
+      const carimbo = new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 14);
+      const id = `${lote.tipo}_${lote.ano}_${carimbo}_${Math.random().toString(36).slice(2, 6)}`;
+      const ref = db().collection('tg_lotes').doc(id);
+      const partes = [];
+      for(let i = 0; i < textos.length; i += PARTES_POR_DOC) partes.push(textos.slice(i, i + PARTES_POR_DOC));
+      if(!partes.length) partes.push([]);
+      const b = db().batch();
+      b.set(ref, { tipo: lote.tipo, ano: lote.ano, arquivo: lote.arquivo, digital: lote.digital, origem: 'manual',
+        codificacao: lote.codificacao || '', resumo: lote.resumo, nomes: lote.nomes || {}, partes: partes.length,
+        status: 'ativo', criadoPor: emailAtual(), criadoEm: agora() });
+      partes.forEach((linhas, i) => b.set(ref.collection('partes').doc('p' + String(i).padStart(3, '0')), { linhas }));
+      b.set(db().collection('historico').doc(`tg_lotes_${id}_1`), { entidade: 'tg_lotes', docId: id, versao: 1, acao: 'importar',
+        por: emailAtual(), em: agora(), alteracoes: { _documento: { de: null, para: { tipo: lote.tipo, ano: lote.ano, arquivo: lote.arquivo, linhas: textos.length } } } });
+      await b.commit();
+      return id;
+    },
+    async remover(loteId, motivo){
+      const ref = db().collection('tg_lotes').doc(loteId);
+      const b = db().batch();
+      b.update(ref, { status: 'removido', motivo, removidoPor: emailAtual(), removidoEm: agora() });
+      b.set(db().collection('historico').doc(`tg_lotes_${loteId}_2`), { entidade: 'tg_lotes', docId: loteId, versao: 2, acao: 'remover',
+        por: emailAtual(), em: agora(), alteracoes: { status: { de: 'ativo', para: 'removido' }, motivo: { de: null, para: motivo } } });
+      await b.commit();
+    },
+    // apaga as linhas de uma importação antiga (o resumo continua no histórico)
+    async descartarPartes(loteId){
+      const ref = db().collection('tg_lotes').doc(loteId);
+      const s = await ref.collection('partes').get();
+      const b = db().batch();
+      s.docs.forEach(d => b.delete(d.ref));
+      b.update(ref, { partesDescartadas: true });
+      await b.commit();
+    },
+  };
+
   return {
-    usuarios, unidades, origens, acoes, ptres, posicoes, financiadores, receitas, transferencias, despesas, historico,
-    carregarTabelasIniciais, ID_REGEX, ID_LEGADO_REGEX, montarIdBase, idCompleto, codificarBeneficiarias,
-    decodificarBeneficiarias, precisaTransferencia, statusTransferencia, TIPOS_TRANSF,
+    usuarios, unidades, ugrs, origens, acoes, ptres, posicoes, financiadores, receitas, transferencias, despesas, historico,
+    aplicarDadosBasicos, ID_REGEX, ID_LEGADO_REGEX, montarIdBase, idCompleto, codificarBeneficiarias,
+    decodificarBeneficiarias, precisaTransferencia, statusTransferencia, TIPOS_TRANSF, integracoes,
   };
 })();

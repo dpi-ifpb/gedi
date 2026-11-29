@@ -1,0 +1,365 @@
+{
+ "versao": "2026-11-29",
+ "sobre": "Unidades do IFPB. codigo: 2 letras, permanente (inicia o ID das demandas). tipo: reitoria | campus | campus avançado | em implantação | institucional. ug: unidade gestora executora no SIAFI (6 dígitos) ou vazio. administradaPor: sigla da unidade que executa por ela enquanto não tem UG. vigencia: exercícios em que a unidade pertence ao IFPB (de/ate; null = sem limite).",
+ "unidades": [
+  {
+   "codigo": "RE",
+   "nome": "Reitoria",
+   "tipo": "reitoria",
+   "ug": "158138",
+   "administradaPor": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "IF",
+   "nome": "- Institucional -",
+   "tipo": "institucional",
+   "ug": "",
+   "administradaPor": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ],
+   "observacao": "Unidade virtual para demandas de interesse de todo o IFPB."
+  },
+  {
+   "codigo": "CB",
+   "nome": "Cabedelo",
+   "tipo": "campus",
+   "ug": "158474",
+   "administradaPor": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "CG",
+   "nome": "Campina Grande",
+   "tipo": "campus",
+   "ug": "158281",
+   "administradaPor": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "ES",
+   "nome": "Esperança",
+   "tipo": "campus",
+   "ug": "155893",
+   "administradaPor": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "GB",
+   "nome": "Guarabira",
+   "tipo": "campus",
+   "ug": "154868",
+   "administradaPor": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "IB",
+   "nome": "Itabaiana",
+   "tipo": "campus",
+   "ug": "155894",
+   "administradaPor": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "JP",
+   "nome": "João Pessoa",
+   "tipo": "campus",
+   "ug": "158469",
+   "administradaPor": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "MT",
+   "nome": "Monteiro",
+   "tipo": "campus",
+   "ug": "158472",
+   "administradaPor": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "PC",
+   "nome": "Picuí",
+   "tipo": "campus",
+   "ug": "158473",
+   "administradaPor": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "SR",
+   "nome": "Santa Rita",
+   "tipo": "campus",
+   "ug": "155892",
+   "administradaPor": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "AR",
+   "nome": "Areia",
+   "tipo": "campus",
+   "ug": "",
+   "administradaPor": "RE",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "CC",
+   "nome": "Cabedelo Centro",
+   "tipo": "campus",
+   "ug": "",
+   "administradaPor": "RE",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "ZS",
+   "nome": "João Pessoa Zona Sul",
+   "tipo": "campus",
+   "ug": "",
+   "administradaPor": "RE",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "PF",
+   "nome": "Pedras de Fogo",
+   "tipo": "campus",
+   "ug": "",
+   "administradaPor": "RE",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "SD",
+   "nome": "Soledade",
+   "tipo": "campus avançado",
+   "ug": "",
+   "administradaPor": "RE",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "AG",
+   "nome": "Alagoa Grande",
+   "tipo": "em implantação",
+   "ug": "",
+   "administradaPor": "RE",
+   "vigencia": [
+    {
+     "de": 2027,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "MM",
+   "nome": "Mamanguape",
+   "tipo": "em implantação",
+   "ug": "",
+   "administradaPor": "RE",
+   "vigencia": [
+    {
+     "de": 2027,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "QM",
+   "nome": "Queimadas",
+   "tipo": "em implantação",
+   "ug": "",
+   "administradaPor": "RE",
+   "vigencia": [
+    {
+     "de": 2027,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "SP",
+   "nome": "Sapé",
+   "tipo": "em implantação",
+   "ug": "",
+   "administradaPor": "RE",
+   "vigencia": [
+    {
+     "de": 2027,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "CZ",
+   "nome": "Cajazeiras",
+   "tipo": "campus",
+   "ug": "158280",
+   "administradaPor": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": 2026
+    }
+   ],
+   "observacao": "Vai para o IF Sertão-PB a partir de 2027."
+  },
+  {
+   "codigo": "CR",
+   "nome": "Catolé do Rocha",
+   "tipo": "campus",
+   "ug": "155895",
+   "administradaPor": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": 2026
+    }
+   ],
+   "observacao": "Vai para o IF Sertão-PB a partir de 2027."
+  },
+  {
+   "codigo": "IP",
+   "nome": "Itaporanga",
+   "tipo": "campus",
+   "ug": "155890",
+   "administradaPor": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": 2026
+    }
+   ],
+   "observacao": "Vai para o IF Sertão-PB a partir de 2027."
+  },
+  {
+   "codigo": "PT",
+   "nome": "Patos",
+   "tipo": "campus",
+   "ug": "158470",
+   "administradaPor": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": 2026
+    }
+   ],
+   "observacao": "Vai para o IF Sertão-PB a partir de 2027."
+  },
+  {
+   "codigo": "PI",
+   "nome": "Princesa Isabel",
+   "tipo": "campus",
+   "ug": "158471",
+   "administradaPor": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": 2026
+    }
+   ],
+   "observacao": "Vai para o IF Sertão-PB a partir de 2027."
+  },
+  {
+   "codigo": "SL",
+   "nome": "Santa Luzia",
+   "tipo": "campus",
+   "ug": "156690",
+   "administradaPor": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": 2026
+    }
+   ],
+   "observacao": "Vai para o IF Sertão-PB a partir de 2027."
+  },
+  {
+   "codigo": "SS",
+   "nome": "Sousa",
+   "tipo": "campus",
+   "ug": "158279",
+   "administradaPor": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": 2026
+    }
+   ],
+   "observacao": "Vai para o IF Sertão-PB a partir de 2027."
+  }
+ ]
+}

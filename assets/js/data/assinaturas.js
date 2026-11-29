@@ -3,20 +3,47 @@
  * ler. Qualquer gravação (de qualquer usuário) chega aqui em segundos e as telas
  * são redesenhadas — não é mais preciso esperar o ciclo de 5 minutos.
  */
-const TABELAS = { unidades: [], origens: [], acoes: [], ptres: [], posicoes: [], financiadores: [], despesas: [], usuarios: [], receitas: [], transferencias: [] };
+const TABELAS = { unidades: [], ugrs: [], origens: [], acoes: [], ptres: [], posicoes: [], financiadores: [], despesas: [], usuarios: [], receitas: [], transferencias: [] };
 const TABELAS_CARREGADAS = {};
 const TABELAS_ERRO = {};
 let PERFIS_ATUAIS = [];
-let UNIDADES_ATUAIS = []; // unidades do registrador (vazio para os demais perfis)
+let ESCOPOS_ATUAIS = {};  // { perfil: { todas, unidades } } dos perfis ligados a unidades
 let assinaturasAtivas = [];
 
-// registrador "puro" (sem perfil que veja todas as unidades)
+// resumo do escopo do usuário para a faixa do topo
+function textoEscopoUsuario(){
+  if(temPerfil(P_ADMIN)) return 'Todas as unidades';
+  const esc = Object.values(ESCOPOS_ATUAIS);
+  if(!esc.length) return 'Consulta';
+  if(esc.some(e => e.todas)) return 'Todas as unidades';
+  const us = [...new Set(esc.flatMap(e => e.unidades))];
+  const nomes = us.map(c => (TABELAS.unidades.find(u => u.codigo === c) || {}).nome || c);
+  return nomes.length > 3 ? `${nomes.slice(0, 3).join(', ')} +${nomes.length - 3}` : (nomes.join(', ') || 'Consulta');
+}
+// demandante "puro" (sem perfil que leia todas as despesas)
 function soRegistrador(){
   return temPerfil(['registrador_despesas']) && !temPerfil(P_ORC);
 }
-// unidades em que o usuário pode registrar despesas (null = todas)
-function unidadesPermitidasRegistro(){
-  return temPerfil(P_GESTAO) ? null : UNIDADES_ATUAIS;
+// o perfil vale para a unidade? (administrador: sempre)
+function podeEm(perfil, unidade){
+  if(temPerfil(P_ADMIN)) return true;
+  if(!temPerfil([perfil])) return false;
+  const e = ESCOPOS_ATUAIS[perfil];
+  return !!e && (e.todas || e.unidades.includes(unidade));
+}
+const planejaUnidade = u => podeEm('gestor_planejamento', u);   // demandar, cadastrar, priorizar, executar
+const orcaUnidade = u => podeEm('gestor_orcamento', u);         // receitas e transferências
+const demandaUnidade = u => planejaUnidade(u) || podeEm('registrador_despesas', u);
+// unidades ativas (mais a atual) em que a função vale
+function unidadesOnde(fn, atual){
+  return unidadesOrdenadas(false).filter(u => (u.ativo || u.codigo === atual) && fn(u.codigo));
+}
+// o usuário tem a função em alguma unidade?
+const temFuncao = fn => TABELAS.unidades.some(u => fn(u.codigo));
+// unidades do escopo de um perfil (null = todas) — para filtrar consultas
+function unidadesDoEscopo(perfil){
+  const e = ESCOPOS_ATUAIS[perfil];
+  return !e ? [] : (e.todas ? null : e.unidades);
 }
 
 function temPerfil(lista){
@@ -37,6 +64,7 @@ function iniciarAssinaturas(){
     ));
   };
   assinar('unidades', (a, b) => Repo.unidades.observar(a, b));
+  assinar('ugrs', (a, b) => Repo.ugrs.observar(a, b));
   assinar('origens', (a, b) => Repo.origens.observar(a, b));
   assinar('acoes', (a, b) => Repo.acoes.observar(a, b));
   assinar('posicoes', (a, b) => Repo.posicoes.observar(a, b));
@@ -48,7 +76,7 @@ function iniciarAssinaturas(){
   } else if(temPerfil(['registrador_despesas'])){
     // registrador sem perfil de leitura: só as despesas das suas unidades
     TABELAS_CARREGADAS.financiadores = true;
-    assinar('despesas', (a, b) => Repo.despesas.observar(a, b, UNIDADES_ATUAIS));
+    assinar('despesas', (a, b) => Repo.despesas.observar(a, b, unidadesDoEscopo('registrador_despesas')));
   }
   if(temPerfil(P_ADMIN)){
     assinar('usuarios', (a, b) => Repo.usuarios.observar(a, b));
@@ -87,6 +115,30 @@ function origensOrdenadas(somenteAtivas){
 function financiadoresOrdenados(somenteAtivos){
   return TABELAS.financiadores.filter(f => !somenteAtivos || f.ativo)
     .sort((a, b) => a.codigo.localeCompare(b.codigo));
+}
+/* ---------- vigência por exercício ----------
+ * Unidades e UGRs têm períodos { de, ate } (null = sem limite). Lista vazia = vale sempre.
+ * Ex.: Sousa até 2026 (passa ao IF Sertão-PB); Sapé a partir de 2027. */
+function vigenteNoAno(reg, ano){
+  const v = (reg && reg.vigencia) || [];
+  if(!v.length || !ano) return true;
+  return v.some(p => (p.de == null || ano >= p.de) && (p.ate == null || ano <= p.ate));
+}
+function textoVigencia(v){
+  if(!v || !v.length) return 'sempre';
+  return v.map(p => p.de == null && p.ate == null ? 'sempre' : p.de == null ? `até ${p.ate}` : p.ate == null ? `desde ${p.de}` : (p.de === p.ate ? `${p.de}` : `${p.de} a ${p.ate}`)).join(', ');
+}
+// unidades que pertencem ao IFPB no exercício
+function unidadesDoAno(ano, somenteAtivas){
+  return unidadesOrdenadas(somenteAtivas !== false).filter(u => vigenteNoAno(u, ano));
+}
+// UG (e UGR, se houver) de um lançamento → { unidade, setor } no exercício
+//   unidade: código da unidade (pela UGR do tipo "unidade" ou pela UG) · setor: UGR do tipo "setor"
+function unidadeDaExecucao(ug, ugr, ano){
+  const r = ugr && ugr !== ug ? TABELAS.ugrs.find(x => x.codigo === ugr && x.ativo && vigenteNoAno(x, ano)) : null;
+  if(r && r.tipo === 'unidade' && r.unidade) return { unidade: r.unidade, setor: null, ugr: r };
+  const u = ug ? TABELAS.unidades.find(x => x.ug === ug && vigenteNoAno(x, ano)) : null;
+  return { unidade: u ? u.codigo : '', setor: r && r.tipo === 'setor' ? r : null, ugr: r };
 }
 function nomeUnidade(codigo){
   const u = TABELAS.unidades.find(x => x.codigo === codigo);

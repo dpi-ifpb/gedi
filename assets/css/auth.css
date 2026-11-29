@@ -1,90 +1,64 @@
+/* ================= Entrada (login) e usuário na faixa do topo ================= */
 #appRoot{display:flex; min-height:100vh; width:100%;}
 
-.auth-gate{
-  position:fixed; inset:0; z-index:100; overflow:hidden;
-  background-color:#FCF3EC;
-  /* camada de cima: ilustração no tamanho natural, fixa no canto inferior esquerdo;
-     camada de baixo: textura cobrindo toda a tela — aparece nas bordas/topo quando
-     a janela é mais larga que a ilustração, em vez de ficar um vazio de cor lisa */
-  background-image:url('../img/login-bg-ilustracao.png'), url('../img/login-bg-textura.png');
-  background-size:auto, cover;
-  background-position:left bottom, center;
-  background-repeat:no-repeat, no-repeat;
+/* tela de entrada: ilustração à esquerda, formulário branco à direita */
+.auth-gate.entrada{
+  position:fixed; inset:0; z-index:100; overflow-y:auto;
+  display:flex; flex-wrap:wrap; align-items:stretch; background:#FFFFFF;
 }
-.auth-logo-corner{
-  position:absolute; right:32px; bottom:32px; width:130px; height:auto; opacity:.95; z-index:1;
+.entrada-vitrine{
+  flex:999 1 560px; min-width:0; min-height:520px; box-sizing:border-box; padding:48px 56px;
+  display:flex; flex-direction:column; gap:24px;
+  background-color:#FDF5F0; background-image:url('../img/login-ilustracao.jpg');
+  background-size:cover; background-position:left bottom; background-repeat:no-repeat;
 }
-.auth-subtitle{
-  position:absolute; top:44px; left:50%; transform:translateX(-50%);
-  font-size:24px; font-weight:700; color:var(--c1); text-align:center;
-  white-space:nowrap; max-width:92%;
-}
+.marca{display:flex; flex-direction:column; line-height:1.2;}
+.marca-nome{font-weight:800; font-size:22px; letter-spacing:.06em; color:var(--c1);}
+.marca-sub{font-family:'JetBrains Mono', ui-monospace, monospace; font-size:11.5px; letter-spacing:.14em; text-transform:uppercase; color:#6B5F69; margin-top:2px;}
+.entrada-tese{max-width:32rem; margin-top:32px;}
+.entrada-tese h1{font-size:44px; line-height:1.08; font-weight:800; letter-spacing:0; color:var(--c1); margin-top:12px;}
+.entrada-tese p{margin-top:16px; font-size:17.5px; line-height:1.55; color:#5E5160; max-width:36ch;}
+.sobrescrito{display:block; font-family:'JetBrains Mono', ui-monospace, monospace; font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--c2);}
 
-.auth-panel{
-  position:absolute; top:50%; right:100px; transform:translateY(-50%);
-  max-width:340px; width:100%; display:flex; flex-direction:column; text-align:left;
-}
-.auth-card-label{font-size:15px; font-weight:700; color:#240E4A; margin-bottom:16px;}
-.auth-btn-wrap{display:flex; justify-content:flex-start;}
+.entrada-forma{flex:1 1 440px; min-width:0; box-sizing:border-box; padding:48px 32px; display:grid; place-items:center; background:#FFFFFF;}
+.forma-caixa{width:100%; max-width:380px;}
+.forma-logo{display:block; height:64px; width:auto; margin-bottom:28px;}
+.forma-caixa h2{font-size:32px; font-weight:700; letter-spacing:.005em; color:var(--c1);}
+.forma-caixa .subtitulo{margin-top:8px; font-size:16px; color:#5E5160;}
 .auth-google-btn{
-  display:flex; align-items:center; gap:10px; width:100%;
-  background:#fff; border:1px solid #DADCE0; border-radius:24px; padding:11px 20px;
-  font-family:'Plus Jakarta Sans'; font-size:14px; font-weight:600; color:#3C4043;
-  cursor:pointer; transition:box-shadow .15s ease, background .15s ease;
+  margin-top:28px; display:flex; align-items:center; justify-content:center; gap:12px; width:100%; min-height:50px;
+  background:#FFFFFF; border:1px solid var(--border); border-radius:10px; padding:12px 16px;
+  font-family:'Plus Jakarta Sans', system-ui, sans-serif; font-size:16px; font-weight:600; color:var(--ink); cursor:pointer;
+  transition:background .15s ease, border-color .15s ease;
 }
-.auth-google-btn:hover{background:#F8F9FA; box-shadow:0 1px 4px rgba(0,0,0,.15);}
-.auth-loading{
-  margin-top:14px; font-size:12.5px; color:#5B4A8A; display:flex; align-items:center; gap:8px;
-}
-.auth-loading::before{
-  content:''; width:14px; height:14px; border-radius:50%;
-  border:2px solid #C6B8E8; border-top-color:#5B4A8A; animation:auth-spin .7s linear infinite;
-}
+.auth-google-btn:hover{background:var(--bg); border-color:var(--c1);}
+.auth-loading{margin-top:14px; font-size:15px; color:#5B4A8A; display:flex; align-items:center; gap:8px;}
+.auth-loading::before{content:''; width:14px; height:14px; border-radius:50%; border:2px solid #C6B8E8; border-top-color:#5B4A8A; animation:auth-spin .7s linear infinite;}
 @keyframes auth-spin{to{transform:rotate(360deg);}}
-.auth-box{
-  border:1.5px solid #A98FD2; border-radius:16px; padding:28px 32px;
-}
-.auth-error{
-  margin-top:16px; font-size:12.5px; color:#CC0000; background:#F4CCCC; border-radius:8px;
-  padding:10px 12px; line-height:1.4;
-}
-
-.auth-warning{
-  background:rgba(255,247,222,.88); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
-  border:1px solid #F0DFA0; border-radius:10px;
-  padding:14px 18px; margin-top:24px; width:100%;
-}
-.auth-warning p{font-size:12.5px; color:#5C4A00; line-height:1.5; margin:0; text-align:center;}
+.auth-error{margin-top:16px; font-size:15px; color:#9B1C1C; background:#FDECEA; border-radius:10px; padding:10px 12px; line-height:1.45;}
+.aviso-acesso{margin-top:16px; display:flex; gap:10px; padding:12px 14px; border-radius:10px; background:var(--c4); color:#5A2E20; font-size:14px; line-height:1.5;}
+.aviso-acesso svg{flex:none; margin-top:2px;}
+.rodape-forma{margin-top:28px; padding-top:16px; border-top:1px solid var(--border); font-size:14px; color:#6B5F69;}
+.rodape-forma a{color:var(--c2);}
 
 @media (max-width:760px){
-  .auth-subtitle{white-space:normal; font-size:17px; padding:0 20px;}
-  .auth-panel{position:static; transform:none; margin:140px auto 24px; padding:0 20px; max-width:400px;}
-  .auth-gate{display:flex; align-items:flex-start; justify-content:center; overflow-y:auto; background-size:contain, cover; background-position:center bottom, center;}
+  .entrada-vitrine{flex-basis:100%; min-height:0; padding:32px 24px 60vw; background-size:100% auto; background-position:center bottom;}
+  .entrada-tese{margin-top:8px;}
+  .entrada-tese h1{font-size:32px;}
+  .entrada-forma{padding:32px 20px 48px;}
 }
 
-.auth-user{
-  display:flex; align-items:center; gap:8px;
-  padding:10px 12px; margin:0 2px 4px; border-top:1px solid rgba(255,255,255,.1);
-}
+/* usuário na faixa do topo */
+.auth-user{display:flex; align-items:center; gap:10px; flex:none;}
 .auth-user-avatar{
-  width:26px; height:26px; border-radius:50%; background:rgba(255,255,255,.14); color:#fff;
-  font-size:10.5px; font-weight:700; align-items:center; justify-content:center;
-  flex-shrink:0; letter-spacing:.3px;
+  width:36px; height:36px; border-radius:50%; background:var(--c4); color:var(--c1);
+  font-size:13px; font-weight:700; display:flex; align-items:center; justify-content:center; flex:none;
 }
-.auth-user-name{
-  flex:1; min-width:0; font-size:11.5px; color:#D9CFEA; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-}
+.auth-user-texto{display:flex; flex-direction:column; line-height:1.25; min-width:0;}
+.auth-user-perfil{font-family:'JetBrains Mono', ui-monospace, monospace; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--c2); white-space:nowrap;}
+.auth-user-name{font-size:14.5px; font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:220px;}
 .auth-signout{
-  font-family:'Plus Jakarta Sans'; font-size:11px; font-weight:600; color:#D9CFEA; background:transparent;
-  border:1px solid rgba(255,255,255,.18); border-radius:6px; padding:3px 9px; cursor:pointer; flex-shrink:0;
+  font-family:'Plus Jakarta Sans', system-ui, sans-serif; font-size:14px; font-weight:600; color:var(--c1); background:var(--surface);
+  border:1px solid var(--border); border-radius:10px; min-height:38px; padding:6px 14px; cursor:pointer; flex:none;
 }
-.auth-signout:hover{background:rgba(255,255,255,.09); color:#fff;}
-
-/* barra aberta: nome já identifica a pessoa, então o avatar de iniciais some */
-.auth-user-avatar{display:none;}
-
-/* barra recolhida: mostra só o avatar (iniciais) — sem clique, sem acionar logout */
-.sidebar.collapsed .auth-user{justify-content:center; padding:10px 0;}
-.sidebar.collapsed .auth-user-avatar{display:flex;}
-.sidebar.collapsed .auth-user-name,
-.sidebar.collapsed .auth-signout{display:none;}
+.auth-signout:hover{background:var(--c4); border-color:var(--c1);}

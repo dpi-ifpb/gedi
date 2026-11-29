@@ -5,9 +5,15 @@ rules_version = '2';
 // Publicar em: Console do Firebase > Firestore Database > Regras
 //
 // Perfis (acumuláveis, campo "perfis" em usuarios/{email}):
-//   administrador, gestor_planejamento (analisa despesas e lança orçamento),
-//   registrador_despesas (registra despesas das unidades em usuarios/{email}.unidades),
+//   administrador (tudo),
+//   gestor_planejamento (demanda, prioriza, devolve para ajuste e cancela demandas das suas unidades),
+//   gestor_orcamento (lança receitas, transferências/NCs e a execução das demandas das suas unidades),
+//   registrador_despesas = "Demandante de despesas" (demanda, ajusta e reenvia demandas das suas unidades),
+// Status das demandas: pendente (em análise) · ajuste (devolvida) · deferida (priorizada) · indeferida.
+// Cancelada = ativo false, só antes do 1º empenho.
 //   leitor_orcamentario_financeiro, leitor_recursos_humanos
+// Escopo por perfil: usuarios/{email}.escopos.{perfil} = { todas: bool, unidades: [...] }.
+// (Cadastro antigo do registrador: campo "unidades".)
 // Cadastro antigo (campo "grupo"): completo -> leitores orçamentário + RH; limitado -> leitor orçamentário.
 //
 // AUDITORIA: todo documento de cadastro guarda criadoPor/criadoEm/atualizadoPor/atualizadoEm
@@ -34,18 +40,34 @@ service cloud.firestore {
       return d.get('perfis', legado);
     }
     function temAlgum(lista) { return cadastrado() && perfis().hasAny(lista); }
-    function minhasUnidades() { return get(caminhoUsuario()).data.get('unidades', []); }
     function admin()       { return temAlgum(['administrador']); }
-    function gestao()      { return temAlgum(['administrador', 'gestor_planejamento']); }
-    function leitorOrc()   { return temAlgum(['administrador', 'gestor_planejamento', 'leitor_orcamentario_financeiro']); }
+    function gestao()      { return temAlgum(['administrador', 'gestor_planejamento', 'gestor_orcamento']); }
+    function leitorOrc()   { return temAlgum(['administrador', 'gestor_planejamento', 'gestor_orcamento', 'leitor_orcamentario_financeiro']); }
     function leitorRH()    { return temAlgum(['administrador', 'leitor_recursos_humanos']); }
     function registrador() { return temAlgum(['registrador_despesas']); }
+    // importa arquivos do Tesouro Gerencial: administrador ou gestor de orçamento com todas as unidades
+    function orcaSistemico() {
+      return admin() || (temAlgum(['gestor_orcamento']) && escopo('gestor_orcamento').get('todas', false) == true);
+    }
+    // escopo do perfil: { todas, unidades }
+    function escopo(perfil) {
+      let d = get(caminhoUsuario()).data;
+      let legado = perfil == 'registrador_despesas' ? {'todas': false, 'unidades': d.get('unidades', [])} : {'todas': false, 'unidades': []};
+      return d.get('escopos', {}).get(perfil, legado);
+    }
+    function podeEm(perfil, u) {
+      return temAlgum([perfil]) && (escopo(perfil).get('todas', false) == true || u in escopo(perfil).get('unidades', []));
+    }
+    function planeja(u)  { return admin() || podeEm('gestor_planejamento', u); }   // demandar, priorizar, devolver, cancelar
+    function orca(u)     { return admin() || podeEm('gestor_orcamento', u); }      // receitas, transferências e execução das demandas
+    function demanda(u)  { return planeja(u) || podeEm('registrador_despesas', u); }
     function perfisValidos(p) {
       return p is list && p.size() > 0 && p.hasOnly([
-        'administrador', 'gestor_planejamento', 'registrador_despesas',
+        'administrador', 'gestor_planejamento', 'gestor_orcamento', 'registrador_despesas',
         'leitor_orcamentario_financeiro', 'leitor_recursos_humanos'
       ]);
     }
+    function escoposValidos(d) { return d.get('unidades', []) is list && d.get('escopos', {}) is map; }
     function num(v) { return v is int || v is float; }
 
     // ---------- auditoria + histórico ----------
@@ -85,9 +107,9 @@ service cloud.firestore {
       allow get: if logado() && (email == emailAtual() || admin());
       allow list: if admin();
       allow create: if admin() && email == email.lower() && email.matches('.*@ifpb[.]edu[.]br$')
-        && perfisValidos(novo().perfis) && novo().get('unidades', []) is list
+        && perfisValidos(novo().perfis) && escoposValidos(novo())
         && auditadoCriar('usuarios', email);
-      allow update: if admin() && perfisValidos(novo().perfis) && novo().get('unidades', []) is list
+      allow update: if admin() && perfisValidos(novo().perfis) && escoposValidos(novo())
         && (email != emailAtual() || novo().perfis.hasAny(['administrador']))
         && auditadoAlterar('usuarios', email);
       allow delete: if admin() && email != emailAtual() && historicoExclusaoOk('usuarios', email);
@@ -101,12 +123,30 @@ service cloud.firestore {
     }
 
     // ---------- tabelas de apoio ----------
+    // vigência: lista de períodos { de, ate } (inteiros ou null) — exercícios em que o registro vale
+    function vigenciaValida(v) { return v is list && v.size() <= 10; }
+    function unidadeValida(d) {
+      return d.nome is string && d.nome.size() > 0 && d.get('ug', '').matches('^([0-9]{6})?$') && d.ativo is bool
+        && d.get('tipo', '') in ['', 'reitoria', 'campus', 'campus avançado', 'em implantação', 'institucional']
+        && d.get('administradaPor', '').matches('^([A-Z]{2})?$') && vigenciaValida(d.get('vigencia', []));
+    }
+    // UG Responsável (UGR): unidade administrada por outra UG, setor gestor (ex.: Extensão) ou outro
+    function ugrValida(d) {
+      return d.nome is string && d.nome.size() > 0 && d.tipo in ['unidade', 'setor', 'outro']
+        && d.ug is string && d.ug.matches('^[0-9]{6}$') && d.ativo is bool
+        && d.get('unidade', '').matches('^([A-Z]{2})?$') && (d.tipo != 'unidade' || d.get('unidade', '') != '')
+        && vigenciaValida(d.get('vigencia', []));
+    }
+    match /ugrs/{codigo} {
+      allow read: if cadastrado();
+      allow create: if admin() && codigo.matches('^[0-9]{6}$') && ugrValida(novo()) && auditadoCriar('ugrs', codigo);
+      allow update: if admin() && ugrValida(novo()) && auditadoAlterar('ugrs', codigo);
+      allow delete: if false;
+    }
     match /unidades/{codigo} {
       allow read: if cadastrado();
-      allow create: if admin() && codigo.matches('^[A-Z]{2}$') && novo().nome is string && novo().nome.size() > 0
-        && novo().get('ug', '').matches('^([0-9]{6})?$') && novo().ativo is bool && auditadoCriar('unidades', codigo);
-      allow update: if admin() && novo().nome is string && novo().nome.size() > 0
-        && novo().get('ug', '').matches('^([0-9]{6})?$') && novo().ativo is bool && auditadoAlterar('unidades', codigo);
+      allow create: if admin() && codigo.matches('^[A-Z]{2}$') && unidadeValida(novo()) && auditadoCriar('unidades', codigo);
+      allow update: if admin() && unidadeValida(novo()) && auditadoAlterar('unidades', codigo);
       allow delete: if false;
     }
     match /origens/{sigla} {
@@ -166,8 +206,8 @@ service cloud.firestore {
     }
     match /receitas/{docId} {
       allow read: if leitorOrc();
-      allow create: if gestao() && receitaValida(novo()) && auditadoCriar('receitas', docId);
-      allow update: if gestao() && receitaValida(novo()) && auditadoAlterar('receitas', docId);
+      allow create: if orca(novo().unidade) && receitaValida(novo()) && auditadoCriar('receitas', docId);
+      allow update: if orca(resource.data.unidade) && orca(novo().unidade) && receitaValida(novo()) && auditadoAlterar('receitas', docId);
       allow delete: if false;
     }
 
@@ -190,11 +230,19 @@ service cloud.firestore {
     }
     match /transferencias/{docId} {
       allow read: if leitorOrc();
-      allow create: if gestao() && transferenciaValida(novo()) && auditadoCriar('transferencias', docId)
-        && (novo().tipo != 'despesa' || docId == 'auto_' + novo().despesa);
-      allow update: if gestao() && transferenciaValida(novo())
-        && novo().tipo == resource.data.tipo
-        && auditadoAlterar('transferencias', docId);
+      // automática: criada e sincronizada por quem prioriza a despesa (precisa ter as duas pontas);
+      //             NCs/anulações: gestor de orçamento da unidade de origem (fonte).
+      // repasse e troca: gestor de orçamento da unidade de origem.
+      allow create: if transferenciaValida(novo()) && auditadoCriar('transferencias', docId)
+        && ((novo().tipo == 'despesa' && docId == 'auto_' + novo().despesa && planeja(novo().de.unidade) && planeja(novo().para.unidade))
+            || (novo().tipo != 'despesa' && orca(novo().de.unidade)));
+      allow update: if transferenciaValida(novo()) && novo().tipo == resource.data.tipo
+        && auditadoAlterar('transferencias', docId)
+        && ((resource.data.tipo == 'despesa'
+              && ((planeja(resource.data.de.unidade) && planeja(novo().de.unidade) && planeja(novo().para.unidade))
+                  || (orca(resource.data.de.unidade)
+                      && novo().diff(resource.data).affectedKeys().hasOnly(['lancamentos', 'status', 'atualizadoPor', 'atualizadoEm', 'versao']))))
+            || (resource.data.tipo != 'despesa' && orca(resource.data.de.unidade) && orca(novo().de.unidade)));
       allow delete: if false;
     }
 
@@ -212,7 +260,7 @@ service cloud.firestore {
     }
 
     // ---------- despesas ----------
-    // Fluxo: registro (pendente, sem ID) -> análise -> deferida (com ID) ou indeferida.
+    // Fluxo: demanda (pendente, sem ID) -> priorização -> priorizada/deferida (com ID) ou não priorizada/indeferida.
     function baseValida(b) { return b is string && b.matches('^#[A-Z]{2}[.][0-9]{4}[.][0-9A-Z][.][0-9]{3}$'); }
     function idCombina(d) {
       return d.id is string && d.id.matches(d.idBase.replace('[.]', '[.]') + '([.][0-9A-F]{1,8})?');
@@ -232,7 +280,7 @@ service cloud.firestore {
         && d.get('beneficiarias', []) is list
         && d.get('empenhos', []) is list && d.get('pagamentos', []) is list && d.get('execucao', []) is list
         && (d.status == 'deferida' || (d.get('empenhos', []).size() == 0 && d.get('pagamentos', []).size() == 0 && d.get('execucao', []).size() == 0))
-        && d.status in ['pendente', 'deferida', 'indeferida']
+        && d.status in ['pendente', 'ajuste', 'deferida', 'indeferida']
         && d.ativo is bool
         && (d.status == 'deferida'
               ? (baseValida(d.idBase) && idCombina(d)
@@ -241,46 +289,84 @@ service cloud.firestore {
                  && d.financiador is string && d.financiador.matches('^[0-9]{3}$'))
               : (d.get('id', null) == null && d.get('idBase', null) == null));
     }
-    function unidadeMinha(u) { return u in minhasUnidades(); }
     function idReservado(d, docId) {
       return getAfter(/databases/$(database)/documents/ids/$(string(d.ano) + '_' + d.idBase.replace('#', ''))).data.despesa == docId;
     }
 
     match /despesas/{docId} {
-      allow read: if leitorOrc() || (registrador() && unidadeMinha(resource.data.unidade));
+      allow read: if leitorOrc() || podeEm('registrador_despesas', resource.data.unidade);
 
       allow create: if despesaValida(novo()) && auditadoCriar('despesas', docId)
         && (
-          (novo().status == 'pendente'
-            && (gestao() || (registrador() && unidadeMinha(novo().unidade)
-                             && (novo().get('fonte', 'RE') == 'RE' || unidadeMinha(novo().get('fonte', 'RE'))))))
+          (novo().status == 'pendente' && demanda(novo().unidade))
           || (novo().status == 'deferida' && admin() && idReservado(novo(), docId))   // importação
         );
 
       allow update: if despesaValida(novo()) && auditadoAlterar('despesas', docId)
+        // CANCELAR (ativo → false) só antes do 1º empenho
+        && (novo().ativo == true || resource.data.ativo == false || novo().get('empenhos', []).size() == 0)
         && (
-          // REGISTRADOR: só enquanto pendente, só campos do registro, só nas suas unidades
-          (registrador()
-            && resource.data.status == 'pendente' && novo().status == 'pendente'
-            && unidadeMinha(resource.data.unidade) && unidadeMinha(novo().unidade)
+          // DEMANDANTE: em análise ou em ajuste, só campos da demanda, só nas suas unidades.
+          //   Em ajuste pode reenviar (ajuste → pendente); nunca devolve nem prioriza.
+          (podeEm('registrador_despesas', resource.data.unidade) && podeEm('registrador_despesas', novo().unidade)
+            && resource.data.status in ['pendente', 'ajuste']
+            && (novo().status == resource.data.status || (resource.data.status == 'ajuste' && novo().status == 'pendente'))
             && novo().diff(resource.data).affectedKeys().hasOnly(
-                 ['ano', 'unidade', 'descricao', 'valor', 'natureza', 'processo', 'linkSuap', 'percentual',
-                  'beneficiarias', 'ativo', 'atualizadoPor', 'atualizadoEm', 'versao']))
-          // ANALISTA / ADMIN
-          || (gestao() && (
+                 ['ano', 'unidade', 'fonte', 'descricao', 'valor', 'natureza', 'processo', 'linkSuap', 'percentual',
+                  'beneficiarias', 'ativo', 'status', 'cancelamento', 'atualizadoPor', 'atualizadoEm', 'versao'])
+            && (!novo().diff(resource.data).affectedKeys().hasAny(['fonte']) || novo().fonte == novo().unidade))
+          // EXECUÇÃO (empenhos, pagamentos, evolução física): gestor de orçamento da unidade executora.
+          //   Novo empenho só com o recurso na unidade: transferência automática realizada (ou inexistente/cancelada).
+          || (orca(resource.data.unidade) && resource.data.status == 'deferida' && novo().status == 'deferida'
+              && novo().diff(resource.data).affectedKeys().hasOnly(['empenhos', 'pagamentos', 'execucao', 'atualizadoPor', 'atualizadoEm', 'versao'])
+              && (novo().get('empenhos', []).size() <= resource.data.get('empenhos', []).size()
+                  || !exists(/databases/$(database)/documents/transferencias/$('auto_' + docId))
+                  || get(/databases/$(database)/documents/transferencias/$('auto_' + docId)).data.status in ['realizada', 'cancelada']))
+          // GESTOR DE PLANEJAMENTO (da unidade executora e da fonte) / ADMIN — não mexe na execução
+          || (planeja(resource.data.unidade) && planeja(novo().unidade) && planeja(novo().get('fonte', 'RE'))
+             && !novo().diff(resource.data).affectedKeys().hasAny(['empenhos', 'pagamentos', 'execucao']) && (
                // já deferida: base do ID e ano nunca mudam; o bloco de beneficiárias pode mudar
                (resource.data.status == 'deferida' && novo().status == 'deferida'
                  && novo().idBase == resource.data.get('idBase', resource.data.get('id', null))
                  && novo().ano == resource.data.ano && novo().unidade == resource.data.unidade)
-               // deferimento agora: a base do ID tem de estar reservada no índice
+               // priorização agora: a base do ID tem de estar reservada no índice
                || (resource.data.status != 'deferida' && novo().status == 'deferida'
                  && novo().ano == resource.data.ano && idReservado(novo(), docId))
-               // pendente ou indeferida, sem ID
+               // em análise, em ajuste (devolvida) ou não priorizada, sem ID
                || (resource.data.status != 'deferida' && novo().status != 'deferida')
              ))
         );
 
       allow delete: if false;
+    }
+    // ---------- integrações: importações do Tesouro Gerencial ----------
+    // tg_lotes/{id}: uma importação; partes/{pNNN}: as linhas (até 1000 por documento).
+    // Não se apaga importação: remover = status "removido" com motivo. As linhas de importações
+    // antigas podem ser descartadas (partesDescartadas), o resumo continua.
+    match /tg_lotes/{id} {
+      allow read: if leitorOrc();
+      allow create: if orcaSistemico()
+        && novo().tipo in ['dotacao', 'nc'] && novo().ano is int && novo().ano >= 2000 && novo().ano <= 2100
+        && novo().arquivo is string && novo().digital is string && novo().origem == 'manual'
+        && novo().resumo is map && novo().partes is int && novo().partes > 0 && novo().partes <= 60
+        && novo().status == 'ativo' && novo().criadoPor == emailAtual() && novo().criadoEm == request.time;
+      allow update: if orcaSistemico() && (
+          (resource.data.status == 'ativo' && novo().status == 'removido'
+            && novo().diff(resource.data).affectedKeys().hasOnly(['status', 'motivo', 'removidoPor', 'removidoEm'])
+            && novo().motivo is string && novo().motivo.size() >= 5 && novo().motivo.size() <= 500
+            && novo().removidoPor == emailAtual() && novo().removidoEm == request.time)
+          || (novo().diff(resource.data).affectedKeys().hasOnly(['partesDescartadas']) && novo().partesDescartadas == true));
+      allow delete: if false;
+
+      match /partes/{parte} {
+        allow read: if leitorOrc();
+        allow create: if orcaSistemico() && parte.matches('^p[0-9]{3}$')
+          && request.resource.data.keys().hasOnly(['linhas']) && request.resource.data.linhas is list
+          && request.resource.data.linhas.size() <= 1000
+          && getAfter(/databases/$(database)/documents/tg_lotes/$(id)).data.status == 'ativo';
+        allow update: if false;
+        allow delete: if orcaSistemico();
+      }
     }
   }
 }

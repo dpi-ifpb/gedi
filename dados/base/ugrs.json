@@ -1,0 +1,5 @@
+{
+ "versao": "2026-11-29",
+ "sobre": "UGs Responsáveis (UGR) do SIAFI. tipo: unidade (os valores vão para a unidade indicada em 'unidade') | setor (aparece separado dentro da UG executora, ex.: Pró-Reitoria de Extensão; não vira unidade) | outro (fica somada à UG executora). ug: UG executora a que a UGR pertence. Exemplo: {\"codigo\": \"158XXX\", \"nome\": \"Pró-Reitoria de Extensão\", \"tipo\": \"setor\", \"ug\": \"158138\", \"unidade\": \"\", \"vigencia\": [{\"de\": 2026, \"ate\": null}]}",
+ "ugrs": []
+}

@@ -1,0 +1,129 @@
+/* ================= Configuração da fonte de dados ================= */
+const SHEET_ID = '1kWa9nu__ZMcGHEsvW0SjCSqIx67lVmSma8IbRqt3J3g';
+const GID = '0';
+const EXTRA_SHEET_ID = '1glxot4hifQGyDytwTmxaN1_vdZNEUdEynS0Gkok2FPo'; // "Distribuição de recursos"
+const EXTRA_GID = '0';
+const FORMACAO_SHEET_ID = '1N9FVrxMAOvcjGSCgzPiyi6-DNMRPudBZK091gX8XQvQ'; // "Bases e reforços orçamentários"
+const FORMACAO_GID = '814128660';
+const FORMACAO_HEAD_ROW_H = 36; // px — altura fixa do cabeçalho da tabela de Formação do Orçamento
+const AUTO_REFRESH_MS = 5 * 60 * 1000; // 5 minutos
+const PIVOT_HEAD_ROW_H = 36; // px — altura fixa de cada linha do cabeçalho da tabela pivô (ver .pivot-th no CSS)
+const EXTRA_HEAD_ROW_H = 40; // px — altura fixa de cada linha do cabeçalho da tabela de Extraorçamentário
+const RFEPCT_HEAD_ROW_H = 38; // px — altura fixa de cada linha do cabeçalho da tabela de Indicadores
+// Origens de recurso válidas, na ordem da validação da planilha — usado na tela de Totais
+// para mostrar toda Origem possível (mesmo sem nenhuma despesa lançada ainda).
+const ORIGENS_VALIDAS = ['EFQ', 'LOA', 'PAC', 'RP2', 'RP6', 'RP7', 'RTC']; // EFQ adicionada em ordem alfabética — confirmar posição real na validação, se diferente
+
+
+/* ================= Perfis de acesso e cadastros =================
+ * Perfis são acumuláveis: um usuário pode ter vários (ex.: gestor_planejamento
+ * + leitor_recursos_humanos). O cadastro de usuários fica na coleção "usuarios"
+ * do Firestore (id do documento = e-mail em minúsculas, campo "perfis").
+ */
+const PERFIS = {
+  administrador: 'Administrador',
+  gestor_planejamento: 'Gestor de Planejamento',
+  gestor_orcamento: 'Gestor de Orçamento',
+  registrador_despesas: 'Demandante de Despesas',
+  leitor_orcamentario_financeiro: 'Leitor Orçamentário-Financeiro',
+  leitor_recursos_humanos: 'Leitor de Recursos Humanos',
+};
+
+// Compatibilidade com o cadastro antigo (campo "grupo"), até cada usuário ser
+// salvo de novo pela tela de Usuários — mesma regra aplicada em firestore.rules.
+const PERFIS_LEGADO = {
+  completo: ['leitor_orcamentario_financeiro', 'leitor_recursos_humanos'],
+  limitado: ['leitor_orcamentario_financeiro'],
+};
+
+// Perfis ligados a unidades: cada um tem o seu escopo (unidades marcadas ou "todas as unidades")
+const PERFIS_COM_UNIDADES = ['gestor_planejamento', 'gestor_orcamento', 'registrador_despesas'];
+const P_ORC = ['administrador', 'gestor_planejamento', 'gestor_orcamento', 'leitor_orcamentario_financeiro'];
+const P_RH = ['administrador', 'leitor_recursos_humanos'];
+const P_GESTAO = ['administrador', 'gestor_planejamento', 'gestor_orcamento']; // gestores (histórico, IDs, contadores)
+const P_REGISTRO = ['administrador', 'gestor_planejamento', 'registrador_despesas']; // registram despesas
+const P_ADMIN = ['administrador'];
+
+/* ================= MÓDULOS =================
+ * O GEDI é organizado em módulos. Cada módulo agrupa telas; cada tela diz quais perfis a veem.
+ * O menu lateral, as permissões de tela (PAGINAS_PERFIS) e a lista de telas (PAGES) saem daqui:
+ * um usuário vê só os módulos que os seus perfis liberam (com vários perfis, a soma deles).
+ *   pagina: id usado em switchPage (div #page-<pagina> no index.html e item #nav<Pagina> no menu)
+ *   perfis: lista de perfis que veem a tela (null = qualquer usuário cadastrado)
+ *   oculta: true = tela existente que não aparece no menu (aberta por outro caminho ou desativada)
+ * O código de cada módulo fica em assets/js/modulos/<id>/.
+ */
+const MODULOS = [
+  { id: 'inicio', titulo: null, telas: [
+    { pagina: 'sobre', nome: 'Início', icone: 'inicio', perfis: null },
+    { pagina: 'ajuda', nome: 'Perguntas frequentes', icone: 'ajuda', perfis: null },
+  ] },
+  { id: 'orcamento', titulo: 'Orçamento', telas: [
+    { pagina: 'painelOrc', nome: 'Painel do Orçamento', icone: 'painel', perfis: P_ORC },
+    { pagina: 'receitas', nome: 'Receitas', icone: 'receitas', perfis: P_ORC },
+    { pagina: 'lista', nome: 'Demandas', icone: 'despesas', perfis: [...P_ORC, 'registrador_despesas'], contador: 'navListaBadge' },
+    { pagina: 'transferencias', nome: 'Transferências', icone: 'transferencias', perfis: P_ORC },
+    { pagina: 'formacao', nome: 'Formação do Orçamento', icone: 'formacao', perfis: P_ORC },
+    { pagina: 'totais', nome: 'Totais (antigo)', perfis: P_ORC, oculta: true },
+    { pagina: 'detalhe', nome: 'Detalhamento', perfis: P_ORC, oculta: true },
+    { pagina: 'extra', nome: 'Nova Distribuição de Custeio', perfis: P_ORC, oculta: true },
+  ] },
+  { id: 'integracoes', titulo: 'Integrações', telas: [
+    { pagina: 'integracoes', nome: 'Tesouro Gerencial', icone: 'integracoes', perfis: P_ORC },
+  ] },
+  { id: 'pessoal', titulo: 'Organização e Pessoal', telas: [
+    { pagina: 'estrutura', nome: 'Estrutura Organizacional', icone: 'estrutura', perfis: P_RH },
+    { pagina: 'funcoes', nome: 'Funções Gratificadas', icone: 'funcoes', perfis: P_RH },
+  ] },
+  { id: 'indicadores', titulo: 'Indicadores', telas: [
+    { pagina: 'indicadores', nome: 'Base', icone: 'base', perfis: null },
+    { pagina: 'historico', nome: 'Série Histórica', icone: 'serie', perfis: null },
+  ] },
+  { id: 'analises', titulo: 'Análises Estratégicas', telas: [
+    { pagina: 'pares', nome: 'Análise dos Pares', icone: 'pares', perfis: P_ORC, oculta: true },
+    { pagina: 'simulador', nome: 'Simulador QE', icone: 'simulador', perfis: P_ORC, oculta: true },
+    { pagina: 'simuladorF', nome: 'Simulador Funcionamento', icone: 'simulador', perfis: P_ORC, oculta: true },
+  ] },
+  { id: 'administracao', titulo: 'Administração', telas: [
+    { pagina: 'tabelas', nome: 'Cadastros', icone: 'cadastros', perfis: P_ADMIN },
+    { pagina: 'usuarios', nome: 'Usuários', icone: 'usuarios', perfis: P_ADMIN },
+    { pagina: 'auditoria', nome: 'Histórico de alterações', perfis: P_GESTAO, oculta: true },   // só pela URL (#auditoria)
+  ] },
+];
+
+// Ícones do menu (traço SVG, 24×24)
+const ICONES_MENU = {
+  inicio: 'M3 11.5 12 4l9 7.5M5.5 10v9a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-9M10 20v-6h4v6',
+  ajuda: 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.6M12 16.8v.2',
+  painel: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',
+  receitas: 'M3 4h18v17H3zM3 9h18M8 2v4M16 2v4M8 14h3M8 17h6',
+  despesas: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5ZM14 3v5h5M12 11v6M9 14h6',
+  transferencias: 'M4 8h13M14 5l3 3-3 3M20 16H7M10 13l-3 3 3 3',
+  formacao: 'M12 3v18M5 8c0-2 2-3 4-2s2 4 0 4-4-1-4-3M15 15c0 2 2 3 4 2s2-4 0-4-4 1-4 3',
+  estrutura: 'M6 3a2 2 0 1 0 0 4 2 2 0 1 0 0-4M6 7v10a2 2 0 0 0 2 2h8M6 12h10M18 10a2 2 0 1 0 0 4 2 2 0 1 0 0-4M18 17a2 2 0 1 0 0 4 2 2 0 1 0 0-4',
+  funcoes: 'M12 2 3 7v6c0 5 4 8 9 9 5-1 9-4 9-9V7l-9-5ZM9 12.5l2 2 4-4.5',
+  base: 'M19 5 5 19M6.5 4a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5M17.5 15a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5',
+  serie: 'M3 3v18h18M7 14l4-5 3 3 5-7',
+  pares: 'M9 4a3.2 3.2 0 1 0 0 6.4A3.2 3.2 0 1 0 9 4M17 4a3.2 3.2 0 1 0 0 6.4A3.2 3.2 0 1 0 17 4M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M13 14c.6-.3 1.3-.5 2-.5 3.3 0 6 2.7 6 6',
+  simulador: 'M9 3h6v4H9zM4 7h16v14H4zM8 12h8M8 16h5',
+  cadastros: 'M4 6h16M4 12h16M4 18h10M18 16a2 2 0 1 0 0 4 2 2 0 1 0 0-4',
+  integracoes: 'M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5',
+  usuarios: 'M12 4.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 1 0 0-7M5 20c0-3.6 3.1-6.5 7-6.5s7 2.9 7 6.5',
+};
+
+// derivados do registro de módulos
+const PAGINAS_PERFIS = {};
+const MODULO_DA_PAGINA = {};
+const TELA_DA_PAGINA = {};
+MODULOS.forEach(m => m.telas.forEach(t => { PAGINAS_PERFIS[t.pagina] = t.perfis; MODULO_DA_PAGINA[t.pagina] = m; TELA_DA_PAGINA[t.pagina] = t; }));
+
+// Listas fixas do registro de despesas (momento de planejamento).
+const NATUREZAS = ['Custeio', 'Investimento'];
+const RESULTADOS_ANALISE = { deferida: 'Priorizada', indeferida: 'Não priorizada', pendente: 'Aguardando priorização' };
+const FINANCIADOR_NENHUM = '000';
+
+// Os valores iniciais de unidades, UGRs, ações e origens ficam na pasta dados/base do repositório
+// (arquivos JSON versionados). O administrador os aplica em Administração → Cadastros → Conferir dados básicos.
+
+const ROTULO_STATUS_TRANSF = { prevista: 'Prevista', parcial: 'Parcial', realizada: 'Realizada', cancelada: 'Cancelada' };
+const ROTULO_TIPO_TRANSF = { despesa: 'Automática (despesa)', repasse: 'Repasse', troca: 'Troca orçamentária' };
