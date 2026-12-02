@@ -45,7 +45,7 @@ function switchPage(page){
   paginaAtual = page;
   if(page === 'ajuda' && typeof renderAjuda === 'function') renderAjuda();
   if(page === 'integracoes' && typeof renderIntegracoes === 'function') renderIntegracoes();
-  if(page === 'panorama' && typeof renderPanorama === 'function') renderPanorama();
+  if(page === 'panorama' && typeof renderPanorama === 'function'){ if(typeof PAN !== 'undefined') PAN.tela = 'resumo'; renderPanorama(); }
   if(page === 'peca' && typeof renderPeca === 'function') renderPeca();
   marcarMenuAtivo();
   atualizarFaixa();
