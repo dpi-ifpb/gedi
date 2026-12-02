@@ -69,11 +69,11 @@ function definirTrilha(pagina, raizOnclick, itens){
   nav.hidden = !tem;
   nav.innerHTML = tem ? htmlTrilha([...(m && m.titulo ? [{ rotulo: m.titulo }] : []), { rotulo: t ? t.nome : pagina, onclick: raizOnclick }, ...itens]) : '';
 }
-// faixa do topo: módulo › tela
+// faixa do topo: só o módulo (a tela já está no título)
 function atualizarFaixa(){
   const m = MODULO_DA_PAGINA[paginaAtual], t = TELA_DA_PAGINA[paginaAtual];
   const el = document.getElementById('faixaModulo');
-  if(el) el.textContent = m && m.titulo ? `${m.titulo} › ${t.nome}` : (t ? t.nome : '');
+  if(el) el.textContent = m && m.titulo ? m.titulo : (t ? t.nome : '');
   if(typeof desenharSeletorExercicio === 'function') desenharSeletorExercicio();
 }
 

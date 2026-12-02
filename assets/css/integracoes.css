@@ -22,8 +22,8 @@
 .ig-obs{max-width:340px; font-size:13px; color:#5E5160;}
 .ig-nota{margin:10px 2px 0;}
 .ig-sec{margin:30px 0 12px;}
-.ig-h3{font-size:18px; font-weight:700; color:var(--c1); letter-spacing:.005em; margin:0 0 10px; display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px;}
-.ig-h3::before{content:''; flex:none; align-self:center; width:4px; height:18px; border-radius:2px; background:var(--c3); margin-right:-2px;}
+.ig-h3{font-size:20px; font-weight:700; color:var(--c1); letter-spacing:.005em; margin:0 0 10px; display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px;}
+.ig-h3::before{content:''; flex:none; align-self:center; width:4px; height:24px; border-radius:0; background:var(--c3); margin-right:2px;}
 .ig-h4{font-family:var(--mono); font-size:12px; font-weight:500; letter-spacing:.12em; text-transform:uppercase; color:#6B5F69; margin:22px 0 10px;}
 .ig-lista{margin:6px 0 0; padding-left:20px; display:flex; flex-direction:column; gap:6px; line-height:1.55;}
 .ig-tot{margin:14px 0; font-size:15px;}
@@ -77,9 +77,15 @@
 
 /* ================= Panorama ================= */
 .pan-fontes{display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end;}
-.topbar-right.pan-fontes{flex:0 1 640px; min-width:0; align-self:flex-end; padding-bottom:6px;}
-@media (max-width:760px){ .topbar-right.pan-fontes{flex-basis:100%; justify-content:flex-start;} }
+.topbar:has(.pan-fontes){flex-wrap:nowrap;}
+.topbar:has(.pan-fontes) .topbar-left{flex:0 1 auto;}
+.topbar-right.pan-fontes{flex:1 1 0; min-width:0; align-self:flex-end; align-items:center; padding-bottom:8px;}
+@media (max-width:760px){ .topbar:has(.pan-fontes){flex-wrap:wrap;} .topbar-right.pan-fontes{flex-basis:100%; justify-content:flex-start;} }
 .pan-fontes:empty{display:none;}
+/* alerta na barra de títulos: relatórios em datas diferentes ou faltando; leva às importações */
+.pan-alerta-ic{display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; padding:0; border-radius:50%; border:1px solid #F2B8AC; background:#FCE5E1; color:#9A2E1E; cursor:pointer; flex:none;}
+.pan-alerta-ic:hover, .pan-alerta-ic:focus-visible{background:#F9D3CB; border-color:#9A2E1E; outline:none;}
+.pan-alerta-ic svg{width:17px; height:17px;}
 /* tags das fontes: sem marcador; verde = importado hoje, vermelha = não importado hoje */
 .ig-chip.pan-tag::before{display:none;}
 .ig-chip.pan-tag-falta{background:#FCE5E1; color:#9A2E1E;}
@@ -155,7 +161,7 @@
 .pc-conf td:first-child{min-width:220px;}
 
 /* ---------- Panorama v6.9: seções, cards que abrem detalhes, telas de detalhe ---------- */
-.pan-sec{margin:44px 0 14px; display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px; font-size:19px;}
+.pan-sec{margin:44px 0 16px; display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px; font-size:20px;}
 .pan-sec-1{margin-top:26px;}
 .pan-sec-sub{font-size:13.5px; font-weight:400; color:#6B5F69; letter-spacing:0;}
 .pan-card-ir{display:flex; flex-direction:column; align-items:stretch; text-align:left; width:100%; font:inherit; color:inherit; cursor:pointer;

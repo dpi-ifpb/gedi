@@ -73,6 +73,11 @@ function panOrigem(v){
   try { localStorage.setItem(PAN_ORIGEM_CHAVE, PAN.origem); } catch(e){}
   renderPanorama();
 }
+// alerta da barra de títulos → resumo dos arquivos importados (Integrações · Tesouro Gerencial)
+function panVerImportacoes(){
+  if(typeof IG !== 'undefined') IG.aba = 'importacoes';
+  switchPage('integracoes');
+}
 // sem direcionamento: uma ação em todas as UGs
 function panSemDirAcao(v){ PAN.semdirAcao = v || ''; renderPanorama(); }
 // créditos de outros órgãos: detalhar por UG ou por órgão de origem, com busca na tabela

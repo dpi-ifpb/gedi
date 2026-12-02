@@ -78,7 +78,8 @@ body{font-size:15.5px; line-height:1.55;}
 /* ---------- página ---------- */
 .main > [id^="page-"], .form-pagina{box-sizing:border-box; width:100%; max-width:1440px; margin:0 auto;}
 .topbar{padding:28px 32px 6px; align-items:flex-end;}
-.topbar h1{font-size:30px; font-weight:800; letter-spacing:.005em; color:var(--c1); margin-top:0;}
+.topbar h1{font-family:'Oswald', 'Plus Jakarta Sans', system-ui, sans-serif; font-size:44px; line-height:1.1; font-weight:700; text-transform:uppercase; letter-spacing:.005em; color:var(--c1); margin-top:0;}
+@media (max-width:768px){ .topbar h1{font-size:32px;} }
 .topbar p{font-size:15.5px; color:#5E5160; margin-top:4px; max-width:none;}
 .topbar-left{flex:1 1 auto; min-width:0;}
 
@@ -93,8 +94,11 @@ body{font-size:15.5px; line-height:1.55;}
 .trilha a:hover, .trilha a:focus-visible{text-decoration-color:var(--c2);}
 .trilha .sep{color:#B3A6AE;}
 .trilha [aria-current]{color:var(--ink); font-weight:600;}
-.titulo-n2{margin:6px 0 6px; font-size:24px; line-height:1.25; font-weight:700; color:var(--c2); letter-spacing:.003em;}
-.texto-n2{margin:0 0 22px; font-size:15.5px; line-height:1.6; color:#5E5160;}
+/* N2: caixa alta em destaque, sobre um fio fino com um trecho grosso no início */
+.titulo-n2{margin:6px 0 14px; padding-bottom:12px; font-size:24px; line-height:1.25; font-weight:800; text-transform:uppercase; letter-spacing:.01em; color:var(--c2);
+  background:linear-gradient(var(--c1), var(--c1)) left bottom / 64px 4px no-repeat, linear-gradient(#DDD4CE, #DDD4CE) left bottom 1px / 100% 1px no-repeat;}
+.texto-n2{margin:0 0 30px; font-size:15.5px; line-height:1.6; color:#5E5160;}
+.titulo-n2.pan-n2{margin-top:30px;}
 
 /* ---------- seta "rolar para baixo" ---------- */
 .seta-rolar{display:flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:50%; padding:0;
