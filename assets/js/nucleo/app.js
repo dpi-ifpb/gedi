@@ -57,6 +57,18 @@ function ligarSetaRolar(area, botao, opcoes){
 function marcarMenuAtivo(){
   PAGES.forEach(p => { const n = document.getElementById(idNav(p)); if(n) n.classList.toggle('active', p === paginaAtual); });
 }
+// trilha (breadcrumb) acima do título da tela: módulo › tela › … Só aparece quando há itens além da tela
+// (a tela de entrada do módulo não precisa). raizOnclick: código do clique que volta à tela.
+function definirTrilha(pagina, raizOnclick, itens){
+  const esq = document.querySelector(`#page-${pagina} .topbar-left`);
+  if(!esq) return;
+  let nav = esq.querySelector('.trilha');
+  if(!nav){ nav = document.createElement('nav'); nav.className = 'trilha'; nav.setAttribute('aria-label', 'Você está em'); esq.prepend(nav); }
+  const m = MODULO_DA_PAGINA[pagina], t = TELA_DA_PAGINA[pagina];
+  const tem = itens && itens.length;
+  nav.hidden = !tem;
+  nav.innerHTML = tem ? htmlTrilha([...(m && m.titulo ? [{ rotulo: m.titulo }] : []), { rotulo: t ? t.nome : pagina, onclick: raizOnclick }, ...itens]) : '';
+}
 // faixa do topo: módulo › tela
 function atualizarFaixa(){
   const m = MODULO_DA_PAGINA[paginaAtual], t = TELA_DA_PAGINA[paginaAtual];

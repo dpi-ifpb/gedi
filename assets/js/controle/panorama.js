@@ -48,24 +48,18 @@ function panIr(tela, ug){
   PAN.tela = PAN_TELAS.includes(tela) ? tela : 'resumo';
   if(ug !== undefined) PAN.ug = ug;
   renderPanorama();
-  const pag = document.getElementById('page-panorama');
-  if(pag && pag.scrollIntoView) pag.scrollIntoView({ block: 'start' });
+  // volta ao topo (a trilha fica logo abaixo da faixa do topo, que é fixa)
+  const main = document.querySelector('.main'); if(main) main.scrollTop = 0;
+  window.scrollTo(0, 0);
 }
-// trilha acima do título: Orçamento › Panorama do Orçamento › tela de detalhe (› UG)
+// trilha acima do título (só nas telas de detalhe): parte sempre do módulo › Panorama
 function desenharTrilhaPanorama(vm){
-  const nav = document.getElementById('trilhaPanorama');
-  if(!nav) return;
   const nomes = { semdir: 'Onde está o crédito sem direcionamento', execucao: 'Execução por unidade', outros: 'Créditos de outros órgãos' };
-  let itens = null;
-  if(PAN.tela === 'semdirug'){
-    const u = vm.P.ugs.find(x => x.ug === PAN.ug);
-    itens = [['resumo', 'Panorama do Orçamento'], ['semdir', nomes.semdir], [null, u ? panNomeUG(u) : `UG ${PAN.ug}`]];
-  } else if(PAN.tela === 'caminho'){
-    const u = vm.P.ugs.find(x => x.ug === PAN.ug);
-    itens = [['resumo', 'Panorama do Orçamento'], ['outros', nomes.outros], [null, `Caminho do crédito · ${u ? panNomeUG(u) : `UG ${PAN.ug}`}`]];
-  } else if(nomes[PAN.tela]) itens = [['resumo', 'Panorama do Orçamento'], [null, nomes[PAN.tela]]];
-  nav.hidden = !itens;
-  nav.innerHTML = itens ? htmlTrilha([{ rotulo: 'Orçamento' }, ...itens.map(([t, r]) => ({ rotulo: r, onclick: t ? `panIr('${t}')` : null }))]) : '';
+  const ug = () => { const u = vm.P.ugs.find(x => x.ug === PAN.ug); return u ? panNomeUG(u) : `UG ${PAN.ug}`; };
+  const itens = PAN.tela === 'semdirug' ? [{ rotulo: nomes.semdir, onclick: "panIr('semdir')" }, { rotulo: ug() }]
+    : PAN.tela === 'caminho' ? [{ rotulo: nomes.outros, onclick: "panIr('outros')" }, { rotulo: `Caminho do crédito · ${ug()}` }]
+    : nomes[PAN.tela] ? [{ rotulo: nomes[PAN.tela] }] : [];
+  definirTrilha('panorama', "panIr('resumo')", itens);
 }
 
 // sem direcionamento: uma ação em todas as UGs
