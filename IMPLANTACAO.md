@@ -1,3 +1,18 @@
+# Atualização v6.9.3 · Tabelas retas, fundo mais claro e trilha (02/12/2026)
+
+## 1 · Firebase
+Nada a fazer.
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## O que mudou
+- Tabelas com cantos retos (os demais blocos continuam arredondados).
+- Fundo da área de conteúdo mais claro.
+- Trilha (breadcrumb) em letra menor, sempre a partir do módulo (Orçamento › Panorama › …), só nas telas de detalhe: a tela de entrada do módulo, como o Panorama, não tem trilha. Com a trilha, ela fica perto da faixa do topo, e dela até o título fica o mesmo espaço que a faixa tem do título nas telas sem trilha. A trilha passa a ser uma peça comum (`definirTrilha`), pronta para as demais telas.
+
+---
+
 # Atualização v6.9.2 · Sem direcionamento por ação e a pagar (02/12/2026)
 
 ## 1 · Firebase
