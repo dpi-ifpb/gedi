@@ -1,32 +1,35 @@
 /* ================= Entrada (login) e usuário na faixa do topo ================= */
 #appRoot{display:flex; min-height:100vh; width:100%;}
 
-/* tela de entrada: ilustração à esquerda, formulário branco à direita */
+/* tela de entrada: ilustração à esquerda, formulário branco à direita.
+   A ilustração fica no fluxo, abaixo do texto (nunca por baixo dele); some quando a tela
+   empilha (larguras menores) ou fica em pé (celular, tablet na vertical). */
 .auth-gate.entrada{
   position:fixed; inset:0; z-index:100; overflow-y:auto;
   display:flex; flex-wrap:wrap; align-items:stretch; background:#FFFFFF;
 }
 .entrada-vitrine{
-  flex:999 1 560px; min-width:0; min-height:520px; box-sizing:border-box; padding:48px 56px;
-  display:flex; flex-direction:column; gap:24px;
-  background-color:#FDF5F0; background-image:url('../img/login-ilustracao.jpg');
-  background-size:cover; background-position:left bottom; background-repeat:no-repeat;
+  flex:999 1 560px; min-width:0; box-sizing:border-box; padding:48px 56px 0;
+  display:flex; flex-direction:column; gap:24px; background-color:#FDF5F0; overflow:hidden;
 }
 .marca{display:flex; flex-direction:column; line-height:1.2;}
 .marca-nome{font-weight:800; font-size:22px; letter-spacing:.06em; color:var(--c1);}
 .marca-sub{font-family:'JetBrains Mono', ui-monospace, monospace; font-size:11.5px; letter-spacing:.14em; text-transform:uppercase; color:#6B5F69; margin-top:2px;}
-.entrada-tese{max-width:32rem; margin-top:32px;}
-.entrada-tese h1{font-size:44px; line-height:1.08; font-weight:800; letter-spacing:0; color:var(--c1); margin-top:12px;}
-.entrada-tese p{margin-top:16px; font-size:17.5px; line-height:1.55; color:#5E5160; max-width:36ch;}
-.sobrescrito{display:block; font-family:'JetBrains Mono', ui-monospace, monospace; font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--c2);}
+.entrada-tese{max-width:32rem; margin-top:40px;}
+.entrada-tese h1{font-size:44px; line-height:1.08; font-weight:800; letter-spacing:0; color:var(--c1);}
+.entrada-tese p{margin-top:16px; font-size:17.5px; line-height:1.55; color:#5E5160; max-width:38ch;}
+.entrada-ilustracao{display:block; margin:auto 0 0 -56px; width:min(calc(100% + 56px), 980px); max-height:55vh; height:auto;
+  object-fit:contain; object-position:left bottom;}
 
-.entrada-forma{flex:1 1 440px; min-width:0; box-sizing:border-box; padding:48px 32px; display:grid; place-items:center; background:#FFFFFF;}
+/* coluna branca: logo centralizada, maior e mais alta; formulário logo abaixo */
+.entrada-forma{flex:1 1 440px; min-width:0; box-sizing:border-box; padding:clamp(40px, 9vh, 96px) 32px 48px;
+  display:flex; flex-direction:column; align-items:center; gap:clamp(28px, 6vh, 56px); background:#FFFFFF;}
+.forma-logo{display:block; height:128px; width:auto;}
 .forma-caixa{width:100%; max-width:380px;}
-.forma-logo{display:block; height:64px; width:auto; margin-bottom:28px;}
-.forma-caixa h2{font-size:32px; font-weight:700; letter-spacing:.005em; color:var(--c1);}
-.forma-caixa .subtitulo{margin-top:8px; font-size:16px; color:#5E5160;}
+.forma-caixa h2{font-size:26px; font-weight:700; letter-spacing:.005em; color:var(--c1);}
+.forma-caixa .subtitulo{margin-top:6px; font-size:16px; color:#5E5160;}
 .auth-google-btn{
-  margin-top:28px; display:flex; align-items:center; justify-content:center; gap:12px; width:100%; min-height:50px;
+  margin-top:24px; display:flex; align-items:center; justify-content:center; gap:12px; width:100%; min-height:50px;
   background:#FFFFFF; border:1px solid var(--border); border-radius:10px; padding:12px 16px;
   font-family:'Plus Jakarta Sans', system-ui, sans-serif; font-size:16px; font-weight:600; color:var(--ink); cursor:pointer;
   transition:background .15s ease, border-color .15s ease;
@@ -41,11 +44,23 @@
 .rodape-forma{margin-top:28px; padding-top:16px; border-top:1px solid var(--border); font-size:14px; color:#6B5F69;}
 .rodape-forma a{color:var(--c2);}
 
-@media (max-width:760px){
-  .entrada-vitrine{flex-basis:100%; min-height:0; padding:32px 24px 60vw; background-size:100% auto; background-position:center bottom;}
-  .entrada-tese{margin-top:8px;}
-  .entrada-tese h1{font-size:32px;}
-  .entrada-forma{padding:32px 20px 48px;}
+/* tela empilhada (abaixo de ~1000 px) ou em pé: sem ilustração, tudo numa coluna, formulário em cartão */
+@media (max-width:999px), (orientation:portrait){
+  .auth-gate.entrada{flex-direction:column; flex-wrap:nowrap; background:#FDF5F0;}
+  .entrada-vitrine{flex:none; padding:32px 24px 0; gap:0;}
+  .entrada-ilustracao{display:none;}
+  .entrada-tese{margin-top:24px; max-width:40rem;}
+  .entrada-tese h1{font-size:34px;}
+  .entrada-tese p{font-size:16px; margin-top:12px;}
+  .entrada-forma{flex:none; align-self:center; width:calc(100% - 24px); max-width:520px; margin:24px 12px 32px;
+    padding:28px 24px 24px; gap:24px; border:1px solid var(--border); border-radius:18px;}
+  .forma-logo{height:88px;}
+}
+@media (max-width:480px){
+  .entrada-vitrine{padding:28px 20px 0;}
+  .entrada-tese h1{font-size:28px; line-height:1.12;}
+  .entrada-forma{padding:24px 18px 20px;}
+  .forma-logo{height:76px;}
 }
 
 /* usuário na faixa do topo */

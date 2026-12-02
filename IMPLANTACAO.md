@@ -1,3 +1,103 @@
+# Atualização v6.8 · Organização em camadas (MVC) (02/12/2026)
+
+## 1 · Firebase
+Nada a fazer: as regras são as mesmas da 6.7.1. (Se a 6.7.1 ainda não foi publicada, publique antes o `firebase/firestore.rules` deste zip.)
+
+## 2 · GitHub
+1. Apague do repositório a pasta `assets/js/modulos/integracoes/` e os arquivos `assets/js/modulos/orcamento/panorama.js` e `assets/js/modulos/orcamento/peca.js` (o código foi para as novas pastas).
+2. Arraste o CONTEÚDO da pasta `gedi` deste zip para o GitHub e faça o Commit. Entram as pastas novas `assets/js/modelo/`, `assets/js/visao/` e `assets/js/controle/`.
+
+## O que mudou
+- Nada muda para quem usa: telas, números e permissões são os mesmos.
+- Integrações (Tesouro Gerencial), Panorama e Peça Orçamentária passam a seguir a arquitetura MVC: **modelo** (regras e cálculos, sem tela), **visão** (HTML) e **controle** (estado da tela e cliques). A regra está no README, seção 9, e vale para todo código novo. As demais telas migram nas próximas versões.
+
+---
+
+# Atualização v6.7.1 · Leitor por unidade, dotação só na visão sistêmica e Excel do Tesouro Gerencial (02/12/2026)
+
+## 1 · Firebase (faça primeiro)
+As **regras mudaram** (a dotação passa a ser lida só pela visão sistêmica). Em Console do Firebase → Firestore Database → **Regras**, substitua todo o conteúdo pelo arquivo `firebase/firestore.rules` deste zip e clique em **Publicar**.
+
+## 2 · GitHub
+Arraste o CONTEÚDO da pasta `gedi` deste zip para o GitHub e faça o Commit.
+
+## O que mudou
+- **Leitor Orçamentário-Financeiro por unidade**: em Administração → Usuários, o perfil passa a ter a escolha de unidades. Com unidades indicadas, a pessoa consulta só elas: demandas, receitas, transferências, Panorama, Peça e, no Tesouro Gerencial, Créditos e Execuções. Com **Todas as unidades**, é o leitor sistêmico (IFPB inteiro). Quem já era leitor continua com todas as unidades até o cadastro ser alterado. A aba Dotações continua mostrando o IFPB inteiro (é o orçamento da instituição, sem divisão por unidade).
+- **Dotação só na visão sistêmica**: a aba Dotações do Tesouro Gerencial, a conferência da peça com o crédito do exercício e os números de dotação do Panorama aparecem só para o administrador e para gestor de orçamento, gestor de planejamento ou leitor orçamentário com **todas as unidades**. A restrição também está nas regras do Firebase: para os demais, os dados da dotação nem são enviados ao navegador.
+- **Planilha Excel (.xlsx)** aceita no envio do Tesouro Gerencial (o relatório de execuções às vezes só sai em Excel). As células mescladas são preenchidas na leitura; o leitor de Excel é carregado só quando um .xlsx é escolhido.
+- Separador dos CSV reconhecido respeitando as aspas (tabulação, ponto e vírgula ou vírgula; recomendado: tabulação) e observações em Windows-1252 sem o "ŽŽ" no fim (6.6.1 e 6.6.2).
+
+---
+
+# Atualização v6.6.2 · Peça Orçamentária (01/12/2026)
+
+## 1 · Firebase (faça primeiro)
+As **regras mudaram** (nova coleção `pecas`). Em Console do Firebase → Firestore Database → **Regras**, substitua todo o conteúdo pelo arquivo `firebase/firestore.rules` deste zip e clique em **Publicar**.
+
+## 2 · GitHub (dpi-ifpb/gedi)
+Arraste o CONTEÚDO da pasta `gedi` deste zip (Add file → Upload files) e faça o Commit (inclui o novo `assets/js/modulos/orcamento/peca.js`). A página recarrega sozinha na versão 6.6.
+
+## 3 · Primeira versão
+Em **Orçamento → Peça Orçamentária**, como administrador ou gestor de orçamento com todas as unidades: **Nova versão** → tipo **Aprovada (LOA)** → começar a partir da **Formação do Orçamento** (o total de cada unidade vai para a ação, o grupo de despesa e o RP escolhidos; o padrão é 20RL · custeio · RP 2). Depois, **Editar valores** para acrescentar as outras ações (assistência estudantil, investimento, emendas…), conferir com o crédito do exercício e **Publicar**.
+
+## O que mudou
+- **Peça Orçamentária** (nova tela no módulo Orçamento): versões PLOA, LOA e Ajuste; rascunho editável numa grade unidade × ação · GND · RP, com totais e diferença para a vigente; publicar (a anterior fica substituída) e descartar rascunho; tudo no histórico.
+- **Conferência com o crédito do exercício** por ação · GND · RP: confere, falta distribuir, distribuído acima do disponível ou **restrição a revisar** (contingenciamento ou bloqueio ainda não refletido nas unidades: o setor de orçamento define o impacto e publica um ajuste com motivo).
+- **Panorama**: previsto na peça × recebido × a receber por unidade, e aviso das restrições ainda não revistas.
+- Perguntas frequentes: nova seção sobre a peça.
+- Leitura dos arquivos do Tesouro Gerencial: o separador passa a ser reconhecido respeitando as aspas, de modo que tabulação, ponto e vírgula e vírgula funcionam (recomendado: tabulação). Observações exportadas em Windows-1252 deixam de terminar em "ŽŽ".
+
+---
+
+# Atualização v6.5.1 · Panorama: crédito, direcionamento e apropriação (01/12/2026)
+
+## Instalação
+Só arquivos: arraste o CONTEÚDO da pasta `gedi` deste zip para o GitHub (Add file → Upload files) e faça o Commit. As regras do Firebase não mudaram desde a 6.4. Se a 6.4 ainda não foi instalada, siga primeiro os passos dela (abaixo) e use este zip.
+
+## O que mudou
+- **Panorama reorganizado** em crédito e execução:
+  - **Crédito do exercício** (dotação atualizada) = **indisponível** (restrições externas: contingenciado e bloqueado) + **disponível**.
+  - **Disponível** = **direcionado** (pré-empenhado + empenhado) + **sem direcionamento**. O pré-empenho deixa de contar como indisponível: é crédito reservado pelo IFPB para um destino conhecido (6.5.1).
+  - **Disponível sem direcionamento**, com quanto está na Reitoria e nos campi e há quanto tempo está parado, em média.
+  - **Execução**: direcionado (empenhado e pré-empenhado), **apropriado** (liquidado, como no SIAFI) e a apropriar, pago e a pagar, restos a pagar.
+  - Barra **para onde foi o crédito** e gráfico **ao longo do ano** (crédito disponível × empenhado acumulados, mês a mês).
+  - **Onde está o crédito sem direcionamento**: por UG, crédito disponível, empenhado, sem direcionamento, **há quanto tempo está parado** (até 30, 31–90, mais de 90 dias) e **tempo médio até o destino**.
+  - **Por ação**: crédito, indisponível, disponível, empenhado, sem direcionamento, a apropriar e priorizado.
+  - **Execução por unidade** (pela UGR) e **destaques de outros órgãos**, separados do crédito do IFPB.
+  - Aviso quando dotações, créditos e execuções estão em datas diferentes.
+- O descentralizado aos campi passa a ser líquido das devoluções.
+
+---
+
+# Atualização v6.4 · Execução do SIAFI (30/11/2026)
+
+## 1 · Firebase (faça primeiro)
+As **regras mudaram** (novos tipos de importação `execucao` e `eventos`; até 120 partes por importação). Em Console do Firebase → Firestore Database → **Regras**, substitua todo o conteúdo pelo arquivo `firebase/firestore.rules` deste zip e clique em **Publicar**.
+
+## 2 · GitHub (dpi-ifpb/gedi)
+Arraste o CONTEÚDO da pasta `gedi` deste zip (Add file → Upload files) e faça o Commit. A página recarrega sozinha na versão 6.4.
+
+## 3 · Cadastro: UGRs
+Em **Administração → Cadastros**, clique em **Conferir dados básicos** e marque as **85 UGRs novas** (arquivo `dados/base/ugrs.json`, levantado do relatório de execução de 2026). Com elas, Pedras de Fogo, Areia, João Pessoa Zona Sul, Cabedelo Centro e Soledade passam a ter os valores próprios, e Projetos de Extensão e de Pesquisa aparecem como setores.
+
+## 4 · Primeiro envio da execução
+Em **Integrações → Tesouro Gerencial → Enviar arquivo**, escolha **os dois arquivos de uma vez**: **Execuções** e **Execuções – eventos** (do mesmo dia). O GEDI mostra a prévia de cada um, na ordem, e confere os dois entre si. O arquivo de execuções tem cerca de 20 MB: a leitura leva alguns segundos e a gravação, cerca de meio minuto.
+
+## Os dois relatórios no Tesouro Gerencial
+- **Execuções** · filtros: Ano Lançamento = exercício; Órgão UGE = 26417. Linhas: Dia Lançamento, NE CCor, NE CCor - Descrição, NE CCor - Núm. Processo, NE CCor - Favorecido, UG Executora, UG Responsável (sem prefixo), Natureza Despesa Detalhada, PI, Fonte SOF, Resultado Primário Lei, Plano Orçamentário. Colunas: Item Informação 29, 31, 34, 35, 36, 37, 38, 40, 41, 42, 44 e 46, métrica Movim. Líquido - Moeda Origem (Item Informação). Sem Evento e sem Documento Origem.
+- **Execuções – eventos** · mesmos filtros. Linhas: Dia Lançamento, NE CCor e Evento. Colunas: itens 29, 37 e 42, mesma métrica.
+
+## O que mudou
+- **Integrações → Execuções** (nova aba): empenhado, liquidado, pago e restos a pagar por unidade e setor; lista de empenhos com busca (NE, processo, favorecido, descrição) e filtros; ao clicar num empenho, a **linha do tempo**: emissão, reforços, anulações, liquidações e pagamentos, com o saldo a liquidar e a pagar a cada passo.
+- **Envio de vários arquivos de uma vez**, conferidos e importados em sequência; **conferência cruzada** entre execuções e eventos; aviso quando estão em datas diferentes.
+- **Panorama**: empenhado, liquidado, pago e restos a pagar; empenhado por ação; empenhado e pago por unidade e setor; empenhado nas demandas pelas NEs ligadas a elas.
+- **Vínculo NE → demanda**: pelo ID do GEDI escrito na **descrição da NE** (ex.: #AR.0001.2.000) ou, sem ele, pelo mesmo processo (quando o processo é de uma só demanda).
+- **Privacidade**: de empenhos a pessoa física, o GEDI não guarda CPF, nome nem o texto da descrição; CPF e matrícula escritos em outras descrições são omitidos.
+- **UGRs**: 85 UGRs nos dados básicos; UGR com o mesmo código da UG de uma unidade vai para essa unidade sem cadastro.
+- **Como funciona** e **Perguntas frequentes** atualizados com os dois relatórios.
+
+---
+
 # Atualização v6.3 · Integrações com o Tesouro Gerencial (29/11/2026)
 
 ## 1 · Firebase (faça primeiro)
@@ -13,21 +113,25 @@ Entre como administrador e abra **Administração → Cadastros**. No alto apare
 Nada é apagado e tudo vai para o histórico. Para mudar os dados básicos depois (ex.: incluir as UGRs), edite os arquivos em `dados/base` no GitHub, publique e confira de novo.
 
 ## 4 · Primeiro envio
-Em **Integrações → Tesouro Gerencial → Enviar arquivo**, envie os CSVs de **Dotação** e de **Notas de crédito** exportados do Tesouro Gerencial. Quem envia: administrador ou gestor de orçamento com **todas as unidades**. Os demais perfis com acesso ao orçamento consultam.
+Em **Integrações → Tesouro Gerencial → Enviar arquivo**, envie os CSVs de **Dotações** e de **Créditos** exportados do Tesouro Gerencial. Quem envia: administrador ou gestor de orçamento com **todas as unidades**. Os demais perfis com acesso ao orçamento consultam.
 
 ## O que mudou
+- **Panorama** (primeira tela do módulo Orçamento): o que os dados importados já mostram do exercício. Para perfis sistêmicos: dotação atualizada, indisponível, descentralizado aos campi e demandas priorizadas, por ação e por unidade. Para quem tem escopo de unidades: crédito recebido, créditos de outros órgãos, priorizado e empenhado das suas unidades. Peça orçamentária e execução do SIAFI entram nas próximas etapas.
 - **Novo módulo Integrações**, com a tela **Tesouro Gerencial** e as abas:
   - **Importações**: situação de cada relatório (dados até que dia, em dia ou atrasado) e histórico de envios, com remoção mediante motivo.
   - **Enviar arquivo**: o GEDI reconhece o relatório pelas colunas, confere a estrutura e mostra novas, alteradas, que saíram e iguais antes de gravar. Arquivo idêntico ao vigente é recusado.
-  - **Dotação**: dotação por ação, PO e resultado primário (inicial, suplementar, cancelada e remanejada, atualizada, indisponível por tipo), descentralizado pela Reitoria e saldo na setorial, mais a linha do tempo dos movimentos.
-  - **Notas de crédito**: crédito líquido por UG (provisão e destaque, recebido e concedido) e a lista de documentos de cada UG.
+  - **Dotações**: dotação por ação, PO e resultado primário (inicial, suplementar, cancelada e remanejada, atualizada, indisponível por tipo), descentralizado pela Reitoria e saldo na setorial, mais a linha do tempo dos movimentos.
+  - **Créditos**: crédito líquido por UG (provisão e destaque, recebido e concedido) e a lista de documentos de cada UG.
   - **Como funciona**: colunas esperadas, regras de leitura, eventos do SIAFI e as fórmulas que levam do arquivo às análises.
 - **Unidades com vigência por exercício** (“No IFPB”), tipo e unidade executora para as que não têm UG. As 7 unidades do IF Sertão-PB valem até 2026; as 4 em implantação, desde 2027. Uma demanda não pode ser registrada para uma unidade fora da vigência do ano.
 - **UGRs** (nova aba em Cadastros): unidade administrada, setor gestor (ex.: Extensão) ou outro. A coluna **UG Responsável** é lida dos relatórios quando existir.
 - **Pendências de cadastro nas importações**: UG ou UGR sem cadastro, ou unidade fora da vigência, aparecem como aviso com o cadastro já preenchido.
 - **Dados básicos versionados** (pasta `dados/base`) e o botão **Conferir dados básicos**, no lugar de “Carregar valores padrão”.
 - **Perguntas frequentes**: novas seções sobre as integrações e o cadastro.
+- **Tela de entrada**: logo do IFPB centralizada e maior, título “Entrar” menor, novo texto de apresentação (sem “Planejamento e orçamento”) e ilustração que não se sobrepõe ao texto; em telas menores ou na vertical (celular, tablet em pé) a ilustração sai e o formulário sobe, num cartão.
 - Pessoal e benefícios (RP 0 e 1) ficam guardados, mas fora das análises por padrão.
+- **Menu lateral**: os títulos dos grupos ficaram com o mesmo espaço acima e abaixo.
+- Os relatórios passaram a se chamar **Dotações** e **Créditos**, como no Tesouro Gerencial.
 
 ---
 

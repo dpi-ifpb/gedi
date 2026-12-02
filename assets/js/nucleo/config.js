@@ -37,7 +37,7 @@ const PERFIS_LEGADO = {
 };
 
 // Perfis ligados a unidades: cada um tem o seu escopo (unidades marcadas ou "todas as unidades")
-const PERFIS_COM_UNIDADES = ['gestor_planejamento', 'gestor_orcamento', 'registrador_despesas'];
+const PERFIS_COM_UNIDADES = ['gestor_planejamento', 'gestor_orcamento', 'registrador_despesas', 'leitor_orcamentario_financeiro'];
 const P_ORC = ['administrador', 'gestor_planejamento', 'gestor_orcamento', 'leitor_orcamentario_financeiro'];
 const P_RH = ['administrador', 'leitor_recursos_humanos'];
 const P_GESTAO = ['administrador', 'gestor_planejamento', 'gestor_orcamento']; // gestores (histórico, IDs, contadores)
@@ -59,6 +59,8 @@ const MODULOS = [
     { pagina: 'ajuda', nome: 'Perguntas frequentes', icone: 'ajuda', perfis: null },
   ] },
   { id: 'orcamento', titulo: 'Orçamento', telas: [
+    { pagina: 'panorama', nome: 'Panorama', icone: 'panorama', perfis: P_ORC },
+    { pagina: 'peca', nome: 'Peça Orçamentária', icone: 'peca', perfis: P_ORC },
     { pagina: 'painelOrc', nome: 'Painel do Orçamento', icone: 'painel', perfis: P_ORC },
     { pagina: 'receitas', nome: 'Receitas', icone: 'receitas', perfis: P_ORC },
     { pagina: 'lista', nome: 'Demandas', icone: 'despesas', perfis: [...P_ORC, 'registrador_despesas'], contador: 'navListaBadge' },
@@ -107,6 +109,8 @@ const ICONES_MENU = {
   pares: 'M9 4a3.2 3.2 0 1 0 0 6.4A3.2 3.2 0 1 0 9 4M17 4a3.2 3.2 0 1 0 0 6.4A3.2 3.2 0 1 0 17 4M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M13 14c.6-.3 1.3-.5 2-.5 3.3 0 6 2.7 6 6',
   simulador: 'M9 3h6v4H9zM4 7h16v14H4zM8 12h8M8 16h5',
   cadastros: 'M4 6h16M4 12h16M4 18h10M18 16a2 2 0 1 0 0 4 2 2 0 1 0 0-4',
+  panorama: 'M3 12s3.5-6.5 9-6.5 9 6.5 9 6.5-3.5 6.5-9 6.5S3 12 3 12zM12 9.25a2.75 2.75 0 1 0 0 5.5 2.75 2.75 0 0 0 0-5.5z',
+  peca: 'M4 5h16v14H4zM4 10h16M10 10v9M15 10v9',
   integracoes: 'M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5',
   usuarios: 'M12 4.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 1 0 0-7M5 20c0-3.6 3.1-6.5 7-6.5s7 2.9 7 6.5',
 };

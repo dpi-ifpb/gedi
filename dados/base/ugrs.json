@@ -1,5 +1,1111 @@
 {
- "versao": "2026-11-29",
- "sobre": "UGs Responsáveis (UGR) do SIAFI. tipo: unidade (os valores vão para a unidade indicada em 'unidade') | setor (aparece separado dentro da UG executora, ex.: Pró-Reitoria de Extensão; não vira unidade) | outro (fica somada à UG executora). ug: UG executora a que a UGR pertence. Exemplo: {\"codigo\": \"158XXX\", \"nome\": \"Pró-Reitoria de Extensão\", \"tipo\": \"setor\", \"ug\": \"158138\", \"unidade\": \"\", \"vigencia\": [{\"de\": 2026, \"ate\": null}]}",
- "ugrs": []
+ "versao": "2026-11-30",
+ "sobre": "UGs Responsáveis (UGR) do SIAFI, levantadas do relatório de execução de 2026. tipo: unidade (os valores vão para a unidade indicada em 'unidade': unidades administradas pela Reitoria e UGRs com nome de campus) | setor (aparece separado dentro da UG executora; somado em todo o IFPB, ex.: Projetos de Extensão, usada pela Reitoria e pelos campi) | outro (fica somada à UG executora: setores internos dos campi, Reitoria e órgãos externos). ug: UG em que a UGR mais aparece. Uma UGR com o mesmo código da UG de uma unidade vai para essa unidade sem precisar de cadastro.",
+ "ugrs": [
+  {
+   "codigo": "156137",
+   "nome": "C.A. Areia",
+   "tipo": "unidade",
+   "ug": "158138",
+   "unidade": "AR",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "156131",
+   "nome": "C.A. Pedras de Fogo",
+   "tipo": "unidade",
+   "ug": "158138",
+   "unidade": "PF",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "155860",
+   "nome": "C.A. Mangabeira (João Pessoa Zona Sul)",
+   "tipo": "unidade",
+   "ug": "158138",
+   "unidade": "ZS",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "155183",
+   "nome": "C.A. Cabedelo Centro",
+   "tipo": "unidade",
+   "ug": "158138",
+   "unidade": "CC",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "156024",
+   "nome": "C.A. Soledade",
+   "tipo": "unidade",
+   "ug": "158138",
+   "unidade": "SD",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "151381",
+   "nome": "UGR - Campus Campina Grande",
+   "tipo": "unidade",
+   "ug": "158281",
+   "unidade": "CG",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "151384",
+   "nome": "UGR - Campus Monteiro",
+   "tipo": "unidade",
+   "ug": "158472",
+   "unidade": "MT",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "151385",
+   "nome": "UGR - Campus Picuí",
+   "tipo": "unidade",
+   "ug": "158473",
+   "unidade": "PC",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "151386",
+   "nome": "UGR - Campus Cabedelo",
+   "tipo": "unidade",
+   "ug": "158474",
+   "unidade": "CB",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "156037",
+   "nome": "UGR - Campus Esperança",
+   "tipo": "unidade",
+   "ug": "155893",
+   "unidade": "ES",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "156038",
+   "nome": "UGR - Campus Itabaiana",
+   "tipo": "unidade",
+   "ug": "155894",
+   "unidade": "IB",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "156041",
+   "nome": "UGR - Campus Santa Rita",
+   "tipo": "unidade",
+   "ug": "155892",
+   "unidade": "SR",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "155433",
+   "nome": "UGR - Campus Avançado de Santa Rita",
+   "tipo": "unidade",
+   "ug": "158138",
+   "unidade": "SR",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "151382",
+   "nome": "UGR - Campus Cajazeiras",
+   "tipo": "unidade",
+   "ug": "158280",
+   "unidade": "CZ",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": 2026
+    }
+   ]
+  },
+  {
+   "codigo": "156040",
+   "nome": "UGR - Campus Catolé do Rocha",
+   "tipo": "unidade",
+   "ug": "155895",
+   "unidade": "CR",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": 2026
+    }
+   ]
+  },
+  {
+   "codigo": "156027",
+   "nome": "UGR - Itaporanga",
+   "tipo": "unidade",
+   "ug": "155890",
+   "unidade": "IP",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": 2026
+    }
+   ]
+  },
+  {
+   "codigo": "151383",
+   "nome": "UGR - Campus Patos",
+   "tipo": "unidade",
+   "ug": "158470",
+   "unidade": "PT",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": 2026
+    }
+   ]
+  },
+  {
+   "codigo": "151371",
+   "nome": "UGR - Campus Princesa Isabel",
+   "tipo": "unidade",
+   "ug": "158471",
+   "unidade": "PI",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": 2026
+    }
+   ]
+  },
+  {
+   "codigo": "155933",
+   "nome": "Campus de Santa Luzia",
+   "tipo": "unidade",
+   "ug": "156690",
+   "unidade": "SL",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": 2026
+    }
+   ]
+  },
+  {
+   "codigo": "156902",
+   "nome": "UGR - Santa Luzia",
+   "tipo": "unidade",
+   "ug": "158138",
+   "unidade": "SL",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": 2026
+    }
+   ]
+  },
+  {
+   "codigo": "151524",
+   "nome": "UGR - Campus Sousa",
+   "tipo": "unidade",
+   "ug": "158279",
+   "unidade": "SS",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": 2026
+    }
+   ]
+  },
+  {
+   "codigo": "154637",
+   "nome": "Projetos de Extensão",
+   "tipo": "setor",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "154702",
+   "nome": "Projetos de Pesquisa",
+   "tipo": "setor",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "155710",
+   "nome": "Reitoria - PRAE",
+   "tipo": "setor",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "155232",
+   "nome": "Reitoria - PRE",
+   "tipo": "setor",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "155231",
+   "nome": "Reitoria - PRAF",
+   "tipo": "setor",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "156168",
+   "nome": "Reitoria - PRPIPG - Inovação Tecnológica",
+   "tipo": "setor",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "156584",
+   "nome": "Polo de Inovação",
+   "tipo": "setor",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "154614",
+   "nome": "Reitoria - EaD",
+   "tipo": "setor",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "155621",
+   "nome": "Reitoria - DGFOE",
+   "tipo": "setor",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "155662",
+   "nome": "Reitoria - DGEP",
+   "tipo": "setor",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "155663",
+   "nome": "Reitoria - DCOM",
+   "tipo": "setor",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "155664",
+   "nome": "Reitoria - DGTI",
+   "tipo": "setor",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "155817",
+   "nome": "Reitoria - Diretoria de Planejamento",
+   "tipo": "setor",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "155818",
+   "nome": "Reitoria - CPA",
+   "tipo": "setor",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "155819",
+   "nome": "Reitoria - ARINTER",
+   "tipo": "setor",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "155380",
+   "nome": "Reitoria - COMPEC",
+   "tipo": "setor",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "156530",
+   "nome": "Reserva Técnica",
+   "tipo": "setor",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "156569",
+   "nome": "COPSPAD",
+   "tipo": "setor",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "156612",
+   "nome": "REITI e CODIR",
+   "tipo": "setor",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "158922",
+   "nome": "Ouvidoria",
+   "tipo": "setor",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "151370",
+   "nome": "UGR - Reitoria",
+   "tipo": "outro",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "151361",
+   "nome": "Reitoria",
+   "tipo": "outro",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "158158",
+   "nome": "Manutenção Reitoria",
+   "tipo": "outro",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "110784",
+   "nome": "ENAP - Diretoria de Desenvolvimento Profissional",
+   "tipo": "outro",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "133150",
+   "nome": "Despesas Sistêmicas - IFCE",
+   "tipo": "outro",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "151346",
+   "nome": "UFSJ - Pró-Reitoria de Gestão de Pessoas",
+   "tipo": "outro",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "151559",
+   "nome": "IFPI - Reitoria",
+   "tipo": "outro",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "151691",
+   "nome": "IFMA - PROAD",
+   "tipo": "outro",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "152157",
+   "nome": "IFMT - Propessoas",
+   "tipo": "outro",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "152524",
+   "nome": "IFS - PROGEP",
+   "tipo": "outro",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "156683",
+   "nome": "IFAL - Comissão Permanente do Pessoal Docente",
+   "tipo": "outro",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "157049",
+   "nome": "IFSULDEMINAS - PROGEP",
+   "tipo": "outro",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "158864",
+   "nome": "UFCG - Secretaria de Recursos Humanos",
+   "tipo": "outro",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "159195",
+   "nome": "Universidade Federal de Campina Grande",
+   "tipo": "outro",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "200456",
+   "nome": "Diretoria de Cidadania e Alternativas Penais",
+   "tipo": "outro",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "690009",
+   "nome": "Centro de Serviços Compartilhados - MEMP",
+   "tipo": "outro",
+   "ug": "158138",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "151380",
+   "nome": "UGR - JP - DAPF",
+   "tipo": "outro",
+   "ug": "158469",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "151893",
+   "nome": "UGR - JP - UA1 - Construção, Design e Meio Ambiente",
+   "tipo": "outro",
+   "ug": "158469",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "151894",
+   "nome": "UGR - JP - UA2 - Informática",
+   "tipo": "outro",
+   "ug": "158469",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "151896",
+   "nome": "UGR - JP - UA3 - Indústria, Eletrônica e Mecânica",
+   "tipo": "outro",
+   "ug": "158469",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "151897",
+   "nome": "UGR - JP - UA4 - Formação Geral",
+   "tipo": "outro",
+   "ug": "158469",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "151898",
+   "nome": "UGR - JP - UA5 - Gestão",
+   "tipo": "outro",
+   "ug": "158469",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "151914",
+   "nome": "UGR - JP - CMRP",
+   "tipo": "outro",
+   "ug": "158469",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "152622",
+   "nome": "UGR - JP - DG",
+   "tipo": "outro",
+   "ug": "158469",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "152623",
+   "nome": "UGR - JP - DDE",
+   "tipo": "outro",
+   "ug": "158469",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "155377",
+   "nome": "UGR - JP - DIPPED",
+   "tipo": "outro",
+   "ug": "158469",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "155378",
+   "nome": "UGR - JP - DAEST",
+   "tipo": "outro",
+   "ug": "158469",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "155534",
+   "nome": "UGR - DGDP - JP",
+   "tipo": "outro",
+   "ug": "158469",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "155580",
+   "nome": "UGR - JP - DAA",
+   "tipo": "outro",
+   "ug": "158469",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "155581",
+   "nome": "UGR - JP - CTI",
+   "tipo": "outro",
+   "ug": "158469",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "155935",
+   "nome": "Mestrado em Engenharia Elétrica - PPGEE",
+   "tipo": "outro",
+   "ug": "158469",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "156163",
+   "nome": "Departamento de Orçamento e Finanças - DOF (JP)",
+   "tipo": "outro",
+   "ug": "158469",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "156164",
+   "nome": "Restaurante Estudantil (JP)",
+   "tipo": "outro",
+   "ug": "158469",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "156167",
+   "nome": "Departamento de Ensino Profissional - DEP (JP)",
+   "tipo": "outro",
+   "ug": "158469",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "156920",
+   "nome": "Departamento de Logística - JP",
+   "tipo": "outro",
+   "ug": "158469",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "156922",
+   "nome": "Biblioteca (JP)",
+   "tipo": "outro",
+   "ug": "158469",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": null
+    }
+   ]
+  },
+  {
+   "codigo": "157175",
+   "nome": "Hospital Veterinário Adílio Santos (Sousa)",
+   "tipo": "outro",
+   "ug": "158279",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": 2026
+    }
+   ]
+  },
+  {
+   "codigo": "157176",
+   "nome": "Assistência Estudantil Sousa",
+   "tipo": "outro",
+   "ug": "158279",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": 2026
+    }
+   ]
+  },
+  {
+   "codigo": "157160",
+   "nome": "Unidade Acadêmica de Indústria - Cajazeiras",
+   "tipo": "outro",
+   "ug": "158280",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": 2026
+    }
+   ]
+  },
+  {
+   "codigo": "157161",
+   "nome": "Unidade Acadêmica de Construção Civil - Cajazeiras",
+   "tipo": "outro",
+   "ug": "158280",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": 2026
+    }
+   ]
+  },
+  {
+   "codigo": "157162",
+   "nome": "Unidade Acadêmica de Informática - Cajazeiras",
+   "tipo": "outro",
+   "ug": "158280",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": 2026
+    }
+   ]
+  },
+  {
+   "codigo": "157163",
+   "nome": "Unidade Acadêmica de Formação Geral - Cajazeiras",
+   "tipo": "outro",
+   "ug": "158280",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": 2026
+    }
+   ]
+  },
+  {
+   "codigo": "157164",
+   "nome": "Coordenação de Pesquisa - Cajazeiras",
+   "tipo": "outro",
+   "ug": "158280",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": 2026
+    }
+   ]
+  },
+  {
+   "codigo": "157165",
+   "nome": "Coordenação de Extensão - Cajazeiras",
+   "tipo": "outro",
+   "ug": "158280",
+   "unidade": "",
+   "vigencia": [
+    {
+     "de": null,
+     "ate": 2026
+    }
+   ]
+  }
+ ]
 }

@@ -484,7 +484,7 @@ const DESCRICAO_PERFIS = {
   gestor_planejamento: 'Demanda, cadastra (demanda já priorizada) e prioriza despesas; lança a execução. Fonte do recurso: a própria unidade ou, se tiver a Reitoria, a Reitoria.',
   gestor_orcamento: 'Lança as receitas (previsões e chegadas) e as transferências (repasses, trocas e NCs) das suas unidades.',
   registrador_despesas: 'Demanda despesas das suas unidades e as edita enquanto aguardam priorização.',
-  leitor_orcamentario_financeiro: 'Consulta o módulo Orçamento (painel, receitas, despesas e transferências).',
+  leitor_orcamentario_financeiro: 'Consulta o módulo Orçamento, só das unidades indicadas (com “Todas as unidades”, o IFPB inteiro).',
   leitor_recursos_humanos: 'Consulta Estrutura Organizacional e Funções Gratificadas.',
 };
 // texto curto do escopo: "Todas as unidades" ou a lista

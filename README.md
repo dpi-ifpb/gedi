@@ -173,7 +173,7 @@ Os perfis são **acumuláveis** (uma pessoa pode ter vários). O acesso é pela 
 | **Gestor de Planejamento** *(por unidade)* | Demanda e **analisa** as demandas das suas unidades: **prioriza** (fonte: a própria unidade ou, se tiver a Reitoria, a Reitoria), **devolve para ajuste**, **não prioriza** e **cancela** (até o 1º empenho) |
 | **Gestor de Orçamento** *(por unidade)* | Lança **receitas** (previsões e chegadas), **transferências** (repasses, trocas, NCs e anulações) e a **execução das demandas** (empenhos, pagamentos, evolução física) das suas unidades |
 | **Demandante de Despesas** *(por unidade)* | **Demanda** nas suas unidades, edita enquanto está em análise, **ajusta e reenvia** as devolvidas e pode retirar (cancelar) as que ainda não foram priorizadas |
-| **Leitor Orçamentário-Financeiro** | Consulta o módulo Orçamento e as Demandas |
+| **Leitor Orçamentário-Financeiro** *(por unidade)* | Consulta o módulo Orçamento e as Demandas só das unidades indicadas (demandas, receitas, transferências, Panorama, Peça, Créditos e Execuções do Tesouro Gerencial); com **Todas as unidades**, consulta o IFPB inteiro (leitor sistêmico). **Dotação** (aba Dotações, conferência da peça, crédito do exercício no Panorama): só a visão sistêmica — administrador ou gestor de orçamento, gestor de planejamento ou leitor com todas as unidades (também nas regras do Firebase). Leitores cadastrados antes da v6.7 continuam com todas as unidades |
 | **Leitor de Recursos Humanos** | Consulta Estrutura Organizacional e Funções Gratificadas |
 
 **Escopo por perfil.** Para cada perfil marcado *(por unidade)*, o administrador indica em *Administração → Usuários* as unidades em que ele vale (busca digitável, várias unidades) ou marca **Todas as unidades** (caso da DPI; vale também para unidades criadas depois). Uma pessoa pode, por exemplo, ser gestora de planejamento de Areia e Picuí e gestora de orçamento só de Areia. Gestores e leitores consultam todas as unidades; o escopo limita o que podem **gravar**. Gestores também consultam o histórico (`#auditoria`).
@@ -231,11 +231,19 @@ Com a transferência *realizada*, a demanda passa para **Minhas pendências** do
 **Perguntas frequentes** (no menu, logo abaixo de Início, para todos os perfis): perguntas organizadas por seção (Acesso e navegação, Demandas, Análise e priorização, Transferências e NCs, Execução, Receitas e Painel do Orçamento, Administração), com busca por palavra (ignora acentos e destaca o termo) e filtro por seção. Cada pessoa vê só as seções das telas que acessa. O conteúdo fica em `assets/js/modulos/ajuda/perguntas.js`: para incluir uma pergunta, acrescente `{ p, r }` na seção certa.
 
 **Orçamento** (receitas e despesas no mesmo módulo)
+- **Panorama**: o exercício a partir dos relatórios importados do Tesouro Gerencial (só ações acompanhadas e só o orçamento do IFPB, UO 26417).
+  - **Crédito** (dotação atualizada: o que o IFPB tem para receber no ano) = **indisponível** (restrições externas: contingenciado e bloqueado) + **disponível**.
+  - **Disponível** = **direcionado** (pré-empenhado + empenhado) + **sem direcionamento**. O pré-empenho conta como direcionado: é decisão do IFPB, crédito reservado para um destino conhecido (embora o Tesouro Gerencial o lance no item 20, crédito indisponível).
+  - **Disponível sem direcionamento** = disponível − direcionado: crédito liberado que ainda não tem destino. Aparece por UG (**Onde está o crédito sem direcionamento**): na Reitoria, dotação disponível − provisões líquidas repassadas aos campi − pré-empenhos − empenhos; nos campi, provisões recebidas − devoluções − pré-empenhos − empenhos. Com **há quanto tempo está parado** (idade do saldo, por ordem de chegada: até 30, 31–90, mais de 90 dias) e **tempo médio até o destino** (dias entre a chegada do crédito e o pré-empenho ou empenho, ou o repasse, na Reitoria).
+  - **Apropriado** = liquidado (sentido do SIAFI); a apropriar = empenhado − liquidado; pago; a pagar = liquidado − pago; restos a pagar à parte.
+  - Barra "para onde foi o crédito", gráfico mensal de crédito disponível × empenhado acumulados, tabela por ação, execução por unidade (pela UGR) e destaques de outros órgãos separados.
+  - Perfis sistêmicos veem o IFPB inteiro; quem tem escopo de unidades vê o crédito recebido e o sem direcionamento das suas UGs. Avisa quando os relatórios estão em datas diferentes.
 - **Painel do Orçamento**: indicadores de receita, despesa e saldos, e tabela agrupada por origem, unidade, ação ou natureza. Mostra também o total de transferências ainda a realizar. Saldos negativos aparecem em vermelho. Substitui a antiga tela de Totais.
 - **Receitas**: lançamentos de previsão e de chegada, com filtros por tipo, unidade, origem, ação e natureza.
 - **Demandas**: abas **Todas**, **Minhas pendências** (o que depende de você, com contador também no menu) e **Em análise**. As demais situações (Em ajuste, Priorizada, Em execução, Concluída, Não priorizada, Cancelada) ficam no filtro **Situação**, junto com Unidade, Ano e Busca. Ao escolher uma situação, nenhuma aba fica marcada e o filtro vale para todas as demandas; clicar numa aba limpa a situação. Canceladas só aparecem quando filtradas. Cada linha mostra a situação e o **próximo passo** com o responsável. Ações: **Nova demanda** (Salvar ou Salvar e priorizar), **Analisar**, **Editar** (só quem registrou, enquanto em análise ou em ajuste; o gestor de planejamento, depois de priorizada), Execução, Ver, **Cancelar** (até o 1º empenho), Reativar (administrador) e Importar (administrador; planilha antiga → demandas já priorizadas).
 - **Transferências**: automáticas, repasses e trocas. Botões: **NCs/Documentos** (lançamentos e anulações), **Ver**, **Editar** e **Cancelar** (só manuais e enquanto previstas).
-- **Formação do Orçamento**: continua lendo a planilha "Bases e reforços orçamentários".
+- **Peça Orçamentária**: a distribuição interna do crédito do exercício por unidade × ação × grupo de despesa × resultado primário, em versões: **PLOA** (proposta), **LOA** (aprovada) e **Ajuste** (redistribuições no ano, com motivo obrigatório). Uma versão vale por vez (vigente); as anteriores ficam substituídas e guardadas, com histórico. Rascunho é editável numa grade; publicado, não muda mais. Nova versão começa da vigente, da Formação do Orçamento (total de cada unidade para a ação, grupo e RP escolhidos), da peça de outro exercício ou em branco. A **conferência** compara cada ação · GND · RP com o crédito do exercício (dotações do Tesouro Gerencial): confere quando distribui o disponível (crédito − contingenciado − bloqueado); quando há contingenciamento ou bloqueio e a versão ainda distribui o crédito cheio, aparece como **restrição a revisar** pelo setor de orçamento, que define o impacto nas unidades e publica um ajuste. Edita: administrador e gestor de orçamento com todas as unidades; os demais perfis do orçamento consultam. No **Panorama**, a peça vigente mostra previsto × recebido × a receber por unidade. Coleção `pecas/{ano}_{número}`.
+- **Formação do Orçamento**: continua lendo a planilha "Bases e reforços orçamentários" (e serve de ponto de partida para a peça).
 
 **Administração**
 - **Cadastros**, em abas: **Unidades** (sigla, nome, UG), **Origens** (sigla e código no ID), **Ações do orçamento**, **Financiadores** (código de 3 dígitos) e **Posições no ID** (tabela por ano).
@@ -264,9 +272,9 @@ O GEDI **planeja**; o SIAFI **executa**; o **Tesouro Gerencial** lê o SIAFI e d
 | NC de despesa bancada pela Reitoria | Base do ID da despesa: `#AR.0001.2.000` |
 | NC de repasse | `#TR.NNNN` |
 | Documento da troca orçamentária | `#TO.NNNN` |
-| Nota de empenho | ID da demanda |
+| Nota de empenho | ID da demanda, na **descrição** da NE |
 
-**Como o cruzamento vai funcionar** (importação em construção):
+**Como o cruzamento funciona:**
 
 | GEDI | Tesouro Gerencial |
 |---|---|
@@ -276,32 +284,38 @@ O GEDI **planeja**; o SIAFI **executa**; o **Tesouro Gerencial** lê o SIAFI e d
 | Origem | Só no GEDI (LOA/EFQ/RTC…), identificada pelo código do GEDI na observação do documento |
 | Transferência | NC (ou documento de alteração), reconhecida pelo código |
 
-### 6.1 Relatórios já integrados (v6.3)
+### 6.1 Relatórios já integrados (v6.3 e v6.4)
 
-A tela **Integrações → Tesouro Gerencial** recebe os relatórios em CSV, confere e grava. Hoje o envio é manual (administrador ou gestor de orçamento com todas as unidades); a leitura automática das submissões que chegam ao e-mail do GEDI virá em seguida, com o mesmo processamento (`assets/js/modulos/integracoes/tg-leitor.js`).
+A tela **Integrações → Tesouro Gerencial** recebe os relatórios em CSV, confere e grava. Hoje o envio é manual (administrador ou gestor de orçamento com todas as unidades); a leitura automática das submissões que chegam ao e-mail do GEDI virá em seguida, com o mesmo processamento (`assets/js/modelo/tg-leitor.js`).
 
 | Relatório | Linhas | Métrica | Regra principal |
 |---|---|---|---|
-| **Dotação** | dia, evento, UG executora, fonte, RP, plano orçamentário (ação + PO), grupo de despesa | itens 9, 10, 11, 12, 14 e 20 em Movim. Credor + Movim. Devedor | valor = credor + devedor; o evento classifica o movimento (inicial, suplementação, cancelamento, remanejamento, contingenciamento, bloqueio, pré-empenho, detalhamento) |
-| **Notas de crédito** | dia de emissão, documento, observação, emitente, UG executora, RP, favorecida, plano orçamentário, natureza, PTRES, PI, conta contábil | Movim. Líquido | crédito da UG = recebido (contas 5…) − concedido (contas 6…), pela UG executora |
+| **Dotações** | dia, evento, UG executora, fonte, RP, plano orçamentário (ação + PO), grupo de despesa | itens 9, 10, 11, 12, 14 e 20 em Movim. Credor + Movim. Devedor | valor = credor + devedor; o evento classifica o movimento (inicial, suplementação, cancelamento, remanejamento, contingenciamento, bloqueio, pré-empenho, detalhamento) |
+| **Créditos** | dia de emissão, documento, observação, emitente, UG executora, RP, favorecida, plano orçamentário, natureza, PTRES, PI, conta contábil | Movim. Líquido | crédito da UG = recebido (contas 5…) − concedido (contas 6…), pela UG executora |
+| **Execuções** | dia, NE CCor, NE CCor - Descrição, Núm. Processo, Favorecido, UG executora, UG Responsável, natureza detalhada, PI, fonte, RP, plano orçamentário | itens 29, 31, 34 (controle empenho) e 35–46 (restos a pagar) em Movim. Líquido (Item Informação) | filtros: ano e órgão da UGE 26417; empenhado, liquidado e pago por NE; restos a pagar = inscrito + reinscrito − cancelado − pago; dia “000” = abertura |
+| **Execuções – eventos** | dia, NE CCor, evento | itens 29, 37 e 42 em Movim. Líquido | dá nome aos movimentos de cada NE (emissão 401201/401219, reforço 401202, anulação 401203, cancelamento de RP…); confere com o empenhado das Execuções por NE e dia |
 
 - Cada arquivo traz o **ano inteiro** e substitui o anterior; a conferência mostra novas, alteradas e as que saíram. Arquivo idêntico é recusado.
 - **Saldo** é recusado como métrica: no Tesouro Gerencial ele soma o saldo de cada mês.
-- Remover uma importação exige motivo; a anterior volta a valer. As linhas ficam guardadas nas 10 importações mais recentes de cada relatório e exercício.
-- Banco: `tg_lotes/{id}` (resumo e nomes) e `tg_lotes/{id}/partes/pNNN` (até 1000 linhas por documento, em texto separado por tabulação).
-- Análises: dotação atualizada, indisponível por tipo, descentralizado pela setorial e saldo na setorial (aba Dotação); crédito líquido por UG e documentos (aba Notas de crédito). As UGs são ligadas às unidades pelo campo **UG** do cadastro de unidades.
+- Remover uma importação exige motivo; a anterior volta a valer. As linhas ficam guardadas nas 10 importações mais recentes de cada relatório e exercício (5 nas execuções).
+- Banco: `tg_lotes/{id}` (resumo e nomes) e `tg_lotes/{id}/partes/pNNN` (até 1000 linhas por documento, em texto separado por tabulação). Na execução, as linhas que começam com `@` são o dicionário de NEs (descrição, processo, favorecido); a gravação vai em vários envios de 8 partes e, se falhar no meio, a importação é marcada como removida.
+- **Privacidade (execução):** favorecido pessoa física não tem CPF, nome nem texto da descrição gravados (só o ID do GEDI, se houver); CPF e matrícula escritos na descrição de outras NEs são omitidos.
+- **Vínculo NE → demanda:** ID do GEDI na descrição da NE; sem ele, o mesmo processo, quando o processo é de uma só demanda.
+- Análises: dotação atualizada, indisponível por tipo, descentralizado pela setorial e saldo na setorial (aba Dotações); crédito líquido por UG e documentos (aba Créditos). As UGs são ligadas às unidades pelo campo **UG** do cadastro de unidades.
 
 ### 6.2 Unidades, vigência e UGR
 
 - **Dados básicos** versionados em `dados/base/` (`unidades.json`, `ugrs.json`, `acoes.json`, `origens.json`). Em Cadastros, **Conferir dados básicos** compara arquivo × cadastro (novos, diferentes, só no cadastro) e aplica o que o administrador escolher, com histórico. Instalação nova: aplica tudo sozinho.
 - **Vigência** (`vigencia: [{ de, ate }]`) em unidades e UGRs: define os exercícios em que contam. Ex.: as 7 unidades que passam ao IF Sertão-PB (Cajazeiras, Catolé do Rocha, Itaporanga, Patos, Princesa Isabel, Santa Luzia, Sousa) valem até 2026; Alagoa Grande, Mamanguape, Queimadas e Sapé, desde 2027.
 - **Unidade sem UG** (Areia, Cabedelo Centro, João Pessoa Zona Sul, Pedras de Fogo, Soledade e as em implantação): campo `administradaPor` (em geral, RE).
-- **UGR** (`ugrs/{código}`): `unidade` (valores vão para a unidade ligada), `setor` (separado dentro da UG executora, ex.: Extensão) ou `outro` (somado à UG).
+- **UGR** (`ugrs/{código}`): `unidade` (valores vão para a unidade ligada), `setor` (separado dentro da UG executora e somado em todo o IFPB, ex.: Projetos de Extensão) ou `outro` (somado à UG). As UGRs de 2026 (85) foram levantadas do relatório de execução e estão em `dados/base/ugrs.json`: as cinco unidades administradas pela Reitoria (C.A. Areia, Pedras de Fogo, Mangabeira, Cabedelo Centro e Soledade), as UGRs com nome de campus, os setores da Reitoria (pró-reitorias, diretorias, Projetos de Extensão e de Pesquisa, Polo de Inovação, Reserva Técnica) e as internas dos campi. Uma UGR com o mesmo código da UG de uma unidade vai para essa unidade sem cadastro.
 - Nas importações, UG ou UGR sem cadastro (ou fora da vigência) vira pendência com cadastro pré-preenchido; os valores ficam na UG executora até lá.
 
 ### 6.3 Próximas etapas
 
-Documentos importados **com** código são vinculados automaticamente e atualizam o realizado. Documentos **sem** código vão para uma fila de **não conciliados**, para o gestor vincular. A importação também trará **dotações** (previsão), **empenhos** e **pagamentos**: os empenhos e pagamentos das demandas virão diretamente do Tesouro Gerencial, substituindo o lançamento manual (provisório) da tela Execução.
+- **Peça orçamentária** (PLOA/LOA por unidade), para previsto × recebido × executado.
+- **Fila de não conciliados**: NEs sem ID nem processo reconhecível, para o gestor ligar à demanda; e a tela Execução da demanda passando a mostrar as NEs do SIAFI no lugar do lançamento manual.
+- **Leitura automática** das submissões do Tesouro Gerencial que chegam ao e-mail do GEDI.
 
 ---
 
@@ -327,6 +341,11 @@ Documentos importados **com** código são vinculados automaticamente e atualiza
 | **Fonte do recurso** | Unidade de onde sai o recurso (Reitoria, por padrão) |
 | **GND** | Grupo de natureza de despesa: 3 = custeio, 4 = investimento |
 | **NC** | Nota de crédito: descentralização de crédito entre UGs no SIAFI |
+| **Crédito (do exercício)** | Dotação atualizada: o que o IFPB tem para receber no ano; divide-se em indisponível e disponível |
+| **Indisponível** | Crédito que o IFPB não pode usar por restrição externa: contingenciado ou bloqueado (para remanejamento) |
+| **Direcionado** | Crédito disponível que já tem destino: pré-empenhado (reservado para licitação ou contratação) ou empenhado |
+| **Disponível sem direcionamento** | Crédito disponível que ainda não foi pré-empenhado nem empenhado, na Reitoria ou nos campi |
+| **Apropriado** | Liquidado, como no SIAFI; a apropriar = empenhado − liquidado |
 | **NE** | Nota de empenho |
 | **Origem** | Por onde o recurso veio (LOA, EFQ, RTC, RP2, RP6, RP7, PAC…) |
 | **PTRES** | Programa de trabalho resumido do SIAFI; não é usado no GEDI porque pode mudar a cada exercício |
@@ -343,7 +362,17 @@ Documentos importados **com** código são vinculados automaticamente e atualiza
 **Hospedagem**: site estático no GitHub Pages (repositório `dpi-ifpb/gedi`), sem build e sem framework.
 **Banco e login**: Firebase, projeto `gedi-351e0` (Authentication com Google + Cloud Firestore). As chaves em `config.js` não são secretas; a proteção está em `firebase/firestore.rules`.
 
-**Módulos e perfis.** O GEDI é organizado em módulos (Orçamento, Organização e Pessoal, Indicadores, Análises Estratégicas, Administração). O registro `MODULOS`, em `assets/js/nucleo/config.js`, lista as telas de cada módulo e os perfis que as veem; dele saem o menu lateral, as permissões de tela e a lista de telas. Cada pessoa vê só os módulos que os seus perfis liberam (com vários perfis, a soma deles). Para criar uma tela ou um módulo: acrescente-o em `MODULOS`, crie a `<div id="page-…">` no `index.html` e o código em `assets/js/modulos/<módulo>/`.
+**Módulos e perfis.** O GEDI é organizado em módulos (Orçamento, Organização e Pessoal, Indicadores, Análises Estratégicas, Administração). O registro `MODULOS`, em `assets/js/nucleo/config.js`, lista as telas de cada módulo e os perfis que as veem; dele saem o menu lateral, as permissões de tela e a lista de telas. Cada pessoa vê só os módulos que os seus perfis liberam (com vários perfis, a soma deles). Para criar uma tela ou um módulo: acrescente-o em `MODULOS`, crie a `<div id="page-…">` no `index.html` e o código nas três camadas descritas abaixo (arquitetura MVC).
+
+**Arquitetura MVC (regra para todo o desenvolvimento).** Cada tela é dividida em três camadas, cada uma num arquivo e numa pasta:
+
+| Camada | Pasta | O que faz | O que não faz |
+|---|---|---|---|
+| **Modelo** | `assets/js/data/` (banco, dados ao vivo, permissões) e `assets/js/modelo/` (regras e cálculos) | lê e grava pelo `repo.js`; calcula saldos, conferências, atribuições; recebe dados e devolve dados | não monta HTML, não lê a tela, não guarda o estado da tela |
+| **Visão** | `assets/js/visao/` | transforma os dados já calculados em HTML (funções `html…`) e desenha gráficos | não grava, não calcula regra de negócio, não altera estado; os cliques só chamam funções do controle |
+| **Controle** | `assets/js/controle/` | guarda o estado da tela (aba, exercício, filtros, edição), carrega os dados, chama o modelo, entrega à visão e responde aos cliques | não escreve HTML extenso nem repete cálculos do modelo |
+
+No `index.html` os arquivos carregam nessa ordem: dados → modelo → visão → controle. Assim, trocar de ambiente (outro banco, um servidor próprio, outro framework de tela) mexe numa camada só: o banco fica em `repo.js`; as regras do `modelo/` rodam também fora do navegador (o leitor do Tesouro Gerencial já é testado em Node e servirá à leitura automática por e-mail); a tela pode ser refeita sem tocar nos cálculos. Já seguem o padrão: Integrações (Tesouro Gerencial), Panorama e Peça Orçamentária (v6.8). As demais telas, ainda em `assets/js/modulos/`, passam para as três camadas nas próximas versões: primeiro Demandas, Receitas e Transferências; depois Administração e as demais. Código novo já nasce nas três camadas.
 
 ```
 index.html                         estrutura: entrada (login), menu, faixa do topo, telas e formulário
@@ -361,7 +390,10 @@ assets/js/nucleo/
 assets/js/data/
   repo.js                          ÚNICA camada de acesso ao banco (gravação com auditoria + histórico)
   assinaturas.js                   dados ao vivo e escopo (unidades) de cada perfil
-assets/js/modulos/
+assets/js/modelo/                  regras e cálculos (sem tela): tg-leitor.js (leitura dos relatórios), integracoes.js, panorama.js, peca.js
+assets/js/visao/                   HTML de cada tela: comum.js (formatação), integracoes.js, integracoes-como.js, panorama.js, peca.js
+assets/js/controle/                estado da tela e eventos: integracoes.js, panorama.js, peca.js
+assets/js/modulos/                 telas ainda não separadas em camadas (migração em andamento)
   orcamento/                       despesas.js, orcamento.js (painel, receitas, transferências), formacao-orcamento.js…
   pessoal/                         estrutura-organizacional.js, funcoes-gratificadas.js
   indicadores/                     indicadores.js, indicadores-historico.js

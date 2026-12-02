@@ -73,3 +73,69 @@
 .ig-pend-l{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 14px; padding:8px 0; border-top:1px solid rgba(0,0,0,.06);}
 .ig-pend-l:first-child{border-top:0;}
 .ig-sub{font-size:12.5px; color:#6B5F69;}
+
+/* ================= Panorama ================= */
+.pan-fontes{display:flex; flex-wrap:wrap; gap:8px;}
+.pan-kpis{grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));}
+.pan-kpis .kpi-value{font-size:clamp(17px, 1.45vw, 22px); white-space:nowrap; letter-spacing:-.02em;}
+.pan-alerta{border-color:#E8B98A; background:#FFF6EC;}
+.pan-acoes td:first-child{min-width:220px; max-width:320px;}
+.pan-barra{height:8px; min-width:90px; border-radius:999px; background:#F3ECE7; overflow:hidden;}
+.pan-barra i{display:block; height:100%; background:var(--c2);}
+.pan-barra i.alerta{background:#C27A2C;} .pan-barra i.ruim{background:#9A2E1E;}
+.pan-setor td{color:#5E5160; font-size:13.5px;}
+.pan-falta{margin-top:26px;}
+
+/* execuções */
+.ig-busca input{min-width:240px;}
+.ig-exu td:first-child{min-width:220px;}
+.ig-emp td{vertical-align:top;}
+.ig-emp tr.clicavel{cursor:pointer;}
+.ig-emp tr.clicavel:hover td{background:#F4ECE6;}
+.ig-emp tr.sel td{background:#EFE7F7;}
+.ig-emp .ig-obs div{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+.ig-emp td:nth-child(3){min-width:150px;}
+
+/* panorama: crédito, direcionamento e apropriação */
+.pan-titulo{margin:22px 0 10px;}
+.pan-semdir{border-color:#E8988A; background:#FFF3EE;}
+.pan-semdir .kpi-value{color:#9A2E1E;}
+.pan-comp-box{margin-top:14px; padding:16px 18px; border-radius:16px;}
+.pan-comp-tit{font-weight:600; color:var(--c1); margin-bottom:10px;}
+.pan-comp{display:flex; height:22px; border-radius:999px; overflow:hidden; background:#F3ECE7;}
+.pan-comp i{display:block; height:100%;}
+.pan-leg{display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:10px; font-size:13.5px;}
+.pan-leg span{display:inline-flex; align-items:center; gap:6px;}
+.pan-leg i{display:inline-block; width:11px; height:11px; border-radius:3px;}
+.pan-c-indisp{background:#CFC5CC;} .pan-c-pago{background:#2A1458;} .pan-c-apagar{background:#6A4BA3;}
+.pan-c-aapropriar{background:#8E1774;} .pan-c-preemp{background:#C47BB3;} .pan-c-semdir{background:#E8988A;}
+.pan-graf{padding:14px 16px; border-radius:16px;}
+.pan-idade{display:flex; height:9px; min-width:110px; border-radius:999px; overflow:hidden; background:#F3ECE7;}
+.pan-idade i{display:block; height:100%;}
+.i30{background:#F3C8A6;} .i90{background:#E8988A;} .imais{background:#9A2E1E;}
+.pan-leg-idade{font-size:12.5px; color:#6B5F69; margin-top:8px;}
+.pan-ugs td{vertical-align:top;}
+.pan-ugs td:first-child{min-width:170px; max-width:230px;}
+.pan-ugs td:first-child .fase-pct{white-space:normal; line-height:1.35;}
+.pan-ugs{font-size:14px;}
+.pan-ugs td:nth-child(5){min-width:140px;}
+.pan-ugs tr.pan-parado td:nth-child(4) b{color:#9A2E1E;}
+.pan-ugs td:nth-child(5) .fase-pct{white-space:normal; max-width:220px;}
+
+/* peça orçamentária */
+.pc-versoes tr.clicavel{cursor:pointer;} .pc-versoes tr.clicavel:hover td{background:#F4ECE6;} .pc-versoes tr.sel td{background:#EFE7F7;}
+.pc-grade-wrap{overflow-x:auto;}
+.pc-grade{font-size:13.5px;}
+.pc-grade th{position:relative; white-space:nowrap;}
+.pc-grade td:first-child{min-width:170px;}
+.pc-sub{font-size:10.5px; letter-spacing:.06em; opacity:.85; font-weight:500;}
+.pc-in{width:128px; text-align:right; font:inherit; font-variant-numeric:tabular-nums; padding:6px 8px; border:1px solid var(--border); border-radius:8px; background:#fff;}
+.pc-in:focus{outline:2px solid var(--c2); outline-offset:0; border-color:transparent;}
+.pc-in.erro{border-color:#9A2E1E; background:#FCE5E1;}
+.pc-x{position:absolute; top:4px; right:4px; border:0; background:transparent; color:inherit; opacity:.7; cursor:pointer; font-size:15px; line-height:1;}
+.pc-x:hover{opacity:1;}
+.pc-origens{display:flex; flex-direction:column; gap:8px; margin-top:4px;}
+.pc-origens label{display:flex; align-items:center; gap:8px; font-weight:500; text-transform:none; letter-spacing:0; font-family:inherit; font-size:14.5px; color:var(--ink);}
+.pc-inline{display:flex; flex-wrap:wrap; gap:8px;}
+.pc-addcol{align-items:flex-end;}
+.pc-conf td:first-child{min-width:220px;}

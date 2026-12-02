@@ -12,7 +12,7 @@
 <script>
 /* Versão desta publicação. Se o navegador estiver com arquivos antigos guardados (cache),
    o GEDI compara com versao.json (sempre buscado sem cache) e recarrega a página uma vez. */
-window.GEDI_VERSAO = '6.3';
+window.GEDI_VERSAO = '6.8';
 (function(){
   const hashInicial = location.hash;
   try{
@@ -26,13 +26,13 @@ window.GEDI_VERSAO = '6.3';
   } catch(e){}
 })();
 </script>
-<link rel="stylesheet" href="assets/css/base.css?v=6.3">
-<link rel="stylesheet" href="assets/css/tables.css?v=6.3">
-<link rel="stylesheet" href="assets/css/modal.css?v=6.3">
-<link rel="stylesheet" href="assets/css/auth.css?v=6.3">
-<link rel="stylesheet" href="assets/css/cadastros.css?v=6.3">
-<link rel="stylesheet" href="assets/css/layout.css?v=6.3">
-<link rel="stylesheet" href="assets/css/integracoes.css?v=6.3">
+<link rel="stylesheet" href="assets/css/base.css?v=6.8">
+<link rel="stylesheet" href="assets/css/tables.css?v=6.8">
+<link rel="stylesheet" href="assets/css/modal.css?v=6.8">
+<link rel="stylesheet" href="assets/css/auth.css?v=6.8">
+<link rel="stylesheet" href="assets/css/cadastros.css?v=6.8">
+<link rel="stylesheet" href="assets/css/layout.css?v=6.8">
+<link rel="stylesheet" href="assets/css/integracoes.css?v=6.8">
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -49,14 +49,14 @@ window.GEDI_VERSAO = '6.3';
       <span class="marca-sub">DPI · Reitoria · IFPB</span>
     </div>
     <div class="entrada-tese">
-      <span class="sobrescrito">Planejamento e orçamento</span>
       <h1>Gestão Estratégica e Desenvolvimento Institucional</h1>
-      <p>Receitas, despesas, transferências, estrutura e indicadores do IFPB, do planejamento à execução.</p>
+      <p>Dados, análises e indicadores que subsidiam a gestão estratégica e o desenvolvimento institucional do IFPB.</p>
     </div>
+    <img src="assets/img/login-ilustracao.jpg" alt="" aria-hidden="true" class="entrada-ilustracao">
   </section>
   <section class="entrada-forma">
+    <img src="assets/img/ifpb-logo-vertical.png" alt="Instituto Federal da Paraíba" class="forma-logo">
     <div class="forma-caixa">
-      <img src="assets/img/ifpb-logo-vertical.png" alt="Instituto Federal da Paraíba" class="forma-logo">
       <h2>Entrar</h2>
       <p class="subtitulo">Use a sua conta Google institucional.</p>
       <button type="button" class="auth-google-btn" onclick="entrarComGoogle()">
@@ -327,12 +327,33 @@ window.GEDI_VERSAO = '6.3';
     <div class="content" id="contentTransferencias"></div>
   </div>
 
+  <!-- ============ MÓDULO ORÇAMENTO · PANORAMA ============ -->
+  <div id="page-panorama" style="display:none;">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Panorama do Orçamento</h1>
+        <p>Dotações, créditos, execução e demandas priorizadas do exercício, com os dados já integrados ao GEDI.</p>
+      </div>
+    </div>
+    <div class="content" id="contentPanorama"></div>
+  </div>
+
+  <div id="page-peca" style="display:none;">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Peça Orçamentária</h1>
+        <p>A distribuição do crédito do exercício entre as unidades, em versões: proposta (PLOA), aprovada (LOA) e ajustes ao longo do ano.</p>
+      </div>
+    </div>
+    <div class="content" id="contentPeca"></div>
+  </div>
+
   <!-- ============ MÓDULO INTEGRAÇÕES · TESOURO GERENCIAL ============ -->
   <div id="page-integracoes" style="display:none;">
     <div class="topbar">
       <div class="topbar-left">
         <h1>Tesouro Gerencial</h1>
-        <p>Relatórios de dotação e de notas de crédito: o que chegou, quando, o que mudou e como os números são usados nas análises.</p>
+        <p>Relatórios de dotações, créditos e execução: o que chegou, quando, o que mudou e como os números são usados nas análises.</p>
       </div>
     </div>
     <div class="content" id="contentIntegracoes"></div>
@@ -498,35 +519,46 @@ window.GEDI_VERSAO = '6.3';
 
 </div><!-- /#appRoot -->
 
-<script src="assets/js/data/firebase-config.js?v=6.3"></script>
-<script src="assets/js/data/firebase-data-loader.js?v=6.3"></script>
-<script src="assets/js/nucleo/auth.js?v=6.3"></script>
-<script src="assets/js/nucleo/config.js?v=6.3"></script>
-<script src="assets/js/nucleo/utils.js?v=6.3"></script>
-<script src="assets/js/data/repo.js?v=6.3"></script>
-<script src="assets/js/data/assinaturas.js?v=6.3"></script>
-<script src="assets/js/data/live-loaders.js?v=6.3"></script>
-<script src="assets/js/modulos/orcamento/totais.js?v=6.3"></script>
-<script src="assets/js/modulos/orcamento/detalhamento.js?v=6.3"></script>
-<script src="assets/js/modulos/orcamento/nova-dist-custeio.js?v=6.3"></script>
-<script src="assets/js/modulos/orcamento/formacao-orcamento.js?v=6.3"></script>
-<script src="assets/js/modulos/pessoal/estrutura-organizacional.js?v=6.3"></script>
-<script src="assets/js/modulos/pessoal/funcoes-gratificadas.js?v=6.3"></script>
-<script src="assets/js/modulos/indicadores/indicadores.js?v=6.3"></script>
-<script src="assets/js/modulos/indicadores/indicadores-historico.js?v=6.3"></script>
-<script src="assets/js/modulos/analises/simulador-qe.js?v=6.3"></script>
-<script src="assets/js/modulos/analises/simulador-funcionamento.js?v=6.3"></script>
-<script src="assets/js/modulos/analises/analise-pares.js?v=6.3"></script>
-<script src="assets/js/nucleo/formularios.js?v=6.3"></script>
-<script src="assets/js/modulos/orcamento/despesas.js?v=6.3"></script>
-<script src="assets/js/modulos/orcamento/orcamento.js?v=6.3"></script>
-<script src="assets/js/modulos/administracao/administracao.js?v=6.3"></script>
-<script src="assets/js/modulos/administracao/dados-basicos.js?v=6.3"></script>
-<script src="assets/js/modulos/administracao/auditoria.js?v=6.3"></script>
-<script src="assets/js/modulos/integracoes/tg-leitor.js?v=6.3"></script>
-<script src="assets/js/modulos/integracoes/integracoes.js?v=6.3"></script>
-<script src="assets/js/modulos/ajuda/perguntas.js?v=6.3"></script>
-<script src="assets/js/modulos/ajuda/ajuda.js?v=6.3"></script>
-<script src="assets/js/nucleo/app.js?v=6.3"></script>
+<script src="assets/js/data/firebase-config.js?v=6.8"></script>
+<script src="assets/js/data/firebase-data-loader.js?v=6.8"></script>
+<script src="assets/js/nucleo/auth.js?v=6.8"></script>
+<script src="assets/js/nucleo/config.js?v=6.8"></script>
+<script src="assets/js/nucleo/utils.js?v=6.8"></script>
+<script src="assets/js/data/repo.js?v=6.8"></script>
+<script src="assets/js/data/assinaturas.js?v=6.8"></script>
+<script src="assets/js/data/live-loaders.js?v=6.8"></script>
+<script src="assets/js/modulos/orcamento/totais.js?v=6.8"></script>
+<script src="assets/js/modulos/orcamento/detalhamento.js?v=6.8"></script>
+<script src="assets/js/modulos/orcamento/nova-dist-custeio.js?v=6.8"></script>
+<script src="assets/js/modulos/orcamento/formacao-orcamento.js?v=6.8"></script>
+<script src="assets/js/modulos/pessoal/estrutura-organizacional.js?v=6.8"></script>
+<script src="assets/js/modulos/pessoal/funcoes-gratificadas.js?v=6.8"></script>
+<script src="assets/js/modulos/indicadores/indicadores.js?v=6.8"></script>
+<script src="assets/js/modulos/indicadores/indicadores-historico.js?v=6.8"></script>
+<script src="assets/js/modulos/analises/simulador-qe.js?v=6.8"></script>
+<script src="assets/js/modulos/analises/simulador-funcionamento.js?v=6.8"></script>
+<script src="assets/js/modulos/analises/analise-pares.js?v=6.8"></script>
+<script src="assets/js/nucleo/formularios.js?v=6.8"></script>
+<script src="assets/js/modulos/orcamento/despesas.js?v=6.8"></script>
+<script src="assets/js/modulos/orcamento/orcamento.js?v=6.8"></script>
+<script src="assets/js/modulos/administracao/administracao.js?v=6.8"></script>
+<script src="assets/js/modulos/administracao/dados-basicos.js?v=6.8"></script>
+<script src="assets/js/modulos/administracao/auditoria.js?v=6.8"></script>
+<!-- MVC: modelo (regras e cálculos) → visão (HTML) → controle (estado da tela e eventos) -->
+<script src="assets/js/modelo/tg-leitor.js?v=6.8"></script>
+<script src="assets/js/modelo/integracoes.js?v=6.8"></script>
+<script src="assets/js/modelo/peca.js?v=6.8"></script>
+<script src="assets/js/modelo/panorama.js?v=6.8"></script>
+<script src="assets/js/visao/comum.js?v=6.8"></script>
+<script src="assets/js/visao/integracoes.js?v=6.8"></script>
+<script src="assets/js/visao/integracoes-como.js?v=6.8"></script>
+<script src="assets/js/visao/peca.js?v=6.8"></script>
+<script src="assets/js/visao/panorama.js?v=6.8"></script>
+<script src="assets/js/controle/integracoes.js?v=6.8"></script>
+<script src="assets/js/controle/peca.js?v=6.8"></script>
+<script src="assets/js/controle/panorama.js?v=6.8"></script>
+<script src="assets/js/modulos/ajuda/perguntas.js?v=6.8"></script>
+<script src="assets/js/modulos/ajuda/ajuda.js?v=6.8"></script>
+<script src="assets/js/nucleo/app.js?v=6.8"></script>
 </body>
 </html>

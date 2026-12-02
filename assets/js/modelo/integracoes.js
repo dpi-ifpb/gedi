@@ -1,0 +1,224 @@
+/* ================= Modelo · Integrações (Tesouro Gerencial) =================
+ * Regras e cálculos sobre as importações e as linhas já lidas (tg-leitor.js):
+ * importação vigente, atribuição às unidades, vínculo NE → demanda e os números de cada aba.
+ * Sem tela e sem eventos: recebe dados e devolve dados.
+ */
+const IG_MANTER_LINHAS = 10;   // importações por relatório e exercício que guardam as linhas
+// execuções são grandes e chegam todo dia: guardam-se as linhas das 5 mais recentes
+const igManter = tipo => ['execucao', 'eventos'].includes(tipo) ? 5 : IG_MANTER_LINHAS;
+
+/* ---------------- importações ---------------- */
+const anosDosLotes = lotes => [...new Set((lotes || []).map(l => l.ano))].sort((a, b) => b - a);
+// importação em vigor: a mais recente ativa, com as linhas guardadas
+const loteVigenteEm = (lotes, tipo, ano) => (lotes || []).find(l => l.tipo === tipo && l.ano === ano && l.status === 'ativo' && !l.partesDescartadas) || null;
+// a que voltaria a valer se esta fosse removida
+const loteAnteriorEm = (lotes, l) => (lotes || []).find(x => x.tipo === l.tipo && x.ano === l.ano && x.status === 'ativo' && !x.partesDescartadas && x.id !== l.id) || null;
+// importações que deixam de guardar as linhas (fica só o resumo)
+const lotesParaDescartar = (lotes, tipo, ano) => (lotes || []).filter(l => l.tipo === tipo && l.ano === ano && !l.partesDescartadas).slice(igManter(tipo));
+function diasUteisDesde(iso){
+  if(!iso) return null;
+  const d = new Date(iso + 'T12:00:00'), hoje = new Date(); hoje.setHours(12, 0, 0, 0);
+  let n = 0;
+  for(const x = new Date(d); x < hoje; x.setDate(x.getDate() + 1)){ const w = x.getDay(); if(x > d && w !== 0 && w !== 6) n++; }
+  return n;
+}
+// situação de uma importação no histórico: vigente, substituída ou removida
+function situacaoDoLote(lotes, l){
+  if(l.status === 'removido') return 'removido';
+  const v = loteVigenteEm(lotes, l.tipo, l.ano);
+  return v && v.id === l.id ? 'vigente' : 'substituida';
+}
+// execuções e eventos andam juntos: qual dos dois falta ou está em outra data
+function situacaoParExecucao(ex, ev){
+  if(!ex && !ev) return null;
+  if(ex && !ev) return 'falta_eventos';
+  if(!ex && ev) return 'falta_execucao';
+  return ex.resumo.cobreAte !== ev.resumo.cobreAte ? 'datas' : null;
+}
+// arquivo lido (prévia) → resumo gravado com a importação
+function resumoDaImportacao(p){
+  const c = p.conferencia;
+  const resumo = { linhas: p.linhas.length, ignoradas: p.ignoradas, cobreAte: p.cobreAte, novas: c.novas.length, alteradas: c.alteradas.length,
+    sairam: p.anoNovo ? 0 : c.sairam.length, primeira: !!p.anoNovo, avisos: p.avisos.slice(0, 20) };
+  const somaC = k => Math.round(p.linhas.reduce((s, l) => s + (l[k] || 0), 0) * 100) / 100;
+  if(p.tipo === 'nc') resumo.documentos = new Set(p.linhas.map(l => l.documento)).size;
+  else if(p.tipo === 'execucao'){ resumo.empenhos = p.empenhos; resumo.empenhado = somaC('empenhado'); resumo.liquidado = somaC('liquidado'); resumo.pago = somaC('pago'); resumo.rpPago = Math.round((somaC('rppPago') + somaC('rpnpPago')) * 100) / 100; }
+  else if(p.tipo === 'eventos'){ resumo.empenhado = somaC('empenhado'); }
+  else resumo.atualizada = Math.round(p.linhas.reduce((s, l) => s + TG.atualizada(l), 0) * 100) / 100;
+  if(p.cruzamento) resumo.divergenciasPar = p.cruzamento.divergencias.length;
+  return resumo;
+}
+// números da prévia de um arquivo, por tipo de relatório
+function totaisDaPrevia(p){
+  const soma = k => p.linhas.reduce((s, l) => s + (l[k] || 0), 0);
+  const contaMov = t => p.linhas.filter(l => l.tipoMov === t && l.empenhado).length;
+  if(p.tipo === 'nc') return { documentos: new Set(p.linhas.map(l => l.documento)).size };
+  if(p.tipo === 'execucao') return { empenhos: p.empenhos, empenhado: soma('empenhado'), liquidado: soma('liquidado'), pago: soma('pago'), rpPago: soma('rppPago') + soma('rpnpPago') };
+  if(p.tipo === 'eventos') return { emissoes: contaMov('emissao'), reforcos: contaMov('reforco'), anulacoes: contaMov('anulacao'), cancelamentosRP: p.linhas.filter(l => l.rppCancelado || l.rpnpCancelado).length };
+  return { atualizada: p.linhas.reduce((s, l) => s + TG.atualizada(l), 0) };
+}
+
+/* ---------------- pendências de cadastro (UG e UGR) ----------------
+ * Cada linha é atribuída a uma unidade pela UG executora (vigente no exercício) ou pela UGR.
+ * O que não tem correspondência vira pendência. */
+function pendenciasCadastroTG(linhas, ano){
+  const ugs = new Map(), ugrs = new Map();
+  linhas.forEach(l => {
+    if(l.ug && !ugs.has(l.ug)) ugs.set(l.ug, l.ugNome);
+    if(l.ugr && !ugrs.has(l.ugr)) ugrs.set(l.ugr, { nome: l.ugrNome, ug: l.ug });
+  });
+  const r = { semUnidade: [], foraDoAno: [], ugrs: [] };
+  ugs.forEach((nome, ug) => {
+    const cad = TABELAS.unidades.find(u => u.ug === ug);
+    if(!cad) r.semUnidade.push({ ug, nome });
+    else if(!vigenteNoAno(cad, ano)) r.foraDoAno.push({ ug, nome, unidade: cad });
+  });
+  ugrs.forEach((x, ugr) => { if(!TABELAS.ugrs.some(c => c.codigo === ugr) && !TABELAS.unidades.some(u => u.ug === ugr)) r.ugrs.push({ ugr, nome: x.nome, ug: x.ug }); });
+  r.total = r.semUnidade.length + r.foraDoAno.length + r.ugrs.length;
+  return r;
+}
+// nome da UG do SIAFI sem o prefixo do IFPB (para sugerir o cadastro)
+const nomeLimpoUG = n => toTitleCasePt(String(n || '').replace(/^IFPB\s*-\s*(CAMPUS\s+(AVANCADO\s+)?)?/i, '').trim());
+
+/* ---------------- execuções: atribuição às unidades e vínculo com as demandas ---------------- */
+// a que unidade (ou setor) vai cada linha: pela UG executora e pela UGR, no exercício
+function atribuicaoTG(ano){
+  const cache = new Map();
+  return (ug, ugr) => {
+    const k = `${ug}|${ugr || ''}`;
+    if(!cache.has(k)){
+      const x = unidadeDaExecucao(ug, ugr, ano);
+      cache.set(k, x.setor ? { chave: `s:${x.setor.codigo}`, nome: `Setor · ${x.setor.nome}`, unidade: x.unidade, setor: x.setor }
+        : x.unidade ? { chave: `u:${x.unidade}`, nome: nomeUnidade(x.unidade), unidade: x.unidade }
+        : { chave: `g:${ug}`, nome: `UG ${ug} (sem unidade em ${ano})`, unidade: '' });
+    }
+    return cache.get(k);
+  };
+}
+// NE → demanda: pelo ID do GEDI escrito na descrição da NE ou, sem ele, pelo número do processo
+function vinculosDemandasTG(empenhos){
+  const demandas = TABELAS.despesas.filter(d => d.ativo !== false && (d.id || d.idBase));
+  const porId = new Map();
+  demandas.forEach(d => [d.id, d.idBase].filter(Boolean).forEach(i => porId.set(String(i).toUpperCase(), d)));
+  const porProc = new Map();
+  demandas.forEach(d => { const k = TG.digitos(d.processo); if(k.length >= 10){ if(!porProc.has(k)) porProc.set(k, []); porProc.get(k).push(d); } });
+  const neParaDemanda = new Map(), demandaParaNEs = new Map();
+  empenhos.forEach(e => {
+    let d = null, via = '';
+    for(const id of TG.idsGediDe(e.descricao)){
+      d = porId.get(id) || porId.get(id.split('.').slice(0, 4).join('.'));
+      if(d){ via = 'ID na descrição da NE'; break; }
+    }
+    if(!d){
+      const lista = porProc.get(TG.digitos(e.processo)) || [];
+      if(lista.length === 1){ d = lista[0]; via = 'mesmo processo'; }
+      else if(lista.length > 1){ neParaDemanda.set(e.ne, { ambiguas: lista }); return; }
+    }
+    if(d){
+      neParaDemanda.set(e.ne, { demanda: d, via });
+      if(!demandaParaNEs.has(d.docId)) demandaParaNEs.set(d.docId, []);
+      demandaParaNEs.get(d.docId).push(e);
+    }
+  });
+  return { neParaDemanda, demandaParaNEs };
+}
+// valores de execução por linha (exercício e restos a pagar)
+const EXEC_SOMAS = ['empenhado', 'liquidado', 'pago', 'rpInscrito', 'rpCancelado', 'rpPago'];
+function somarExecucao(t, l){
+  t.empenhado += l.empenhado || 0; t.liquidado += l.liquidado || 0; t.pago += l.pago || 0;
+  t.rpInscrito += (l.rppInscrito || 0) + (l.rppReinscrito || 0) + (l.rpnpInscrito || 0) + (l.rpnpReinscrito || 0);
+  t.rpCancelado += (l.rppCancelado || 0) + (l.rpnpCancelado || 0);
+  t.rpPago += (l.rppPago || 0) + (l.rpnpPago || 0);
+  return t;
+}
+const execucaoVazia = () => ({ empenhado: 0, liquidado: 0, pago: 0, rpInscrito: 0, rpCancelado: 0, rpPago: 0 });
+
+/* ---------------- aba Dotações ---------------- */
+// f = { todas, acao, tipoTempo }; nc = linhas de créditos (ou null)
+function modeloDotacao(linhas, nc, f){
+  const acomp = l => f.todas || TG.RP_ACOMPANHADOS.includes(l.rp);
+  const visiveis = linhas.filter(l => acomp(l) && (!f.acao || l.acao === f.acao));
+  // setorial = UG que guarda a dotação (a Reitoria)
+  const ugSet = Object.entries(linhas.reduce((m, l) => (m[l.ug] = (m[l.ug] || 0) + 1, m), {})).sort((a, b) => b[1] - a[1])[0];
+  const desc = nc ? TG.descentralizadoPelaSetorial(nc, ugSet ? ugSet[0] : '') : null;
+  const tot = { inicial: 0, suplementar: 0, outros: 0, cancelada: 0, atualizada: 0, indisponivel: 0, descentralizado: 0, saldo: 0 };
+  const grupos = TG.resumoDotacao(visiveis).map(g => {
+    const outros = (g.especial || 0) + (g.extraordinaria || 0);
+    const d = desc ? (desc.get(`${g.acao}|${g.po}|${g.rp}`) || 0) : null;
+    const saldo = d === null ? null : g.atualizada - g.indisponivel - d;
+    tot.inicial += g.inicial; tot.suplementar += g.suplementar; tot.outros += outros; tot.cancelada += g.cancelada;
+    tot.atualizada += g.atualizada; tot.indisponivel += g.indisponivel; if(d !== null){ tot.descentralizado += d; tot.saldo += saldo; }
+    // o indisponível por tipo (bloqueio e cancelamento juntos: bloqueio para remanejamento)
+    const t = g.indisponivelPorTipo, partes = [];
+    Object.entries(t).forEach(([k, val]) => { if(Math.abs(val) >= 0.005 && k !== 'cancelamento' && k !== 'bloqueio') partes.push({ rotulo: TG.TIPOS_EVENTO[k].toLowerCase(), valor: val }); });
+    const bloq = (t.bloqueio || 0) + (t.cancelamento || 0);
+    if(Math.abs(bloq) >= 0.005) partes.push({ rotulo: 'bloqueio para remanejamento', valor: bloq });
+    return { ...g, outros, descentralizado: d, saldo, indisponivelPartes: partes };
+  });
+  const linhaTempo = linhas.filter(l => acomp(l) && (!f.acao || l.acao === f.acao)
+      && !['detalhamento', 'pre_empenho'].includes(l.tipoEvento) && (!f.tipoTempo || l.tipoEvento === f.tipoTempo))
+    .sort((a, b) => b.dia.localeCompare(a.dia) || a.acao.localeCompare(b.acao));
+  const acoes = [...new Set(linhas.filter(acomp).map(l => l.acao))].sort();
+  return { grupos, tot, comDescentralizado: !!desc, linhaTempo, acoes };
+}
+
+/* ---------------- aba Créditos ---------------- */
+// f = { acao, ug, externos }; vis = unidades visíveis (null = todas)
+function modeloNC(linhas, f, ano, vis){
+  const filtro = l => (!f.acao || l.acao === f.acao) && (f.externos || !TG.ehDestaque(l.conta)) && (vis === null || vis.includes(unidadeDaExecucao(l.ug, l.ugr, ano).unidade));
+  const rotulo = u => {
+    const x = unidadeDaExecucao(u.ug, u.ugr, ano);
+    if(u.ugr){
+      if(x.ugr && x.ugr.tipo === 'unidade') return `UGR ${u.ugr} → ${nomeUnidade(x.unidade)}`;
+      if(x.setor) return `UGR ${u.ugr} · setor ${x.setor.nome}`;
+      return `UGR ${u.ugr}${x.ugr ? '' : ' (sem cadastro)'}`;
+    }
+    const cad = TABELAS.unidades.find(c => c.ug === u.ug);
+    return x.unidade ? `${u.ug} · ${nomeUnidade(x.unidade)}` : cad ? `${u.ug} · ${cad.nome} (fora do IFPB em ${ano})` : `${u.ug} · sem unidade cadastrada`;
+  };
+  const porUG = TG.creditoPorUG(linhas, { filtro }).sort((a, b) => b.liquido - a.liquido).map(u => ({ ...u, rotulo: rotulo(u) }));
+  const tot = porUG.reduce((t, u) => { ['provisaoRecebida', 'destaqueRecebido', 'provisaoConcedida', 'destaqueConcedido', 'liquido'].forEach(k => t[k] += u[k]); return t; },
+    { provisaoRecebida: 0, destaqueRecebido: 0, provisaoConcedida: 0, destaqueConcedido: 0, liquido: 0 });
+  const docs = f.ug ? linhas.filter(l => `${l.ug}|${l.ugr || ''}` === f.ug && filtro(l)).sort((a, b) => b.dia.localeCompare(a.dia) || a.documento.localeCompare(b.documento)) : [];
+  return { porUG, tot, docs, ugSel: porUG.find(u => u.chave === f.ug) || null, acoes: [...new Set(linhas.map(l => l.acao))].sort() };
+}
+
+/* ---------------- aba Execuções ---------------- */
+// f = { todas, unidade, acao, busca, ne, situacao }; vis = unidades visíveis (null = todas)
+function modeloExecucao(linhas, f, ano, vis){
+  const atrib = atribuicaoTG(ano);
+  const base = linhas.filter(l => (f.todas || TG.RP_ACOMPANHADOS.includes(l.rp)) && (vis === null || vis.includes(atrib(l.ug, l.ugr).unidade)));
+  // por unidade (antes do filtro de unidade, para a tabela de unidades)
+  const porGrupo = new Map();
+  base.filter(l => !f.acao || l.acao === f.acao).forEach(l => {
+    const a = atrib(l.ug, l.ugr);
+    if(!porGrupo.has(a.chave)) porGrupo.set(a.chave, { ...a, ...execucaoVazia() });
+    somarExecucao(porGrupo.get(a.chave), l);
+  });
+  const ordem = g => g.chave === 'u:RE' ? 0 : g.chave.startsWith('u:') ? 1 : g.chave.startsWith('s:') ? 2 : 3;
+  const grupos = [...porGrupo.values()].sort((a, b) => ordem(a) - ordem(b) || a.nome.localeCompare(b.nome));
+  // filtros de linha → empenhos
+  const filtradas = base.filter(l => (!f.acao || l.acao === f.acao) && (!f.unidade || atrib(l.ug, l.ugr).chave === f.unidade));
+  const tot = filtradas.reduce(somarExecucao, execucaoVazia());
+  const todosEmp = TG.resumoEmpenhos(linhas, ano);
+  const vinc = vinculosDemandasTG([...todosEmp.values()]);
+  const termo = TG.norm(f.busca || '');
+  let empenhos = [...TG.resumoEmpenhos(filtradas, ano).values()].filter(e => {
+    if(f.situacao === 'exercicio' && !e.exercicio) return false;
+    if(f.situacao === 'rp' && e.exercicio) return false;
+    if(f.situacao === 'saldo' && !(e.exercicio ? Math.abs(e.empenhado - e.pago) >= 0.005 : Math.abs(e.rpSaldo) >= 0.005)) return false;
+    if(f.situacao === 'demanda' && !(vinc.neParaDemanda.get(e.ne) || {}).demanda) return false;
+    if(termo && !TG.norm(`${e.ne} ${TG.numeroCurtoNE(e.ne)} ${e.processo} ${e.favorecido} ${e.favorecidoNome} ${e.descricao} ${[...e.naturezas].join(' ')}`).includes(termo)) return false;
+    return true;
+  });
+  const nEmp = empenhos.length;
+  empenhos.sort((a, b) => (b.exercicio - a.exercicio) || (b.exercicio ? b.empenhado - a.empenhado : b.rpSaldo - a.rpSaldo));
+  empenhos = empenhos.slice(0, 200).map(e => ({ ...e, saldo: e.exercicio ? e.empenhado - e.pago : e.rpSaldo, vinculo: vinc.neParaDemanda.get(e.ne) || null }));
+  return { grupos, tot, empenhos, nEmp, acoes: [...new Set(base.map(l => l.acao))].sort(), todosEmp, vinc, atrib };
+}
+// um empenho: linha do tempo, unidade e demanda ligada
+function detalheNE(ne, linhas, ev, ano, m){
+  const e = m.todosEmp.get(ne);
+  if(!e) return null;
+  return { ne, e, ano, tl: TG.linhaDoTempoNE(ne, linhas, ev, ano), unidade: m.atrib(e.ug, e.ugr), vinculo: m.vinc.neParaDemanda.get(ne) || null };
+}

@@ -49,10 +49,18 @@ service cloud.firestore {
     function orcaSistemico() {
       return admin() || (temAlgum(['gestor_orcamento']) && escopo('gestor_orcamento').get('todas', false) == true);
     }
+    // visão sistêmica do orçamento (IFPB inteiro): administrador ou gestor de orçamento, gestor de
+    // planejamento ou leitor orçamentário com todas as unidades. Só ela vê a dotação.
+    function sistemico(perfil) { return temAlgum([perfil]) && escopo(perfil).get('todas', false) == true; }
+    function visaoSistemica() {
+      return admin() || sistemico('gestor_orcamento') || sistemico('gestor_planejamento') || sistemico('leitor_orcamentario_financeiro');
+    }
     // escopo do perfil: { todas, unidades }
     function escopo(perfil) {
       let d = get(caminhoUsuario()).data;
-      let legado = perfil == 'registrador_despesas' ? {'todas': false, 'unidades': d.get('unidades', [])} : {'todas': false, 'unidades': []};
+      // cadastro antigo: o registrador usava "unidades"; o leitor orçamentário via todas as unidades
+      let legado = perfil == 'registrador_despesas' ? {'todas': false, 'unidades': d.get('unidades', [])}
+        : (perfil == 'leitor_orcamentario_financeiro' ? {'todas': true, 'unidades': []} : {'todas': false, 'unidades': []});
       return d.get('escopos', {}).get(perfil, legado);
     }
     function podeEm(perfil, u) {
@@ -136,6 +144,26 @@ service cloud.firestore {
         && d.ug is string && d.ug.matches('^[0-9]{6}$') && d.ativo is bool
         && d.get('unidade', '').matches('^([A-Z]{2})?$') && (d.tipo != 'unidade' || d.get('unidade', '') != '')
         && vigenciaValida(d.get('vigencia', []));
+    }
+    // ---------- peça orçamentária (distribuição interna do crédito por unidade) ----------
+    // Edita: administrador ou gestor de orçamento com todas as unidades. Só rascunho muda de conteúdo;
+    // vigente só passa a substituída (quando outra versão é publicada). Nada se apaga.
+    function pecaValida(d) {
+      return d.ano is int && d.ano >= 2000 && d.ano <= 2100 && d.numero is int && d.numero > 0
+        && d.tipo in ['PLOA', 'LOA', 'Ajuste'] && d.nome is string && d.nome.size() > 0 && d.nome.size() <= 120
+        && d.get('motivo', '') is string && d.get('motivo', '').size() <= 1000
+        && d.situacao in ['rascunho', 'vigente', 'substituida', 'descartada']
+        && d.linhas is list && d.linhas.size() <= 5000;
+    }
+    match /pecas/{id} {
+      allow read: if leitorOrc();
+      allow create: if orcaSistemico() && id.matches('^[0-9]{4}_[0-9]+$') && pecaValida(novo()) && novo().situacao == 'rascunho'
+        && auditadoCriar('pecas', id);
+      allow update: if orcaSistemico() && pecaValida(novo()) && auditadoAlterar('pecas', id) && (
+          (resource.data.situacao == 'rascunho' && novo().ano == resource.data.ano && novo().numero == resource.data.numero)
+          || (resource.data.situacao == 'vigente' && novo().situacao == 'substituida'
+              && novo().diff(resource.data).affectedKeys().hasOnly(['situacao', 'atualizadoPor', 'atualizadoEm', 'versao'])));
+      allow delete: if false;
     }
     match /ugrs/{codigo} {
       allow read: if cadastrado();
@@ -343,12 +371,13 @@ service cloud.firestore {
     // tg_lotes/{id}: uma importação; partes/{pNNN}: as linhas (até 1000 por documento).
     // Não se apaga importação: remover = status "removido" com motivo. As linhas de importações
     // antigas podem ser descartadas (partesDescartadas), o resumo continua.
+    // a dotação (sem divisão por unidade) só para a visão sistêmica; os demais relatórios para quem lê o orçamento
     match /tg_lotes/{id} {
-      allow read: if leitorOrc();
+      allow read: if leitorOrc() && (resource.data.tipo in ['nc', 'execucao', 'eventos'] || visaoSistemica());
       allow create: if orcaSistemico()
-        && novo().tipo in ['dotacao', 'nc'] && novo().ano is int && novo().ano >= 2000 && novo().ano <= 2100
+        && novo().tipo in ['dotacao', 'nc', 'execucao', 'eventos'] && novo().ano is int && novo().ano >= 2000 && novo().ano <= 2100
         && novo().arquivo is string && novo().digital is string && novo().origem == 'manual'
-        && novo().resumo is map && novo().partes is int && novo().partes > 0 && novo().partes <= 60
+        && novo().resumo is map && novo().partes is int && novo().partes > 0 && novo().partes <= 120
         && novo().status == 'ativo' && novo().criadoPor == emailAtual() && novo().criadoEm == request.time;
       allow update: if orcaSistemico() && (
           (resource.data.status == 'ativo' && novo().status == 'removido'
@@ -359,7 +388,8 @@ service cloud.firestore {
       allow delete: if false;
 
       match /partes/{parte} {
-        allow read: if leitorOrc();
+        allow read: if leitorOrc() && (visaoSistemica()
+          || get(/databases/$(database)/documents/tg_lotes/$(id)).data.tipo in ['nc', 'execucao', 'eventos']);
         allow create: if orcaSistemico() && parte.matches('^p[0-9]{3}$')
           && request.resource.data.keys().hasOnly(['linhas']) && request.resource.data.linhas is list
           && request.resource.data.linhas.size() <= 1000
