@@ -8,34 +8,37 @@
 }
 body{font-size:15.5px; line-height:1.55;}
 
-/* ---------- menu lateral ---------- */
+/* ---------- menu lateral ----------
+   A marca fica fixa no alto; só a lista rola. Nenhum filho encolhe (antes a marca era espremida). */
 .sidebar{
-  width:var(--rail-w); padding:20px 14px; gap:18px; flex-shrink:0;
+  width:var(--rail-w); padding:20px 0 0; gap:14px; flex-shrink:0;
   background:linear-gradient(180deg, var(--c1) 0%, #1D0D40 100%); color:#FFFFFF;
-  position:sticky; top:0; height:100vh; overflow-y:auto; overflow-x:hidden;
+  position:sticky; top:0; height:100vh; overflow:hidden;
 }
-.sidebar.collapsed{width:var(--rail-w-fechado); padding:20px 14px;}
-.brand{padding:0 8px 4px; display:flex; flex-direction:column; line-height:1.2;}
+.sidebar > *{flex-shrink:0;}
+.sidebar.collapsed{width:var(--rail-w-fechado); padding:20px 0 0;}
+.brand{padding:0 22px 4px; display:flex; flex-direction:column; line-height:1.2; overflow:visible;}
 .brand-acronym{font-weight:800; font-size:20px; letter-spacing:.06em; color:#FFFFFF;}
 .brand-sub{display:block; font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:rgba(255,255,255,.62); margin-top:2px;}
 .sidebar.collapsed .brand{align-items:center; padding:0;}
 .sidebar.collapsed .brand-acronym{display:block; font-size:15px;}
 .sidebar.collapsed .brand-sub{display:none;}
 
-.nav-list-wrap{flex:1; display:flex; flex-direction:column; gap:2px; overflow:visible;}
-.nav-modulo{display:flex; flex-direction:column; gap:2px;}
+.nav-list-wrap{flex:1 1 auto !important; min-height:0; display:flex; flex-direction:column; gap:0; overflow-y:auto; overflow-x:hidden;
+  padding:0 14px 72px; scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.28) transparent;}
+.nav-modulo{display:flex; flex-direction:column; gap:0;}
 .nav-section-label{
   font-family:var(--mono); font-size:11px; font-weight:500; letter-spacing:.14em; text-transform:uppercase;
-  color:rgba(255,255,255,.52); margin:22px 12px 2px; white-space:nowrap;
+  color:rgba(255,255,255,.52); margin:20px 12px 4px; white-space:nowrap; flex-shrink:0;
 }
 .sidebar.collapsed .nav-section-label{display:block; height:1px; margin:12px 8px; font-size:0; background:rgba(255,255,255,.16);}
 .nav-item{
-  position:relative; display:flex; align-items:center; gap:11px; width:100%; min-height:42px; padding:9px 12px;
-  border:0; border-radius:10px; background:transparent; color:rgba(255,255,255,.78);
-  font-family:inherit; font-size:15px; font-weight:400; text-align:left; cursor:pointer; overflow:visible; margin:0;
+  position:relative; display:flex; align-items:center; gap:10px; width:100%; min-height:36px; padding:7px 12px; flex-shrink:0;
+  border:0; border-radius:9px; background:transparent; color:rgba(255,255,255,.80);
+  font-family:inherit; font-size:14px; font-weight:400; text-align:left; cursor:pointer; overflow:visible; margin:0;
   transition:background .15s ease, color .15s ease;
 }
-.nav-item svg{width:19px; height:19px; flex:none;}
+.nav-item svg{width:18px; height:18px; flex:none;}
 .nav-item .nav-label{flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 /* passar o mouse: fundo claro arredondado */
 .nav-item:hover{background:rgba(255,255,255,.10); color:#FFFFFF;}
@@ -44,11 +47,12 @@ body{font-size:15.5px; line-height:1.55;}
 .nav-item.active:hover{background:rgba(255,255,255,.10);}
 .nav-item.active::before{
   content:''; position:absolute; left:-14px; top:50%; transform:translateY(-50%);
-  width:4px; height:26px; border-radius:0 4px 4px 0; background:var(--c3);
+  width:4px; height:22px; border-radius:0 4px 4px 0; background:var(--c3);
 }
 .nav-item:focus-visible{outline:2px solid var(--c3); outline-offset:2px;}
 .nav-badge{margin-left:auto; font-family:var(--mono); font-size:11.5px; font-weight:700; background:var(--c3); color:var(--c1); border-radius:999px; padding:1px 8px; min-width:auto; height:auto;}
-.sidebar.collapsed .nav-item{justify-content:center; padding:9px 0;}
+.sidebar.collapsed .nav-item{justify-content:center; padding:8px 0;}
+.sidebar.collapsed .nav-list-wrap{padding:0 14px 72px;}
 .sidebar.collapsed .nav-label{display:none;}
 .sidebar.collapsed .nav-badge{position:absolute; top:3px; right:6px; padding:0 5px; font-size:10px;}
 .veu-menu{display:none;}
@@ -75,7 +79,36 @@ body{font-size:15.5px; line-height:1.55;}
 .main > [id^="page-"], .form-pagina{box-sizing:border-box; width:100%; max-width:1440px; margin:0 auto;}
 .topbar{padding:28px 32px 6px; align-items:flex-end;}
 .topbar h1{font-size:30px; font-weight:800; letter-spacing:.005em; color:var(--c1); margin-top:0;}
-.topbar p{font-size:15.5px; color:#5E5160; margin-top:4px;}
+.topbar p{font-size:15.5px; color:#5E5160; margin-top:4px; max-width:none;}
+.topbar-left{flex:1 1 auto; min-width:0;}
+
+/* ---------- hierarquia de títulos ----------
+   N1 título da tela (.topbar h1) · N2 subtela (.titulo-n2, cor de destaque) · N3 seção (.ig-h3, marca coral)
+   · N4 subseção (.ig-h4, monoespaçada em caixa alta). A trilha (.trilha) fica acima do título da tela. */
+.trilha{display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; margin:0 0 10px; font-size:14px; color:#6B5F69;}
+.trilha[hidden]{display:none;}
+.trilha a{color:var(--c2); text-decoration:underline; text-decoration-color:transparent; text-underline-offset:4px; min-height:32px; display:inline-flex; align-items:center;}
+.trilha a:hover, .trilha a:focus-visible{text-decoration-color:var(--c2);}
+.trilha .sep{color:#B3A6AE;}
+.trilha [aria-current]{color:var(--ink); font-weight:600;}
+.titulo-n2{margin:6px 0 6px; font-size:24px; line-height:1.25; font-weight:700; color:var(--c2); letter-spacing:.003em;}
+.texto-n2{margin:0 0 22px; font-size:15.5px; line-height:1.6; color:#5E5160;}
+
+/* ---------- seta "rolar para baixo" ---------- */
+.seta-rolar{display:flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:50%; padding:0;
+  background:#FFFFFF; color:var(--c1); border:1px solid rgba(42,20,88,.10); box-shadow:0 6px 18px rgba(20,10,40,.22); cursor:pointer;
+  transition:transform .15s ease, box-shadow .15s ease;}
+.seta-rolar:hover{transform:translateY(2px); box-shadow:0 8px 22px rgba(20,10,40,.28);}
+.seta-rolar:focus-visible{outline:2px solid var(--c3); outline-offset:3px;}
+.seta-rolar[hidden]{display:none !important;}
+.seta-menu{position:absolute; left:50%; bottom:16px; transform:translateX(-50%); z-index:3; width:38px; height:38px;}
+.seta-menu:hover{transform:translate(-50%, 2px);}
+.sidebar.collapsed .seta-menu{width:34px; height:34px;}
+
+/* ---------- exercício (ano) na faixa do topo ---------- */
+.faixa-ano select{font-family:inherit; font-weight:600; font-size:14.5px; color:var(--ink); background:#FFFFFF; border:1px solid var(--border);
+  border-radius:8px; padding:3px 26px 3px 8px; min-height:30px; margin-top:1px; cursor:pointer;}
+.faixa-ano select:disabled{color:#9A8F98; background:#F6F1EE; cursor:not-allowed;}
 .content{padding:16px 32px 48px;}
 .kpi-card{border-radius:16px; padding:20px 22px;}
 .kpi-label{font-family:var(--mono); font-size:11.5px; letter-spacing:.08em; color:#6B5F69;}
@@ -201,3 +234,4 @@ body{font-size:15.5px; line-height:1.55;}
 .ajuda-resposta ul{margin:6px 0 0; padding-left:20px;}
 .ajuda-resposta li + li{margin-top:4px;}
 @media (max-width:768px){ .ajuda-item summary{padding:14px 16px;} .ajuda-resposta{padding:0 16px 16px;} }
+.sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0;}

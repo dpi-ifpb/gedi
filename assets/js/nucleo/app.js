@@ -22,7 +22,38 @@ function montarMenu(){
     </div>`;
   }).join('');
   marcarMenuAtivo();
+  ligarSetaRolar(nav, document.getElementById('setaMenu'));
 }
+
+/* seta "rolar para baixo": aparece enquanto houver conteúdo abaixo na área que rola.
+ * area = elemento que rola (ou null para a página); alvo(): elemento a mostrar ao clicar (opcional);
+ * falta(): diz se ainda há o que ver abaixo (padrão: fim da rolagem da área) */
+function ligarSetaRolar(area, botao, opcoes){
+  if(!area || !botao || botao.dataset.ligada) return;
+  botao.dataset.ligada = '1';
+  const o = opcoes || {};
+  const falta = o.falta || (() => area.scrollTop + area.clientHeight < area.scrollHeight - 8);
+  const atualizar = () => { botao.hidden = !falta(); };
+  area.addEventListener('scroll', atualizar, { passive: true });
+  window.addEventListener('resize', atualizar);
+  if(typeof ResizeObserver === 'function') new ResizeObserver(atualizar).observe(area);
+  if(typeof MutationObserver === 'function') new MutationObserver(atualizar).observe(area, { childList: true, subtree: true });
+  botao.addEventListener('click', () => {
+    if(o.alvo){ const a = o.alvo(); if(a) a.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    else area.scrollBy({ top: Math.max(120, area.clientHeight * 0.7), behavior: 'smooth' });
+  });
+  atualizar();
+  setTimeout(atualizar, 400);
+}
+// na entrada em pé, a seta leva ao login enquanto ele estiver abaixo da tela
+(function(){
+  const gate = document.getElementById('authGate'), seta = document.getElementById('setaEntrada');
+  const botao = gate && gate.querySelector('.auth-google-btn');
+  if(gate && seta && botao) ligarSetaRolar(gate, seta, {
+    alvo: () => gate.querySelector('.entrada-forma'),
+    falta: () => botao.getBoundingClientRect().bottom > window.innerHeight - 8,
+  });
+})();
 function marcarMenuAtivo(){
   PAGES.forEach(p => { const n = document.getElementById(idNav(p)); if(n) n.classList.toggle('active', p === paginaAtual); });
 }
@@ -31,6 +62,7 @@ function atualizarFaixa(){
   const m = MODULO_DA_PAGINA[paginaAtual], t = TELA_DA_PAGINA[paginaAtual];
   const el = document.getElementById('faixaModulo');
   if(el) el.textContent = m && m.titulo ? `${m.titulo} › ${t.nome}` : (t ? t.nome : '');
+  if(typeof desenharSeletorExercicio === 'function') desenharSeletorExercicio();
 }
 
 function switchPage(page){

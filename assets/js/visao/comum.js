@@ -12,3 +12,10 @@ const igDias = d => d == null ? '—' : `${Math.round(d)} ${Math.round(d) === 1 
 const jsArg = o => JSON.stringify(o).replace(/'/g, '\\u0027').replace(/</g, '\\u003c');
 // opções de um <select> de ações
 const opcoesAcoes = (acoes, sel) => acoes.map(a => `<option value="${a}"${a === sel ? ' selected' : ''}>${a} · ${escapeHtml((nomeAcao(a) || '').slice(0, 60))}</option>`).join('');
+// trilha (breadcrumb): itens = [{ rotulo, onclick? }]; o último é a tela atual
+const htmlTrilha = itens => itens.map((it, i) => {
+  const ultimo = i === itens.length - 1;
+  const el = ultimo ? `<span aria-current="page">${escapeHtml(it.rotulo)}</span>`
+    : it.onclick ? `<a href="#" onclick="${it.onclick}; return false;">${escapeHtml(it.rotulo)}</a>` : `<span>${escapeHtml(it.rotulo)}</span>`;
+  return el + (ultimo ? '' : '<span class="sep" aria-hidden="true">›</span>');
+}).join('');

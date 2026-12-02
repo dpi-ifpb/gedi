@@ -367,6 +367,10 @@ A tela **Integrações → Tesouro Gerencial** recebe os relatórios em CSV, con
 
 **Módulos e perfis.** O GEDI é organizado em módulos (Orçamento, Organização e Pessoal, Indicadores, Análises Estratégicas, Administração). O registro `MODULOS`, em `assets/js/nucleo/config.js`, lista as telas de cada módulo e os perfis que as veem; dele saem o menu lateral, as permissões de tela e a lista de telas. Cada pessoa vê só os módulos que os seus perfis liberam (com vários perfis, a soma deles). Para criar uma tela ou um módulo: acrescente-o em `MODULOS`, crie a `<div id="page-…">` no `index.html` e o código nas três camadas descritas abaixo (arquitetura MVC).
 
+**Exercício (ano) único.** O ano é escolhido na faixa do topo, antes do módulo, e vale para toda a ferramenta: Panorama, Peça Orçamentária, Tesouro Gerencial, Painel do Orçamento e Demandas (que mantém a opção "Todos" no próprio filtro). Nas telas que não dependem do ano, o seletor fica desabilitado. O ano escolhido fica guardado no navegador (`controle/exercicio.js`).
+
+**Hierarquia de títulos (padrão de tela).** N1 título da tela (`.topbar h1`, roxo escuro, 30 px); acima dele, a **trilha** (`.trilha`) nas telas de detalhe, com os níveis anteriores clicáveis; N2 título de subtela (`.titulo-n2`, cor de destaque, 24 px) com o texto logo abaixo (`.texto-n2`), na largura do conteúdo; N3 seção (`.ig-h3`, 18 px, com a marca coral à esquerda); N4 subseção (`.ig-h4`, monoespaçada em caixa alta). Links dos cards em itálico, na cor de destaque. Descrições usam toda a largura do conteúdo.
+
 **Arquitetura MVC (regra para todo o desenvolvimento).** Cada tela é dividida em três camadas, cada uma num arquivo e numa pasta:
 
 | Camada | Pasta | O que faz | O que não faz |

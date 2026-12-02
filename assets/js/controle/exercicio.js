@@ -1,0 +1,49 @@
+/* ================= Controle · exercício (ano) =================
+ * Um só exercício para toda a ferramenta, escolhido na faixa do topo, antes do módulo.
+ * As telas que dependem do ano o seguem: Panorama, Peça Orçamentária, Tesouro Gerencial,
+ * Painel do Orçamento e Demandas (que mantém também a opção "Todos" no próprio filtro).
+ * Nas demais, o seletor fica desabilitado. O ano escolhido fica guardado neste navegador.
+ */
+const EXERCICIO_CHAVE = 'gedi.exercicio';
+const PAGINAS_COM_EXERCICIO = ['panorama', 'peca', 'integracoes', 'painelOrc', 'lista'];
+const EXERCICIO = { ano: (() => {
+  try { const v = parseInt(localStorage.getItem(EXERCICIO_CHAVE), 10); if(v >= 2000 && v <= 2100) return v; } catch(e){}
+  return new Date().getFullYear();
+})() };
+
+// exercícios oferecidos: o atual, o próximo e todos os que têm dados no GEDI
+function anosDoExercicio(){
+  const anos = new Set([new Date().getFullYear(), new Date().getFullYear() + 1, EXERCICIO.ano]);
+  if(typeof IG !== 'undefined' && IG.lotes) IG.lotes.forEach(l => anos.add(Number(l.ano)));
+  ['despesas', 'receitas', 'transferencias', 'pecas'].forEach(t => (TABELAS[t] || []).forEach(x => { if(x.ano) anos.add(Number(x.ano)); }));
+  return [...anos].filter(a => a >= 2000 && a <= 2100).sort((a, b) => b - a);
+}
+function desenharSeletorExercicio(){
+  const sel = document.getElementById('faixaAno');
+  if(!sel) return;
+  const usa = PAGINAS_COM_EXERCICIO.includes(paginaAtual);
+  sel.innerHTML = anosDoExercicio().map(a => `<option value="${a}"${a === EXERCICIO.ano ? ' selected' : ''}>${a}</option>`).join('');
+  sel.disabled = !usa;
+  sel.title = usa ? 'Exercício usado nas telas de orçamento' : 'Esta tela não depende do exercício';
+  const ajuda = document.getElementById('faixaAnoAjuda');
+  if(ajuda) ajuda.textContent = usa ? '' : 'Esta tela não depende do exercício.';
+}
+// leva o exercício ao estado de cada tela que o usa
+function aplicarExercicio(){
+  const ano = EXERCICIO.ano;
+  if(typeof IG !== 'undefined') IG.ano = ano;
+  if(typeof PAN !== 'undefined' && PAN.ano !== ano){ PAN.ano = ano; PAN.tela = 'resumo'; }
+  if(typeof PECA !== 'undefined' && PECA.ano !== ano){ PECA.ano = ano; PECA.sel = null; PECA.novo = null; PECA.edicao = null; PECA.dot = null; PECA.dotLote = null; }
+  if(typeof poFiltros !== 'undefined') poFiltros.ano = ano;
+}
+function mudarExercicio(v){
+  const ano = parseInt(v, 10);
+  if(!(ano >= 2000 && ano <= 2100)) return;
+  EXERCICIO.ano = ano;
+  try { localStorage.setItem(EXERCICIO_CHAVE, String(ano)); } catch(e){}
+  aplicarExercicio();
+  if(typeof listaFiltros !== 'undefined') listaFiltros.ano = String(ano);
+  const render = { panorama: 'renderPanorama', peca: 'renderPeca', integracoes: 'renderIntegracoes', painelOrc: 'renderPainelOrc', lista: 'renderLista' }[paginaAtual];
+  if(render && typeof window[render] === 'function') window[render]();
+  desenharSeletorExercicio();
+}

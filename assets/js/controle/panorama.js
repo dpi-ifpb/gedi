@@ -3,15 +3,9 @@
  * controle de Integrações), pede os números ao modelo (montarPanorama, caminhoDoCredito) e entrega
  * à visão. Os números ficam guardados enquanto nada muda, para ir e voltar entre as telas sem recalcular.
  */
-const PAN = { ano: null, carregando: false, tela: 'resumo', ug: null, versao: 0, calc: null, focoAntes: null };
+const PAN = { ano: null, carregando: false, tela: 'resumo', ug: null, versao: 0, calc: null, focoAntes: null, outrosVer: 'ug', outrosBusca: '' };
 const PAN_TELAS = ['resumo', 'semdir', 'execucao', 'outros', 'caminho'];
 
-const anosPanorama = () => {
-  const anos = new Set([new Date().getFullYear()]);
-  (IG.lotes || []).forEach(l => anos.add(l.ano));
-  TABELAS.despesas.forEach(d => { if(d.ano) anos.add(Number(d.ano)); });
-  return [...anos].sort((a, b) => b - a);
-};
 
 async function renderPanorama(){
   const el = document.getElementById('contentPanorama');
@@ -21,10 +15,7 @@ async function renderPanorama(){
     if(!PAN.carregando){ PAN.carregando = true; await carregarLotesTG(); PAN.carregando = false; }
     if(!IG.lotes) return;
   }
-  if(PAN.ano === null){
-    const comDados = (IG.lotes || []).filter(l => l.status === 'ativo').map(l => l.ano);
-    PAN.ano = comDados.length ? Math.max(...comDados) : new Date().getFullYear();
-  }
+  PAN.ano = EXERCICIO.ano;   // o exercício vem da faixa do topo
   const ano = PAN.ano, escopo = unidadesPanorama();
   const v = { dot: loteVigente('dotacao', ano), nc: loteVigente('nc', ano), ex: loteVigente('execucao', ano) };
   const chave = [ano, PAN.versao, JSON.stringify(escopo), ...['dot', 'nc', 'ex'].map(k => v[k] ? v[k].id : '')].join('|');
@@ -41,10 +32,12 @@ async function renderPanorama(){
   if(PAN.tela === 'caminho' && !PAN.ug) PAN.tela = 'outros';
   const html = PAN.tela === 'semdir' ? htmlPanSemDir(vm)
     : PAN.tela === 'execucao' ? htmlPanExecucao(vm)
-    : PAN.tela === 'outros' ? htmlPanOutros(vm)
+    : PAN.tela === 'outros' ? htmlPanOutros(vm, PAN.outrosVer, PAN.outrosBusca)
     : PAN.tela === 'caminho' ? htmlPanCaminho(vm, caminhoDoCredito(PAN.ug, l.nc, l.ex))
-    : htmlPanorama(vm, anosPanorama());
+    : htmlPanorama(vm);
   el.innerHTML = `${html}<div id="panPopup"></div>`;
+  desenharTrilhaPanorama(vm);
+  if(PAN.tela === 'outros' && PAN.outrosBusca) panOutrosBuscar(PAN.outrosBusca);
   if(PAN.tela === 'resumo') desenharGraficoPanorama(vm.P, vm.sistemico);
 }
 // vai para uma tela do Panorama (e para o topo dela)
@@ -55,7 +48,29 @@ function panIr(tela, ug){
   const pag = document.getElementById('page-panorama');
   if(pag && pag.scrollIntoView) pag.scrollIntoView({ block: 'start' });
 }
-function panMudarAno(v){ PAN.ano = parseInt(v, 10); PAN.tela = 'resumo'; renderPanorama(); }
+// trilha acima do título: Orçamento › Panorama do Orçamento › tela de detalhe (› UG)
+function desenharTrilhaPanorama(vm){
+  const nav = document.getElementById('trilhaPanorama');
+  if(!nav) return;
+  const nomes = { semdir: 'Onde está o crédito sem direcionamento', execucao: 'Execução por unidade', outros: 'Créditos de outros órgãos' };
+  let itens = null;
+  if(PAN.tela === 'caminho'){
+    const u = vm.P.ugs.find(x => x.ug === PAN.ug);
+    itens = [['resumo', 'Panorama do Orçamento'], ['outros', nomes.outros], [null, `Caminho do crédito · ${u ? panNomeUG(u) : `UG ${PAN.ug}`}`]];
+  } else if(nomes[PAN.tela]) itens = [['resumo', 'Panorama do Orçamento'], [null, nomes[PAN.tela]]];
+  nav.hidden = !itens;
+  nav.innerHTML = itens ? htmlTrilha([{ rotulo: 'Orçamento' }, ...itens.map(([t, r]) => ({ rotulo: r, onclick: t ? `panIr('${t}')` : null }))]) : '';
+}
+
+// créditos de outros órgãos: detalhar por UG ou por órgão de origem, com busca na tabela
+function panOutrosVer(v){ PAN.outrosVer = v === 'uo' ? 'uo' : 'ug'; renderPanorama(); }
+function panOutrosBuscar(termo){
+  PAN.outrosBusca = termo;
+  const t = normalizarTexto(termo || '');
+  let n = 0;
+  document.querySelectorAll('#panOutrosTabela tbody tr[data-busca]').forEach(tr => { const ok = !t || tr.dataset.busca.includes(t); tr.hidden = !ok; if(ok) n++; });
+  const c = document.getElementById('panOutrosConta'); if(c) c.textContent = `${n} linha(s)`;
+}
 
 /* ---------------- popup da ação ---------------- */
 function panAbrirAcao(cod){
