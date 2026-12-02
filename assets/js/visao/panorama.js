@@ -24,16 +24,12 @@ function htmlFontesPanorama(vm){
   const hoje = new Date().toDateString();
   const deHoje = x => { if(!x || !x.em) return false; const d = x.em.toDate ? x.em.toDate() : new Date(x.em); return d.toDateString() === hoje; };
   const tag = (x, nome) => {
-    if(!x) return `<span class="ig-chip pan-tag pan-tag-falta" title="Sem importação neste exercício">${nome}: sem importação</span>`;
+    if(!x) return `<button type="button" class="ig-chip pan-tag pan-tag-falta" onclick="panVerImportacoes()" title="Sem importação neste exercício. Clique para ver as importações.">${nome}: sem importação</button>`;
     const ok = deHoje(x);
-    return `<span class="ig-chip pan-tag ${ok ? 'ok' : 'pan-tag-falta'}" title="Importado em ${igDataHora(x.em && x.em.toDate ? x.em.toDate() : x.em)}${ok ? '' : ' · ainda não foi importado hoje'}">${nome} até ${igData(x.resumo.cobreAte)}</span>`;
+    return `<button type="button" class="ig-chip pan-tag ${ok ? 'ok' : 'pan-tag-falta'}" onclick="panVerImportacoes()" title="Importado em ${igDataHora(x.em && x.em.toDate ? x.em.toDate() : x.em)}${ok ? '' : ' · ainda não foi importado hoje'}. Clique para ver as importações.">${nome} até ${igData(x.resumo.cobreAte)}</button>`;
   };
-  const { faltam, descasadas, ano } = vm;
-  const motivo = [faltam.length ? `faltam relatórios de ${ano}: ${faltam.join(', ')}` : '', descasadas ? 'os relatórios estão em datas diferentes' : ''].filter(Boolean).join(' · ');
-  const alerta = motivo ? `<button type="button" class="pan-alerta-ic" onclick="panVerImportacoes()" title="${escapeAttr(motivo.charAt(0).toUpperCase() + motivo.slice(1))}. Clique para ver as importações." aria-label="Atenção: ${escapeAttr(motivo)}. Ver as importações">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.5 20h19L12 3.5z"/><path d="M12 10v4.5"/><path d="M12 17.3v.2"/></svg></button>` : '';
-  return `${alerta}${sistemico ? tag(vDot, 'Dotações') : ''}${tag(vNc, 'Créditos')}${tag(vEx, 'Execução')}
-    <span class="ig-chip pan-tag">${vigPeca ? `Peça: ${escapeHtml(vigPeca.nome)}` : 'Peça: sem versão publicada'}</span>`;
+  return `${sistemico ? tag(vDot, 'Dotações') : ''}${tag(vNc, 'Créditos')}${tag(vEx, 'Execução')}
+    <button type="button" class="ig-chip pan-tag" onclick="switchPage('peca')" title="Abrir a Peça Orçamentária">${vigPeca ? `Peça: ${escapeHtml(vigPeca.nome)}` : 'Peça: sem versão publicada'}</button>`;
 }
 
 /* ---------------- tela principal ---------------- */
