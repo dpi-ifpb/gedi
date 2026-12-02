@@ -103,12 +103,14 @@ window.GEDI_VERSAO = '6.9.3';
       <div class="faixa-bloco faixa-escopo"><span class="rotulo">Escopo</span><span class="valor" id="faixaEscopo"></span></div>
     </div>
     <div class="auth-user" id="authUser">
-      <span class="auth-user-avatar" id="authUserAvatar"></span>
-      <span class="auth-user-texto">
-        <span class="auth-user-perfil" id="authUserPerfil"></span>
-        <span class="auth-user-name" id="authUserLabel"></span>
-      </span>
-      <button type="button" class="auth-signout" onclick="signOut()">Sair</button>
+      <button type="button" class="auth-user-avatar" id="authUserAvatar" aria-haspopup="dialog" aria-expanded="false" aria-controls="authUserPop" onclick="alternarCartaoUsuario()"></button>
+      <div class="auth-user-pop" id="authUserPop" role="dialog" aria-labelledby="authUserLabel" hidden>
+        <div class="auth-user-name" id="authUserLabel"></div>
+        <div class="auth-user-rotulo">Perfis</div>
+        <ul class="auth-user-perfis" id="authUserPerfil"></ul>
+        <div class="auth-user-versao" id="authUserVersao"></div>
+        <button type="button" class="auth-signout" onclick="signOut()">Sair</button>
+      </div>
     </div>
   </header>
 
@@ -340,8 +342,8 @@ window.GEDI_VERSAO = '6.9.3';
       <div class="topbar-left">
         <nav class="trilha" id="trilhaPanorama" aria-label="Você está em" hidden></nav>
         <h1>Panorama do Orçamento</h1>
-        <p>Dotações, créditos, execução e demandas priorizadas do exercício, com os dados já integrados ao GEDI.</p>
       </div>
+      <div class="topbar-right pan-fontes" id="panFontes" aria-label="Situação dos relatórios"></div>
     </div>
     <div class="content" id="contentPanorama"></div>
   </div>

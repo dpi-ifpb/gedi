@@ -129,9 +129,12 @@ function somarExecucao(t, l){
   t.rpInscrito += (l.rppInscrito || 0) + (l.rppReinscrito || 0) + (l.rpnpInscrito || 0) + (l.rpnpReinscrito || 0);
   t.rpCancelado += (l.rppCancelado || 0) + (l.rpnpCancelado || 0);
   t.rpPago += (l.rppPago || 0) + (l.rpnpPago || 0);
+  // restos a pagar não pagos (de anos anteriores): a pagar (processados e não processados já liquidados) e a liquidar
+  t.rpAPagar += (l.rppInscrito || 0) + (l.rppReinscrito || 0) - (l.rppCancelado || 0) - (l.rppPago || 0) + (l.rpnpLiquidado || 0) - (l.rpnpPago || 0);
+  t.rpALiquidar += (l.rpnpInscrito || 0) + (l.rpnpReinscrito || 0) - (l.rpnpCancelado || 0) - (l.rpnpLiquidado || 0);
   return t;
 }
-const execucaoVazia = () => ({ empenhado: 0, liquidado: 0, pago: 0, rpInscrito: 0, rpCancelado: 0, rpPago: 0 });
+const execucaoVazia = () => ({ empenhado: 0, liquidado: 0, pago: 0, rpInscrito: 0, rpCancelado: 0, rpPago: 0, rpAPagar: 0, rpALiquidar: 0 });
 
 /* ---------------- aba Dotações ---------------- */
 // f = { todas, acao, tipoTempo }; nc = linhas de créditos (ou null)

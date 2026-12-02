@@ -42,7 +42,7 @@ function calcularPanorama(dot, nc, ex, ano, escopo, dataRef){
   /* por UG: crédito disponível na mão da UG, empenhos e idade do saldo */
   const ugs = new Map();
   const pegaUG = (cod, nome) => {
-    if(!ugs.has(cod)) ugs.set(cod, { ug: cod, nome: nome || '', movs: [], credito: 0, dotacao: 0, repasses: 0, preEmpenhado: 0, ...execucaoVazia(), destaqueRecebido: 0, destaqueEmpenhado: 0, destaqueLiquidado: 0, destaquePago: 0, outroDoOrgao: 0, outroInterno: 0, outroRepassado: 0, acoes: new Map() });
+    if(!ugs.has(cod)) ugs.set(cod, { ug: cod, nome: nome || '', movs: [], credito: 0, dotacao: 0, repasses: 0, preEmpenhado: 0, ...execucaoVazia(), destaqueRecebido: 0, destaqueEmpenhado: 0, destaqueLiquidado: 0, destaquePago: 0, outroDoOrgao: 0, outroInterno: 0, outroRepassado: 0, dx: execucaoVazia(), movsD: [], acoes: new Map() });
     const u = ugs.get(cod); if(!u.nome && nome) u.nome = nome; return u;
   };
   // o mesmo, por ação dentro da UG (para o sem direcionamento por unidade e ação)
@@ -63,13 +63,17 @@ function calcularPanorama(dot, nc, ex, ano, escopo, dataRef){
     const x = porUO.get(k); x[campo] += v;
     if(concedente && campo === 'recebido' && v > 0 && !/^IFPB/i.test(concedente)) x.concedentes.add(concedente);
   };
+  // créditos descentralizados por ação (recebido e execução), nas UGs do escopo
+  const acoesD = new Map();
+  const pegaAcaoD = (ug, a) => { const k = `${ug}|${a}`; if(!acoesD.has(k)) acoesD.set(k, { ug, acao: a, credito: 0, empenhado: 0, liquidado: 0, pago: 0 }); return acoesD.get(k); };
   N.forEach(l => {
     const v = TG.ehRecebido(l.conta) ? l.valor : -l.valor;
     const u = pegaUG(l.ug, l.ugNome);
     // crédito de outro órgão (pela UO): fora do crédito do IFPB, inclusive quando a Reitoria o repassa
     // aos campi como provisão
     if(TG.ehOutroOrgao(l)){
-      u.destaqueRecebido += v;
+      u.destaqueRecebido += v; pegaAcaoD(l.ug, l.acao).credito += v;
+      u.movsD.push({ dia: l.dia, valor: v, tipo: TG.ehDestaque(l.conta) ? 'credito' : 'repasse' });
       if(TG.ehDestaque(l.conta)){ u.outroDoOrgao += v; somaUO(l.uo, 'recebido', v, l.ugEmitenteNome || l.ugEmitente); }
       else if(TG.ehRecebido(l.conta)) u.outroInterno += l.valor;
       else u.outroRepassado += l.valor;
@@ -79,7 +83,11 @@ function calcularPanorama(dot, nc, ex, ano, escopo, dataRef){
   });
   E.forEach(l => {
     const u = pegaUG(l.ug, l.ugNome);
-    if(!proprio(l)){ u.destaqueEmpenhado += l.empenhado || 0; u.destaqueLiquidado += l.liquidado || 0; u.destaquePago += l.pago || 0; somaUO(l.uo, 'empenhado', l.empenhado || 0); somaUO(l.uo, 'liquidado', l.liquidado || 0); somaUO(l.uo, 'pago', l.pago || 0); return; }
+    if(!proprio(l)){
+      somarExecucao(u.dx, l);
+      const ad = pegaAcaoD(l.ug, l.acao); ad.empenhado += l.empenhado || 0; ad.liquidado += l.liquidado || 0; ad.pago += l.pago || 0;
+      if(l.empenhado) u.movsD.push({ dia: l.dia, valor: -l.empenhado, tipo: 'empenho' });
+      u.destaqueEmpenhado += l.empenhado || 0; u.destaqueLiquidado += l.liquidado || 0; u.destaquePago += l.pago || 0; somaUO(l.uo, 'empenhado', l.empenhado || 0); somaUO(l.uo, 'liquidado', l.liquidado || 0); somaUO(l.uo, 'pago', l.pago || 0); return; }
     somarExecucao(u, l);
     const ua = pegaUA(u, l.acao); ua.empenhado += l.empenhado || 0; ua.liquidado += l.liquidado || 0; ua.pago += l.pago || 0;
     if(l.empenhado) u.movs.push({ dia: l.dia, valor: -l.empenhado, tipo: 'empenho' });
@@ -97,9 +105,12 @@ function calcularPanorama(dot, nc, ex, ano, escopo, dataRef){
   /* totais (nas UGs do escopo) */
   const soma = campo => r.ugs.reduce((s, u) => s + (u[campo] || 0), 0);
   r.tot = { credito: soma('credito'), empenhado: soma('empenhado'), preEmpenhado: soma('preEmpenhado'), direcionado: soma('direcionado'), liquidado: soma('liquidado'), pago: soma('pago'),
-    rpInscrito: soma('rpInscrito'), rpCancelado: soma('rpCancelado'), rpPago: soma('rpPago'),
+    rpInscrito: soma('rpInscrito'), rpCancelado: soma('rpCancelado'), rpPago: soma('rpPago'), rpAPagar: soma('rpAPagar'), rpALiquidar: soma('rpALiquidar'),
     semDirecionamento: soma('semDirecionamento'), destaqueRecebido: soma('destaqueRecebido'), destaqueEmpenhado: soma('destaqueEmpenhado'), destaqueLiquidado: soma('destaqueLiquidado'), destaquePago: soma('destaquePago'),
-    outroDoOrgao: soma('outroDoOrgao'), outroInterno: soma('outroInterno'), outroRepassado: soma('outroRepassado') };
+    outroDoOrgao: soma('outroDoOrgao'), outroInterno: soma('outroInterno'), outroRepassado: soma('outroRepassado'),
+    // restos a pagar dos créditos descentralizados
+    dxRpInscrito: r.ugs.reduce((s, u) => s + u.dx.rpInscrito, 0), dxRpCancelado: r.ugs.reduce((s, u) => s + u.dx.rpCancelado, 0), dxRpPago: r.ugs.reduce((s, u) => s + u.dx.rpPago, 0),
+    dxRpAPagar: r.ugs.reduce((s, u) => s + u.dx.rpAPagar, 0), dxRpALiquidar: r.ugs.reduce((s, u) => s + u.dx.rpALiquidar, 0) };
   // por órgão de origem (só no IFPB inteiro: o recebido do órgão fica quase todo na Reitoria)
   r.outrosPorUO = [...porUO.values()].map(x => ({ ...x, concedentes: [...x.concedentes], saldo: x.recebido - x.empenhado }))
     .filter(x => Math.abs(x.recebido) >= 0.005 || Math.abs(x.empenhado) >= 0.005).sort((a, b) => b.recebido - a.recebido);
@@ -117,6 +128,14 @@ function calcularPanorama(dot, nc, ex, ano, escopo, dataRef){
   r.porAcao = [...acoes.values()].map(x => ({ ...x, disponivel: x.credito - x.indisponivel, direcionado: x.empenhado + x.preEmpenhado, semDirecionamento: x.credito - x.indisponivel - x.empenhado - x.preEmpenhado }))
     .filter(x => Math.abs(x.credito) >= 0.005 || Math.abs(x.empenhado) >= 0.005).sort((a, b) => a.acao.localeCompare(b.acao));
 
+  const porAD = new Map();
+  [...acoesD.values()].filter(x => ugsEscopo.has(x.ug)).forEach(x => {
+    if(!porAD.has(x.acao)) porAD.set(x.acao, { acao: x.acao, credito: 0, indisponivel: 0, preEmpenhado: 0, empenhado: 0, liquidado: 0, pago: 0 });
+    const y = porAD.get(x.acao); y.credito += x.credito; y.empenhado += x.empenhado; y.liquidado += x.liquidado; y.pago += x.pago;
+  });
+  r.porAcaoOutros = [...porAD.values()].map(x => ({ ...x, disponivel: x.credito, direcionado: x.empenhado, semDirecionamento: x.credito - x.empenhado }))
+    .filter(x => Math.abs(x.credito) >= 0.005 || Math.abs(x.empenhado) >= 0.005).sort((a, b) => a.acao.localeCompare(b.acao));
+
   /* ao longo do ano (fim de cada mês): crédito disponível acumulado × direcionado acumulado */
   const ultimoMes = dataRef && dataRef.startsWith(String(ano)) ? Number(dataRef.slice(5, 7)) : 12;
   r.meses = [];
@@ -128,7 +147,13 @@ function calcularPanorama(dot, nc, ex, ano, escopo, dataRef){
       if(x.tipo === 'empenho' || x.tipo === 'preempenho') emp -= x.valor;
       else if(!(escopo === null && x.tipo === 'repasse')) cred += x.valor;
     }));
-    r.meses.push({ mes: m, credito: cred, empenhado: emp });
+    let credD = 0, empD = 0;
+    r.ugs.forEach(u => u.movsD.forEach(x => {
+      if(x.dia > fim) return;
+      if(x.tipo === 'empenho') empD -= x.valor;
+      else if(!(escopo === null && x.tipo === 'repasse')) credD += x.valor;
+    }));
+    r.meses.push({ mes: m, credito: cred, empenhado: emp, creditoD: credD, empenhadoD: empD });
   }
   return r;
 }
@@ -219,7 +244,55 @@ function montarPanorama(l, v, ano, escopo, vigPeca){
       direcionado: T.direcionado + T.destaqueEmpenhado,
       semDir: semDir + T.destaqueRecebido - T.destaqueEmpenhado,
     },
+    origens: montarOrigens(P, T, sistemico),
   };
+}
+
+/* ---------------- origem do crédito ----------------
+ * O mesmo conjunto de números para cada origem: orçamento próprio (UO do IFPB), créditos descentralizados
+ * (TED e destaques de outros órgãos, executados como o crédito do IFPB e acompanhados à parte pela fonte) e as duas juntas.
+ * Crédito previsto: no IFPB inteiro, a dotação atualizada (próprio) e o recebido dos outros órgãos (descentralizados);
+ * numa unidade, o crédito recebido. Direcionado = disponível − sem direcionamento. */
+const ORIGENS = { todos: 'Todos', proprio: 'Orçamento próprio', descentralizado: 'Créditos descentralizados' };
+function montarOrigens(P, T, sistemico){
+  const proprio = {
+    credito: sistemico ? P.credito : T.credito, indisponivel: sistemico ? P.indisponivel : 0, indisp: P.indisp,
+    disponivel: sistemico ? P.disponivel : T.credito, semDir: T.semDirecionamento, preEmpenhado: T.preEmpenhado,
+    empenhado: T.empenhado, liquidado: T.liquidado, pago: T.pago,
+    rpPago: T.rpPago, rpAPagar: T.rpAPagar, rpALiquidar: T.rpALiquidar,
+    porAcao: P.porAcao, meses: P.meses.map(m => ({ mes: m.mes, credito: m.credito, empenhado: m.empenhado })),
+  };
+  const descentralizado = {
+    credito: T.destaqueRecebido, indisponivel: 0, indisp: { contingenciado: 0, bloqueado: 0, outro: 0 },
+    disponivel: T.destaqueRecebido, semDir: T.destaqueRecebido - T.destaqueEmpenhado, preEmpenhado: 0,
+    empenhado: T.destaqueEmpenhado, liquidado: T.destaqueLiquidado, pago: T.destaquePago,
+    rpPago: T.dxRpPago, rpAPagar: T.dxRpAPagar, rpALiquidar: T.dxRpALiquidar,
+    porAcao: P.porAcaoOutros, meses: P.meses.map(m => ({ mes: m.mes, credito: m.creditoD, empenhado: m.empenhadoD })),
+  };
+  const somaCampos = ['credito', 'indisponivel', 'disponivel', 'semDir', 'preEmpenhado', 'empenhado', 'liquidado', 'pago', 'rpPago', 'rpAPagar', 'rpALiquidar'];
+  const todos = Object.fromEntries(somaCampos.map(k => [k, proprio[k] + descentralizado[k]]));
+  todos.indisp = proprio.indisp;
+  const porAcao = new Map();
+  [...proprio.porAcao, ...descentralizado.porAcao].forEach(g => {
+    if(!porAcao.has(g.acao)) porAcao.set(g.acao, { acao: g.acao, credito: 0, indisponivel: 0, disponivel: 0, preEmpenhado: 0, empenhado: 0, liquidado: 0, pago: 0, direcionado: 0, semDirecionamento: 0 });
+    const x = porAcao.get(g.acao);
+    ['credito', 'indisponivel', 'disponivel', 'preEmpenhado', 'empenhado', 'liquidado', 'pago', 'direcionado', 'semDirecionamento'].forEach(k => { x[k] += g[k] || 0; });
+  });
+  todos.porAcao = [...porAcao.values()].sort((a, b) => a.acao.localeCompare(b.acao));
+  todos.meses = proprio.meses.map((m, i) => ({ mes: m.mes, credito: m.credito + descentralizado.meses[i].credito, empenhado: m.empenhado + descentralizado.meses[i].empenhado }));
+  const fechar = (o, chave) => {
+    o.chave = chave; o.rotulo = ORIGENS[chave];
+    o.direcionado = o.disponivel - o.semDir;
+    o.aApropriar = o.empenhado - o.liquidado; o.aPagar = o.liquidado - o.pago;
+    o.segs = [
+      ...(sistemico && chave !== 'descentralizado' ? [['indisp', 'Indisponível', o.indisponivel]] : []),
+      ['pago', 'Pago', o.pago], ['apagar', 'Apropriado, a pagar', o.aPagar], ['aapropriar', 'Empenhado, a apropriar', o.aApropriar],
+      ['preemp', 'Pré-empenhado (reservado)', o.preEmpenhado], ['semdir', 'Disponível sem direcionamento', o.semDir],
+    ].filter(([k, , v]) => k !== 'preemp' || Math.abs(v) >= 0.005).map(([k, rotulo, valor]) => ({ chave: k, rotulo, valor }));
+    o.totSegs = o.segs.reduce((s, x) => s + Math.max(0, x.valor), 0) || 1;
+    return o;
+  };
+  return { proprio: fechar(proprio, 'proprio'), descentralizado: fechar(descentralizado, 'descentralizado'), todos: fechar(todos, 'todos') };
 }
 
 /* ---------------- sem direcionamento de uma ação em cada UG ---------------- */

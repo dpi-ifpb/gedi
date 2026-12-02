@@ -109,7 +109,7 @@ body{font-size:15.5px; line-height:1.55;}
 
 /* ---------- exercício (ano) na faixa do topo ---------- */
 .faixa-ano select{font-family:inherit; font-weight:600; font-size:14.5px; color:var(--ink); background:#FFFFFF; border:1px solid var(--border);
-  border-radius:8px; padding:3px 26px 3px 8px; min-height:30px; margin-top:1px; cursor:pointer;}
+  border-radius:8px; padding:3px 10px; min-height:30px; margin-top:1px; cursor:pointer;}
 .faixa-ano select:disabled{color:#9A8F98; background:#F6F1EE; cursor:not-allowed;}
 .content{padding:16px 32px 48px;}
 .kpi-card{border-radius:16px; padding:20px 22px;}
@@ -161,7 +161,6 @@ body{font-size:15.5px; line-height:1.55;}
   #appRoot:has(.sidebar:not(.collapsed))::before{display:none;}
   .faixa{padding:10px 14px; gap:12px;}
   .faixa-divisor, .faixa-escopo{display:none;}
-  .auth-user-texto{display:none;}
   .topbar{padding:20px 16px 6px !important;}
   .content{padding:12px 16px 40px;}
   .form-pagina{padding:18px 14px 40px;}
