@@ -199,3 +199,5 @@
 .pan-outros-filtro{align-items:flex-end;}
 .pan-outros-filtro .result-count{margin:0 0 10px auto;}
 #panOutrosTabela tbody tr[hidden]{display:none;}
+.pan-unidades th.pan-col-fim, .pan-unidades td.pan-col-fim{border-right:1px solid var(--border);}
+.pan-ua tr.pan-ok td{color:#6B5F69;}
