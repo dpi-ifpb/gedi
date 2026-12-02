@@ -1,3 +1,17 @@
+# Atualização v6.8.1 · Créditos de outros órgãos separados pela UO (02/12/2026)
+
+## 1 · Firebase
+Nada a fazer: as regras são as mesmas da 6.8.
+
+## 2 · GitHub
+Faça o Merge do pull request. Não é preciso importar os relatórios de novo: o cálculo é refeito na tela.
+
+## O que mudou
+- **Correção no Panorama:** o crédito de outro órgão que a Reitoria repassa aos campi (por exemplo, o do FNDE para a alimentação escolar, ação 00PI) chega ao campus como provisão. O GEDI separava os créditos pela conta da nota de crédito e somava esse valor ao crédito do IFPB no campus (e tirava da Reitoria), enquanto o empenho ia para destaques. Agora a separação é pela unidade orçamentária: tudo fora da UO 26417 é crédito de outro órgão. O total do IFPB não muda; muda a divisão entre Reitoria e campi do disponível sem direcionamento (nos relatórios de 30/11, cerca de R$ 3,8 milhões voltam à Reitoria).
+- Pelo mesmo critério: o filtro “Só o orçamento do IFPB” da aba Créditos, o descentralizado pela setorial da aba Dotações e o recebido por unidade na peça.
+
+---
+
 # Atualização v6.8 · Organização em camadas (MVC) (02/12/2026)
 
 ## 1 · Firebase

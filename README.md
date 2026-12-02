@@ -346,6 +346,7 @@ A tela **Integrações → Tesouro Gerencial** recebe os relatórios em CSV, con
 | **Direcionado** | Crédito disponível que já tem destino: pré-empenhado (reservado para licitação ou contratação) ou empenhado |
 | **Disponível sem direcionamento** | Crédito disponível que ainda não foi pré-empenhado nem empenhado, na Reitoria ou nos campi |
 | **Apropriado** | Liquidado, como no SIAFI; a apropriar = empenhado − liquidado |
+| **Crédito de outro órgão (destaque)** | Crédito de fora do orçamento do IFPB (UO diferente de 26417: MEC, FNDE, Saúde…). Fica fora do crédito do exercício mesmo quando a Reitoria o repassa aos campi como provisão |
 | **NE** | Nota de empenho |
 | **Origem** | Por onde o recurso veio (LOA, EFQ, RTC, RP2, RP6, RP7, PAC…) |
 | **PTRES** | Programa de trabalho resumido do SIAFI; não é usado no GEDI porque pode mudar a cada exercício |
