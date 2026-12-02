@@ -42,21 +42,24 @@ function calcularPanorama(dot, nc, ex, ano, escopo, dataRef){
   /* por UG: crédito disponível na mão da UG, empenhos e idade do saldo */
   const ugs = new Map();
   const pegaUG = (cod, nome) => {
-    if(!ugs.has(cod)) ugs.set(cod, { ug: cod, nome: nome || '', movs: [], credito: 0, dotacao: 0, repasses: 0, preEmpenhado: 0, ...execucaoVazia(), destaqueRecebido: 0, destaqueEmpenhado: 0, destaquePago: 0, outroDoOrgao: 0, outroInterno: 0, outroRepassado: 0 });
+    if(!ugs.has(cod)) ugs.set(cod, { ug: cod, nome: nome || '', movs: [], credito: 0, dotacao: 0, repasses: 0, preEmpenhado: 0, ...execucaoVazia(), destaqueRecebido: 0, destaqueEmpenhado: 0, destaqueLiquidado: 0, destaquePago: 0, outroDoOrgao: 0, outroInterno: 0, outroRepassado: 0, acoes: new Map() });
     const u = ugs.get(cod); if(!u.nome && nome) u.nome = nome; return u;
   };
+  // o mesmo, por ação dentro da UG (para o sem direcionamento por unidade e ação)
+  const pegaUA = (u, acao) => { if(!u.acoes.has(acao)) u.acoes.set(acao, { acao, credito: 0, preEmpenhado: 0, empenhado: 0, liquidado: 0, pago: 0 }); return u.acoes.get(acao); };
   D.forEach(l => {
     const u = pegaUG(l.ug, l.ugNome);
-    if(ehPE(l)){ if(l.indisponivel){ u.preEmpenhado += l.indisponivel; u.movs.push({ dia: l.dia, valor: -l.indisponivel, tipo: 'preempenho' }); } }
+    if(ehPE(l)){ if(l.indisponivel){ u.preEmpenhado += l.indisponivel; pegaUA(u, l.acao).preEmpenhado += l.indisponivel; u.movs.push({ dia: l.dia, valor: -l.indisponivel, tipo: 'preempenho' }); } }
     const v = TG.atualizada(l) - (ehPE(l) ? 0 : l.indisponivel || 0);
     if(!v) return;
+    pegaUA(u, l.acao).credito += v;
     u.credito += v; u.dotacao += v; u.movs.push({ dia: l.dia, valor: v, tipo: 'credito' });
   });
   // créditos de outros órgãos por UO de origem (recebido do órgão e empenhado)
   const porUO = new Map();
   const somaUO = (uo, campo, v, concedente) => {
     const k = uo || '?';
-    if(!porUO.has(k)) porUO.set(k, { uo: k, recebido: 0, empenhado: 0, pago: 0, concedentes: new Set() });
+    if(!porUO.has(k)) porUO.set(k, { uo: k, recebido: 0, empenhado: 0, liquidado: 0, pago: 0, concedentes: new Set() });
     const x = porUO.get(k); x[campo] += v;
     if(concedente && campo === 'recebido' && v > 0 && !/^IFPB/i.test(concedente)) x.concedentes.add(concedente);
   };
@@ -72,18 +75,21 @@ function calcularPanorama(dot, nc, ex, ano, escopo, dataRef){
       else u.outroRepassado += l.valor;
       return;
     }
-    u.credito += v; u.repasses += v; u.movs.push({ dia: l.dia, valor: v, tipo: 'repasse' });
+    u.credito += v; u.repasses += v; pegaUA(u, l.acao).credito += v; u.movs.push({ dia: l.dia, valor: v, tipo: 'repasse' });
   });
   E.forEach(l => {
     const u = pegaUG(l.ug, l.ugNome);
-    if(!proprio(l)){ u.destaqueEmpenhado += l.empenhado || 0; u.destaquePago += l.pago || 0; somaUO(l.uo, 'empenhado', l.empenhado || 0); somaUO(l.uo, 'pago', l.pago || 0); return; }
+    if(!proprio(l)){ u.destaqueEmpenhado += l.empenhado || 0; u.destaqueLiquidado += l.liquidado || 0; u.destaquePago += l.pago || 0; somaUO(l.uo, 'empenhado', l.empenhado || 0); somaUO(l.uo, 'liquidado', l.liquidado || 0); somaUO(l.uo, 'pago', l.pago || 0); return; }
     somarExecucao(u, l);
+    const ua = pegaUA(u, l.acao); ua.empenhado += l.empenhado || 0; ua.liquidado += l.liquidado || 0; ua.pago += l.pago || 0;
     if(l.empenhado) u.movs.push({ dia: l.dia, valor: -l.empenhado, tipo: 'empenho' });
   });
   r.ugs = [...ugs.values()].map(u => {
     const idade = TG.idadeDoSaldo(u.movs, dataRef);
     const unidade = unidadeDaUG(u.ug);
-    return { ...u, unidade, idade, direcionado: u.empenhado + u.preEmpenhado, semDirecionamento: u.credito - u.empenhado - u.preEmpenhado, destaqueSaldo: u.destaqueRecebido - u.destaqueEmpenhado };
+    const porAcao = [...u.acoes.values()].map(a => ({ ...a, direcionado: a.empenhado + a.preEmpenhado, semDirecionamento: a.credito - a.empenhado - a.preEmpenhado }))
+      .filter(a => [a.credito, a.empenhado, a.preEmpenhado].some(x => Math.abs(x) >= 0.005)).sort((a, b) => a.acao.localeCompare(b.acao));
+    return { ...u, acoes: undefined, porAcao, unidade, idade, direcionado: u.empenhado + u.preEmpenhado, semDirecionamento: u.credito - u.empenhado - u.preEmpenhado, destaqueSaldo: u.destaqueRecebido - u.destaqueEmpenhado };
   }).filter(u => escopo === null || (u.unidade && noEscopo(u.unidade.codigo)))
     .sort((a, b) => (b.repasses < 0) - (a.repasses < 0) || (a.unidade ? a.unidade.nome : a.ug).localeCompare(b.unidade ? b.unidade.nome : b.ug));
   r.setorial = r.ugs.find(u => u.dotacao > 0 && u.repasses < 0) || null;
@@ -92,7 +98,7 @@ function calcularPanorama(dot, nc, ex, ano, escopo, dataRef){
   const soma = campo => r.ugs.reduce((s, u) => s + (u[campo] || 0), 0);
   r.tot = { credito: soma('credito'), empenhado: soma('empenhado'), preEmpenhado: soma('preEmpenhado'), direcionado: soma('direcionado'), liquidado: soma('liquidado'), pago: soma('pago'),
     rpInscrito: soma('rpInscrito'), rpCancelado: soma('rpCancelado'), rpPago: soma('rpPago'),
-    semDirecionamento: soma('semDirecionamento'), destaqueRecebido: soma('destaqueRecebido'), destaqueEmpenhado: soma('destaqueEmpenhado'), destaquePago: soma('destaquePago'),
+    semDirecionamento: soma('semDirecionamento'), destaqueRecebido: soma('destaqueRecebido'), destaqueEmpenhado: soma('destaqueEmpenhado'), destaqueLiquidado: soma('destaqueLiquidado'), destaquePago: soma('destaquePago'),
     outroDoOrgao: soma('outroDoOrgao'), outroInterno: soma('outroInterno'), outroRepassado: soma('outroRepassado') };
   // por órgão de origem (só no IFPB inteiro: o recebido do órgão fica quase todo na Reitoria)
   r.outrosPorUO = [...porUO.values()].map(x => ({ ...x, concedentes: [...x.concedentes], saldo: x.recebido - x.empenhado }))
@@ -203,7 +209,7 @@ function montarPanorama(l, v, ano, escopo, vigPeca){
     // créditos de outros órgãos (TED e destaques): mesma obrigação de executar, outra fonte
     outros: {
       recebido: T.destaqueRecebido, doOrgao: T.outroDoOrgao, repassado: P.setorial ? P.setorial.outroRepassado : 0,
-      empenhado: T.destaqueEmpenhado, pago: T.destaquePago, semDir: T.destaqueRecebido - T.destaqueEmpenhado,
+      empenhado: T.destaqueEmpenhado, liquidado: T.destaqueLiquidado, pago: T.destaquePago, semDir: T.destaqueRecebido - T.destaqueEmpenhado,
       ugs: P.ugs.filter(u => [u.destaqueRecebido, u.destaqueEmpenhado, u.outroInterno, u.outroRepassado].some(x => Math.abs(x) >= 0.005)),
       porUO: P.outrosPorUO,
     },
@@ -215,6 +221,16 @@ function montarPanorama(l, v, ano, escopo, vigPeca){
     },
   };
 }
+
+/* ---------------- sem direcionamento de uma ação em cada UG ---------------- */
+function semDirecionamentoDaAcao(P, acao){
+  return P.ugs.map(u => {
+    const a = u.porAcao.find(x => x.acao === acao);
+    return a ? { u, ...a } : null;
+  }).filter(Boolean);
+}
+// ações com crédito ou execução em alguma UG do escopo
+const acoesComSaldoPorUG = P => [...new Set(P.ugs.flatMap(u => u.porAcao.map(a => a.acao)))].sort();
 
 /* ---------------- caminho do crédito de outros órgãos numa UG ----------------
  * Em ordem de data: de onde veio (o destaque recebido pela UG que repassou, só como referência),

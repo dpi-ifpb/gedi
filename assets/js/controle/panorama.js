@@ -3,8 +3,8 @@
  * controle de Integrações), pede os números ao modelo (montarPanorama, caminhoDoCredito) e entrega
  * à visão. Os números ficam guardados enquanto nada muda, para ir e voltar entre as telas sem recalcular.
  */
-const PAN = { ano: null, carregando: false, tela: 'resumo', ug: null, versao: 0, calc: null, focoAntes: null, outrosVer: 'ug', outrosBusca: '' };
-const PAN_TELAS = ['resumo', 'semdir', 'execucao', 'outros', 'caminho'];
+const PAN = { ano: null, carregando: false, tela: 'resumo', ug: null, versao: 0, calc: null, focoAntes: null, outrosVer: 'ug', outrosBusca: '', semdirAcao: '' };
+const PAN_TELAS = ['resumo', 'semdir', 'semdirug', 'execucao', 'outros', 'caminho'];
 
 
 async function renderPanorama(){
@@ -30,7 +30,10 @@ async function renderPanorama(){
   }
   const { vm, l } = PAN.calc;
   if(PAN.tela === 'caminho' && !PAN.ug) PAN.tela = 'outros';
-  const html = PAN.tela === 'semdir' ? htmlPanSemDir(vm)
+  if(PAN.tela === 'semdirug' && !PAN.ug) PAN.tela = 'semdir';
+  if(PAN.semdirAcao && !acoesComSaldoPorUG(vm.P).includes(PAN.semdirAcao)) PAN.semdirAcao = '';
+  const html = PAN.tela === 'semdir' ? htmlPanSemDir(vm, PAN.semdirAcao)
+    : PAN.tela === 'semdirug' ? htmlPanSemDirUG(vm, PAN.ug)
     : PAN.tela === 'execucao' ? htmlPanExecucao(vm)
     : PAN.tela === 'outros' ? htmlPanOutros(vm, PAN.outrosVer, PAN.outrosBusca)
     : PAN.tela === 'caminho' ? htmlPanCaminho(vm, caminhoDoCredito(PAN.ug, l.nc, l.ex))
@@ -54,7 +57,10 @@ function desenharTrilhaPanorama(vm){
   if(!nav) return;
   const nomes = { semdir: 'Onde está o crédito sem direcionamento', execucao: 'Execução por unidade', outros: 'Créditos de outros órgãos' };
   let itens = null;
-  if(PAN.tela === 'caminho'){
+  if(PAN.tela === 'semdirug'){
+    const u = vm.P.ugs.find(x => x.ug === PAN.ug);
+    itens = [['resumo', 'Panorama do Orçamento'], ['semdir', nomes.semdir], [null, u ? panNomeUG(u) : `UG ${PAN.ug}`]];
+  } else if(PAN.tela === 'caminho'){
     const u = vm.P.ugs.find(x => x.ug === PAN.ug);
     itens = [['resumo', 'Panorama do Orçamento'], ['outros', nomes.outros], [null, `Caminho do crédito · ${u ? panNomeUG(u) : `UG ${PAN.ug}`}`]];
   } else if(nomes[PAN.tela]) itens = [['resumo', 'Panorama do Orçamento'], [null, nomes[PAN.tela]]];
@@ -62,6 +68,8 @@ function desenharTrilhaPanorama(vm){
   nav.innerHTML = itens ? htmlTrilha([{ rotulo: 'Orçamento' }, ...itens.map(([t, r]) => ({ rotulo: r, onclick: t ? `panIr('${t}')` : null }))]) : '';
 }
 
+// sem direcionamento: uma ação em todas as UGs
+function panSemDirAcao(v){ PAN.semdirAcao = v || ''; renderPanorama(); }
 // créditos de outros órgãos: detalhar por UG ou por órgão de origem, com busca na tabela
 function panOutrosVer(v){ PAN.outrosVer = v === 'uo' ? 'uo' : 'ug'; renderPanorama(); }
 function panOutrosBuscar(termo){

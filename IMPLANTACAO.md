@@ -1,3 +1,18 @@
+# Atualização v6.9.2 · Sem direcionamento por ação e a pagar (02/12/2026)
+
+## 1 · Firebase
+Nada a fazer: as regras são as mesmas da 6.8.
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## O que mudou
+- **Onde está o crédito sem direcionamento:** filtro **Ação**, que mostra a ação escolhida em cada UG (crédito disponível, pré-empenhado, empenhado, sem direcionamento, a apropriar, a pagar e pago). Clicando numa UG, abre o **sem direcionamento por ação** dessa UG, com todas as ações. A soma das ações fecha com o total da UG.
+- **Execução por unidade:** **A pagar** (liquidado − pago) nas duas fontes; cada fonte com empenhado, a apropriar, a pagar e pago.
+- **Créditos de outros órgãos:** card **Apropriado (liquidado)**, e o apropriado a pagar no card Pago.
+
+---
+
 # Atualização v6.9.1 · Exercício no topo, trilha, títulos, entrada e menu (02/12/2026)
 
 ## 1 · Firebase
