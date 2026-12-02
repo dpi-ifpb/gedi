@@ -1,3 +1,21 @@
+# Atualização v6.9.1 · Exercício no topo, trilha, títulos, entrada e menu (02/12/2026)
+
+## 1 · Firebase
+Nada a fazer: as regras são as mesmas da 6.8.
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## O que mudou
+- **Exercício na faixa do topo**, antes do módulo, valendo para Panorama, Peça, Tesouro Gerencial, Painel do Orçamento e Demandas. Os seletores de ano dessas telas saíram. Em telas sem ano, o seletor fica desabilitado.
+- **Trilha (breadcrumb)** acima do título nas telas de detalhe do Panorama (Orçamento › Panorama do Orçamento › …), substituindo o link "Voltar ao Panorama".
+- **Hierarquia de títulos:** subtela com cor de destaque, seções com marca coral, descrições na largura do conteúdo; links dos cards em itálico.
+- **Créditos de outros órgãos:** um seletor "Detalhar por" (UG ou órgão de origem) e busca na tabela.
+- **Tela de entrada:** ilustração recortada no desenho e maior (sem cobrir o texto); título e descrição mais largos e mais abaixo; logo menor; sem a frase "Use a sua conta Google institucional"; "Entrar" menor; o login desce para o pé da coluna. Em pé: o login numa faixa branca de borda a borda, reta e sem linha, e uma seta que leva até ele quando estiver abaixo da tela.
+- **Menu lateral:** itens em 14 px e mais próximos; a marca fica fixa no alto e a lista rola, com uma seta que aparece quando há mais itens abaixo. Corrige a marca espremida no alto.
+
+---
+
 # Atualização v6.9 · Panorama reorganizado e créditos de outros órgãos (02/12/2026)
 
 ## 1 · Firebase

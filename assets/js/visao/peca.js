@@ -5,12 +5,10 @@
 const pecaRotCol = c => `${c.acao} · ${PECA_GND[c.gnd] || 'GND ' + c.gnd} · RP ${c.rp}`;
 const chipSituacaoPeca = s => `<span class="ig-chip ${s === 'vigente' ? 'ok' : s === 'rascunho' ? 'alerta' : ''}">${PECA_SITUACAO[s]}</span>`;
 
-// vm = { ano, anos, versoes, sel, edita, aviso, versao (modeloVersaoPeca ou null), verDotacao }
+// vm = { ano, versoes, sel, edita, aviso, versao (modeloVersaoPeca ou null), verDotacao }
 function htmlPeca(vm){
   return `
     <div class="ig-cab">
-      <div class="filter-field ig-ano"><label for="pcAno">Exercício</label>
-        <select id="pcAno" onchange="pecaMudarAno(this.value)">${vm.anos.map(a => `<option value="${a}"${a === vm.ano ? ' selected' : ''}>${a}</option>`).join('')}</select></div>
       ${vm.edita ? `<button class="acao-btn" onclick="abrirNovaVersaoPeca()">Nova versão</button>` : ''}
     </div>
     ${vm.aviso ? `<div class="aviso-caixa aviso-cancelada"><strong>Importação</strong><p>${vm.aviso}</p></div>` : ''}

@@ -19,7 +19,7 @@ async function renderPeca(){
   const el = document.getElementById('contentPeca');
   if(!el || !podeVerPagina('peca')) return;
   if(!TABELAS_CARREGADAS.pecas || !TABELAS_CARREGADAS.unidades){ el.innerHTML = estadoCarregando('Carregando a peça orçamentária…'); return; }
-  if(PECA.ano === null) PECA.ano = pecaAnoPadrao();
+  if(PECA.ano !== EXERCICIO.ano) aplicarExercicio();   // o exercício vem da faixa do topo
   const ano = PECA.ano;
   if(PECA.dotLote === null || PECA.dot === null){
     if(PECA.carregando) return;
@@ -33,11 +33,10 @@ async function renderPeca(){
   if(!PECA.sel || (!versoes.some(p => p.id === PECA.sel) && PECA.sel !== PECA.novo)) PECA.sel = (vig || versoes[0] || {}).id || null;
   const p = versoes.find(x => x.id === PECA.sel) || null;
   if(PECA.edicao && (!p || PECA.edicao.id !== p.id)) PECA.edicao = null;
-  el.innerHTML = htmlPeca({ ano, anos: pecaAnos(ano), versoes, sel: PECA.sel, edita: podeEditarPeca(), aviso: PECA.aviso,
+  el.innerHTML = htmlPeca({ ano, versoes, sel: PECA.sel, edita: podeEditarPeca(), aviso: PECA.aviso,
     verDotacao: podeVerDotacao(), versao: p ? modeloVersaoPeca(p, vig, ano, PECA.dot, PECA.edicao) : null });
   if(PECA.edicao) atualizarTotaisEdicaoPeca();
 }
-function pecaMudarAno(v){ PECA.ano = parseInt(v, 10); PECA.sel = null; PECA.edicao = null; PECA.dotLote = null; PECA.dot = null; renderPeca(); }
 function pecaSelecionar(id){ PECA.sel = id; PECA.edicao = null; renderPeca(); }
 function pecaSairEdicao(){ PECA.edicao = null; renderPeca(); }
 

@@ -9,8 +9,6 @@ function htmlCabIntegracoes(vm){
     <div class="ig-cab">
       <div class="seg" role="tablist" aria-label="Seções da integração">${vm.abas.map(([id, rot]) =>
         `<button type="button" role="tab" class="seg-b${vm.aba === id ? ' ativa' : ''}" aria-selected="${vm.aba === id}" onclick="irAbaTG('${id}')">${rot}</button>`).join('')}</div>
-      ${vm.mostraAno ? `<div class="filter-field ig-ano"><label for="igAno">Exercício</label>
-        <select id="igAno" onchange="igMudarAno(this.value)">${vm.anos.map(a => `<option value="${a}"${a === vm.ano ? ' selected' : ''}>${a}</option>`).join('')}</select></div>` : ''}
     </div>
     ${vm.erro ? `<div class="aviso-caixa aviso-ajuste"><strong>Não foi possível ler as importações</strong><p>${escapeHtml(vm.erro)}</p></div>` : ''}
     <div id="igCorpo"></div>`;

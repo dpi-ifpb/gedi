@@ -22,8 +22,6 @@ function pecaVersoes(ano){
   return TABELAS.pecas.filter(p => p.ano === ano && p.situacao !== 'descartada').sort((a, b) => b.numero - a.numero);
 }
 function pecaVigente(ano){ return TABELAS.pecas.find(p => p.ano === ano && p.situacao === 'vigente') || null; }
-const pecaAnos = ano => [...new Set([ano, new Date().getFullYear(), new Date().getFullYear() + 1, ...TABELAS.pecas.map(x => x.ano)])].sort((a, b) => b - a);
-const pecaAnoPadrao = () => { const anos = TABELAS.pecas.map(p => p.ano); return anos.length ? Math.max(...anos) : new Date().getFullYear(); };
 const proximoNumeroPeca = ano => Math.max(0, ...TABELAS.pecas.filter(p => p.ano === ano).map(p => p.numero || 0)) + 1;
 // exercícios (que não este) com peça vigente, para copiar
 const pecaOutrosAnos = ano => [...new Set(TABELAS.pecas.filter(p => p.ano !== ano && p.situacao === 'vigente').map(p => p.ano))].sort((a, b) => b - a);

@@ -95,7 +95,7 @@ function renderPainelOrc(){
   const erro = TABELAS_ERRO.receitas || TABELAS_ERRO.transferencias || TABELAS_ERRO.despesas;
   if(erro){ el.innerHTML = estadoErro(erro); return; }
   if(!['receitas', 'transferencias', 'despesas', 'unidades', 'origens', 'acoes'].every(t => TABELAS_CARREGADAS[t])){ el.innerHTML = estadoCarregando(); return; }
-  if(poFiltros.ano === null) poFiltros.ano = anoAtual();
+  poFiltros.ano = EXERCICIO.ano;   // o exercício vem da faixa do topo
 
   const { grupos, registradaTotal, aConfirmar } = calcularPainel();
   const mostraReg = poFiltros.agrupar === 'unidade' || poFiltros.agrupar === 'natureza';
@@ -119,8 +119,6 @@ function renderPainelOrc(){
 
   el.innerHTML = `
     <div class="filter-bar">
-      <div class="filter-field" style="min-width:100px;"><label>Ano</label>
-        <select onchange="poFiltros.ano=parseInt(this.value,10); renderPainelOrc()">${opcoesSelect(anosOrcamento().map(String), String(poFiltros.ano))}</select></div>
       <div class="filter-field"><label>Agrupar por</label>
         <select onchange="poFiltros.agrupar=this.value; renderPainelOrc()">${opcoesSelect(AGRUPAMENTOS, poFiltros.agrupar)}</select></div>
       <div class="filter-field"><label>Unidade</label>${sel('unidade', opUnidades(false), poFiltros.unidade, 'Todas')}</div>

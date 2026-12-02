@@ -24,7 +24,6 @@ async function carregarLotesTG(forcar){
   try { IG.lotes = await Repo.integracoes.listarLotes(podeVerDotacao()); }
   catch(e){ console.error(e); IG.erro = traduzirErro(e); IG.lotes = IG.lotes || []; }
   IG.carregando = false;
-  if(IG.ano === null) IG.ano = anosTG()[0] || new Date().getFullYear();
   renderIntegracoes();
 }
 const anosTG = () => anosDosLotes(IG.lotes);
@@ -43,6 +42,7 @@ function renderIntegracoes(){
   const el = document.getElementById('contentIntegracoes');
   if(!el || !podeVerPagina('integracoes')) return;
   if(!IG.lotes){ el.innerHTML = estadoCarregando('Carregando as importações…'); carregarLotesTG(); return; }
+  IG.ano = EXERCICIO.ano;   // o exercício vem da faixa do topo
   if(IG.aba === 'enviar' && !podeImportarTG()) IG.aba = 'importacoes';
   if(IG.aba === 'dotacao' && !podeVerDotacao()) IG.aba = 'importacoes';
   const abas = [
@@ -53,13 +53,11 @@ function renderIntegracoes(){
     ['execucao', 'Execuções'],
     ['como', 'Como funciona'],
   ];
-  el.innerHTML = htmlCabIntegracoes({ abas, aba: IG.aba, anos: anosTG(), ano: IG.ano, erro: IG.erro,
-    mostraAno: ['dotacao', 'nc', 'execucao'].includes(IG.aba) && anosTG().length > 0 });
+  el.innerHTML = htmlCabIntegracoes({ abas, aba: IG.aba, erro: IG.erro });
   const corpo = document.getElementById('igCorpo');
   ({ importacoes: abaImportacoes, enviar: abaEnviar, dotacao: abaDotacao, nc: abaNC, execucao: abaExecucao, como: abaComo })[IG.aba](corpo);
 }
 function irAbaTG(aba){ IG.aba = aba; renderIntegracoes(); }
-function igMudarAno(v){ IG.ano = parseInt(v, 10); renderIntegracoes(); }
 // filtros das abas: grupo = dot | nc | ex
 function igFiltro(grupo, campo, valor){
   IG[grupo][campo] = valor;
@@ -76,7 +74,7 @@ function igVerNE(ne){
 
 /* ---------------- aba: importações ---------------- */
 function abaImportacoes(el){
-  const lotes = IG.lotes || [], ano = anosTG()[0];
+  const lotes = IG.lotes || [], ano = IG.ano;
   const tipos = [...(podeVerDotacao() ? ['dotacao'] : []), 'nc', 'execucao', 'eventos'];
   el.innerHTML = htmlImportacoes({
     lotes, ano, podeEnviar: podeImportarTG(),
@@ -195,7 +193,7 @@ async function confirmarImportacaoTG(){
     mostrarToast(`Importação de ${TG.RELATORIOS_TG[p.tipo].nome} ${p.ano} concluída.`);
     await carregarLotesTG(true);
     descartarLinhasAntigasTG(p.tipo, p.ano);
-    IG.ano = p.ano;
+    if(p.ano !== EXERCICIO.ano) mudarExercicio(p.ano);
     if(proximoDaFilaTG()) return;
     IG.aba = 'importacoes'; renderIntegracoes();
   } catch(e){
