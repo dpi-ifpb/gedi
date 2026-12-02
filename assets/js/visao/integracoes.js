@@ -1,0 +1,363 @@
+/* ================= Visão · Integrações (Tesouro Gerencial) =================
+ * Monta o HTML de cada aba a partir dos dados já calculados (modelo/integracoes.js).
+ * Não grava nada e não guarda estado: os cliques chamam funções do controle (controle/integracoes.js).
+ */
+
+/* ---------------- cabeçalho ---------------- */
+function htmlCabIntegracoes(vm){
+  return `
+    <div class="ig-cab">
+      <div class="seg" role="tablist" aria-label="Seções da integração">${vm.abas.map(([id, rot]) =>
+        `<button type="button" role="tab" class="seg-b${vm.aba === id ? ' ativa' : ''}" aria-selected="${vm.aba === id}" onclick="irAbaTG('${id}')">${rot}</button>`).join('')}</div>
+      ${vm.mostraAno ? `<div class="filter-field ig-ano"><label for="igAno">Exercício</label>
+        <select id="igAno" onchange="igMudarAno(this.value)">${vm.anos.map(a => `<option value="${a}"${a === vm.ano ? ' selected' : ''}>${a}</option>`).join('')}</select></div>` : ''}
+    </div>
+    ${vm.erro ? `<div class="aviso-caixa aviso-ajuste"><strong>Não foi possível ler as importações</strong><p>${escapeHtml(vm.erro)}</p></div>` : ''}
+    <div id="igCorpo"></div>`;
+}
+const htmlSemLoteTG = (titulo, comoEnviar, aguardando, podeEnviar) => `<div class="state-box"><h3>${titulo}</h3><p>${podeEnviar ? comoEnviar : aguardando}</p></div>`;
+
+/* ---------------- aba: importações ---------------- */
+function cartaoSituacao(tipo, v, podeEnviar){
+  const rel = TG.RELATORIOS_TG[tipo];
+  if(!v) return `<div class="kpi-card ig-sit"><div class="kpi-label">${rel.nome}</div><div class="ig-sit-v">Nenhuma importação</div>
+    <div class="kpi-sub">${podeEnviar ? 'Envie o arquivo na aba “Enviar arquivo”.' : 'Aguardando o primeiro envio.'}</div></div>`;
+  const atraso = diasUteisDesde(v.resumo.cobreAte);
+  const emDia = atraso !== null && atraso <= 1;
+  return `<div class="kpi-card ig-sit">
+    <div class="kpi-label">${rel.nome} · ${v.ano}</div>
+    <div class="ig-sit-v">Dados até ${igData(v.resumo.cobreAte)}</div>
+    <div class="kpi-sub"><span class="ig-chip ${emDia ? 'ok' : 'alerta'}">${emDia ? 'Em dia' : `Atrasado: ${atraso} ${atraso === 1 ? 'dia útil' : 'dias úteis'} sem dados novos`}</span></div>
+    <div class="kpi-sub">Importado em ${igDataHora(v.em)} · ${v.origem === 'email' ? 'e-mail' : 'envio manual'} · ${igNum(v.resumo.linhas)} linhas</div>
+  </div>`;
+}
+function avisoParExecucao(ano, ex, ev){
+  const s = situacaoParExecucao(ex, ev);
+  if(s === 'falta_eventos') return `<div class="aviso-caixa aviso-cancelada"><strong>Falta o relatório “Execuções – eventos” de ${ano}</strong><p>Os valores de execução já estão no GEDI. Sem os eventos, emissão, reforço e anulação de cada empenho são deduzidos pelo sinal do movimento.</p></div>`;
+  if(s === 'falta_execucao') return `<div class="aviso-caixa aviso-cancelada"><strong>Falta o relatório “Execuções” de ${ano}</strong><p>Os eventos só dão nome aos movimentos; os valores vêm do relatório de execuções.</p></div>`;
+  if(s === 'datas') return `<div class="aviso-caixa aviso-cancelada"><strong>Execuções e eventos estão em datas diferentes</strong><p>Execuções até ${igData(ex.resumo.cobreAte)}; eventos até ${igData(ev.resumo.cobreAte)}. Envie os dois do mesmo dia para que se confiram.</p></div>`;
+  return '';
+}
+const chipSituacaoLote = s => s === 'removido' ? `<span class="ig-chip removido">Removida</span>` : s === 'vigente' ? `<span class="ig-chip ok">Vigente</span>` : `<span class="ig-chip">Substituída</span>`;
+// vm = { lotes, situacoes (id → situação), cartoes: [[tipo, vigente]], ano, ex, ev, podeEnviar }
+function htmlImportacoes(vm){
+  return `
+    <div class="kpi-row ig-sits">${vm.cartoes.map(([tipo, v]) => cartaoSituacao(tipo, v, vm.podeEnviar)).join('')}</div>
+    ${vm.ano ? avisoParExecucao(vm.ano, vm.ex, vm.ev) : ''}
+    <div class="aviso-caixa ig-info"><strong>Como os arquivos chegam</strong>
+      <p>Por enquanto, os relatórios do Tesouro Gerencial são enviados aqui, na aba “Enviar arquivo”. A leitura automática das submissões que chegam ao e-mail do GEDI vem numa próxima etapa e vai usar exatamente o mesmo processamento; o envio manual continua disponível para forçar uma atualização.</p></div>
+    <div class="result-count">${vm.lotes.length} importação(ões) registrada(s)</div>
+    <div class="panel"><table class="tabela-cartoes ig-hist">
+      <thead><tr><th>Recebido em</th><th>Relatório</th><th class="th-center">Exercício</th><th>Arquivo</th><th class="num th-center">Linhas</th><th>Mudanças</th><th class="th-center">Dados até</th><th class="th-center">Situação</th><th class="th-center">Ações</th></tr></thead>
+      <tbody>${vm.lotes.map(l => {
+        const r = l.resumo || {};
+        const mud = r.primeira ? 'primeira importação' : [r.novas ? `${igNum(r.novas)} nova(s)` : '', r.alteradas ? `${igNum(r.alteradas)} alterada(s)` : '', r.sairam ? `${igNum(r.sairam)} saíram` : ''].filter(Boolean).join(' · ') || 'nenhuma';
+        return `<tr class="${l.status === 'removido' ? 'linha-inativa' : ''}">
+          <td>${igDataHora(l.em)}<div class="fase-pct" style="font-family:inherit;">${l.origem === 'email' ? 'por e-mail' : 'envio manual'}</div></td>
+          <td>${TG.RELATORIOS_TG[l.tipo] ? TG.RELATORIOS_TG[l.tipo].nome : l.tipo}</td>
+          <td style="text-align:center;">${l.ano}</td>
+          <td class="desc-cell ig-arq">${escapeHtml(l.arquivo)}${l.status === 'removido' && l.motivo ? `<div class="fase-pct" style="font-family:inherit;">Motivo da remoção: ${escapeHtml(l.motivo)}</div>` : ''}${l.partesDescartadas ? `<div class="fase-pct" style="font-family:inherit;">Linhas descartadas (importação antiga); o resumo foi mantido.</div>` : ''}</td>
+          <td class="num">${igNum(r.linhas)}</td>
+          <td>${mud}</td>
+          <td style="text-align:center;">${igData(r.cobreAte)}</td>
+          <td style="text-align:center;">${chipSituacaoLote(vm.situacoes.get(l.id))}</td>
+          <td><div class="linha-acoes">${vm.podeEnviar && l.status === 'ativo' ? `<button class="linha-btn perigo" onclick="pedirRemocaoTG('${escapeAttr(l.id)}')">Remover</button>` : ''}</div></td>
+        </tr>`;
+      }).join('') || `<tr><td colspan="9" class="muted" style="padding:24px 26px;">Nenhuma importação ainda.</td></tr>`}</tbody>
+    </table></div>`;
+}
+function htmlFormRemocaoTG(l, ehVigente, anterior){
+  return `<p class="form-nota">${TG.RELATORIOS_TG[l.tipo].nome} ${l.ano} · ${escapeHtml(l.arquivo)}.
+      ${ehVigente ? (anterior ? `Esta é a importação vigente: ao remover, volta a valer a de ${igDataHora(anterior.em)}.` : 'Esta é a única importação com linhas: ao remover, o GEDI fica sem dados deste relatório até o próximo envio.') : 'Esta importação já foi substituída; remover só a marca no histórico.'}
+      Nada é apagado: a importação fica no histórico como removida.</p>
+      <div class="form-grid"><div class="form-field span-2"><label for="igMotivo">Motivo da remoção</label><textarea id="igMotivo" maxlength="500" placeholder="Ex.: arquivo exportado com o filtro de ano errado"></textarea></div></div>`;
+}
+
+/* ---------------- pendências de cadastro ---------------- */
+// o administrador recebe o botão de cadastro já preenchido
+function htmlPendenciasTG(linhas, ano, contexto){
+  if(!TABELAS_CARREGADAS.unidades || !TABELAS_CARREGADAS.ugrs) return '';
+  const p = pendenciasCadastroTG(linhas, ano);
+  if(!p.total) return '';
+  const adm = temPerfil(P_ADMIN);
+  const btn = (fn, rot) => adm ? `<button class="linha-btn destaque" onclick='${fn}'>${rot}</button>` : '';
+  const l = [];
+  p.semUnidade.forEach(x => l.push(`<div class="ig-pend-l"><span><b>UG ${escapeHtml(x.ug)}</b> · ${escapeHtml(x.nome)} <span class="ig-sub">não está ligada a nenhuma unidade</span></span>
+    ${btn(`abrirFormUnidade(null, ${jsArg({ ug: x.ug, nome: nomeLimpoUG(x.nome), tipo: 'campus', vigencia: [{ de: ano, ate: null }], origem: `UG ${x.ug} encontrada na importação de ${contexto} (${ano}).` })})`, 'Cadastrar unidade')}</div>`));
+  p.foraDoAno.forEach(x => l.push(`<div class="ig-pend-l"><span><b>UG ${escapeHtml(x.ug)}</b> · ${escapeHtml(x.unidade.nome)} <span class="ig-sub">está no arquivo de ${ano}, mas a unidade vale ${escapeHtml(textoVigencia(x.unidade.vigencia))} no IFPB</span></span>
+    ${btn(`abrirFormUnidade(${jsArg(x.unidade.codigo)})`, 'Revisar vigência')}</div>`));
+  p.ugrs.forEach(x => l.push(`<div class="ig-pend-l"><span><b>UGR ${escapeHtml(x.ugr)}</b> · ${escapeHtml(x.nome || 'sem nome')} <span class="ig-sub">na UG ${escapeHtml(x.ug)}; sem cadastro, fica somada à UG</span></span>
+    ${btn(`abrirFormUgr(null, ${jsArg({ codigo: x.ugr, nome: toTitleCasePt(x.nome || ''), ug: x.ug, tipo: 'setor', vigencia: [{ de: ano, ate: null }], origem: `UGR ${x.ugr} encontrada na importação de ${contexto} (${ano}).` })})`, 'Cadastrar UGR')}</div>`));
+  return `<div class="aviso-caixa aviso-cancelada"><strong>Cadastro: ${p.total} pendência(s) para ligar os valores às unidades</strong>
+    <p>${adm ? 'Os valores entram normalmente; enquanto não houver cadastro, ficam na UG executora.' : 'Os valores entram normalmente. Peça ao administrador para completar o cadastro de unidades e UGRs.'}</p>
+    <div class="ig-pend">${l.join('')}</div></div>`;
+}
+
+/* ---------------- aba: enviar arquivo ---------------- */
+function htmlEnvio(vm){
+  return `
+    <div class="panel ig-envio">
+      <label class="ig-soltar" for="igArquivo" id="igSoltar">
+        <input type="file" id="igArquivo" accept=".csv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple onchange="lerArquivosTG(this.files)">
+        <b>${vm.lendo ? 'Lendo o arquivo…' : 'Escolha ou arraste os arquivos exportados do Tesouro Gerencial (CSV ou Excel)'}</b>
+        <small>Relatórios aceitos: ${Object.values(TG.RELATORIOS_TG).map(r => r.nome).join(', ')}. O GEDI reconhece cada relatório pelas colunas. Pode escolher vários arquivos de uma vez (por exemplo, Execuções e Execuções – eventos): eles são conferidos e importados um de cada vez.</small>
+      </label>
+    </div>
+    <div id="igPrevia">${vm.previa ? htmlPrevia(vm.previa, vm.fila) : ''}</div>`;
+}
+function tabelaAmostra(tipo, itens, alterada){
+  const max = 100, lista = itens.slice(0, max);
+  if(!lista.length) return '<p class="muted">Nenhuma.</p>';
+  let cab, linha;
+  if(tipo === 'execucao' || tipo === 'eventos'){
+    cab = tipo === 'eventos' ? '<th>Dia</th><th>Empenho</th><th>Evento</th><th class="num th-center">Valor</th>'
+      : '<th>Dia</th><th>Empenho</th><th>Natureza</th><th>Ação · PO · RP</th><th class="num th-center">Empenhado</th><th class="num th-center">Liquidado</th><th class="num th-center">Pago</th><th class="num th-center">Restos a pagar</th>';
+    const rpMov = l => ['rppInscrito', 'rppReinscrito', 'rpnpInscrito', 'rpnpReinscrito'].reduce((a, c) => a + (l[c] || 0), 0) - ['rppCancelado', 'rpnpCancelado', 'rppPago', 'rpnpPago'].reduce((a, c) => a + (l[c] || 0), 0);
+    linha = l => tipo === 'eventos'
+      ? `<td>${igData(l.dia)}</td><td class="mono">${escapeHtml(TG.numeroCurtoNE(l.ne))}<div class="fase-pct">UG ${escapeHtml(l.ne.slice(0, 6))}</div></td><td>${escapeHtml(`${l.evento} · ${l.eventoNome}`)}</td><td class="num">${fmtBRLCell((l.empenhado || 0) + (l.rppCancelado || 0) + (l.rpnpCancelado || 0))}</td>`
+      : `<td>${igData(l.dia)}</td><td class="mono">${escapeHtml(TG.numeroCurtoNE(l.ne))}<div class="fase-pct">UG ${escapeHtml(l.ug)}</div></td><td>${escapeHtml(l.natureza)}<div class="fase-pct" style="font-family:inherit;">${escapeHtml(l.naturezaNome || '')}</div></td><td class="mono">${escapeHtml(`${l.acao} · ${l.po} · RP ${l.rp}`)}</td><td class="num">${igCel(l.empenhado)}</td><td class="num">${igCel(l.liquidado)}</td><td class="num">${igCel(l.pago)}</td><td class="num">${igCel(rpMov(l))}</td>`;
+  } else {
+    cab = tipo === 'nc'
+      ? '<th>Dia</th><th>Documento</th><th>UG executora</th><th>Ação · PO · RP</th><th>Conta</th><th class="num th-center">Valor</th>'
+      : '<th>Dia</th><th>Evento</th><th>Ação · PO · RP</th><th class="num th-center">Inicial</th><th class="num th-center">Suplementar</th><th class="num th-center">Canc./reman.</th><th class="num th-center">Indisponível</th>';
+    linha = l => tipo === 'nc'
+      ? `<td>${igData(l.dia)}</td><td class="mono">${escapeHtml(l.documento)}</td><td>${escapeHtml(l.ugNome || l.ug)}</td><td>${escapeHtml(`${l.acao} · ${l.po} · RP ${l.rp}`)}</td><td>${escapeHtml(l.contaNome || l.conta)}</td><td class="num">${fmtBRLCell(l.valor)}</td>`
+      : `<td>${igData(l.dia)}</td><td>${escapeHtml(`${l.evento} ${l.eventoNome}`)}</td><td>${escapeHtml(`${l.acao} · ${l.po} · RP ${l.rp}`)}</td><td class="num">${igCel(l.inicial)}</td><td class="num">${igCel(l.suplementar)}</td><td class="num">${igCel(l.cancelada)}</td><td class="num">${igCel(l.indisponivel)}</td>`;
+  }
+  return `<div class="panel ig-amostra"><table><thead><tr>${alterada ? '<th></th>' : ''}${cab}</tr></thead><tbody>${lista.map(x => alterada
+      ? `<tr class="ig-antes"><td>antes</td>${linha(x.antes)}</tr><tr><td>agora</td>${linha(x.depois)}</tr>`
+      : `<tr>${linha(x)}</tr>`).join('')}</tbody></table></div>
+    ${itens.length > max ? `<p class="muted">Mostrando ${max} de ${igNum(itens.length)}.</p>` : ''}`;
+}
+// p = arquivo lido e conferido; fila = arquivos que aguardam a vez
+function htmlPrevia(p, fila){
+  const lista = (titulo, itens, cls) => itens.length ? `<div class="aviso-caixa ${cls}"><strong>${titulo}</strong><ul class="ig-lista">${itens.map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ul></div>` : '';
+  if(p.erros && p.erros.length) return `
+    <div class="panel ig-res"><h3 class="ig-h3">${escapeHtml(p.arquivo || 'Arquivo')}: não dá para importar</h3>
+      ${lista('O que precisa ser corrigido', p.erros, 'aviso-ajuste')}
+      <p class="muted">Confira o relatório na aba “Como funciona”: lá estão as colunas e as métricas esperadas.</p></div>`;
+  const rel = TG.RELATORIOS_TG[p.tipo], c = p.conferencia, x = totaisDaPrevia(p);
+  const tot = p.tipo === 'nc' ? `${igNum(x.documentos)} notas de crédito`
+    : p.tipo === 'execucao' ? `${igNum(x.empenhos)} empenhos: empenhado ${igBRL(x.empenhado)}, liquidado ${igBRL(x.liquidado)} e pago ${igBRL(x.pago)} no exercício; restos a pagar pagos ${igBRL(x.rpPago)}`
+    : p.tipo === 'eventos' ? `${igNum(x.emissoes)} emissões, ${igNum(x.reforcos)} reforços e ${igNum(x.anulacoes)} anulações de empenho, além de ${igNum(x.cancelamentosRP)} cancelamentos de restos a pagar`
+    : `dotação atualizada de ${igBRL(x.atualizada)}`;
+  const naFila = fila.length ? `<p class="form-nota">Depois deste: ${fila.map(f => escapeHtml(f.name)).join(', ')}.</p>` : '';
+  const botoes = p.identico
+    ? `<button class="acao-btn secundario" onclick="igSairDaPrevia()">${fila.length ? 'Seguir para o próximo arquivo' : 'Escolher outro arquivo'}</button>`
+    : `<button class="acao-btn secundario" onclick="igCancelarPrevia()">Cancelar${fila.length ? ' todos' : ''}</button>
+       ${fila.length ? `<button class="acao-btn secundario" onclick="igSairDaPrevia()">Pular este arquivo</button>` : ''}
+       <button class="acao-btn" id="igConfirmar" onclick="confirmarImportacaoTG()">${c.novas.length || c.alteradas.length || c.sairam.length || p.anoNovo ? 'Importar' : 'Importar mesmo assim'}</button>`;
+  const cr = p.cruzamento;
+  const htmlCruz = !cr ? (p.tipo === 'execucao' || p.tipo === 'eventos' ? `<div class="aviso-caixa ig-info"><strong>Conferência com ${p.tipo === 'execucao' ? 'os eventos' : 'as execuções'}</strong><p>Ainda não há ${p.tipo === 'execucao' ? '“Execuções – eventos”' : '“Execuções”'} de ${p.ano} no GEDI. A conferência entre os dois relatórios aparece quando o outro for importado.</p></div>` : '')
+    : cr.divergencias.length === 0
+    ? `<div class="aviso-caixa ig-info"><strong>Confere com ${p.tipo === 'execucao' ? 'os eventos importados' : 'as execuções importadas'} (dados até ${igData(cr.par.resumo.cobreAte)})</strong><p>O empenhado e os cancelamentos de restos a pagar batem em todas as ${igNum(cr.chaves)} combinações de empenho e dia.</p></div>`
+    : `<div class="aviso-caixa aviso-cancelada"><strong>${igNum(cr.divergencias.length)} diferença(s) com ${p.tipo === 'execucao' ? 'os eventos importados' : 'as execuções importadas'} (dados até ${igData(cr.par.resumo.cobreAte)})</strong>
+        <p>${cr.par.resumo.cobreAte !== p.cobreAte ? `Os dois arquivos estão em datas diferentes (este vai até ${igData(p.cobreAte)}); envie o outro do mesmo dia e as diferenças devem sumir.` : 'Os dois são do mesmo dia: confira se algum filtro dos relatórios mudou.'} Exemplos: ${cr.divergencias.slice(0, 4).map(d => `${igData(d.dia)} ${TG.numeroCurtoNE(d.ne)} (${igBRL(d.execucao)} × ${igBRL(d.eventos)})`).join('; ')}.</p></div>`;
+  return `
+    <div class="panel ig-res">
+      <h3 class="ig-h3">${escapeHtml(p.arquivo)}</h3>
+      <dl class="ig-dl">
+        <div><dt>Relatório</dt><dd>${rel.nome}</dd></div>
+        <div><dt>Exercício</dt><dd>${p.ano}</dd></div>
+        <div><dt>Dados até</dt><dd>${igData(p.cobreAte)}</dd></div>
+        <div><dt>Linhas com valor</dt><dd>${igNum(p.linhas.length)}</dd></div>
+        <div><dt>Linhas zeradas ignoradas</dt><dd>${igNum(p.ignoradas)}</dd></div>
+        <div><dt>Arquivo</dt><dd>${p.codificacao} · ${p.separador}</dd></div>
+      </dl>
+      <p class="ig-tot">Este arquivo traz ${tot}.</p>
+      ${naFila}
+      ${lista('Avisos', p.avisos, 'aviso-cancelada')}
+      ${htmlCruz}
+      ${htmlPendenciasTG(p.linhas, p.ano, rel.nome.toLowerCase())}
+      ${p.identico ? `<div class="aviso-caixa aviso-cancelada"><strong>Este arquivo é idêntico ao da importação vigente</strong><p>Ele já foi importado em ${igDataHora(p.vigente.em)}. Não há nada a atualizar.</p></div>` : `
+      <h4 class="ig-h4">Conferência com ${p.vigente ? `a importação vigente (${igDataHora(p.vigente.em)})` : 'o que já está no GEDI'}</h4>
+      ${p.anoNovo ? `<p class="form-nota">Primeira importação de ${rel.nome.toLowerCase()} para ${p.ano}: todas as linhas entram como novas.</p>` : ''}
+      <div class="kpi-row ig-conf">
+        <div class="kpi-card"><div class="kpi-label">Novas</div><div class="kpi-value">${igNum(c.novas.length)}</div><div class="kpi-sub">não estavam na importação vigente</div></div>
+        <div class="kpi-card"><div class="kpi-label">Alteradas</div><div class="kpi-value">${igNum(c.alteradas.length)}</div><div class="kpi-sub">mesma chave, valor diferente</div></div>
+        <div class="kpi-card"><div class="kpi-label">Saíram</div><div class="kpi-value">${igNum(c.sairam.length)}</div><div class="kpi-sub">estavam e não vieram agora</div></div>
+        <div class="kpi-card"><div class="kpi-label">Iguais</div><div class="kpi-value">${igNum(c.iguais)}</div><div class="kpi-sub">sem mudança</div></div>
+      </div>
+      ${c.sairam.length && !p.anoNovo ? `<div class="aviso-caixa aviso-ajuste"><strong>Atenção: ${igNum(c.sairam.length)} linha(s) da importação vigente não vieram neste arquivo</strong><p>${p.tipo === 'nc' ? 'Notas de crédito não somem do SIAFI: confira se o filtro de ano ou de UO do relatório mudou.' : p.tipo === 'execucao' || p.tipo === 'eventos' ? 'Lançamentos não somem do SIAFI: confira se o filtro de ano, de órgão ou de itens do relatório mudou. Uma natureza ou UGR corrigida no empenho também aparece como linha que saiu e outra que entrou.' : 'Confira se o relatório perdeu algum filtro ou item. Lançamentos do mesmo dia podem ter sido somados de outra forma.'} Se importar, o GEDI passa a usar só o que está neste arquivo.</p></div>` : ''}
+      ${c.novas.length ? `<details class="ig-det"${c.novas.length <= 50 ? ' open' : ''}><summary>Novas (${igNum(c.novas.length)})</summary>${tabelaAmostra(p.tipo, c.novas)}</details>` : ''}
+      ${c.alteradas.length ? `<details class="ig-det"><summary>Alteradas (${igNum(c.alteradas.length)})</summary>${tabelaAmostra(p.tipo, c.alteradas, true)}</details>` : ''}
+      ${c.sairam.length && !p.anoNovo ? `<details class="ig-det"><summary>Saíram (${igNum(c.sairam.length)})</summary>${tabelaAmostra(p.tipo, c.sairam)}</details>` : ''}`}
+      <div class="ig-botoes">${botoes}</div>
+    </div>`;
+}
+
+/* ---------------- aba: dotação ---------------- */
+// vm = { m (modeloDotacao), f (filtros), v (importação), vNc (importação de créditos ou null) }
+function htmlAbaDotacao(vm){
+  const { m, f, v, vNc } = vm, tot = m.tot, desc = m.comDescentralizado;
+  const indisp = g => g.indisponivelPartes.map(p => `${p.rotulo} ${igBRL(p.valor)}`).join(' · ');
+  const valorMov = l => [['inicial', 'dotação inicial'], ['suplementar', 'suplementar'], ['especial', 'especial'], ['extraordinaria', 'extraordinária'], ['cancelada', 'cancelada/remanejada'], ['indisponivel', 'indisponível']]
+    .filter(([c]) => l[c]).map(([c, rot]) => `<div>${fmtBRLCell(l[c])} <span class="muted">${rot}</span></div>`).join('');
+  const linhasTab = m.grupos.map(g => `<tr>
+      <td><b class="mono">${escapeHtml(g.acao)}</b> <span class="mono">· ${escapeHtml(g.po)}</span><div class="fase-pct" style="font-family:inherit;">${escapeHtml(g.poNome || g.acaoNome || nomeAcao(g.acao) || '')}</div></td>
+      <td><span class="ig-chip rp rp${escapeAttr(g.rp)}">RP ${escapeHtml(g.rp)}</span><div class="fase-pct" style="font-family:inherit;">${escapeHtml(TG.RP_NOMES[g.rp] || g.rpNome || '')}</div></td>
+      <td class="num">${igCel(g.inicial)}</td><td class="num">${igCel(g.suplementar)}</td>
+      <td class="num">${igCel(g.outros)}</td>
+      <td class="num">${igCel(g.cancelada)}</td>
+      <td class="num"><b>${igCel(g.atualizada)}</b></td>
+      <td class="num">${igCel(g.indisponivel)}${indisp(g) ? `<div class="fase-pct ig-quebra">${escapeHtml(indisp(g))}</div>` : ''}</td>
+      ${desc ? `<td class="num">${igCel(g.descentralizado)}</td><td class="num"><b>${igCel(g.saldo)}</b></td>` : ''}
+    </tr>`).join('');
+  return `
+    <div class="filter-bar">
+      <div class="filter-field"><label for="igDotMostrar">Mostrar</label><select id="igDotMostrar" onchange="igFiltro('dot', 'todas', this.value==='todas')">
+        <option value="acomp"${!f.todas ? ' selected' : ''}>Ações acompanhadas (sem pessoal e benefícios)</option>
+        <option value="todas"${f.todas ? ' selected' : ''}>Todo o orçamento, inclusive RP 0 e RP 1</option></select></div>
+      <div class="filter-field"><label for="igDotAcao">Ação</label><select id="igDotAcao" onchange="igFiltro('dot', 'acao', this.value)"><option value="">Todas</option>${opcoesAcoes(m.acoes, f.acao)}</select></div>
+    </div>
+    <div class="result-count">Importação de ${igDataHora(v.em)} · dados até ${igData(v.resumo.cobreAte)}${desc ? ` · descentralizado pelas notas de crédito até ${igData((vNc.resumo || {}).cobreAte)}` : ' · envie o relatório de créditos para ver o que já foi descentralizado'}</div>
+    <div class="panel"><table class="ig-dot">
+      <thead><tr><th>Ação · plano orçamentário</th><th>Resultado primário</th><th class="num th-center">Inicial</th><th class="num th-center">Suplementar</th><th class="num th-center">Especial e extra.</th><th class="num th-center">Cancelada e reman.</th><th class="num th-center">Atualizada</th><th class="num th-center">Indisponível</th>${desc ? '<th class="num th-center">Descentralizado</th><th class="num th-center">Saldo na setorial</th>' : ''}</tr></thead>
+      <tbody>${linhasTab || `<tr><td colspan="10" class="muted" style="padding:24px 26px;">Nenhuma linha para os filtros.</td></tr>`}</tbody>
+      <tfoot><tr><td>Total</td><td></td><td class="num">${fmtBRLCell(tot.inicial)}</td><td class="num">${fmtBRLCell(tot.suplementar)}</td><td class="num">${fmtBRLCell(tot.outros)}</td><td class="num">${fmtBRLCell(tot.cancelada)}</td><td class="num">${fmtBRLCell(tot.atualizada)}</td><td class="num">${fmtBRLCell(tot.indisponivel)}</td>${desc ? `<td class="num">${fmtBRLCell(tot.descentralizado)}</td><td class="num">${fmtBRLCell(tot.saldo)}</td>` : ''}</tr></tfoot>
+    </table></div>
+    ${desc ? `<p class="form-nota ig-nota">Saldo na setorial = atualizada − indisponível − descentralizado. Inclui o que a Reitoria executa diretamente: os empenhos entram quando o relatório de execução for integrado.</p>` : ''}
+    <h3 class="ig-h3 ig-sec">Linha do tempo da dotação</h3>
+    <div class="filter-bar">
+      <div class="filter-field"><label for="igDotTipo">Tipo de movimento</label><select id="igDotTipo" onchange="igFiltro('dot', 'tipoTempo', this.value)"><option value="">Todos</option>${Object.entries(TG.TIPOS_EVENTO).filter(([k]) => !['detalhamento', 'pre_empenho'].includes(k)).map(([k, rot]) => `<option value="${k}"${k === f.tipoTempo ? ' selected' : ''}>${rot}</option>`).join('')}</select></div>
+    </div>
+    <div class="result-count">${igNum(m.linhaTempo.length)} movimento(s). Detalhamentos (que se anulam) e pré-empenhos ficam de fora.</div>
+    <div class="panel"><table class="ig-tempo">
+      <thead><tr><th>Dia</th><th>Movimento</th><th>Ação · PO · RP</th><th class="num th-center">Valores</th></tr></thead>
+      <tbody>${m.linhaTempo.slice(0, 300).map(l => `<tr>
+        <td>${igData(l.dia)}</td>
+        <td><b>${escapeHtml(TG.TIPOS_EVENTO[l.tipoEvento])}</b><div class="fase-pct" style="font-family:inherit;">${escapeHtml(`${l.evento} · ${l.eventoNome}`)}</div></td>
+        <td class="mono">${escapeHtml(`${l.acao} · ${l.po} · RP ${l.rp}`)}<div class="fase-pct" style="font-family:inherit;">fonte ${escapeHtml(l.fonte)} · GND ${escapeHtml(l.gnd)}</div></td>
+        <td class="num">${valorMov(l)}</td></tr>`).join('') || `<tr><td colspan="4" class="muted" style="padding:24px 26px;">Nenhum movimento.</td></tr>`}</tbody>
+    </table></div>`;
+}
+
+/* ---------------- aba: notas de crédito ---------------- */
+// vm = { m (modeloNC), f, v, linhas, ano }
+function htmlAbaNC(vm){
+  const { m, f, v, linhas, ano } = vm, tot = m.tot, ugSel = m.ugSel;
+  return `
+    <div class="filter-bar">
+      <div class="filter-field"><label for="igNcAcao">Ação</label><select id="igNcAcao" onchange="igFiltro('nc', 'acao', this.value)"><option value="">Todas</option>${opcoesAcoes(m.acoes, f.acao)}</select></div>
+      <div class="filter-field"><label for="igNcExt">Créditos de outros órgãos (destaques)</label><select id="igNcExt" onchange="igFiltro('nc', 'externos', this.value==='sim')"><option value="sim"${f.externos ? ' selected' : ''}>Incluir</option><option value="nao"${!f.externos ? ' selected' : ''}>Só o orçamento do IFPB (provisões)</option></select></div>
+    </div>
+    ${htmlPendenciasTG(linhas, ano, 'créditos')}
+    <div class="result-count">Importação de ${igDataHora(v.em)} · dados até ${igData(v.resumo.cobreAte)} · ${igNum(v.resumo.documentos || 0)} notas de crédito · escolha uma UG para ver os documentos</div>
+    <div class="panel"><table class="ig-ugs">
+      <thead><tr><th>UG executora</th><th class="num th-center">Provisão recebida</th><th class="num th-center">Destaque recebido</th><th class="num th-center">Concedido</th><th class="num th-center">Crédito líquido</th><th class="num th-center">NCs</th></tr></thead>
+      <tbody>${m.porUG.map(u => `<tr class="clicavel${u.chave === f.ug ? ' sel' : ''}" tabindex="0" onclick="igAlternar('nc', 'ug', '${u.chave}')" onkeydown="if(event.key==='Enter') this.click()">
+        <td><b>${escapeHtml(u.ugrNome && u.ugr ? `${u.ugNome} · ${u.ugrNome}` : (u.ugNome || u.ug))}</b><div class="fase-pct" style="font-family:inherit;">${escapeHtml(u.rotulo)}</div></td>
+        <td class="num">${igCel(u.provisaoRecebida)}</td><td class="num">${igCel(u.destaqueRecebido)}</td>
+        <td class="num">${igCel(u.provisaoConcedida + u.destaqueConcedido)}</td>
+        <td class="num"><b>${fmtBRLCell(u.liquido)}</b></td><td class="num">${igNum(u.documentos)}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td>Total</td><td class="num">${fmtBRLCell(tot.provisaoRecebida)}</td><td class="num">${fmtBRLCell(tot.destaqueRecebido)}</td><td class="num">${fmtBRLCell(tot.provisaoConcedida + tot.destaqueConcedido)}</td><td class="num">${fmtBRLCell(tot.liquido)}</td><td></td></tr></tfoot>
+    </table></div>
+    <p class="form-nota ig-nota">Crédito líquido = o que a UG recebeu menos o que concedeu, pela UG Executora de cada lançamento. Entre UGs do IFPB a soma se anula; o total é o que veio de outros órgãos. A Reitoria fica negativa porque a dotação dela chega pela LOA (aba Dotações), e não por nota de crédito.</p>
+    ${ugSel ? `
+    <h3 class="ig-h3 ig-sec" id="igDocs">Notas de crédito de ${escapeHtml(ugSel.ugNome || ugSel.ug)}</h3>
+    <div class="result-count">${igNum(m.docs.length)} lançamento(s) · <a href="#" onclick="igFiltro('nc', 'ug', ''); return false;">fechar</a></div>
+    <div class="panel"><table class="ig-docs">
+      <thead><tr><th>Dia</th><th>Documento</th><th>De → para</th><th>Ação · PO · RP</th><th class="num th-center">Valor para a UG</th><th>Observação</th></tr></thead>
+      <tbody>${m.docs.slice(0, 400).map(l => `<tr>
+        <td>${igData(l.dia)}</td>
+        <td class="mono">${escapeHtml(l.documento.slice(11))}<div class="fase-pct">${escapeHtml(TG.ehDestaque(l.conta) ? 'destaque' : 'provisão')} ${TG.ehRecebido(l.conta) ? 'recebida' : 'concedida'}</div></td>
+        <td>${escapeHtml(l.ugEmitenteNome || l.ugEmitente)} → ${escapeHtml(l.ugFavorecidaNome || l.ugFavorecida)}</td>
+        <td class="mono">${escapeHtml(`${l.acao} · ${l.po} · RP ${l.rp}`)}<div class="fase-pct">${escapeHtml(l.natureza)}</div></td>
+        <td class="num">${fmtBRLCell(TG.ehRecebido(l.conta) ? l.valor : -l.valor)}</td>
+        <td class="desc-cell ig-obs">${escapeHtml(l.observacao)}</td></tr>`).join('')}</tbody>
+    </table></div>` : ''}`;
+}
+
+/* ---------------- aba: execuções ---------------- */
+// vm = { m (modeloExecucao), f, ano, v, vEv, temEventos, conferencia, linhas, detalhe (detalheNE ou null) }
+function htmlAbaExecucao(vm){
+  const { m, f, ano, v, vEv } = vm, tot = m.tot;
+  let htmlConf = '';
+  if(!vm.temEventos) htmlConf = `<div class="aviso-caixa aviso-cancelada"><strong>Sem o relatório “Execuções – eventos” de ${ano}</strong><p>Os valores estão completos. Sem os eventos, emissão, reforço e anulação de cada empenho são deduzidos pelo sinal do movimento.</p></div>`;
+  else if(vm.conferencia.divergencias.length) htmlConf = `<div class="aviso-caixa aviso-cancelada"><strong>${igNum(vm.conferencia.divergencias.length)} diferença(s) entre execuções e eventos</strong><p>${v.resumo.cobreAte !== vEv.resumo.cobreAte ? `Execuções até ${igData(v.resumo.cobreAte)}, eventos até ${igData(vEv.resumo.cobreAte)}: envie os dois do mesmo dia.` : 'Os dois são do mesmo dia: confira os filtros dos relatórios.'} Nos dias com diferença, os movimentos sem evento aparecem pelo sinal.</p></div>`;
+  const linhaGrupo = g => `<tr class="clicavel${f.unidade === g.chave ? ' sel' : ''}${g.chave.startsWith('u:') ? '' : ' pan-setor'}" tabindex="0" onclick="igAlternar('ex', 'unidade', '${g.chave}')" onkeydown="if(event.key==='Enter') this.click()">
+      <td><b>${escapeHtml(g.nome)}</b>${g.setor ? '<div class="fase-pct" style="font-family:inherit;">UGR de setor, somada em todas as UGs</div>' : ''}</td>
+      <td class="num">${igCel(g.empenhado)}</td><td class="num">${igCel(g.liquidado)}</td><td class="num">${igCel(g.pago)}</td>
+      <td class="num">${igPct(g.pago, g.empenhado)}</td>
+      <td class="num">${igCel(g.rpPago)}</td><td class="num">${igCel(g.rpInscrito - g.rpCancelado - g.rpPago)}</td></tr>`;
+  const chipDemanda = x => {
+    if(!x) return '<span class="muted">—</span>';
+    if(x.ambiguas) return `<span class="ig-chip alerta" title="O processo é de ${x.ambiguas.length} demandas; escreva o ID do GEDI na descrição da NE">${x.ambiguas.length} demandas</span>`;
+    return `<span class="ig-chip ok" title="${escapeAttr(x.via)}">${escapeHtml(x.demanda.id || x.demanda.idBase)}</span>`;
+  };
+  const linhaEmp = e => `<tr class="clicavel${f.ne === e.ne ? ' sel' : ''}" tabindex="0" onclick="igVerNE('${e.ne}')" onkeydown="if(event.key==='Enter') this.click()">
+      <td class="mono"><b>${escapeHtml(TG.numeroCurtoNE(e.ne))}</b><div class="fase-pct">${e.exercicio ? `UG ${escapeHtml(e.ug)}` : `restos a pagar · UG ${escapeHtml(e.ug)}`}</div></td>
+      <td class="desc-cell ig-obs"><b>${escapeHtml(e.favorecidoNome || '—')}</b><div>${escapeHtml((e.descricao || '').slice(0, 140))}${(e.descricao || '').length > 140 ? '…' : ''}</div></td>
+      <td class="mono">${escapeHtml(e.acao)} · ${escapeHtml(e.natureza)}${e.naturezas.size > 1 ? ` <span class="muted">+${e.naturezas.size - 1}</span>` : ''}<div class="fase-pct" style="font-family:inherit;">${escapeHtml((e.naturezaNome || '').slice(0, 50))}</div></td>
+      <td class="num">${e.exercicio ? igCel(e.empenhado) : `${igCel(e.rpInscrito)}<div class="fase-pct">inscrito</div>`}</td>
+      <td class="num">${e.exercicio ? igCel(e.liquidado) : igCel(e.rpnpLiquidado)}</td>
+      <td class="num">${igCel(e.exercicio ? e.pago : e.rpPago)}</td>
+      <td class="num"><b>${igCel(e.saldo)}</b></td>
+      <td>${chipDemanda(e.vinculo)}</td></tr>`;
+  return `
+    <div class="filter-bar">
+      <div class="filter-field"><label for="igExMostrar">Mostrar</label><select id="igExMostrar" onchange="igFiltro('ex', 'todas', this.value==='todas')">
+        <option value="acomp"${!f.todas ? ' selected' : ''}>Ações acompanhadas (sem pessoal e benefícios)</option>
+        <option value="todas"${f.todas ? ' selected' : ''}>Toda a execução, inclusive RP 0 e RP 1</option></select></div>
+      <div class="filter-field"><label for="igExUni">Unidade ou setor</label><select id="igExUni" onchange="igFiltro('ex', 'unidade', this.value)"><option value="">Todas</option>${m.grupos.map(g => `<option value="${escapeAttr(g.chave)}"${g.chave === f.unidade ? ' selected' : ''}>${escapeHtml(g.nome)}</option>`).join('')}</select></div>
+      <div class="filter-field"><label for="igExAcao">Ação</label><select id="igExAcao" onchange="igFiltro('ex', 'acao', this.value)"><option value="">Todas</option>${opcoesAcoes(m.acoes, f.acao)}</select></div>
+      <div class="filter-field"><label for="igExSit">Empenhos</label><select id="igExSit" onchange="igFiltro('ex', 'situacao', this.value)">
+        ${[['', 'Todos'], ['exercicio', `Do exercício (${ano})`], ['rp', 'Restos a pagar (anos anteriores)'], ['saldo', 'Com saldo a pagar'], ['demanda', 'Ligados a demandas do GEDI']].map(([k, r]) => `<option value="${k}"${k === (f.situacao || '') ? ' selected' : ''}>${r}</option>`).join('')}</select></div>
+      <div class="filter-field ig-busca"><label for="igExBusca">Buscar</label><input id="igExBusca" type="search" value="${escapeAttr(f.busca || '')}" placeholder="NE, processo, favorecido, descrição" onchange="igFiltro('ex', 'busca', this.value)"></div>
+    </div>
+    <div class="kpi-row pan-kpis">
+      <div class="kpi-card"><div class="kpi-label">Empenhado em ${ano}</div><div class="kpi-value">${fmtBRL(tot.empenhado)}</div><div class="kpi-sub">a liquidar ${fmtBRL(tot.empenhado - tot.liquidado)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Liquidado</div><div class="kpi-value">${fmtBRL(tot.liquidado)}</div><div class="kpi-sub">${igPct(tot.liquidado, tot.empenhado)} do empenhado · a pagar ${fmtBRL(tot.liquidado - tot.pago)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Pago</div><div class="kpi-value">${fmtBRL(tot.pago)}</div><div class="kpi-sub">${igPct(tot.pago, tot.empenhado)} do empenhado</div></div>
+      <div class="kpi-card"><div class="kpi-label">Restos a pagar</div><div class="kpi-value">${fmtBRL(tot.rpPago)}</div><div class="kpi-sub">pagos em ${ano} · saldo ${fmtBRL(tot.rpInscrito - tot.rpCancelado - tot.rpPago)} · cancelados ${fmtBRL(tot.rpCancelado)}</div></div>
+    </div>
+    ${htmlConf}
+    ${htmlPendenciasTG(vm.linhas, ano, 'execuções')}
+    <div class="result-count">Importação de ${igDataHora(v.em)} · dados até ${igData(v.resumo.cobreAte)}${vEv ? ` · eventos até ${igData(vEv.resumo.cobreAte)}` : ''} · escolha uma unidade para filtrar</div>
+    <div class="panel"><table class="ig-ugs ig-exu">
+      <thead><tr><th>Unidade ou setor</th><th class="num th-center">Empenhado</th><th class="num th-center">Liquidado</th><th class="num th-center">Pago</th><th class="num th-center">Pago / empenhado</th><th class="num th-center">Restos a pagar pagos</th><th class="num th-center">Saldo de restos a pagar</th></tr></thead>
+      <tbody>${m.grupos.map(linhaGrupo).join('') || `<tr><td colspan="7" class="muted" style="padding:24px 26px;">Nenhuma linha para os filtros.</td></tr>`}</tbody>
+    </table></div>
+    <p class="form-nota ig-nota">Cada valor vai para a unidade pela UG executora e pela UGR (unidades administradas pela Reitoria, como Pedras de Fogo e Areia, aparecem pela UGR). UGRs de setor, como Projetos de Extensão e Projetos de Pesquisa, aparecem separadas e somadas em todo o IFPB.</p>
+
+    <h3 class="ig-h3 ig-sec">Empenhos</h3>
+    <div class="result-count">${igNum(m.nEmp)} empenho(s)${m.nEmp > m.empenhos.length ? `, mostrando os ${m.empenhos.length} maiores` : ''} · clique num empenho para ver a linha do tempo</div>
+    <div class="panel"><table class="ig-docs ig-emp">
+      <thead><tr><th>Empenho</th><th>Favorecido e descrição</th><th>Ação · natureza</th><th class="num th-center">Empenhado</th><th class="num th-center">Liquidado</th><th class="num th-center">Pago</th><th class="num th-center">Saldo</th><th>Demanda</th></tr></thead>
+      <tbody>${m.empenhos.map(linhaEmp).join('') || `<tr><td colspan="8" class="muted" style="padding:24px 26px;">Nenhum empenho para os filtros.</td></tr>`}</tbody>
+    </table></div>
+    <p class="form-nota ig-nota">Saldo: no exercício, empenhado − pago; em restos a pagar, inscrito − cancelado − pago. Uma demanda é ligada à NE pelo ID do GEDI escrito na descrição da NE (ex.: #AR.0001.2.000) ou, sem ele, pelo número do processo, quando o processo é de uma só demanda.</p>
+    ${vm.detalhe ? htmlDetalheNE(vm.detalhe) : ''}`;
+}
+// d = detalheNE(...)
+function htmlDetalheNE(d){
+  const { ne, e, tl, ano, unidade: a, vinculo: vinc } = d;
+  const dem = vinc && vinc.demanda ? `<span class="ig-chip ok">${escapeHtml(vinc.demanda.id || vinc.demanda.idBase)}</span> ${escapeHtml((vinc.demanda.descricao || '').slice(0, 120))} <span class="muted">(${escapeHtml(vinc.via)})</span>`
+    : vinc && vinc.ambiguas ? `processo de ${vinc.ambiguas.length} demandas (${vinc.ambiguas.map(x => escapeHtml(x.id || x.idBase)).join(', ')}): escreva o ID do GEDI na descrição da NE para ligar`
+    : 'nenhuma: escreva o ID do GEDI na descrição da NE (ou use o mesmo processo da demanda)';
+  return `
+    <h3 class="ig-h3 ig-sec" id="igNE">Empenho ${escapeHtml(TG.numeroCurtoNE(ne))} <span class="muted" style="font-weight:400;">· UG ${escapeHtml(e.ug)}</span></h3>
+    <div class="panel ig-res">
+      <dl class="ig-dl">
+        <div><dt>Unidade</dt><dd>${escapeHtml(a.nome)}${e.ugr ? ` <span class="muted">· UGR ${escapeHtml(e.ugr)} ${escapeHtml(e.ugrNome || '')}</span>` : ''}</dd></div>
+        <div><dt>Favorecido</dt><dd>${escapeHtml(e.favorecidoNome || '—')}${e.favorecido && e.favorecido !== 'PF' ? ` <span class="muted mono">${escapeHtml(e.favorecido)}</span>` : ''}</dd></div>
+        <div><dt>Processo</dt><dd class="mono">${escapeHtml(e.processo || '—')}</dd></div>
+        <div><dt>Classificação</dt><dd class="mono">${escapeHtml(`${e.acao} · ${e.po} · RP ${e.rp} · fonte ${e.fonte}`)}${e.pi ? ` · PI ${escapeHtml(e.pi)}` : ''}</dd></div>
+        <div><dt>Natureza</dt><dd>${[...e.naturezas].map(n => escapeHtml(n)).join(', ')}</dd></div>
+        <div><dt>Demanda no GEDI</dt><dd>${dem}</dd></div>
+      </dl>
+      ${e.descricao ? `<p class="ig-obs" style="max-width:none; margin-top:12px;">${escapeHtml(e.descricao)}</p>` : ''}
+      <div class="result-count" style="margin-top:12px;">${tl.movimentos.length} movimento(s) em ${ano} · <a href="#" onclick="igFiltro('ex', 'ne', ''); return false;">fechar</a></div>
+      <div class="panel"><table class="ig-tempo">
+        <thead><tr><th>Dia</th><th>Movimento</th><th class="num th-center">Valor</th>${tl.exercicio
+          ? '<th class="num th-center">Empenhado</th><th class="num th-center">A liquidar</th><th class="num th-center">A pagar</th>'
+          : '<th class="num th-center">Saldo de restos a pagar</th>'}</tr></thead>
+        <tbody>${tl.movimentos.map(m => `<tr${m.semEvento ? ' class="ig-antes"' : ''}>
+          <td>${m.dia.endsWith('-01-01') && !tl.exercicio ? 'abertura' : igData(m.dia)}</td>
+          <td><b>${escapeHtml(m.nome)}</b>${m.evento ? `<div class="fase-pct">evento ${escapeHtml(m.evento)}</div>` : ''}</td>
+          <td class="num">${fmtBRLCell(m.valor)}</td>
+          ${tl.exercicio ? `<td class="num">${fmtBRLCell(m.saldoEmpenho)}</td><td class="num">${fmtBRLCell(m.aLiquidar)}</td><td class="num">${fmtBRLCell(m.aPagar)}</td>` : `<td class="num">${fmtBRLCell(m.saldoRP)}</td>`}
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>`;
+}

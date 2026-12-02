@@ -45,6 +45,8 @@ function switchPage(page){
   paginaAtual = page;
   if(page === 'ajuda' && typeof renderAjuda === 'function') renderAjuda();
   if(page === 'integracoes' && typeof renderIntegracoes === 'function') renderIntegracoes();
+  if(page === 'panorama' && typeof renderPanorama === 'function') renderPanorama();
+  if(page === 'peca' && typeof renderPeca === 'function') renderPeca();
   marcarMenuAtivo();
   atualizarFaixa();
   if(page !== 'auditoria' && audAberta && location.hash === '#auditoria') history.replaceState(null, '', location.pathname + location.search);

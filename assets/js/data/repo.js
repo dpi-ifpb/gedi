@@ -141,7 +141,9 @@ const Repo = (() => {
     const e = (d && typeof d.escopos === 'object' && d.escopos) || {};
     const out = {};
     PERFIS_COM_UNIDADES.forEach(p => {
-      const x = e[p] || (p === 'registrador_despesas' && Array.isArray(d.unidades) && d.unidades.length ? { todas: false, unidades: d.unidades } : null);
+      const x = e[p] || (p === 'registrador_despesas' && Array.isArray(d.unidades) && d.unidades.length ? { todas: false, unidades: d.unidades } : null)
+        // leitor cadastrado antes do escopo por unidade: continua vendo todas
+        || (p === 'leitor_orcamentario_financeiro' && perfisDe(d).includes(p) ? { todas: true, unidades: [] } : null);
       if(x) out[p] = { todas: !!x.todas, unidades: Array.isArray(x.unidades) ? x.unidades : [] };
     });
     return out;
@@ -205,6 +207,47 @@ const Repo = (() => {
       return salvar(db().collection('ugrs').doc(codigo), dados, novo
         ? { criar: true, msgExiste: `A UGR ${codigo} já está cadastrada.` }
         : { exigirExistente: true, acao: 'ativo' in dados && Object.keys(dados).length === 1 ? (dados.ativo ? 'reativar' : 'inativar') : 'alterar' });
+    },
+  };
+  /* Peça orçamentária (distribuição interna do crédito por unidade): pecas/{ano}_{número}
+   *   tipo: PLOA (proposta) · LOA (aprovada) · Ajuste (redistribuições no ano, ex.: revisão de contingenciamento)
+   *   situacao: rascunho (editável) → vigente (uma por exercício) → substituida; ou descartada
+   *   linhas: "UNIDADE\tação\tGND\tRP\tvalor" (só valores diferentes de zero) */
+  const pecas = {
+    observar(onDados, onErro){
+      return observarColecao('pecas', (id, d) => ({ id, ano: d.ano, numero: d.numero, tipo: d.tipo || 'LOA', nome: d.nome || '', motivo: d.motivo || '',
+        situacao: d.situacao || 'rascunho', origem: d.origem || '', base: d.base || '', linhas: Array.isArray(d.linhas) ? d.linhas : [],
+        publicadoEm: paraData(d.publicadoEm), ...auditoria(d) }), onDados, onErro);
+    },
+    criar(id, dados){ return salvar(db().collection('pecas').doc(id), { ...dados, situacao: 'rascunho' }, { criar: true, msgExiste: 'Já existe uma versão com este número; recarregue a página.' }); },
+    salvarRascunho(id, dados){
+      return db().runTransaction(async tx => {
+        const ref = db().collection('pecas').doc(id);
+        const antes = await ler(tx, ref);
+        if(!antes) throw new Error('Versão não encontrada.');
+        if(antes.situacao !== 'rascunho') throw new Error('Só um rascunho pode ser editado. Crie uma nova versão.');
+        escrever(tx, ref, antes, dados);
+      });
+    },
+    descartar(id){
+      return db().runTransaction(async tx => {
+        const ref = db().collection('pecas').doc(id);
+        const antes = await ler(tx, ref);
+        if(!antes || antes.situacao !== 'rascunho') throw new Error('Só um rascunho pode ser descartado.');
+        escrever(tx, ref, antes, { situacao: 'descartada' }, 'descartar');
+      });
+    },
+    // publica um rascunho: ele passa a valer e a versão vigente do exercício fica substituída
+    publicar(id, idVigente){
+      return db().runTransaction(async tx => {
+        const ref = db().collection('pecas').doc(id);
+        const refV = idVigente ? db().collection('pecas').doc(idVigente) : null;
+        const antes = await ler(tx, ref);
+        const antesV = refV ? await ler(tx, refV) : null;
+        if(!antes || antes.situacao !== 'rascunho') throw new Error('Só um rascunho pode ser publicado.');
+        if(antesV && antesV.situacao === 'vigente') escrever(tx, refV, antesV, { situacao: 'substituida' }, 'substituir');
+        escrever(tx, ref, antes, { situacao: 'vigente', publicadoEm: agora() }, 'publicar');
+      });
     },
   };
   const origens = {
@@ -731,8 +774,10 @@ const Repo = (() => {
   });
   const integracoes = {
     PARTES_POR_DOC,
-    async listarLotes(){
-      const s = await db().collection('tg_lotes').get();
+    // sem a visão sistêmica, a consulta exclui a dotação (as regras do Firestore exigem esse filtro)
+    async listarLotes(incluirDotacao){
+      const col = db().collection('tg_lotes');
+      const s = await (incluirDotacao ? col : col.where('tipo', 'in', ['nc', 'execucao', 'eventos'])).get();
       return s.docs.map(d => mapearLote(d.id, d.data())).sort((a, b) => (b.em || 0) - (a.em || 0));
     },
     // linhas (texto) de um lote, na ordem das partes
@@ -740,22 +785,37 @@ const Repo = (() => {
       const s = await db().collection('tg_lotes').doc(loteId).collection('partes').get();
       return s.docs.sort((a, b) => a.id.localeCompare(b.id)).flatMap(d => d.data().linhas || []);
     },
-    // grava o lote, as partes e o registro no histórico numa só operação
-    async importar(lote, textos){
+    // grava o lote, o registro no histórico e as partes. Arquivos grandes (execução) vão em vários lotes
+    // de gravação; se algum falhar depois do primeiro, a importação é marcada como removida (incompleta).
+    async importar(lote, textos, aoProgredir){
       const carimbo = new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 14);
       const id = `${lote.tipo}_${lote.ano}_${carimbo}_${Math.random().toString(36).slice(2, 6)}`;
       const ref = db().collection('tg_lotes').doc(id);
       const partes = [];
       for(let i = 0; i < textos.length; i += PARTES_POR_DOC) partes.push(textos.slice(i, i + PARTES_POR_DOC));
       if(!partes.length) partes.push([]);
+      const POR_GRAVACAO = 8;   // partes por gravação (limite de tamanho de cada envio ao Firestore)
+      const doc = i => ref.collection('partes').doc('p' + String(i).padStart(3, '0'));
       const b = db().batch();
       b.set(ref, { tipo: lote.tipo, ano: lote.ano, arquivo: lote.arquivo, digital: lote.digital, origem: 'manual',
         codificacao: lote.codificacao || '', resumo: lote.resumo, nomes: lote.nomes || {}, partes: partes.length,
         status: 'ativo', criadoPor: emailAtual(), criadoEm: agora() });
-      partes.forEach((linhas, i) => b.set(ref.collection('partes').doc('p' + String(i).padStart(3, '0')), { linhas }));
+      partes.slice(0, POR_GRAVACAO).forEach((linhas, i) => b.set(doc(i), { linhas }));
       b.set(db().collection('historico').doc(`tg_lotes_${id}_1`), { entidade: 'tg_lotes', docId: id, versao: 1, acao: 'importar',
-        por: emailAtual(), em: agora(), alteracoes: { _documento: { de: null, para: { tipo: lote.tipo, ano: lote.ano, arquivo: lote.arquivo, linhas: textos.length } } } });
+        por: emailAtual(), em: agora(), alteracoes: { _documento: { de: null, para: { tipo: lote.tipo, ano: lote.ano, arquivo: lote.arquivo, linhas: lote.resumo && lote.resumo.linhas != null ? lote.resumo.linhas : textos.length } } } });
       await b.commit();
+      if(aoProgredir) aoProgredir(Math.min(POR_GRAVACAO, partes.length), partes.length);
+      try {
+        for(let i = POR_GRAVACAO; i < partes.length; i += POR_GRAVACAO){
+          const bb = db().batch();
+          partes.slice(i, i + POR_GRAVACAO).forEach((linhas, j) => bb.set(doc(i + j), { linhas }));
+          await bb.commit();
+          if(aoProgredir) aoProgredir(Math.min(i + POR_GRAVACAO, partes.length), partes.length);
+        }
+      } catch(e){
+        try { await integracoes.remover(id, 'Envio interrompido: nem todas as partes do arquivo foram gravadas. Envie o arquivo de novo.'); } catch(e2){ console.error(e2); }
+        throw e;
+      }
       return id;
     },
     async remover(loteId, motivo){
@@ -778,7 +838,7 @@ const Repo = (() => {
   };
 
   return {
-    usuarios, unidades, ugrs, origens, acoes, ptres, posicoes, financiadores, receitas, transferencias, despesas, historico,
+    usuarios, unidades, ugrs, pecas, origens, acoes, ptres, posicoes, financiadores, receitas, transferencias, despesas, historico,
     aplicarDadosBasicos, ID_REGEX, ID_LEGADO_REGEX, montarIdBase, idCompleto, codificarBeneficiarias,
     decodificarBeneficiarias, precisaTransferencia, statusTransferencia, TIPOS_TRANSF, integracoes,
   };

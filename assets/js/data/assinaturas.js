@@ -3,7 +3,7 @@
  * ler. Qualquer gravação (de qualquer usuário) chega aqui em segundos e as telas
  * são redesenhadas — não é mais preciso esperar o ciclo de 5 minutos.
  */
-const TABELAS = { unidades: [], ugrs: [], origens: [], acoes: [], ptres: [], posicoes: [], financiadores: [], despesas: [], usuarios: [], receitas: [], transferencias: [] };
+const TABELAS = { unidades: [], ugrs: [], pecas: [], origens: [], acoes: [], ptres: [], posicoes: [], financiadores: [], despesas: [], usuarios: [], receitas: [], transferencias: [] };
 const TABELAS_CARREGADAS = {};
 const TABELAS_ERRO = {};
 let PERFIS_ATUAIS = [];
@@ -45,6 +45,34 @@ function unidadesDoEscopo(perfil){
   const e = ESCOPOS_ATUAIS[perfil];
   return !e ? [] : (e.todas ? null : e.unidades);
 }
+// visão sistêmica do orçamento (IFPB inteiro): administrador, ou gestor de orçamento, gestor de
+// planejamento ou leitor orçamentário com todas as unidades. Só ela vê a dotação (que não é dividida
+// por unidade); a mesma regra está em firestore.rules (visaoSistemica).
+function visaoSistemicaOrc(){
+  if(temPerfil(P_ADMIN)) return true;
+  return ['gestor_orcamento', 'gestor_planejamento', 'leitor_orcamentario_financeiro'].some(p => temPerfil([p]) && unidadesDoEscopo(p) === null);
+}
+const podeVerDotacao = () => visaoSistemicaOrc();
+// importar relatórios do Tesouro Gerencial e editar a peça: administrador ou gestor de orçamento com todas as unidades
+const podeImportarTG = () => temPerfil(P_ADMIN)
+  || (temPerfil(['gestor_orcamento']) && !!(ESCOPOS_ATUAIS.gestor_orcamento && ESCOPOS_ATUAIS.gestor_orcamento.todas));
+// o que um leitor por unidade enxerga no orçamento (null = tudo). Quem também é administrador ou
+// gestor continua vendo como antes; o leitor sistêmico (todas as unidades) vê o IFPB inteiro.
+function unidadesVisiveisOrc(){
+  if(temPerfil(['administrador', 'gestor_planejamento', 'gestor_orcamento'])) return null;
+  if(!temPerfil(['leitor_orcamentario_financeiro'])) return null;
+  return unidadesDoEscopo('leitor_orcamentario_financeiro') || null;
+}
+// recorte das tabelas do orçamento para o leitor por unidade
+function recorteOrcamento(nome, dados){
+  const vis = unidadesVisiveisOrc();
+  if(vis === null) return dados;
+  const ve = u => vis.includes(u);
+  if(nome === 'despesas') return dados.filter(d => ve(d.unidade) || ve(d.fonte) || (d.beneficiarias || []).some(ve));
+  if(nome === 'receitas') return dados.filter(r => ve(r.unidade));
+  if(nome === 'transferencias') return dados.filter(t => ve((t.de || {}).unidade) || ve((t.para || {}).unidade));
+  return dados;
+}
 
 function temPerfil(lista){
   if(lista === null || lista === undefined) return true;
@@ -59,7 +87,7 @@ function iniciarAssinaturas(){
   const assinar = (nome, fn) => {
     TABELAS_CARREGADAS[nome] = false;
     assinaturasAtivas.push(fn(
-      dados => { TABELAS[nome] = dados; TABELAS_CARREGADAS[nome] = true; TABELAS_ERRO[nome] = null; aoMudarDados(nome); },
+      dados => { TABELAS[nome] = recorteOrcamento(nome, dados); TABELAS_CARREGADAS[nome] = true; TABELAS_ERRO[nome] = null; aoMudarDados(nome); },
       err => { TABELAS_ERRO[nome] = err.message || String(err); aoMudarDados(nome); }
     ));
   };
@@ -73,6 +101,7 @@ function iniciarAssinaturas(){
     assinar('despesas', (a, b) => Repo.despesas.observar(a, b, null));
     assinar('receitas', (a, b) => Repo.receitas.observar(a, b));
     assinar('transferencias', (a, b) => Repo.transferencias.observar(a, b));
+    assinar('pecas', (a, b) => Repo.pecas.observar(a, b));
   } else if(temPerfil(['registrador_despesas'])){
     // registrador sem perfil de leitura: só as despesas das suas unidades
     TABELAS_CARREGADAS.financiadores = true;
@@ -137,6 +166,11 @@ function unidadesDoAno(ano, somenteAtivas){
 function unidadeDaExecucao(ug, ugr, ano){
   const r = ugr && ugr !== ug ? TABELAS.ugrs.find(x => x.codigo === ugr && x.ativo && vigenteNoAno(x, ano)) : null;
   if(r && r.tipo === 'unidade' && r.unidade) return { unidade: r.unidade, setor: null, ugr: r };
+  // UGR com o mesmo código da UG de uma unidade (ex.: Reitoria executando para um campus): vai para essa unidade
+  if(!r && ugr && ugr !== ug){
+    const pelaUgr = TABELAS.unidades.find(x => x.ug === ugr && vigenteNoAno(x, ano));
+    if(pelaUgr) return { unidade: pelaUgr.codigo, setor: null, ugr: null };
+  }
   const u = ug ? TABELAS.unidades.find(x => x.ug === ug && vigenteNoAno(x, ano)) : null;
   return { unidade: u ? u.codigo : '', setor: r && r.tipo === 'setor' ? r : null, ugr: r };
 }
