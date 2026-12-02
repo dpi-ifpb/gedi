@@ -165,7 +165,7 @@ function modeloDotacao(linhas, nc, f){
 /* ---------------- aba Créditos ---------------- */
 // f = { acao, ug, externos }; vis = unidades visíveis (null = todas)
 function modeloNC(linhas, f, ano, vis){
-  const filtro = l => (!f.acao || l.acao === f.acao) && (f.externos || !TG.ehDestaque(l.conta)) && (vis === null || vis.includes(unidadeDaExecucao(l.ug, l.ugr, ano).unidade));
+  const filtro = l => (!f.acao || l.acao === f.acao) && (f.externos || !TG.ehOutroOrgao(l)) && (vis === null || vis.includes(unidadeDaExecucao(l.ug, l.ugr, ano).unidade));
   const rotulo = u => {
     const x = unidadeDaExecucao(u.ug, u.ugr, ano);
     if(u.ugr){

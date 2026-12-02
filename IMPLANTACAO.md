@@ -1,3 +1,35 @@
+# Atualização v6.9 · Panorama reorganizado e créditos de outros órgãos (02/12/2026)
+
+## 1 · Firebase
+Nada a fazer: as regras são as mesmas da 6.8.
+
+## 2 · GitHub
+Faça o Merge do pull request (ele inclui a correção da 6.8.1). Não é preciso importar os relatórios de novo.
+
+## O que mudou
+- **Panorama mais limpo:** a tela principal traz o resumo em cards, a composição do crédito, o gráfico ao longo do ano, a tabela por ação e a peça. Os títulos das seções ganharam espaço acima.
+- **Telas de detalhe**, abertas pelos cards, com o link discreto **Voltar ao Panorama**: onde está o crédito sem direcionamento (card do disponível sem direcionamento), execução por unidade (cards de execução) e créditos de outros órgãos.
+- **Créditos de outros órgãos (TED e destaques)**, antes da execução e com o mesmo peso: recebido, empenhado, pago e sem direcionamento, e a linha **Nas duas fontes**, que soma o orçamento do IFPB e os outros órgãos. No detalhe: por UG (recebido do órgão, recebido de outra UG, repassado, empenhado, pago) e por órgão de origem. Valem todos os resultados primários (o filtro de RP é da peça do IFPB).
+- **Caminho do crédito** de cada UG: linha do tempo com a origem (o destaque que chegou à Reitoria, por exemplo), as provisões recebidas ou repassadas e os empenhos, com o saldo depois de cada movimento.
+- **Execução por unidade** com as duas fontes lado a lado.
+- **Por ação:** só o código na tabela; a descrição abre num popup, no desenho da tela de entrada (fecha com Esc).
+
+---
+
+# Atualização v6.8.1 · Créditos de outros órgãos separados pela UO (02/12/2026)
+
+## 1 · Firebase
+Nada a fazer: as regras são as mesmas da 6.8.
+
+## 2 · GitHub
+Faça o Merge do pull request. Não é preciso importar os relatórios de novo: o cálculo é refeito na tela.
+
+## O que mudou
+- **Correção no Panorama:** o crédito de outro órgão que a Reitoria repassa aos campi (por exemplo, o do FNDE para a alimentação escolar, ação 00PI) chega ao campus como provisão. O GEDI separava os créditos pela conta da nota de crédito e somava esse valor ao crédito do IFPB no campus (e tirava da Reitoria), enquanto o empenho ia para destaques. Agora a separação é pela unidade orçamentária: tudo fora da UO 26417 é crédito de outro órgão. O total do IFPB não muda; muda a divisão entre Reitoria e campi do disponível sem direcionamento (nos relatórios de 30/11, cerca de R$ 3,8 milhões voltam à Reitoria).
+- Pelo mesmo critério: o filtro “Só o orçamento do IFPB” da aba Créditos, o descentralizado pela setorial da aba Dotações e o recebido por unidade na peça.
+
+---
+
 # Atualização v6.8 · Organização em camadas (MVC) (02/12/2026)
 
 ## 1 · Firebase

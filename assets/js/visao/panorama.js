@@ -1,41 +1,34 @@
 /* ================= Visão · Panorama do Orçamento =================
- * HTML do Panorama a partir do que montarPanorama (modelo/panorama.js) calculou, e o gráfico.
+ * Tela principal (resumo em cards, composição, gráfico, por ação, peça) e telas de detalhe:
+ * sem direcionamento, execução por unidade, créditos de outros órgãos e o caminho do crédito numa UG.
+ * Os cliques chamam o controle (panIr, panAbrirAcao, panFecharAcao, panMudarAno).
  */
 let panGraficoInstancia = null;
 
+const panNomeUG = u => u.unidade ? u.unidade.nome : (u.nome || `UG ${u.ug}`);
+// card que leva a uma tela de detalhe
+const panCard = (tela, rotulo, valor, sub, ir, cls) => `<button type="button" class="kpi-card pan-card-ir ${cls || ''}" onclick="panIr('${tela}')">
+  <span class="kpi-label">${rotulo}</span><span class="kpi-value">${valor}</span><span class="kpi-sub">${sub}</span><span class="pan-ir">${ir} →</span></button>`;
+const panCardFixo = (rotulo, valor, sub, cls) => `<div class="kpi-card ${cls || ''}"><div class="kpi-label">${rotulo}</div><div class="kpi-value">${valor}</div><div class="kpi-sub">${sub}</div></div>`;
+// cabeçalho das telas de detalhe: volta discreta e título
+function htmlCabDetalhePan(vm, titulo, texto, voltas){
+  const v = (voltas || [['resumo', 'Voltar ao Panorama']]).map(([t, r]) => `<a href="#" class="pan-voltar" onclick="panIr('${t}'); return false;"><span aria-hidden="true">‹</span> ${r}</a>`).join('');
+  return `<nav class="pan-voltas" aria-label="Voltar">${v}</nav>
+    <h2 class="pan-det-tit">${titulo}</h2>
+    <p class="pan-det-txt">${texto} Exercício ${vm.ano}, dados até ${igData(vm.dataRef)}.</p>`;
+}
+
+/* ---------------- tela principal ---------------- */
 // vm = montarPanorama(...); anos = exercícios para escolher
 function htmlPanorama(vm, anos){
   const { ano, escopo, sistemico, P, T, vigPeca, faltam, descasadas, demandas, priorPorAcao, priorTotal, empDemandas,
-    linhasUni, outrosEx, previstoUni, confPeca, aApropriar, aPagar, semDir, temPE, baseCredito, disponivelBase, segs, totSegs } = vm;
+    previstoUni, confPeca, aApropriar, aPagar, semDir, temPE, baseCredito, disponivelBase, segs, totSegs, outros, duasFontes } = vm;
   const { dot: vDot, nc: vNc, ex: vEx } = vm.v;
   const pct = igPct, cel = igCel, dias = igDias;
   const chip = (ok, txt) => `<span class="ig-chip ${ok ? 'ok' : ''}">${txt}</span>`;
-
-  // barra de composição do crédito
+  const temOutros = [outros.recebido, outros.empenhado].some(x => Math.abs(x) >= 0.005);
   const barra = `<div class="pan-comp" role="img" aria-label="Composição do crédito">${segs.map(s => s.valor > 0 ? `<i class="pan-c-${s.chave}" style="width:${(s.valor / totSegs * 100).toFixed(2)}%" title="${s.rotulo}: ${fmtBRL(s.valor)}"></i>` : '').join('')}</div>
     <div class="pan-leg">${segs.map(s => `<span><i class="pan-c-${s.chave}"></i>${s.rotulo} <b>${fmtBRL(s.valor)}</b> <span class="muted">${pct(Math.max(0, s.valor), totSegs)}</span></span>`).join('')}</div>`;
-
-  // tabela por UG: onde está o crédito sem direcionamento
-  const faixasHtml = u => {
-    const f = u.idade.faixas, t = f.ate30 + f.ate90 + f.mais90;
-    if(t < 0.005) return '<span class="muted">—</span>';
-    return `<div class="pan-idade" title="até 30 dias ${fmtBRL(f.ate30)} · 31 a 90 dias ${fmtBRL(f.ate90)} · mais de 90 dias ${fmtBRL(f.mais90)}">
-      <i class="i30" style="width:${(f.ate30 / t * 100).toFixed(1)}%"></i><i class="i90" style="width:${(f.ate90 / t * 100).toFixed(1)}%"></i><i class="imais" style="width:${(f.mais90 / t * 100).toFixed(1)}%"></i></div>
-      <div class="fase-pct">média ${dias(u.idade.idadeMedia)} · desde ${igData(u.idade.maisAntigo)}</div>`;
-  };
-  const nomeUG = u => u.unidade ? u.unidade.nome : (u.nome || `UG ${u.ug}`);
-  const linhaUG = u => {
-    const ehSet = u === P.setorial;
-    return `<tr class="${u.semDirecionamento >= 0.005 && u.idade.idadeMedia > 90 ? 'pan-parado' : ''}">
-      <td><b>${escapeHtml(nomeUG(u))}</b><div class="fase-pct" style="font-family:inherit;">UG ${escapeHtml(u.ug)}${ehSet ? ' · dotação menos o repassado aos campi; inclui o que executa pelas unidades sem UG' : ''}</div></td>
-      <td class="num">${cel(u.credito)}${ehSet ? `<div class="fase-pct">repassado ${fmtBRL(-u.repasses)}</div>` : ''}</td>
-      <td class="num">${cel(u.direcionado)}${Math.abs(u.preEmpenhado) >= 0.005 ? `<div class="fase-pct">pré-empenho ${fmtBRL(u.preEmpenhado)}</div>` : ''}</td>
-      <td class="num"><b>${cel(u.semDirecionamento)}</b><div class="fase-pct">${pct(Math.max(0, u.semDirecionamento), u.credito)} do crédito</div></td>
-      <td>${u.semDirecionamento >= 0.005 ? faixasHtml(u) : u.semDirecionamento <= -0.005 ? '<span class="fase-pct">empenhou mais do que o crédito registrado: confira as datas dos relatórios</span>' : '<span class="muted">—</span>'}</td>
-      <td class="num">${dias(u.idade.tempoAteDestino)}</td>
-      <td class="num">${cel(u.empenhado - u.liquidado)}</td>
-      <td class="num">${cel(u.pago)}</td></tr>`;
-  };
 
   return `
     <div class="ig-cab">
@@ -51,48 +44,49 @@ function htmlPanorama(vm, anos){
     ${faltam.length ? `<div class="aviso-caixa aviso-cancelada"><strong>Faltam relatórios de ${ano}: ${faltam.join(', ')}</strong><p>O crédito sem direcionamento precisa de ${sistemico ? 'Dotações, Créditos e Execuções' : 'Créditos e Execuções'}. Envie em Integrações → Tesouro Gerencial.</p></div>` : ''}
     ${descasadas ? `<div class="aviso-caixa aviso-cancelada"><strong>Os relatórios estão em datas diferentes</strong><p>${[vDot && sistemico ? `Dotações até ${igData(vDot.resumo.cobreAte)}` : '', vNc ? `créditos até ${igData(vNc.resumo.cobreAte)}` : '', vEx ? `execução até ${igData(vEx.resumo.cobreAte)}` : ''].filter(Boolean).join(', ')}. Envie os do mesmo dia para que o saldo sem direcionamento de cada unidade seja exato.</p></div>` : ''}
 
-    <h3 class="ig-h3 pan-titulo">Crédito ${sistemico ? 'do IFPB' : `de ${escopo.length === 1 ? escapeHtml(nomeUnidade(escopo[0])) : 'suas unidades'}`} em ${ano}</h3>
+    <h3 class="ig-h3 pan-sec pan-sec-1">Crédito ${sistemico ? 'do IFPB' : `de ${escopo.length === 1 ? escapeHtml(nomeUnidade(escopo[0])) : 'suas unidades'}`} em ${ano}</h3>
     <div class="kpi-row pan-kpis">
       ${sistemico ? `
-      <div class="kpi-card"><div class="kpi-label">Crédito do exercício</div><div class="kpi-value">${fmtBRL(P.credito)}</div><div class="kpi-sub">dotação atualizada · ações acompanhadas (sem pessoal e benefícios)</div></div>
-      <div class="kpi-card ${P.indisponivel > 0 ? 'pan-alerta' : ''}"><div class="kpi-label">Indisponível</div><div class="kpi-value">${fmtBRL(P.indisponivel)}</div><div class="kpi-sub">contingenciado ${fmtBRL(P.indisp.contingenciado)} · bloqueado ${fmtBRL(P.indisp.bloqueado)}${Math.abs(P.indisp.outro) >= 0.005 ? ` · outros ${fmtBRL(P.indisp.outro)}` : ''} · restrições externas ao IFPB</div></div>
-      <div class="kpi-card"><div class="kpi-label">Disponível</div><div class="kpi-value">${fmtBRL(P.disponivel)}</div><div class="kpi-sub">${pct(P.disponivel, P.credito)} do crédito · liberado para empenho</div></div>` : `
-      <div class="kpi-card"><div class="kpi-label">Crédito recebido</div><div class="kpi-value">${fmtBRL(T.credito)}</div><div class="kpi-sub">provisões da Reitoria, líquidas de devoluções · o previsto para o ano vem com a peça orçamentária</div></div>`}
-      <div class="kpi-card ${semDir >= 0.005 ? 'pan-semdir' : ''}"><div class="kpi-label">Disponível sem direcionamento</div><div class="kpi-value">${fmtBRL(semDir)}</div><div class="kpi-sub">${pct(Math.max(0, semDir), disponivelBase)} do disponível · parado há ${dias(P.idade.idadeMedia)} em média${sistemico && P.setorial ? ` · na Reitoria ${fmtBRL(P.semDirSetorial)}, nos campi ${fmtBRL(semDir - P.semDirSetorial)}` : ''}</div></div>
-    </div>
-    <h3 class="ig-h3 pan-titulo">Execução</h3>
-    <div class="kpi-row pan-kpis">
-      <div class="kpi-card"><div class="kpi-label">Direcionado</div><div class="kpi-value">${fmtBRL(T.direcionado)}</div><div class="kpi-sub">${pct(T.direcionado, disponivelBase)} do disponível · empenhado ${fmtBRL(T.empenhado)}${temPE ? ` · pré-empenhado ${fmtBRL(T.preEmpenhado)}` : ''} · demandas priorizadas ${fmtBRL(priorTotal)} (${demandas.length}), empenhado nelas ${fmtBRL(empDemandas)}</div></div>
-      <div class="kpi-card"><div class="kpi-label">Apropriado (liquidado)</div><div class="kpi-value">${fmtBRL(T.liquidado)}</div><div class="kpi-sub">a apropriar ${fmtBRL(aApropriar)} (${pct(aApropriar, T.empenhado)} do empenhado)</div></div>
-      <div class="kpi-card"><div class="kpi-label">Pago</div><div class="kpi-value">${fmtBRL(T.pago)}</div><div class="kpi-sub">${pct(T.pago, T.empenhado)} do empenhado · apropriado a pagar ${fmtBRL(aPagar)}</div></div>
-      <div class="kpi-card"><div class="kpi-label">Restos a pagar pagos</div><div class="kpi-value">${fmtBRL(T.rpPago)}</div><div class="kpi-sub">saldo ${fmtBRL(T.rpInscrito - T.rpCancelado - T.rpPago)} de anos anteriores</div></div>
-    </div>
-    <div class="panel pan-comp-box">
-      <div class="pan-comp-tit">Para onde foi o crédito ${sistemico ? 'do exercício' : 'recebido'} (${fmtBRL(baseCredito)})</div>
-      ${barra}
+      ${panCardFixo('Crédito do exercício', fmtBRL(P.credito), 'dotação atualizada · ações acompanhadas (sem pessoal e benefícios)')}
+      ${panCardFixo('Indisponível', fmtBRL(P.indisponivel), `contingenciado ${fmtBRL(P.indisp.contingenciado)} · bloqueado ${fmtBRL(P.indisp.bloqueado)}${Math.abs(P.indisp.outro) >= 0.005 ? ` · outros ${fmtBRL(P.indisp.outro)}` : ''} · restrições externas ao IFPB`, P.indisponivel > 0 ? 'pan-alerta' : '')}
+      ${panCardFixo('Disponível', fmtBRL(P.disponivel), `${pct(P.disponivel, P.credito)} do crédito · liberado para empenho`)}` : `
+      ${panCardFixo('Crédito recebido', fmtBRL(T.credito), 'provisões da Reitoria, líquidas de devoluções · o previsto para o ano vem com a peça orçamentária')}`}
+      ${panCard('semdir', 'Disponível sem direcionamento', fmtBRL(semDir), `${pct(Math.max(0, semDir), disponivelBase)} do disponível · parado há ${dias(P.idade.idadeMedia)} em média${sistemico && P.setorial ? ` · na Reitoria ${fmtBRL(P.semDirSetorial)}, nos campi ${fmtBRL(semDir - P.semDirSetorial)}` : ''}`, 'Onde está e há quanto tempo', semDir >= 0.005 ? 'pan-semdir' : '')}
     </div>
 
-    <h3 class="ig-h3 ig-sec">Ao longo do ano</h3>
+    ${temOutros ? `
+    <h3 class="ig-h3 pan-sec">Créditos de outros órgãos <span class="pan-sec-sub">TED e destaques (MEC, FNDE, Saúde e outros): a executar como o crédito do IFPB, acompanhados à parte pela fonte</span></h3>
+    <div class="kpi-row pan-kpis">
+      ${panCard('outros', 'Recebido', fmtBRL(outros.recebido), sistemico ? `de ${outros.porUO.filter(x => x.recebido >= 0.005).length} órgão(s)${outros.repassado >= 0.005 ? ` · a Reitoria repassou ${fmtBRL(outros.repassado)} aos campi` : ''}` : 'do órgão ou repassado pela Reitoria', 'Por UG e por órgão')}
+      ${panCard('outros', 'Empenhado', fmtBRL(outros.empenhado), `${pct(outros.empenhado, outros.recebido)} do recebido`, 'Por UG e por órgão')}
+      ${panCard('outros', 'Pago', fmtBRL(outros.pago), `${pct(outros.pago, outros.empenhado)} do empenhado`, 'Por UG e por órgão')}
+      ${panCard('outros', 'Sem direcionamento', fmtBRL(outros.semDir), 'recebido e ainda não empenhado', 'Caminho do crédito em cada UG', outros.semDir >= 0.005 ? 'pan-semdir' : '')}
+    </div>
+    <div class="pan-duas"><b>Nas duas fontes:</b> disponível ${fmtBRL(duasFontes.disponivel)} · direcionado ${fmtBRL(duasFontes.direcionado)} (${pct(duasFontes.direcionado, duasFontes.disponivel)}) · sem direcionamento <b>${fmtBRL(duasFontes.semDir)}</b></div>` : ''}
+
+    <h3 class="ig-h3 pan-sec">Execução <span class="pan-sec-sub">orçamento do IFPB</span></h3>
+    <div class="kpi-row pan-kpis">
+      ${panCard('execucao', 'Direcionado', fmtBRL(T.direcionado), `${pct(T.direcionado, disponivelBase)} do disponível · empenhado ${fmtBRL(T.empenhado)}${temPE ? ` · pré-empenhado ${fmtBRL(T.preEmpenhado)}` : ''} · demandas priorizadas ${fmtBRL(priorTotal)} (${demandas.length}), empenhado nelas ${fmtBRL(empDemandas)}`, 'Por unidade')}
+      ${panCard('execucao', 'Apropriado (liquidado)', fmtBRL(T.liquidado), `a apropriar ${fmtBRL(aApropriar)} (${pct(aApropriar, T.empenhado)} do empenhado)`, 'Por unidade')}
+      ${panCard('execucao', 'Pago', fmtBRL(T.pago), `${pct(T.pago, T.empenhado)} do empenhado · apropriado a pagar ${fmtBRL(aPagar)}`, 'Por unidade')}
+      ${panCard('execucao', 'Restos a pagar pagos', fmtBRL(T.rpPago), `saldo ${fmtBRL(T.rpInscrito - T.rpCancelado - T.rpPago)} de anos anteriores`, 'Por unidade')}
+    </div>
+
+    <h3 class="ig-h3 pan-sec">Para onde foi o crédito ${sistemico ? 'do exercício' : 'recebido'} <span class="pan-sec-sub">${fmtBRL(baseCredito)}</span></h3>
+    <div class="panel pan-comp-box">${barra}</div>
+
+    <h3 class="ig-h3 pan-sec">Ao longo do ano</h3>
     <div class="panel pan-graf"><canvas id="panGrafico" height="110" aria-label="Crédito disponível e direcionado acumulados, por mês"></canvas></div>
     <p class="form-nota ig-nota">${sistemico ? 'Crédito disponível = dotação atualizada menos o indisponível, acumulada até o fim de cada mês.' : 'Crédito = provisões recebidas, acumuladas até o fim de cada mês.'} A distância entre as duas linhas é o disponível sem direcionamento naquele momento.</p>
 
-    <h3 class="ig-h3 ig-sec">Onde está o crédito sem direcionamento</h3>
-    <div class="panel"><table class="pan-ugs">
-      <thead><tr><th>UG</th><th class="num th-center">Crédito disponível</th><th class="num th-center">Direcionado</th><th class="num th-center">Sem direcionamento</th><th class="th-center">Há quanto tempo está parado</th><th class="num th-center">Tempo médio até o destino</th><th class="num th-center">A apropriar</th><th class="num th-center">Pago</th></tr></thead>
-      <tbody>${P.ugs.map(linhaUG).join('') || `<tr><td colspan="8" class="muted" style="padding:24px 26px;">${sistemico ? 'Sem dados importados.' : 'As suas unidades não têm UG própria: o crédito delas fica na Reitoria.'}</td></tr>`}</tbody>
-      ${P.ugs.length > 1 ? `<tfoot><tr><td>Total</td><td class="num">${fmtBRLCell(T.credito)}</td><td class="num">${fmtBRLCell(T.direcionado)}</td><td class="num">${fmtBRLCell(semDir)}</td><td></td><td></td><td class="num">${fmtBRLCell(aApropriar)}</td><td class="num">${fmtBRLCell(T.pago)}</td></tr></tfoot>` : ''}
-    </table></div>
-    <div class="pan-leg pan-leg-idade"><span><i class="i30"></i>até 30 dias</span><span><i class="i90"></i>31 a 90 dias</span><span><i class="imais"></i>mais de 90 dias</span></div>
-    <p class="form-nota ig-nota">Crédito disponível na mão de cada UG: na Reitoria, a dotação disponível menos as provisões líquidas repassadas aos campi; nos campi, as provisões recebidas menos as devoluções. Direcionado = empenhado + pré-empenhado (crédito reservado pelo IFPB para uma licitação ou contratação). Sem direcionamento = crédito disponível − direcionado. O tempo conta por ordem de chegada (o crédito mais antigo é o primeiro a ser usado): “há quanto tempo está parado” mostra a idade do que sobrou; “tempo médio até o destino” mostra quantos dias, em média, o crédito levou para virar pré-empenho, empenho (ou repasse, na Reitoria) neste ano. Apropriado = liquidado, como no SIAFI.</p>
-
     ${sistemico ? `
-    <h3 class="ig-h3 ig-sec">Por ação</h3>
+    <h3 class="ig-h3 pan-sec">Por ação <span class="pan-sec-sub">clique no código para ver a descrição</span></h3>
     <div class="panel"><table class="pan-acoes">
       <thead><tr><th>Ação</th><th class="num th-center">Crédito</th><th class="num th-center">Indisponível</th><th class="num th-center">Disponível</th><th class="num th-center">Direcionado</th><th class="num th-center">Sem direcionamento</th><th class="num th-center">A apropriar</th><th class="num th-center">Priorizado nas demandas</th><th class="th-center">Direcionado / disponível</th></tr></thead>
       <tbody>${P.porAcao.map(g => {
         const p = g.disponivel > 0 ? g.direcionado / g.disponivel : 0;
         return `<tr>
-          <td><b class="mono">${escapeHtml(g.acao)}</b><div class="fase-pct" style="font-family:inherit;">${escapeHtml((nomeAcao(g.acao) || '').slice(0, 70))}</div></td>
+          <td><button type="button" class="pan-cod" onclick="panAbrirAcao('${escapeAttr(g.acao)}')" aria-label="Ver a descrição da ação ${escapeAttr(g.acao)}">${escapeHtml(g.acao)}</button></td>
           <td class="num">${cel(g.credito)}</td><td class="num">${cel(g.indisponivel)}</td><td class="num">${cel(g.disponivel)}</td>
           <td class="num">${cel(g.direcionado)}${Math.abs(g.preEmpenhado) >= 0.005 ? `<div class="fase-pct">pré-empenho ${fmtBRL(g.preEmpenhado)}</div>` : ''}</td><td class="num"><b>${cel(g.semDirecionamento)}</b></td><td class="num">${cel(g.empenhado - g.liquidado)}</td>
           <td class="num">${cel(priorPorAcao.get(g.acao) || 0)}</td>
@@ -103,7 +97,7 @@ function htmlPanorama(vm, anos){
     <p class="form-nota ig-nota">Por ação, o sem direcionamento é do IFPB inteiro (Reitoria e campi juntos). Demandas sem ação definida ficam fora desta tabela.</p>` : ''}
 
     ${vigPeca ? `
-    <h3 class="ig-h3 ig-sec">Previsto na peça × recebido</h3>
+    <h3 class="ig-h3 pan-sec">Previsto na peça × recebido</h3>
     ${confPeca.length && sistemico ? `<div class="aviso-caixa aviso-cancelada"><strong>${confPeca.length} restrição(ões) ainda não revista(s) na peça</strong><p>${confPeca.map(c => `${escapeHtml(pecaRotCol(c))}: ${fmtBRL(c.dif)}`).join('; ')}. O setor de orçamento define o impacto nas unidades e publica um ajuste em Orçamento → Peça Orçamentária.</p></div>` : ''}
     <div class="panel"><table class="pan-peca">
       <thead><tr><th>Unidade</th><th class="num th-center">Previsto</th><th class="num th-center">Recebido</th><th class="num th-center">A receber</th><th class="th-center">Recebido / previsto</th><th class="num th-center">Empenhado</th></tr></thead>
@@ -120,34 +114,163 @@ function htmlPanorama(vm, anos){
     </table></div>
     <p class="form-nota ig-nota">Peça vigente: ${escapeHtml(vigPeca.nome)} (${PECA_TIPOS[vigPeca.tipo]}). Recebido = provisões líquidas da Reitoria nas mesmas ações, grupos de despesa e resultados primários da peça. A receber = previsto − recebido: o que a Reitoria ainda não repassou. A Reitoria e as unidades sem UG não recebem provisão: o crédito delas fica na Reitoria, e o empenhado mostra o que já foi executado por elas.</p>` : ''}
 
-    <h3 class="ig-h3 ig-sec">Execução por unidade</h3>
-    <div class="panel"><table class="pan-unidades">
-      <thead><tr><th>Unidade</th><th class="num th-center">Empenhado</th><th class="num th-center">A apropriar</th><th class="num th-center">Pago</th><th class="num th-center">Demandas priorizadas</th><th class="num th-center">Empenhado nas demandas</th></tr></thead>
-      <tbody>${linhasUni.map(x => `<tr>
-        <td><b>${escapeHtml(x.u.nome)}</b><div class="fase-pct" style="font-family:inherit;">${escapeHtml(x.u.codigo)}${x.u.ug ? ` · UG ${escapeHtml(x.u.ug)}` : x.u.administradaPor ? ` · executada pela ${escapeHtml(nomeUnidade(x.u.administradaPor))}, pela UGR` : ''}</div></td>
-        <td class="num">${cel(x.ex.empenhado)}</td><td class="num">${cel(x.ex.empenhado - x.ex.liquidado)}</td><td class="num">${cel(x.ex.pago)}</td>
-        <td class="num">${cel(x.priorizado)}${x.n ? `<div class="fase-pct">${x.n} demanda(s)</div>` : ''}</td>
-        <td class="num">${cel(x.empenhadoDem)}</td></tr>`).join('')}
-      ${outrosEx.map(g => `<tr class="pan-setor"><td>${escapeHtml(g.nome)}<div class="fase-pct" style="font-family:inherit;">${g.setor ? (sistemico ? 'UGR de setor, somada em todas as UGs' : `UGR de setor, na ${escapeHtml(nomeUnidade(g.unidade))}`) : 'UG sem unidade no exercício · ver Integrações'}</div></td><td class="num">${cel(g.empenhado)}</td><td class="num">${cel(g.empenhado - g.liquidado)}</td><td class="num">${cel(g.pago)}</td><td></td><td></td></tr>`).join('')}
-      </tbody>
-    </table></div>
-    <p class="form-nota ig-nota">Para quem foi executado: pela UG executora e pela UGR de cada empenho (Pedras de Fogo, Areia e as demais unidades administradas pela Reitoria aparecem pela UGR). ${vEx ? 'Empenhado nas demandas = NEs ligadas às demandas priorizadas pelo ID do GEDI na descrição da NE ou pelo mesmo processo.' : 'Empenhado nas demandas = o que foi registrado na tela Execução de cada demanda.'}</p>
-
-    ${Math.abs(T.destaqueRecebido) >= 0.005 || Math.abs(T.destaqueEmpenhado) >= 0.005 ? `
-    <h3 class="ig-h3 ig-sec">Créditos de outros órgãos (destaques)</h3>
-    <div class="panel"><table class="pan-dest">
-      <thead><tr><th>UG</th><th class="num th-center">Destaque recebido</th><th class="num th-center">Empenhado</th><th class="num th-center">Sem direcionamento</th><th class="num th-center">Pago</th></tr></thead>
-      <tbody>${P.ugs.filter(u => Math.abs(u.destaqueRecebido) >= 0.005 || Math.abs(u.destaqueEmpenhado) >= 0.005).map(u => `<tr><td><b>${escapeHtml(nomeUG(u))}</b><div class="fase-pct">UG ${escapeHtml(u.ug)}</div></td><td class="num">${cel(u.destaqueRecebido)}</td><td class="num">${cel(u.destaqueEmpenhado)}</td><td class="num"><b>${cel(u.destaqueSaldo)}</b></td><td class="num">${cel(u.destaquePago)}</td></tr>`).join('')}</tbody>
-      <tfoot><tr><td>Total</td><td class="num">${fmtBRLCell(T.destaqueRecebido)}</td><td class="num">${fmtBRLCell(T.destaqueEmpenhado)}</td><td class="num">${fmtBRLCell(T.destaqueRecebido - T.destaqueEmpenhado)}</td><td class="num">${fmtBRLCell(T.destaquePago)}</td></tr></tfoot>
-    </table></div>
-    <p class="form-nota ig-nota">Destaques (MEC, FNDE e outros órgãos) não são dotação do IFPB: ficam fora do crédito do exercício e são acompanhados aqui, com os empenhos em outras unidades orçamentárias.</p>` : ''}
-
     <div class="aviso-caixa ig-info pan-falta"><strong>O que ainda vai entrar no Panorama</strong>
       <ul class="ig-lista">
         ${vigPeca ? '' : '<li><b>Peça orçamentária</b>: publique a distribuição por unidade em Orçamento → Peça Orçamentária para ver o previsto, o recebido e o que falta a Reitoria repassar a cada unidade.</li>'}
         <li><b>PLOA pelo SIOP</b>: a exportação do SIOP vai servir de referência para conferir a proposta (PLOA) da peça.</li>
         <li><b>Vínculo das NEs com as demandas:</b> para que o empenho apareça na demanda certa, o ID do GEDI (ex.: #AR.0001.2.000) deve constar na descrição da NE. Sem ele, o GEDI liga pelo número do processo, quando o processo é de uma só demanda.</li>
       </ul></div>`;
+}
+
+/* ---------------- detalhe: disponível sem direcionamento ---------------- */
+function htmlPanSemDir(vm){
+  const { sistemico, P, T, semDir, aApropriar, disponivelBase } = vm;
+  const pct = igPct, cel = igCel, dias = igDias;
+  const faixasHtml = u => {
+    const f = u.idade.faixas, t = f.ate30 + f.ate90 + f.mais90;
+    if(t < 0.005) return '<span class="muted">—</span>';
+    return `<div class="pan-idade" title="até 30 dias ${fmtBRL(f.ate30)} · 31 a 90 dias ${fmtBRL(f.ate90)} · mais de 90 dias ${fmtBRL(f.mais90)}">
+      <i class="i30" style="width:${(f.ate30 / t * 100).toFixed(1)}%"></i><i class="i90" style="width:${(f.ate90 / t * 100).toFixed(1)}%"></i><i class="imais" style="width:${(f.mais90 / t * 100).toFixed(1)}%"></i></div>
+      <div class="fase-pct">média ${dias(u.idade.idadeMedia)} · desde ${igData(u.idade.maisAntigo)}</div>`;
+  };
+  const linhaUG = u => {
+    const ehSet = u === P.setorial;
+    return `<tr class="${u.semDirecionamento >= 0.005 && u.idade.idadeMedia > 90 ? 'pan-parado' : ''}">
+      <td><b>${escapeHtml(panNomeUG(u))}</b><div class="fase-pct" style="font-family:inherit;">UG ${escapeHtml(u.ug)}${ehSet ? ' · dotação menos o repassado aos campi; inclui o que executa pelas unidades sem UG' : ''}</div></td>
+      <td class="num">${cel(u.credito)}${ehSet ? `<div class="fase-pct">repassado ${fmtBRL(-u.repasses)}</div>` : ''}</td>
+      <td class="num">${cel(u.direcionado)}${Math.abs(u.preEmpenhado) >= 0.005 ? `<div class="fase-pct">pré-empenho ${fmtBRL(u.preEmpenhado)}</div>` : ''}</td>
+      <td class="num"><b>${cel(u.semDirecionamento)}</b><div class="fase-pct">${pct(Math.max(0, u.semDirecionamento), u.credito)} do crédito</div></td>
+      <td>${u.semDirecionamento >= 0.005 ? faixasHtml(u) : u.semDirecionamento <= -0.005 ? '<span class="fase-pct">empenhou mais do que o crédito registrado: confira as datas dos relatórios</span>' : '<span class="muted">—</span>'}</td>
+      <td class="num">${dias(u.idade.tempoAteDestino)}</td>
+      <td class="num">${cel(u.empenhado - u.liquidado)}</td>
+      <td class="num">${cel(u.pago)}</td></tr>`;
+  };
+  const f = P.idade.faixas;
+  return `${htmlCabDetalhePan(vm, 'Onde está o crédito sem direcionamento', 'Crédito disponível na mão de cada UG que ainda não virou pré-empenho nem empenho, com a idade do saldo. Orçamento do IFPB; os créditos de outros órgãos têm tela própria.')}
+    <div class="kpi-row pan-kpis">
+      ${panCardFixo('Sem direcionamento', fmtBRL(semDir), `${pct(Math.max(0, semDir), disponivelBase)} do disponível`, semDir >= 0.005 ? 'pan-semdir' : '')}
+      ${sistemico && P.setorial ? `${panCardFixo('Na Reitoria', fmtBRL(P.semDirSetorial), 'dotação disponível menos o repassado aos campi e os empenhos')}
+      ${panCardFixo('Nos campi', fmtBRL(semDir - P.semDirSetorial), 'provisões recebidas menos os empenhos')}` : ''}
+      ${panCardFixo('Parado há mais de 90 dias', fmtBRL(f.mais90), `idade média do saldo: ${dias(P.idade.idadeMedia)}`, f.mais90 >= 0.005 ? 'pan-alerta' : '')}
+    </div>
+    <h3 class="ig-h3 pan-sec">Por UG</h3>
+    <div class="panel"><table class="pan-ugs">
+      <thead><tr><th>UG</th><th class="num th-center">Crédito disponível</th><th class="num th-center">Direcionado</th><th class="num th-center">Sem direcionamento</th><th class="th-center">Há quanto tempo está parado</th><th class="num th-center">Tempo médio até o destino</th><th class="num th-center">A apropriar</th><th class="num th-center">Pago</th></tr></thead>
+      <tbody>${P.ugs.map(linhaUG).join('') || `<tr><td colspan="8" class="muted" style="padding:24px 26px;">${sistemico ? 'Sem dados importados.' : 'As suas unidades não têm UG própria: o crédito delas fica na Reitoria.'}</td></tr>`}</tbody>
+      ${P.ugs.length > 1 ? `<tfoot><tr><td>Total</td><td class="num">${fmtBRLCell(T.credito)}</td><td class="num">${fmtBRLCell(T.direcionado)}</td><td class="num">${fmtBRLCell(semDir)}</td><td></td><td></td><td class="num">${fmtBRLCell(aApropriar)}</td><td class="num">${fmtBRLCell(T.pago)}</td></tr></tfoot>` : ''}
+    </table></div>
+    <div class="pan-leg pan-leg-idade"><span><i class="i30"></i>até 30 dias</span><span><i class="i90"></i>31 a 90 dias</span><span><i class="imais"></i>mais de 90 dias</span></div>
+    <p class="form-nota ig-nota">Crédito disponível na mão de cada UG: na Reitoria, a dotação disponível menos as provisões líquidas repassadas aos campi; nos campi, as provisões recebidas menos as devoluções. Direcionado = empenhado + pré-empenhado (crédito reservado pelo IFPB para uma licitação ou contratação). Sem direcionamento = crédito disponível − direcionado. O tempo conta por ordem de chegada (o crédito mais antigo é o primeiro a ser usado): “há quanto tempo está parado” mostra a idade do que sobrou; “tempo médio até o destino” mostra quantos dias, em média, o crédito levou para virar pré-empenho, empenho (ou repasse, na Reitoria) neste ano.</p>`;
+}
+
+/* ---------------- detalhe: execução por unidade ---------------- */
+function htmlPanExecucao(vm){
+  const { sistemico, linhasUni, outrosEx, v } = vm;
+  const cel = igCel;
+  const soma = (lista, f) => lista.reduce((s, x) => s + f(x), 0);
+  const todas = [...linhasUni, ...outrosEx.map(g => ({ ex: g, outros: g.outros }))];
+  return `${htmlCabDetalhePan(vm, 'Execução por unidade', 'Para quem foi executado: pela UG executora e pela UGR de cada empenho (Pedras de Fogo, Areia e as demais unidades administradas pela Reitoria aparecem pela UGR). Orçamento do IFPB e créditos de outros órgãos lado a lado.')}
+    <div class="panel"><table class="pan-unidades">
+      <thead>
+        <tr><th rowspan="2">Unidade</th><th colspan="3" class="th-center pan-th-grupo">Orçamento do IFPB</th><th colspan="2" class="th-center pan-th-grupo">Outros órgãos (TED e destaques)</th><th colspan="2" class="th-center pan-th-grupo">Demandas do GEDI</th></tr>
+        <tr><th class="num th-center">Empenhado</th><th class="num th-center">A apropriar</th><th class="num th-center">Pago</th><th class="num th-center">Empenhado</th><th class="num th-center">Pago</th><th class="num th-center">Priorizado</th><th class="num th-center">Empenhado nelas</th></tr>
+      </thead>
+      <tbody>${linhasUni.map(x => `<tr>
+        <td><b>${escapeHtml(x.u.nome)}</b><div class="fase-pct" style="font-family:inherit;">${escapeHtml(x.u.codigo)}${x.u.ug ? ` · UG ${escapeHtml(x.u.ug)}` : x.u.administradaPor ? ` · executada pela ${escapeHtml(nomeUnidade(x.u.administradaPor))}, pela UGR` : ''}</div></td>
+        <td class="num">${cel(x.ex.empenhado)}</td><td class="num">${cel(x.ex.empenhado - x.ex.liquidado)}</td><td class="num">${cel(x.ex.pago)}</td>
+        <td class="num">${cel(x.outros.empenhado)}</td><td class="num">${cel(x.outros.pago)}</td>
+        <td class="num">${cel(x.priorizado)}${x.n ? `<div class="fase-pct">${x.n} demanda(s)</div>` : ''}</td>
+        <td class="num">${cel(x.empenhadoDem)}</td></tr>`).join('')}
+      ${outrosEx.map(g => `<tr class="pan-setor"><td>${escapeHtml(g.nome)}<div class="fase-pct" style="font-family:inherit;">${g.setor ? (sistemico ? 'UGR de setor, somada em todas as UGs' : `UGR de setor, na ${escapeHtml(nomeUnidade(g.unidade))}`) : 'UG sem unidade no exercício · ver Integrações'}</div></td><td class="num">${cel(g.empenhado)}</td><td class="num">${cel(g.empenhado - g.liquidado)}</td><td class="num">${cel(g.pago)}</td><td class="num">${cel(g.outros.empenhado)}</td><td class="num">${cel(g.outros.pago)}</td><td></td><td></td></tr>`).join('')}
+      </tbody>
+      <tfoot><tr><td>Total</td><td class="num">${fmtBRLCell(soma(todas, x => x.ex.empenhado))}</td><td class="num">${fmtBRLCell(soma(todas, x => x.ex.empenhado - x.ex.liquidado))}</td><td class="num">${fmtBRLCell(soma(todas, x => x.ex.pago))}</td><td class="num">${fmtBRLCell(soma(todas, x => x.outros.empenhado))}</td><td class="num">${fmtBRLCell(soma(todas, x => x.outros.pago))}</td><td class="num">${fmtBRLCell(soma(linhasUni, x => x.priorizado))}</td><td class="num">${fmtBRLCell(soma(linhasUni, x => x.empenhadoDem))}</td></tr></tfoot>
+    </table></div>
+    <p class="form-nota ig-nota">${v.ex ? 'Empenhado nas demandas = NEs ligadas às demandas priorizadas pelo ID do GEDI na descrição da NE ou pelo mesmo processo.' : 'Empenhado nas demandas = o que foi registrado na tela Execução de cada demanda.'} Os empenhos de outros órgãos são os de unidade orçamentária diferente de 26417.</p>`;
+}
+
+/* ---------------- detalhe: créditos de outros órgãos ---------------- */
+function htmlPanOutros(vm){
+  const { outros, sistemico } = vm;
+  const cel = igCel, pct = igPct;
+  return `${htmlCabDetalhePan(vm, 'Créditos de outros órgãos', 'TED e destaques: crédito de outra unidade orçamentária (MEC, FNDE, Saúde…) que o IFPB recebe para executar. A obrigação de executar é a mesma do orçamento do IFPB; a separação mostra a fonte. Muitas vezes chega à Reitoria e é repassado aos campi como provisão.')}
+    <div class="kpi-row pan-kpis">
+      ${panCardFixo('Recebido', fmtBRL(outros.recebido), sistemico ? `do órgão de origem: ${fmtBRL(outros.doOrgao)}` : 'do órgão ou da Reitoria')}
+      ${sistemico ? panCardFixo('Repassado pela Reitoria', fmtBRL(outros.repassado), 'aos campi, como provisão do mesmo crédito') : ''}
+      ${panCardFixo('Empenhado', fmtBRL(outros.empenhado), `${pct(outros.empenhado, outros.recebido)} do recebido · pago ${fmtBRL(outros.pago)}`)}
+      ${panCardFixo('Sem direcionamento', fmtBRL(outros.semDir), 'recebido e ainda não empenhado', outros.semDir >= 0.005 ? 'pan-semdir' : '')}
+    </div>
+    <h3 class="ig-h3 pan-sec">Por UG <span class="pan-sec-sub">clique numa UG para ver, em ordem de data, de onde veio o crédito e onde foi empenhado</span></h3>
+    <div class="panel"><table class="pan-dest">
+      <thead><tr><th>UG</th><th class="num th-center">Recebido do órgão</th><th class="num th-center">Recebido de outra UG do IFPB</th><th class="num th-center">Repassado</th><th class="num th-center">Empenhado</th><th class="num th-center">Pago</th><th class="num th-center">Sem direcionamento</th></tr></thead>
+      <tbody>${outros.ugs.map(u => `<tr>
+        <td><a href="#" class="pan-ug-link" onclick="panIr('caminho', '${escapeAttr(u.ug)}'); return false;">${escapeHtml(panNomeUG(u))}</a><div class="fase-pct">UG ${escapeHtml(u.ug)} · ver o caminho do crédito</div></td>
+        <td class="num">${cel(u.outroDoOrgao)}</td><td class="num">${cel(u.outroInterno)}</td><td class="num">${cel(u.outroRepassado)}</td>
+        <td class="num">${cel(u.destaqueEmpenhado)}</td><td class="num">${cel(u.destaquePago)}</td><td class="num"><b>${cel(u.destaqueSaldo)}</b></td></tr>`).join('') || '<tr><td colspan="7" class="muted" style="padding:24px 26px;">Nenhum crédito de outro órgão no exercício.</td></tr>'}</tbody>
+      ${outros.ugs.length > 1 ? `<tfoot><tr><td>Total</td><td class="num">${fmtBRLCell(outros.ugs.reduce((s, u) => s + u.outroDoOrgao, 0))}</td><td class="num">${fmtBRLCell(outros.ugs.reduce((s, u) => s + u.outroInterno, 0))}</td><td class="num">${fmtBRLCell(outros.ugs.reduce((s, u) => s + u.outroRepassado, 0))}</td><td class="num">${fmtBRLCell(outros.empenhado)}</td><td class="num">${fmtBRLCell(outros.pago)}</td><td class="num">${fmtBRLCell(outros.semDir)}</td></tr></tfoot>` : ''}
+    </table></div>
+    <p class="form-nota ig-nota">Sem direcionamento = recebido do órgão + recebido de outra UG do IFPB − repassado − empenhado. Uma UG sem nada “recebido do órgão” pode empenhar porque recebeu o crédito da Reitoria ou de outro campus.</p>
+    ${sistemico && outros.porUO.length ? `
+    <h3 class="ig-h3 pan-sec">Por órgão de origem</h3>
+    <div class="panel"><table class="pan-dest">
+      <thead><tr><th>Unidade orçamentária · quem concedeu</th><th class="num th-center">Recebido</th><th class="num th-center">Empenhado</th><th class="num th-center">Pago</th><th class="num th-center">Sem direcionamento</th></tr></thead>
+      <tbody>${outros.porUO.map(x => `<tr><td><b>UO ${escapeHtml(x.uo)}</b><div class="fase-pct" style="font-family:inherit;">${escapeHtml(x.concedentes.map(toTitleCasePt).slice(0, 2).join(' · ') || '—')}</div></td>
+        <td class="num">${cel(x.recebido)}</td><td class="num">${cel(x.empenhado)}</td><td class="num">${cel(x.pago)}</td><td class="num"><b>${cel(x.saldo)}</b></td></tr>`).join('')}</tbody>
+    </table></div>
+    <p class="form-nota ig-nota">Por órgão, o sem direcionamento é recebido − empenhado no IFPB inteiro (os repasses entre UGs do IFPB se anulam).</p>` : ''}`;
+}
+
+/* ---------------- detalhe: caminho do crédito numa UG ---------------- */
+const PAN_TIPOS_CAMINHO = {
+  origem: ['Origem · destaque', 'pc-origem'], destaque_recebido: ['Destaque recebido', 'pc-entra'], provisao_recebida: ['Provisão recebida', 'pc-entra'],
+  destaque_concedido: ['Destaque concedido', 'pc-sai'], provisao_concedida: ['Provisão repassada', 'pc-sai'], empenho: ['Empenho', 'pc-emp'], anulacao: ['Anulação de empenho', 'pc-sai'],
+};
+function htmlPanCaminho(vm, c){
+  const u = vm.P.ugs.find(x => x.ug === c.ug);
+  const nome = u ? panNomeUG(u) : `UG ${c.ug}`;
+  const sinal = m => m.sinal === 0 ? '' : m.sinal > 0 ? '+ ' : '− ';
+  const linha = m => {
+    const [rot, cls] = PAN_TIPOS_CAMINHO[m.tipo];
+    const ehEmp = m.tipo === 'empenho' || m.tipo === 'anulacao';
+    const tit = ehEmp ? `${escapeHtml(TG.numeroCurtoNE(m.ne))} · ${escapeHtml(m.favorecidoNome || '—')}` : `${escapeHtml(toTitleCasePt(String(m.de || '')))} → ${escapeHtml(toTitleCasePt(String(m.para || '')))}`;
+    const det = ehEmp ? `UO ${escapeHtml(m.uo || '')} · ação ${escapeHtml(m.acao)} · natureza ${escapeHtml(m.natureza || '')}${m.descricao ? ` · ${escapeHtml(m.descricao.slice(0, 90))}${m.descricao.length > 90 ? '…' : ''}` : ''}`
+      : `NC ${escapeHtml(String(m.documento || '').slice(11))} · UO ${escapeHtml(m.uo || '')} · ação ${escapeHtml(m.acao)} · natureza ${escapeHtml(m.natureza || '')}`;
+    return `<li class="pc-mov ${cls}">
+      <span class="pc-dia">${igData(m.dia)}</span>
+      <span class="pc-ponto" aria-hidden="true"></span>
+      <span class="pc-corpo"><span class="pc-tipo">${rot}</span><span class="pc-tit">${tit}</span><span class="pc-det">${det}</span></span>
+      <span class="pc-val">${sinal(m)}${fmtBRL(Math.abs(m.valor))}</span>
+      <span class="pc-sal">${m.sinal === 0 ? '<span class="muted">—</span>' : fmtBRL(m.saldo)}</span></li>`;
+  };
+  return `${htmlCabDetalhePan(vm, `Caminho do crédito · ${escapeHtml(nome)}`, `UG ${escapeHtml(c.ug)} · créditos de outros órgãos, do órgão de origem até o empenho, em ordem de data. O saldo é o que a UG tem desse crédito ainda sem empenho.`, [['outros', 'Créditos de outros órgãos'], ['resumo', 'Panorama']])}
+    <div class="kpi-row pan-kpis">
+      ${panCardFixo('Recebido', fmtBRL(c.recebido), `${c.movs.filter(m => m.sinal === 1).length} nota(s) de crédito`)}
+      ${Math.abs(c.repassado) >= 0.005 ? panCardFixo('Repassado', fmtBRL(c.repassado), 'a outras UGs') : ''}
+      ${panCardFixo('Empenhado', fmtBRL(c.empenhado), `${c.movs.filter(m => m.tipo === 'empenho').length} empenho(s) · pago ${fmtBRL(c.pago)}`)}
+      ${panCardFixo('Sem direcionamento', fmtBRL(c.saldo), 'recebido − repassado − empenhado', c.saldo >= 0.005 ? 'pan-semdir' : '')}
+    </div>
+    <h3 class="ig-h3 pan-sec">Linha do tempo</h3>
+    <div class="panel pc-caminho">
+      <div class="pc-cab" aria-hidden="true"><span>Dia</span><span></span><span>Movimento</span><span>Valor</span><span>Saldo na UG</span></div>
+      <ol class="pc-lista">${c.movs.map(linha).join('') || '<li class="muted" style="padding:16px;">Nenhum movimento de crédito de outro órgão nesta UG.</li>'}</ol>
+    </div>
+    <p class="form-nota ig-nota">As linhas “Origem” mostram de onde veio o crédito (o destaque recebido pela UG que repassou, na mesma unidade orçamentária e ação); não entram no saldo desta UG. Pagamentos de restos a pagar ficam na aba Execuções de Integrações. Pessoas físicas aparecem sem nome.</p>`;
+}
+
+/* ---------------- popup: descrição da ação ---------------- */
+function htmlPopupAcao(g, priorizado){
+  const dd = (rot, v) => `<div><dt>${rot}</dt><dd>${fmtBRL(v)}</dd></div>`;
+  return `<div class="pan-pop" role="presentation" onclick="if(event.target===this) panFecharAcao()">
+    <div class="pan-pop-card" role="dialog" aria-modal="true" aria-labelledby="panPopTit">
+      <div class="pan-pop-cab">
+        <span class="pan-pop-eyebrow">Ação do orçamento · ${escapeHtml(g.acao)}</span>
+        <h3 id="panPopTit">${escapeHtml(nomeAcao(g.acao) || 'Sem descrição no cadastro de ações')}</h3>
+      </div>
+      <div class="pan-pop-corpo">
+        <dl>${dd('Crédito', g.credito)}${dd('Disponível', g.disponivel)}${dd('Direcionado', g.direcionado)}${dd('Sem direcionamento', g.semDirecionamento)}${dd('A apropriar', g.empenhado - g.liquidado)}${dd('Priorizado nas demandas', priorizado || 0)}</dl>
+        <p>Descrição do cadastro de ações (Administração → Cadastros). Valores do exercício, nas ações acompanhadas.</p>
+        <button type="button" class="pan-pop-fechar" onclick="panFecharAcao()">Fechar</button>
+      </div>
+    </div></div>`;
 }
 
 function desenharGraficoPanorama(P, sistemico){

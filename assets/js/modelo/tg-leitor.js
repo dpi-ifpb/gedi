@@ -612,7 +612,11 @@ const TG = (() => {
 
   // notas de crédito: crédito líquido de cada UG (recebido − concedido), pela UG Executora
   const ehRecebido = conta => String(conta).startsWith('5');
-  const ehDestaque = conta => /^[56]2222/.test(String(conta));   // destaque = crédito de outro órgão
+  const ehDestaque = conta => /^[56]2222/.test(String(conta));   // conta de destaque (entre órgãos)
+  // crédito de outro órgão: pela unidade orçamentária (UO), e não só pela conta. O crédito do FNDE, por
+  // exemplo, chega à Reitoria como destaque e segue aos campi como PROVISÃO, ainda na UO 26298.
+  const UO_IFPB = '26417';
+  const ehOutroOrgao = l => ehDestaque(l.conta) || (!!l.uo && l.uo !== UO_IFPB);
   function creditoPorUG(linhas, opcoes){
     const o = opcoes || {};
     const filtro = o.filtro || (() => true);
@@ -632,7 +636,7 @@ const TG = (() => {
   function descentralizadoPelaSetorial(linhas, ugSetorial){
     const m = new Map();
     linhas.forEach(l => {
-      if(l.ug !== ugSetorial || ehRecebido(l.conta) || ehDestaque(l.conta) || l.ugFavorecida === ugSetorial) return;
+      if(l.ug !== ugSetorial || ehRecebido(l.conta) || ehOutroOrgao(l) || l.ugFavorecida === ugSetorial) return;
       const k = `${l.acao}|${l.po}|${l.rp}`;
       m.set(k, soma(m.get(k), l.valor));
     });
@@ -778,7 +782,7 @@ const TG = (() => {
     idsGediDe, ehCPF, digitos, mascararTexto, norm, planilhaParaTexto, idadeDoSaldo, indisponivelPorNatureza, diasEntre, anoDaNE, numeroCurtoNE, resumoEmpenhos, conferirEventos, linhaDoTempoNE,
     RELATORIOS_TG, ITENS_DOTACAO, ITENS_IGNORADOS, GRUPOS, EVENTOS, TIPOS_EVENTO, RP_NOMES, RP_ACOMPANHADOS, CAMPOS_GRAVADOS,
     decodificar, lerCSV, numeroBR, dataISO, limparTexto, lerRelatorio, conferir, compactar, expandir, emPartes,
-    resumoDotacao, creditoPorUG, descentralizadoPelaSetorial, tipoEvento, atualizada, ehRecebido, ehDestaque, chaveDe,
+    resumoDotacao, creditoPorUG, descentralizadoPelaSetorial, tipoEvento, atualizada, ehRecebido, ehDestaque, ehOutroOrgao, UO_IFPB, chaveDe,
   };
 })();
 if(typeof module !== 'undefined') module.exports = TG;

@@ -239,7 +239,7 @@ function htmlAbaNC(vm){
   return `
     <div class="filter-bar">
       <div class="filter-field"><label for="igNcAcao">Ação</label><select id="igNcAcao" onchange="igFiltro('nc', 'acao', this.value)"><option value="">Todas</option>${opcoesAcoes(m.acoes, f.acao)}</select></div>
-      <div class="filter-field"><label for="igNcExt">Créditos de outros órgãos (destaques)</label><select id="igNcExt" onchange="igFiltro('nc', 'externos', this.value==='sim')"><option value="sim"${f.externos ? ' selected' : ''}>Incluir</option><option value="nao"${!f.externos ? ' selected' : ''}>Só o orçamento do IFPB (provisões)</option></select></div>
+      <div class="filter-field"><label for="igNcExt">Créditos de outros órgãos (destaques)</label><select id="igNcExt" onchange="igFiltro('nc', 'externos', this.value==='sim')"><option value="sim"${f.externos ? ' selected' : ''}>Incluir</option><option value="nao"${!f.externos ? ' selected' : ''}>Só o orçamento do IFPB (UO 26417)</option></select></div>
     </div>
     ${htmlPendenciasTG(linhas, ano, 'créditos')}
     <div class="result-count">Importação de ${igDataHora(v.em)} · dados até ${igData(v.resumo.cobreAte)} · ${igNum(v.resumo.documentos || 0)} notas de crédito · escolha uma UG para ver os documentos</div>
@@ -260,7 +260,7 @@ function htmlAbaNC(vm){
       <thead><tr><th>Dia</th><th>Documento</th><th>De → para</th><th>Ação · PO · RP</th><th class="num th-center">Valor para a UG</th><th>Observação</th></tr></thead>
       <tbody>${m.docs.slice(0, 400).map(l => `<tr>
         <td>${igData(l.dia)}</td>
-        <td class="mono">${escapeHtml(l.documento.slice(11))}<div class="fase-pct">${escapeHtml(TG.ehDestaque(l.conta) ? 'destaque' : 'provisão')} ${TG.ehRecebido(l.conta) ? 'recebida' : 'concedida'}</div></td>
+        <td class="mono">${escapeHtml(l.documento.slice(11))}<div class="fase-pct">${escapeHtml(TG.ehDestaque(l.conta) ? 'destaque' : 'provisão')} ${TG.ehRecebido(l.conta) ? 'recebida' : 'concedida'}${TG.ehOutroOrgao(l) ? ` · UO ${escapeHtml(l.uo || '')}` : ''}</div></td>
         <td>${escapeHtml(l.ugEmitenteNome || l.ugEmitente)} → ${escapeHtml(l.ugFavorecidaNome || l.ugFavorecida)}</td>
         <td class="mono">${escapeHtml(`${l.acao} · ${l.po} · RP ${l.rp}`)}<div class="fase-pct">${escapeHtml(l.natureza)}</div></td>
         <td class="num">${fmtBRLCell(TG.ehRecebido(l.conta) ? l.valor : -l.valor)}</td>
