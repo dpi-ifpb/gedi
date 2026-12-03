@@ -11,7 +11,35 @@ const igDias = d => d == null ? '—' : `${Math.round(d)} ${Math.round(d) === 1 
 // argumento seguro para um onclick com aspas simples
 const jsArg = o => JSON.stringify(o).replace(/'/g, '\\u0027').replace(/</g, '\\u003c');
 // opções de um <select> de ações
-const opcoesAcoes = (acoes, sel) => acoes.map(a => `<option value="${a}"${a === sel ? ' selected' : ''}>${a} · ${escapeHtml((nomeAcao(a) || '').slice(0, 60))}</option>`).join('');
+// nomes em caixa alta (como vêm do SIAFI e do cadastro) → só a primeira letra das palavras em maiúscula,
+// menos preposições, artigos e conjunções; siglas conhecidas e códigos com números ficam como estão
+const PALAVRAS_MINUSCULAS = new Set(['a', 'à', 'ao', 'aos', 'as', 'às', 'com', 'da', 'das', 'de', 'do', 'dos', 'e', 'em', 'na', 'nas', 'no', 'nos', 'o', 'os', 'ou', 'para', 'pela', 'pelas', 'pelo', 'pelos', 'por', 'sem', 'sob', 'um', 'uma']);
+const SIGLAS = new Set(['IFPB', 'IF', 'IFS', 'EPT', 'MEC', 'SETEC', 'PNAE', 'PDDE', 'SUS', 'TED', 'UG', 'UO', 'PO', 'RP', 'EJA', 'PROEJA', 'PRONATEC', 'CNPQ', 'CAPES', 'FNDE', 'TI', 'TIC', 'II', 'III', 'IV', 'PAC', 'SIAFI', 'SIOP', 'LOA', 'PLOA']);
+// o SIAFI grava sem acentos: devolve os mais comuns nos nomes de ações (terminações -ção/-ções/-são e palavras frequentes)
+const ACENTOS = { instituicoes: 'instituições', educacao: 'educação', cientifica: 'científica', tecnologica: 'tecnológica', tecnologico: 'tecnológico', nao: 'não',
+  assistencia: 'assistência', publica: 'pública', publico: 'público', publicos: 'públicos', publicas: 'públicas', servicos: 'serviços', saude: 'saúde', beneficios: 'benefícios', previdencia: 'previdência',
+  uniao: 'união', tecnico: 'técnico', tecnica: 'técnica', basica: 'básica', ciencia: 'ciência', academica: 'acadêmica', medico: 'médico', odontologica: 'odontológica',
+  auxilio: 'auxílio', credito: 'crédito', orcamento: 'orçamento', economico: 'econômico', agua: 'água', area: 'área', orgao: 'órgão', orgaos: 'órgãos',
+  familia: 'família', politica: 'política', politicas: 'políticas', juridica: 'jurídica', fisica: 'física', obrigatoria: 'obrigatória', pre: 'pré', ambito: 'âmbito',
+  emergencia: 'emergência', estrategica: 'estratégica', estrategico: 'estratégico', historico: 'histórico', patrimonio: 'patrimônio', tecnologias: 'tecnologias' };
+const acentuar = p => ACENTOS[p] || p.replace(/coes$/, 'ções').replace(/cao$/, 'ção').replace(/soes$/, 'sões').replace(/(?<=[^s])sao$/, 'são');
+function capitalizarNome(texto){
+  return String(texto || '').toLowerCase().split(/(\s+|-|\/|\()/).map((p, i, arr) => {
+    if(!p || /^\s+$|^[-/(]$/.test(p)) return p;
+    const up = p.toUpperCase();
+    if(SIGLAS.has(up.replace(/[^A-Z0-9]/g, '')) || /\d/.test(p)) return up;
+    const primeira = arr.slice(0, i).every(x => !x || /^\s+$|^[-/(]$/.test(x));
+    if(!primeira && PALAVRAS_MINUSCULAS.has(p)) return p;
+    const q = acentuar(p.replace(/[,.;:]+$/, '')) + (p.match(/[,.;:]+$/) || [''])[0];
+    return q.charAt(0).toUpperCase() + q.slice(1);
+  }).join('');
+}
+// descrição da ação (sem o código), capitalizada
+function descricaoAcao(codigo){
+  const a = TABELAS.acoes.find(x => x.codigo === codigo);
+  return a && a.descricao ? capitalizarNome(a.descricao) : '';
+}
+const opcoesAcoes = (acoes, sel) => acoes.map(a => `<option value="${a}"${a === sel ? ' selected' : ''}>${a} · ${escapeHtml(descricaoAcao(a).slice(0, 70))}</option>`).join('');
 // trilha (breadcrumb): itens = [{ rotulo, onclick? }]; o último é a tela atual
 const htmlTrilha = itens => itens.map((it, i) => {
   const ultimo = i === itens.length - 1;

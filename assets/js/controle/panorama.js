@@ -3,8 +3,8 @@
  * controle de Integrações), pede os números ao modelo (montarPanorama, caminhoDoCredito) e entrega
  * à visão. Os números ficam guardados enquanto nada muda, para ir e voltar entre as telas sem recalcular.
  */
-const PAN_ORIGEM_CHAVE = 'gedi.panorama.origem';
-const PAN = { origem: (() => { try { const v = localStorage.getItem(PAN_ORIGEM_CHAVE); if(['todos', 'proprio', 'descentralizado'].includes(v)) return v; } catch(e){} return 'todos'; })(), ano: null, carregando: false, tela: 'resumo', ug: null, versao: 0, calc: null, focoAntes: null, outrosVer: 'ug', outrosBusca: '', semdirAcao: '' };
+const PAN_ORIGEM_CHAVE = 'gedi.panorama.origem', PAN_EMENDA_CHAVE = 'gedi.panorama.emenda';
+const PAN = { bruto: null, emenda: (() => { try { return localStorage.getItem(PAN_EMENDA_CHAVE) || ''; } catch(e){ return ''; } })(), origem: (() => { try { const v = localStorage.getItem(PAN_ORIGEM_CHAVE); if(['todos', 'proprio', 'descentralizado'].includes(v)) return v; } catch(e){} return 'todos'; })(), ano: null, carregando: false, tela: 'resumo', ug: null, versao: 0, calc: null, focoAntes: null, outrosVer: 'ug', outrosBusca: '', semdirAcao: '' };
 const PAN_TELAS = ['resumo', 'semdir', 'semdirug', 'execucao', 'outros', 'caminho'];
 
 
@@ -19,15 +19,26 @@ async function renderPanorama(){
   PAN.ano = EXERCICIO.ano;   // o exercício vem da faixa do topo
   const ano = PAN.ano, escopo = unidadesPanorama();
   const v = { dot: loteVigente('dotacao', ano), nc: loteVigente('nc', ano), ex: loteVigente('execucao', ano) };
-  const chave = [ano, PAN.versao, JSON.stringify(escopo), ...['dot', 'nc', 'ex'].map(k => v[k] ? v[k].id : '')].join('|');
-  if(!PAN.calc || PAN.calc.chave !== chave){
+  const base = [ano, PAN.versao, JSON.stringify(escopo), ...['dot', 'nc', 'ex'].map(k => v[k] ? v[k].id : '')].join('|');
+  if(!PAN.bruto || PAN.bruto.chave !== base){
     const l = { dot: [], nc: [], ex: [] };
     try {
       el.innerHTML = estadoCarregando('Calculando o panorama…');
       for(const k of ['dot', 'nc', 'ex']) l[k] = v[k] ? await linhasDoLote(v[k]) : [];
     } catch(e){ el.innerHTML = estadoErro(traduzirErro(e)); return; }
     if(paginaAtual !== 'panorama' || ano !== PAN.ano) return;
-    PAN.calc = { chave, l, vm: montarPanorama(l, v, ano, escopo, pecaVigente(ano)) };
+    PAN.bruto = { chave: base, l, emendas: emendasDoExercicio(l) };
+    PAN.calc = null;
+  }
+  // emendas: só as modalidades que o IFPB teve no ano; o filtro escolhido vale para todos os números
+  const emendas = PAN.bruto.emendas;
+  if(!emendas.length || (PAN.emenda && PAN.emenda !== 'emendas' && !emendas.includes(PAN.emenda))) PAN.emenda = '';
+  const chave = base + '|' + PAN.emenda;
+  if(!PAN.calc || PAN.calc.chave !== chave){
+    const lf = filtrarEmendas(PAN.bruto.l, PAN.emenda);
+    const vm = montarPanorama(lf, v, ano, escopo, pecaVigente(ano));
+    vm.emendas = emendas; vm.emenda = PAN.emenda;
+    PAN.calc = { chave, l: lf, vm };
   }
   const { vm, l } = PAN.calc;
   if(PAN.tela === 'caminho' && !PAN.ug) PAN.tela = 'outros';
@@ -77,6 +88,25 @@ function panOrigem(v){
 function panVerImportacoes(){
   if(typeof IG !== 'undefined') IG.aba = 'importacoes';
   switchPage('integracoes');
+}
+// emendas parlamentares (camada sobre a origem): '' = todos os créditos, 'emendas' ou uma modalidade
+function panEmenda(v){
+  PAN.emenda = v || '';
+  try { localStorage.setItem(PAN_EMENDA_CHAVE, PAN.emenda); } catch(e){}
+  renderPanorama();
+}
+// ação do orçamento escolhida na busca (pelo código ou por um trecho do nome)
+function panSemDirAcaoBusca(texto){
+  const t = String(texto || '').trim();
+  if(!t){ panSemDirAcao(''); return; }
+  const vm = PAN.calc && PAN.calc.vm; if(!vm) return;
+  const acoes = acoesComSaldoPorUG(vm.P, PAN.origem);
+  const cod = t.split(/\s*·\s*|\s+/)[0].toUpperCase();
+  if(acoes.includes(cod)){ panSemDirAcao(cod); return; }
+  const n = normalizarTexto(t);
+  const achadas = acoes.filter(a => normalizarTexto(descricaoAcao(a)).includes(n));
+  if(achadas.length === 1){ panSemDirAcao(achadas[0]); return; }
+  mostrarToast(achadas.length ? 'Mais de uma ação com esse nome: escolha uma da lista.' : 'Nenhuma ação com esse código ou nome nestes filtros.', true);
 }
 // sem direcionamento: uma ação em todas as UGs
 function panSemDirAcao(v){ PAN.semdirAcao = v || ''; renderPanorama(); }

@@ -253,6 +253,26 @@ function montarPanorama(l, v, ano, escopo, vigPeca){
   };
 }
 
+/* ---------------- emendas parlamentares ----------------
+ * Uma camada de análise que combina com a origem do crédito: as emendas são identificadas pelo resultado
+ * primário (RP 6 a 9), no orçamento do IFPB ou nos créditos de outros órgãos. O filtro vale para todos os
+ * números do Panorama e das telas de detalhe; só aparecem as modalidades que o IFPB teve no exercício. */
+const EMENDAS = { '6': 'Individuais (RP 6)', '7': 'De bancada (RP 7)', '8': 'De comissão (RP 8)', '9': 'De relator (RP 9)' };
+const RP_EMENDAS = Object.keys(EMENDAS);
+// modalidades de emenda com algum valor nos relatórios do exercício
+function emendasDoExercicio(l){
+  const tem = new Set();
+  const valor = x => Math.abs(x.valor || 0) + Math.abs(x.atualizada || 0) + Math.abs(x.empenhado || 0) + Math.abs(x.inicial || 0) + Math.abs(x.liquidado || 0) + Math.abs(x.pago || 0);
+  ['dot', 'nc', 'ex'].forEach(k => (l[k] || []).forEach(x => { if(RP_EMENDAS.includes(String(x.rp)) && valor(x) >= 0.005) tem.add(String(x.rp)); }));
+  return RP_EMENDAS.filter(r => tem.has(r));
+}
+// linhas só das emendas escolhidas: '' = tudo; 'emendas' = todas as emendas; '6'…'9' = uma modalidade
+function filtrarEmendas(l, emenda){
+  if(!emenda) return l;
+  const ok = emenda === 'emendas' ? x => RP_EMENDAS.includes(String(x.rp)) : x => String(x.rp) === emenda;
+  return { dot: (l.dot || []).filter(ok), nc: (l.nc || []).filter(ok), ex: (l.ex || []).filter(ok) };
+}
+
 /* ---------------- origem do crédito ----------------
  * O mesmo conjunto de números para cada origem: orçamento próprio (UO do IFPB), créditos descentralizados
  * (TED e destaques de outros órgãos, executados como o crédito do IFPB e acompanhados à parte pela fonte) e as duas juntas.
