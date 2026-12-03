@@ -22,6 +22,8 @@ A instalação é feita uma vez. Leva cerca de 15 minutos.
 4. **Manifesto.**
    1. Em ⚙️ Configurações do projeto, marque **Mostrar o arquivo de manifesto "appsscript.json" no editor**.
    2. No editor, abra `appsscript.json` e substitua o conteúdo pelo arquivo `appsscript.json` desta pasta.
+
+   O manifesto também ativa o serviço **Gmail API**, que passa a aparecer em **Serviços**, na lateral do editor. É por esse serviço que o script lê a caixa, só para leitura.
 5. **Código.** Abra `Código.gs`, apague o conteúdo e cole o arquivo `Codigo.js` desta pasta. Salve.
 6. **Remetente das submissões.** Em ⚙️ Configurações do projeto → **Propriedades do script**, adicione:
    - `REMETENTES`: o endereço que envia as submissões do Tesouro Gerencial. Se houver mais de um, separe com vírgula.
@@ -76,5 +78,5 @@ A instalação é feita uma vez. Leva cerca de 15 minutos.
 | `não foi possível entrar no GEDI (HTTP 400)` | Refaça o passo 8: o ID do cliente OAuth não está na lista permitida do Firebase. |
 | `Firestore respondeu HTTP 403` | Confira os passos 1 e 2: as regras publicadas e o perfil **Importador automático** da conta do GEDI. |
 | `defina REMETENTES nas Propriedades do script` | Faça o passo 6. |
-| `Gmail respondeu HTTP 403` | Execute `mostrarClienteOAuth` de novo e autorize. A administração do Google Workspace pode ter bloqueado scripts; nesse caso, fale com a TI. |
+| `Gmail: …` ou `o serviço Gmail API não está ativo` | Confira se **Gmail API** aparece em **Serviços**, na lateral do editor. Se não aparecer, cole de novo o `appsscript.json` ou adicione o serviço pelo botão **+**. Depois execute `testar` e autorize de novo. Se o erro falar em acesso bloqueado pela organização, a administração do Google Workspace restringiu o Gmail para scripts; nesse caso, fale com a TI. |
 | Verificação com erro em um arquivo | O motivo aparece em **Últimas verificações**. Um arquivo recusado não impede os demais. Se for preciso, envie o zip pela aba **Enviar arquivo**: o processamento é o mesmo. |
