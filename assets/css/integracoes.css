@@ -78,12 +78,12 @@
 
 /* ================= Panorama ================= */
 .pan-fontes{display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end;}
-/* tags das importações na subfaixa: em dia = branca; atrasada ou faltando = vermelha; peça sem versão = lilás.
+/* tags das integrações na subfaixa: importada hoje = verde; sem importação no dia (ou faltando) = laranja; peça = branca.
    Clicam para as importações (a da peça, para a Peça Orçamentária). */
 .subfaixa .ig-chip{font-size:12px; padding:4px 12px; border:0; cursor:pointer; font-family:var(--mono); background:#FFFFFF; color:var(--c1);}
-.subfaixa .ig-chip:hover, .subfaixa .ig-chip:focus-visible{outline:2px solid #FFFFFF; outline-offset:2px;}
-.subfaixa .ig-chip.pan-tag-falta{background:#C0392B; color:#FFFFFF;}
-.subfaixa .ig-chip.pan-tag-sem{background:#C9B6E8; color:var(--c1);}
+.subfaixa .ig-chip:hover, .subfaixa .ig-chip:focus-visible{outline:2px solid var(--c1); outline-offset:2px;}
+.subfaixa .ig-chip.ok{background:#1E7A4A; color:#FFFFFF;}
+.subfaixa .ig-chip.pan-tag-falta{background:#C85A12; color:#FFFFFF;}
 .pan-fontes:empty{display:none;}
 /* alerta na barra de títulos: relatórios em datas diferentes ou faltando; leva às importações */
 .pan-alerta-ic{display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; padding:0; border-radius:50%; border:1px solid #F2B8AC; background:#FCE5E1; color:#9A2E1E; cursor:pointer; flex:none;}

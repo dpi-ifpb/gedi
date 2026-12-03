@@ -29,7 +29,7 @@ function htmlFontesPanorama(vm){
     return `<button type="button" class="ig-chip pan-tag ${ok ? 'ok' : 'pan-tag-falta'}" onclick="panVerImportacoes()" title="Importado em ${igDataHora(x.em && x.em.toDate ? x.em.toDate() : x.em)}${ok ? '' : ' · ainda não foi importado hoje'}. Clique para ver as importações.">${nome} até ${igData(x.resumo.cobreAte)}</button>`;
   };
   return `${sistemico ? tag(vDot, 'Dotações') : ''}${tag(vNc, 'Créditos')}${tag(vEx, 'Execução')}
-    <button type="button" class="ig-chip pan-tag${vigPeca ? '' : ' pan-tag-sem'}" onclick="switchPage('peca')" title="Abrir a Peça Orçamentária">${vigPeca ? `Peça: ${escapeHtml(vigPeca.nome)}` : 'Peça: sem versão publicada'}</button>`;
+    <button type="button" class="ig-chip pan-tag" onclick="switchPage('peca')" title="Abrir a Peça Orçamentária">${vigPeca ? `Peça: ${escapeHtml(vigPeca.nome)}` : 'Peça: sem versão publicada'}</button>`;
 }
 
 /* ---------------- tela principal ---------------- */
