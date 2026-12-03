@@ -355,8 +355,25 @@ function semDirecionamentoDaAcao(P, acao, origem){
     return a ? { u: x.u, ...a } : null;
   }).filter(Boolean);
 }
-// ações com crédito ou execução em alguma UG do escopo
-const acoesComSaldoPorUG = (P, origem) => [...new Set(ugsDaOrigem(P, origem || 'proprio').flatMap(x => x.porAcao.map(a => a.acao)))].sort();
+// ações com crédito sem direcionamento (> 0) na origem: somado nas UGs do escopo ou só na UG escolhida
+function acoesSemDirecionamento(P, origem, ug){
+  const soma = new Map();
+  ugsDaOrigem(P, origem || 'proprio').filter(x => !ug || x.u.ug === ug)
+    .forEach(x => x.porAcao.forEach(a => soma.set(a.acao, (soma.get(a.acao) || 0) + (a.semDirecionamento || 0))));
+  return [...soma].filter(([, v]) => v >= 0.005).map(([a]) => a).sort();
+}
+// nomes das ações como vêm nos relatórios do Tesouro Gerencial, para as que não estão na tabela de ações.
+// Só o relatório de dotações traz o nome da ação, e o Tesouro Gerencial o corta em 60 caracteres: aí ganha "…".
+const TG_NOME_ACAO_MAX = 60;
+function nomesAcoesTG(l){
+  const m = new Map();
+  [...(l.dot || []), ...(l.nc || []), ...(l.ex || [])].forEach(x => {
+    const nome = String(x.acaoNome || '').trim();
+    if(x.acao && nome && nome.length > (m.get(x.acao) || '').length) m.set(x.acao, nome);
+  });
+  m.forEach((nome, acao) => { if(nome.length >= TG_NOME_ACAO_MAX) m.set(acao, nome.replace(/[\s,;-]+\S*$/, '') + '…'); });
+  return m;
+}
 
 /* ---------------- caminho do crédito de outros órgãos numa UG ----------------
  * Em ordem de data: de onde veio (o destaque recebido pela UG que repassou, só como referência),

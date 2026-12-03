@@ -140,7 +140,7 @@ function htmlPanorama(vm, chaveOrigem){
  * Só o que ainda não tem destino, num treemap. Filtros: origem do crédito, emendas, unidade e ação do orçamento
  * (as duas últimas por busca; dá para usar uma, a outra ou as duas). Sem unidade escolhida, o treemap mostra as
  * unidades; com unidade, as ações dela. O clique num bloco aplica o filtro correspondente. */
-function htmlPanSemDir(vm, acao, ch, ugSel, semReitoria){
+function htmlPanSemDir(vm, acao, ch, ugSel){
   const { sistemico, P } = vm;
   ch = ch || 'proprio';
   const pct = igPct, dias = igDias;
@@ -154,15 +154,13 @@ function htmlPanSemDir(vm, acao, ch, ugSel, semReitoria){
   const total = linhas.reduce((s, x) => s + x.valor, 0), disponivel = linhas.reduce((s, x) => s + x.credito, 0);
   const set = !uSel ? porUnidade.find(x => x.u === P.setorial) : null, naReitoria = set ? set.valor : 0;
   const idade = !acao ? (uSel ? uSel.idade : (ch !== 'descentralizado' ? P.idade : null)) : null;
-  const acoes = uSel ? uSel.porAcao.map(a => a.acao) : acoesComSaldoPorUG(P, ch);
+  const acoes = acoesSemDirecionamento(P, ch, uSel ? uSel.u.ug : '');
+  if(acao && !acoes.includes(acao)) acoes.unshift(acao);
   const unidades = (acao ? semDirecionamentoDaAcao(P, acao, ch).map(x => x.u) : base.map(x => x.u));
   const negativos = linhas.filter(x => x.valor <= -0.005).length;
   const itens = uSel
     ? porAcaoDaUG.map(x => ({ rotulo: x.acao, sub: fmtBRL(x.valor), valor: x.valor, titulo: descricaoAcao(x.acao), onclick: acao ? '' : `panSemDirAcao('${escapeAttr(x.acao)}')` }))
-    : porUnidade.filter(x => !(semReitoria && x.u === P.setorial)).map(x => ({ rotulo: panNomeUG(x.u), sub: fmtBRL(x.valor), valor: x.valor, onclick: `panSemDirFiltroUG('${escapeAttr(x.u.ug)}')` }));
-  // a Reitoria costuma concentrar quase todo o valor: dá para tirá-la do gráfico para comparar os campi
-  const opReitoria = !uSel && sistemico && P.setorial && set && set.valor >= 0.005
-    ? `<label class="pan-check"><input type="checkbox" ${semReitoria ? '' : 'checked'} onchange="panSemDirReitoria(!this.checked)"> Incluir a Reitoria no gráfico</label>` : '';
+    : porUnidade.map(x => ({ rotulo: panNomeUG(x.u), sub: fmtBRL(x.valor), valor: x.valor, onclick: `panSemDirFiltroUG('${escapeAttr(x.u.ug)}')` }));
   const titulo = uSel ? `Por ação · ${escapeHtml(panNomeUG(uSel.u))}${acao ? ` · ${escapeHtml(acao)}` : ''} · clique numa ação para filtrar` : `Por unidade${acao ? ` · ${escapeHtml(acao)}` : ''} · clique numa unidade para ver as ações dela`;
   return `<h2 class="titulo-n2 pan-n2">Integrações</h2>
     <div class="pan-fontes pan-fontes-secao" role="group" aria-label="Relatórios importados">${htmlFontesPanorama(vm)}</div>
@@ -172,13 +170,13 @@ function htmlPanSemDir(vm, acao, ch, ugSel, semReitoria){
       <div class="filter-field pan-origem"><label for="panSemDirUG">Unidade</label>
         <select id="panSemDirUG" onchange="panSemDirFiltroUG(this.value)"><option value="">Todas as unidades</option>${[...unidades].sort((a, b) => panNomeUG(a).localeCompare(panNomeUG(b), 'pt-BR')).map(u => `<option value="${escapeAttr(u.ug)}"${uSel && uSel.u.ug === u.ug ? ' selected' : ''}>${escapeHtml(panNomeUG(u))}</option>`).join('')}</select></div>
       <div class="filter-field pan-origem pan-sel-acao"><label for="panSemDirAcao">Ação do Orçamento</label>
-        <select id="panSemDirAcao" onchange="panSemDirAcao(this.value)"><option value="">Todas as ações</option>${acoes.map(a => { const d = descricaoAcao(a); return `<option value="${escapeAttr(a)}"${a === acao ? ' selected' : ''}>${escapeHtml(d ? `${a} · ${d}` : a)}</option>`; }).join('')}</select></div>
+        <select id="panSemDirAcao" onchange="panSemDirAcao(this.value)"><option value="">Todas as ações</option>${acoes.map(a => { const d = descricaoAcao(a); return `<option value="${escapeAttr(a)}"${a === acao ? ' selected' : ''}>${escapeHtml(d ? `${a} · ${d}` : `${a} · sem descrição no cadastro de ações`)}</option>`; }).join('')}</select></div>
     </div>
     <div class="kpi-row pan-kpis pan-kpis-2">
       ${panCardFixo('Sem direcionamento', fmtBRL(total), `${pct(Math.max(0, total), disponivel)} do disponível${sistemico && P.setorial && !uSel ? ` · na Reitoria ${fmtBRL(naReitoria)} · nos campi ${fmtBRL(total - naReitoria)}` : ''}`, total >= 0.005 ? 'pan-semdir' : '')}
       ${idade ? panCardFixo('Parado há mais de 90 dias', fmtBRL(idade.faixas.mais90), `idade média do saldo: ${dias(idade.idadeMedia)}${ch === 'todos' ? ' · do orçamento próprio' : ''}`, idade.faixas.mais90 >= 0.005 ? 'pan-alerta' : '') : ''}
     </div>
-    <div class="pan-tm-cab"><span class="pan-graf-rot">${titulo}</span>${opReitoria}</div>
+    <div class="pan-tm-cab"><span class="pan-graf-rot">${titulo}</span></div>
     ${htmlTreemap(itens, { rotulo: `Crédito sem direcionamento ${uSel ? 'por ação' : 'por unidade'}`, altura: uSel || acao ? 380 : 440,
       vazio: sistemico || uSel ? 'Nenhum crédito sem direcionamento nesses filtros.' : 'As suas unidades não têm UG própria: o crédito delas fica na Reitoria.' })}
     <p class="form-nota ig-nota">Área de cada bloco = valor sem direcionamento (crédito disponível − pré-empenho − empenho)${negativos ? `. ${negativos} ${uSel ? 'ação(ões)' : 'unidade(s)'} com valor negativo (empenhou mais do que o crédito registrado: relatórios de datas diferentes ou remanejamento ainda não refletido) ficam fora do gráfico` : ''}. Na Reitoria, o disponível é a dotação menos o repassado aos campi; nos campi, as provisões recebidas menos as devoluções.</p>`;

@@ -14,14 +14,23 @@ const jsArg = o => JSON.stringify(o).replace(/'/g, '\\u0027').replace(/</g, '\\u
 // nomes em caixa alta (como vêm do SIAFI e do cadastro) → só a primeira letra das palavras em maiúscula,
 // menos preposições, artigos e conjunções; siglas conhecidas e códigos com números ficam como estão
 const PALAVRAS_MINUSCULAS = new Set(['a', 'à', 'ao', 'aos', 'as', 'às', 'com', 'da', 'das', 'de', 'do', 'dos', 'e', 'em', 'na', 'nas', 'no', 'nos', 'o', 'os', 'ou', 'para', 'pela', 'pelas', 'pelo', 'pelos', 'por', 'sem', 'sob', 'um', 'uma']);
-const SIGLAS = new Set(['IFPB', 'IF', 'IFS', 'EPT', 'MEC', 'SETEC', 'PNAE', 'PDDE', 'SUS', 'TED', 'UG', 'UO', 'PO', 'RP', 'EJA', 'PROEJA', 'PRONATEC', 'CNPQ', 'CAPES', 'FNDE', 'TI', 'TIC', 'II', 'III', 'IV', 'PAC', 'SIAFI', 'SIOP', 'LOA', 'PLOA']);
+const SIGLAS = new Set(['IFPB', 'IF', 'IFS', 'EPT', 'MEC', 'SETEC', 'PNAE', 'PDDE', 'SUS', 'TED', 'UG', 'UO', 'PO', 'RP', 'EJA', 'PROEJA', 'PRONATEC', 'CNPQ', 'CAPES', 'FNDE', 'TI', 'TIC', 'II', 'III', 'IV', 'PAC', 'SIAFI', 'SIOP', 'LOA', 'PLOA', 'RFEPCT', 'EPCT', 'PNAES', 'ENEM', 'SISU', 'MCTI', 'COVID', 'ONU', 'ODS', 'PPA', 'GND']);
 // o SIAFI grava sem acentos: devolve os mais comuns nos nomes de ações (terminações -ção/-ções/-são e palavras frequentes)
 const ACENTOS = { instituicoes: 'instituições', educacao: 'educação', cientifica: 'científica', tecnologica: 'tecnológica', tecnologico: 'tecnológico', nao: 'não',
   assistencia: 'assistência', publica: 'pública', publico: 'público', publicos: 'públicos', publicas: 'públicas', servicos: 'serviços', saude: 'saúde', beneficios: 'benefícios', previdencia: 'previdência',
   uniao: 'união', tecnico: 'técnico', tecnica: 'técnica', basica: 'básica', ciencia: 'ciência', academica: 'acadêmica', medico: 'médico', odontologica: 'odontológica',
   auxilio: 'auxílio', credito: 'crédito', orcamento: 'orçamento', economico: 'econômico', agua: 'água', area: 'área', orgao: 'órgão', orgaos: 'órgãos',
   familia: 'família', politica: 'política', politicas: 'políticas', juridica: 'jurídica', fisica: 'física', obrigatoria: 'obrigatória', pre: 'pré', ambito: 'âmbito',
-  emergencia: 'emergência', estrategica: 'estratégica', estrategico: 'estratégico', historico: 'histórico', patrimonio: 'patrimônio', tecnologias: 'tecnologias' };
+  emergencia: 'emergência', estrategica: 'estratégica', estrategico: 'estratégico', historico: 'histórico', patrimonio: 'patrimônio',
+  exigencia: 'exigência', exigencias: 'exigências', especifica: 'específica', especifico: 'específico', especificas: 'específicas', deficiencia: 'deficiência', deficiencias: 'deficiências', extensao: 'extensão',
+  inovacao: 'inovação', manutencao: 'manutenção', implantacao: 'implantação', reestruturacao: 'reestruturação', expansao: 'expansão', capacitacao: 'capacitação',
+  qualificacao: 'qualificação', formacao: 'formação', alimentacao: 'alimentação', pensoes: 'pensões', remuneracao: 'remuneração', contribuicao: 'contribuição', beneficio: 'benefício', indigena: 'indígena', indigenas: 'indígenas',
+  graduacao: 'graduação', pos: 'pós', permanencia: 'permanência', tecnicos: 'técnicos', tecnicas: 'técnicas',
+  cientificas: 'científicas', cientifico: 'científico', academico: 'acadêmico', academicos: 'acadêmicos', instalacoes: 'instalações', laboratorios: 'laboratórios',
+  laboratorio: 'laboratório', eletrica: 'elétrica', decorrencia: 'decorrência', sentencas: 'sentenças',
+  precatorios: 'precatórios', indenizacoes: 'indenizações', restituicoes: 'restituições', medicos: 'médicos', odontologicos: 'odontológicos',
+  periodo: 'período', eletronica: 'eletrônica', eletronico: 'eletrônico', informacao: 'informação', comunicacao: 'comunicação', difusao: 'difusão', avaliacao: 'avaliação',
+  gestao: 'gestão', administracao: 'administração', basicas: 'básicas', ciencias: 'ciências', agricola: 'agrícola', agricolas: 'agrícolas', acoes: 'ações', acao: 'ação', orcamentaria: 'orçamentária', orcamentarias: 'orçamentárias', fisicas: 'físicas', socioeconomica: 'socioeconômica', socioeconomico: 'socioeconômico', inclusao: 'inclusão' };
 const acentuar = p => ACENTOS[p] || p.replace(/coes$/, 'ções').replace(/cao$/, 'ção').replace(/soes$/, 'sões').replace(/(?<=[^s])sao$/, 'são');
 function capitalizarNome(texto){
   return String(texto || '').toLowerCase().split(/(\s+|-|\/|\()/).map((p, i, arr) => {
@@ -29,15 +38,19 @@ function capitalizarNome(texto){
     const up = p.toUpperCase();
     if(SIGLAS.has(up.replace(/[^A-Z0-9]/g, '')) || /\d/.test(p)) return up;
     const primeira = arr.slice(0, i).every(x => !x || /^\s+$|^[-/(]$/.test(x));
-    if(!primeira && PALAVRAS_MINUSCULAS.has(p)) return p;
-    const q = acentuar(p.replace(/[,.;:]+$/, '')) + (p.match(/[,.;:]+$/) || [''])[0];
+    const fim = (p.match(/[,.;:…]+$/) || [''])[0], base = fim ? p.slice(0, -fim.length) : p;
+    if(!primeira && PALAVRAS_MINUSCULAS.has(base)) return p;
+    const q = acentuar(base) + fim;
     return q.charAt(0).toUpperCase() + q.slice(1);
   }).join('');
 }
 // descrição da ação (sem o código), capitalizada
+// nomes das ações lidos nos relatórios do Tesouro Gerencial (o controle do Panorama preenche): reserva da tabela de ações
+let NOMES_ACOES_TG = new Map();
 function descricaoAcao(codigo){
   const a = TABELAS.acoes.find(x => x.codigo === codigo);
-  return a && a.descricao ? capitalizarNome(a.descricao) : '';
+  const nome = a && a.descricao ? a.descricao : NOMES_ACOES_TG.get(codigo);
+  return nome ? capitalizarNome(nome) : '';
 }
 const opcoesAcoes = (acoes, sel) => acoes.map(a => `<option value="${a}"${a === sel ? ' selected' : ''}>${a} · ${escapeHtml(descricaoAcao(a).slice(0, 70))}</option>`).join('');
 // trilha (breadcrumb): itens = [{ rotulo, onclick? }]; o último é a tela atual
@@ -95,5 +108,5 @@ function htmlTreemap(itens, opcoes){
       ${x.onclick ? `onclick="${x.onclick}"` : ''} title="${escapeAttr(`${x.rotulo}: ${fmtBRL(x.valor)} (${pctTxt(x.valor)})${x.titulo ? ' · ' + x.titulo : ''}`)}" aria-label="${escapeAttr(`${x.rotulo}: ${fmtBRL(x.valor)}, ${pctTxt(x.valor)}`)}"><span class="tm-in">${rotulo}</span></${x.onclick ? 'button' : 'div'}>`;
   }).join('');
   return `<div class="treemap" style="aspect-ratio:${W} / ${H};" role="group" aria-label="${escapeAttr(o.rotulo || 'Distribuição dos valores')}">${blocos}</div>
-    <table class="sr-only"><caption>${escapeHtml(o.rotulo || 'Distribuição dos valores')}</caption><tbody>${lista.map(x => `<tr><th scope="row">${escapeHtml(x.rotulo)}</th><td>${fmtBRL(x.valor)}</td><td>${pctTxt(x.valor)}</td></tr>`).join('')}</tbody></table>`;
+    <div class="sr-only"><table><caption>${escapeHtml(o.rotulo || 'Distribuição dos valores')}</caption><tbody>${lista.map(x => `<tr><th scope="row">${escapeHtml(x.rotulo)}</th><td>${fmtBRL(x.valor)}</td><td>${pctTxt(x.valor)}</td></tr>`).join('')}</tbody></table></div>`;
 }
