@@ -11,7 +11,35 @@ const igDias = d => d == null ? '—' : `${Math.round(d)} ${Math.round(d) === 1 
 // argumento seguro para um onclick com aspas simples
 const jsArg = o => JSON.stringify(o).replace(/'/g, '\\u0027').replace(/</g, '\\u003c');
 // opções de um <select> de ações
-const opcoesAcoes = (acoes, sel) => acoes.map(a => `<option value="${a}"${a === sel ? ' selected' : ''}>${a} · ${escapeHtml((nomeAcao(a) || '').slice(0, 60))}</option>`).join('');
+// nomes em caixa alta (como vêm do SIAFI e do cadastro) → só a primeira letra das palavras em maiúscula,
+// menos preposições, artigos e conjunções; siglas conhecidas e códigos com números ficam como estão
+const PALAVRAS_MINUSCULAS = new Set(['a', 'à', 'ao', 'aos', 'as', 'às', 'com', 'da', 'das', 'de', 'do', 'dos', 'e', 'em', 'na', 'nas', 'no', 'nos', 'o', 'os', 'ou', 'para', 'pela', 'pelas', 'pelo', 'pelos', 'por', 'sem', 'sob', 'um', 'uma']);
+const SIGLAS = new Set(['IFPB', 'IF', 'IFS', 'EPT', 'MEC', 'SETEC', 'PNAE', 'PDDE', 'SUS', 'TED', 'UG', 'UO', 'PO', 'RP', 'EJA', 'PROEJA', 'PRONATEC', 'CNPQ', 'CAPES', 'FNDE', 'TI', 'TIC', 'II', 'III', 'IV', 'PAC', 'SIAFI', 'SIOP', 'LOA', 'PLOA']);
+// o SIAFI grava sem acentos: devolve os mais comuns nos nomes de ações (terminações -ção/-ções/-são e palavras frequentes)
+const ACENTOS = { instituicoes: 'instituições', educacao: 'educação', cientifica: 'científica', tecnologica: 'tecnológica', tecnologico: 'tecnológico', nao: 'não',
+  assistencia: 'assistência', publica: 'pública', publico: 'público', publicos: 'públicos', publicas: 'públicas', servicos: 'serviços', saude: 'saúde', beneficios: 'benefícios', previdencia: 'previdência',
+  uniao: 'união', tecnico: 'técnico', tecnica: 'técnica', basica: 'básica', ciencia: 'ciência', academica: 'acadêmica', medico: 'médico', odontologica: 'odontológica',
+  auxilio: 'auxílio', credito: 'crédito', orcamento: 'orçamento', economico: 'econômico', agua: 'água', area: 'área', orgao: 'órgão', orgaos: 'órgãos',
+  familia: 'família', politica: 'política', politicas: 'políticas', juridica: 'jurídica', fisica: 'física', obrigatoria: 'obrigatória', pre: 'pré', ambito: 'âmbito',
+  emergencia: 'emergência', estrategica: 'estratégica', estrategico: 'estratégico', historico: 'histórico', patrimonio: 'patrimônio', tecnologias: 'tecnologias' };
+const acentuar = p => ACENTOS[p] || p.replace(/coes$/, 'ções').replace(/cao$/, 'ção').replace(/soes$/, 'sões').replace(/(?<=[^s])sao$/, 'são');
+function capitalizarNome(texto){
+  return String(texto || '').toLowerCase().split(/(\s+|-|\/|\()/).map((p, i, arr) => {
+    if(!p || /^\s+$|^[-/(]$/.test(p)) return p;
+    const up = p.toUpperCase();
+    if(SIGLAS.has(up.replace(/[^A-Z0-9]/g, '')) || /\d/.test(p)) return up;
+    const primeira = arr.slice(0, i).every(x => !x || /^\s+$|^[-/(]$/.test(x));
+    if(!primeira && PALAVRAS_MINUSCULAS.has(p)) return p;
+    const q = acentuar(p.replace(/[,.;:]+$/, '')) + (p.match(/[,.;:]+$/) || [''])[0];
+    return q.charAt(0).toUpperCase() + q.slice(1);
+  }).join('');
+}
+// descrição da ação (sem o código), capitalizada
+function descricaoAcao(codigo){
+  const a = TABELAS.acoes.find(x => x.codigo === codigo);
+  return a && a.descricao ? capitalizarNome(a.descricao) : '';
+}
+const opcoesAcoes = (acoes, sel) => acoes.map(a => `<option value="${a}"${a === sel ? ' selected' : ''}>${a} · ${escapeHtml(descricaoAcao(a).slice(0, 70))}</option>`).join('');
 // trilha (breadcrumb): itens = [{ rotulo, onclick? }]; o último é a tela atual
 const htmlTrilha = itens => itens.map((it, i) => {
   const ultimo = i === itens.length - 1;
@@ -19,3 +47,53 @@ const htmlTrilha = itens => itens.map((it, i) => {
     : it.onclick ? `<a href="#" onclick="${it.onclick}; return false;">${escapeHtml(it.rotulo)}</a>` : `<span>${escapeHtml(it.rotulo)}</span>`;
   return el + (ultimo ? '' : '<span class="sep" aria-hidden="true">›</span>');
 }).join('');
+
+/* ---------------- treemap (projeto gráfico) ----------------
+ * Retângulos proporcionais aos valores (algoritmo "squarified": linhas e colunas o mais quadradas possível).
+ * itens = [{ rotulo, valor, sub?, onclick?, titulo? }] (só positivos); cores da paleta dos gráficos, do maior
+ * (mais escuro) para o menor. Inclui uma tabela só para leitores de tela com os mesmos números. */
+function layoutTreemap(valores, W, H){
+  const total = valores.reduce((s, v) => s + v, 0);
+  if(!total) return [];
+  const area = valores.map(v => v / total * W * H);
+  const rects = new Array(valores.length);
+  let x = 0, y = 0, w = W, h = H, i = 0;
+  const pior = (linha, lado) => { const s = linha.reduce((a, b) => a + b, 0), mx = Math.max(...linha), mn = Math.min(...linha);
+    return Math.max(lado * lado * mx / (s * s), (s * s) / (lado * lado * mn)); };
+  while(i < area.length){
+    const lado = Math.min(w, h), linha = [area[i]];
+    let j = i + 1;
+    while(j < area.length && pior([...linha, area[j]], lado) <= pior(linha, lado)){ linha.push(area[j]); j++; }
+    const s = linha.reduce((a, b) => a + b, 0);
+    if(w >= h){   // coluna à esquerda
+      const cw = s / h; let yy = y;
+      linha.forEach((a, k) => { const rh = a / cw; rects[i + k] = { x, y: yy, w: cw, h: rh }; yy += rh; });
+      x += cw; w -= cw;
+    } else {      // linha no topo
+      const rh = s / w; let xx = x;
+      linha.forEach((a, k) => { const rw = a / rh; rects[i + k] = { x: xx, y, w: rw, h: rh }; xx += rw; });
+      y += rh; h -= rh;
+    }
+    i = j;
+  }
+  return rects;
+}
+function htmlTreemap(itens, opcoes){
+  const o = opcoes || {}, W = 1000, H = o.altura || 440;
+  const lista = itens.filter(x => x.valor >= 0.005).sort((a, b) => b.valor - a.valor);
+  if(!lista.length) return `<p class="muted treemap-vazio">${o.vazio || 'Nada a mostrar.'}</p>`;
+  const total = lista.reduce((s, x) => s + x.valor, 0);
+  const rects = layoutTreemap(lista.map(x => x.valor), W, H);
+  const pctTxt = v => `${(v / total * 100).toFixed(1).replace('.', ',')}%`;
+  const blocos = lista.map((x, k) => {
+    const r = rects[k], cor = Math.min(k, 7) + 1;
+    const grande = r.w > 150 && r.h > 70, medio = !grande && r.w > 110 && r.h > 34;
+    const rotulo = grande ? `<span class="tm-nome">${escapeHtml(x.rotulo)}</span><span class="tm-pct">${pctTxt(x.valor)}</span>${x.sub ? `<span class="tm-sub">${escapeHtml(x.sub)}</span>` : ''}`
+      : medio ? `<span class="tm-nome">${escapeHtml(x.rotulo)} · ${pctTxt(x.valor)}</span>` : '';
+    const tag = x.onclick ? 'button type="button"' : 'div';
+    return `<${tag} class="tm-bloco tm-c${cor}" style="left:${(r.x / W * 100).toFixed(3)}%; top:${(r.y / H * 100).toFixed(3)}%; width:${(r.w / W * 100).toFixed(3)}%; height:${(r.h / H * 100).toFixed(3)}%;"
+      ${x.onclick ? `onclick="${x.onclick}"` : ''} title="${escapeAttr(`${x.rotulo}: ${fmtBRL(x.valor)} (${pctTxt(x.valor)})${x.titulo ? ' · ' + x.titulo : ''}`)}" aria-label="${escapeAttr(`${x.rotulo}: ${fmtBRL(x.valor)}, ${pctTxt(x.valor)}`)}"><span class="tm-in">${rotulo}</span></${x.onclick ? 'button' : 'div'}>`;
+  }).join('');
+  return `<div class="treemap" style="aspect-ratio:${W} / ${H};" role="group" aria-label="${escapeAttr(o.rotulo || 'Distribuição dos valores')}">${blocos}</div>
+    <table class="sr-only"><caption>${escapeHtml(o.rotulo || 'Distribuição dos valores')}</caption><tbody>${lista.map(x => `<tr><th scope="row">${escapeHtml(x.rotulo)}</th><td>${fmtBRL(x.valor)}</td><td>${pctTxt(x.valor)}</td></tr>`).join('')}</tbody></table>`;
+}

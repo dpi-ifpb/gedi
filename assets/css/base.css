@@ -275,3 +275,13 @@ select:not([multiple]):not([size]){
 select:not([multiple]):not([size]):disabled{
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23A59AA3' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
 }
+
+/* ================= projeto gráfico · paleta dos gráficos =================
+ * Mescla de duas paletas: verdes acinzentados e amarelo/roxo/rosa. Vale para treemaps, gráficos e barras de
+ * percentual (direcionamento, recebido, apropriação, pagamento). Em ordem de intensidade: --gf1 (mais escuro) a --gf8. */
+:root{
+  --gf1:#203732; --gf2:#314641; --gf3:#442F73; --gf4:#526863; --gf5:#A56DA6; --gf6:#F2BB13; --gf7:#F2D16D; --gf8:#F2C2DC;
+  --gf-trilho:#ECEEEC;          /* fundo neutro de barra */
+  --gf-ok:#526863;              /* parte feita (direcionado, recebido, pago…) */
+  --gf-falta:#F2BB13;           /* parte que falta (sem direcionamento…) */
+}
