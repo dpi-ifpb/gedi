@@ -1,3 +1,27 @@
+# Atualização v6.11 · Panorama reorganizado (03/12/2026)
+
+## 1 · Firebase
+Nada a fazer.
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## O que mudou
+- **Panorama** em duas seções de nível 2:
+  - **Integrações:** as tags dos relatórios. Substitui a barra abaixo da faixa do topo.
+  - **Composição e Execução Orçamentária:** começa pelo seletor **Origem do crédito**, seguido dos sete cards e dos dois gráficos, sem subseções.
+- **Por Ação do Orçamento:** colunas Crédito previsto, Disponível, **Direcionamento** (barra), A apropriar, **Priorizado** e **Indisponível** (a última). Saem Direcionado e Sem direcionamento; os valores aparecem ao passar o mouse na barra.
+- **A origem do crédito acompanha o usuário** nas telas de detalhe:
+  - **Crédito sem direcionamento** (novo nome), que também ganhou a seção Integrações e o filtro **Ação do Orçamento**;
+  - sem direcionamento por ação de cada UG;
+  - execução por unidade.
+
+  Em créditos de outros órgãos, sem as colunas de idade do saldo e com o card **De onde veio**.
+- **Textos clicáveis nas tabelas:** na cor dos títulos, em negrito e sublinhados, também depois de clicados.
+- **Tela de entrada:** a marca GEDI fica no lugar de "Entrar", com mais espaço antes do botão do Google. O título sobe na coluna da esquerda.
+
+---
+
 # Atualização v6.10.2 · Importação automática: leitura do Gmail (03/12/2026)
 
 ## 1 · GitHub

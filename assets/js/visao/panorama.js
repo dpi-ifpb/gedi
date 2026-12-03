@@ -164,7 +164,9 @@ function htmlPanSemDir(vm, acao, ch){
   };
   const f = P.idade.faixas;
   const set = L.find(x => x.u === P.setorial), semDirSet = set ? set.semDirecionamento : 0;
-  return `${htmlCabDetalhePan(vm, 'Onde está o crédito sem direcionamento', `Crédito disponível na mão de cada UG que ainda não virou pré-empenho nem empenho${comIdade ? ', com a idade do saldo' : ''}.`)}
+  return `<h2 class="titulo-n2 pan-n2">Integrações</h2>
+    <div class="pan-fontes pan-fontes-secao" role="group" aria-label="Relatórios importados">${htmlFontesPanorama(vm)}</div>
+    ${htmlCabDetalhePan(vm, 'Crédito sem direcionamento', `Crédito disponível na mão de cada UG que ainda não virou pré-empenho nem empenho${comIdade ? ', com a idade do saldo' : ''}.`)}
     ${htmlSeletorOrigem(ch)}
     <div class="kpi-row pan-kpis">
       ${panCardFixo('Sem direcionamento', fmtBRL(semDir), `${pct(Math.max(0, semDir), disponivelBase)} do disponível`, semDir >= 0.005 ? 'pan-semdir' : '')}
@@ -174,8 +176,8 @@ function htmlPanSemDir(vm, acao, ch){
         : panCard('outros', 'De onde veio', `${vm.outros.porUO.filter(x => x.recebido >= 0.005).length} órgão(s)`, 'recebido por UG e por órgão de origem, com o caminho do crédito', 'Por órgão de origem')}
     </div>
     <h3 class="ig-h3 pan-sec">Por UG <span class="pan-sec-sub">clique numa UG para ver o sem direcionamento de cada ação</span></h3>
-    <div class="filter-bar pan-outros-filtro">
-      <div class="filter-field"><label for="panSemDirAcao">Ação</label>
+    <div class="pan-origem-linha">
+      <div class="filter-field pan-origem"><label for="panSemDirAcao">Ação do Orçamento</label>
         <select id="panSemDirAcao" onchange="panSemDirAcao(this.value)"><option value="">Todas as ações</option>${opcoesAcoes(acoesComSaldoPorUG(P, ch), acao)}</select></div>
     </div>
     ${acao ? htmlSemDirDaAcao(vm, acao, ch) : `<div class="panel"><table class="pan-ugs">

@@ -265,9 +265,9 @@ body{font-size:15.5px; line-height:1.55;}
 
 
 /* ---------- textos clicáveis em tabelas (projeto gráfico) ----------
-   Só a cor de destaque, em negrito e sublinhado; o link já visitado não muda. (Botões de ação das tabelas,
+   Na cor dos títulos (roxo escuro), em negrito e sublinhado; o link já visitado não muda. (Botões de ação das tabelas,
    como .linha-btn, continuam com o seu próprio formato.) */
 .link-tabela, .link-tabela:visited{display:inline; padding:0; margin:0; border:0; background:none; font:inherit; font-weight:700;
-  color:var(--c2); text-decoration:underline; text-underline-offset:3px; cursor:pointer; text-align:left;}
-.link-tabela:hover{color:var(--c1);}
+  color:var(--c1); text-decoration:underline; text-underline-offset:3px; cursor:pointer; text-align:left;}
+.link-tabela:hover{color:var(--c2);}
 .link-tabela:focus-visible{outline:2px solid var(--c2); outline-offset:2px; border-radius:2px;}

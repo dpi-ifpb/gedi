@@ -59,7 +59,7 @@ function panIr(tela, ug){
 }
 // trilha acima do título (só nas telas de detalhe): parte sempre do módulo › Panorama
 function desenharTrilhaPanorama(vm){
-  const nomes = { semdir: 'Onde está o crédito sem direcionamento', execucao: 'Execução por unidade', outros: 'Créditos de outros órgãos' };
+  const nomes = { semdir: 'Crédito sem direcionamento', execucao: 'Execução por unidade', outros: 'Créditos de outros órgãos' };
   const ug = () => { const u = vm.P.ugs.find(x => x.ug === PAN.ug); return u ? panNomeUG(u) : `UG ${PAN.ug}`; };
   const itens = PAN.tela === 'semdirug' ? [{ rotulo: nomes.semdir, onclick: "panIr('semdir')" }, { rotulo: ug() }]
     : PAN.tela === 'caminho' ? [{ rotulo: nomes.outros, onclick: "panIr('outros')" }, { rotulo: `Caminho do crédito · ${ug()}` }]

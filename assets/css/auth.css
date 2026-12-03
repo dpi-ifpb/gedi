@@ -30,7 +30,7 @@
 .forma-caixa{width:100%; max-width:380px; margin-top:auto; padding-top:32px;}
 .forma-caixa h2{font-size:22px; font-weight:700; letter-spacing:.005em; color:var(--c1);}
 /* marca do GEDI no lugar do antigo “Entrar”, logo acima do botão */
-.forma-caixa .marca{margin-bottom:6px;}
+.forma-caixa .marca{margin-bottom:28px;}
 .forma-caixa .marca-nome{font-size:30px;}
 .auth-google-btn{
   margin-top:18px; display:flex; align-items:center; justify-content:center; gap:12px; width:100%; min-height:50px;
