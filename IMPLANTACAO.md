@@ -1,3 +1,38 @@
+# Atualização v6.10 · Importação automática (03/12/2026)
+
+## 1 · Firebase
+- **Publique as regras** (`firebase/firestore.rules`): novo perfil **Importador automático**, importações automáticas, revisão e agenda.
+- Depois do merge, siga `automacao/importacao-automatica/LEIA-ME.md`:
+  - cadastre a conta do GEDI no perfil **Importador automático**;
+  - instale o script na conta do GEDI;
+  - permita o cliente OAuth do script em Authentication → Google.
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## O que mudou
+- **Importação automática** das submissões do Tesouro Gerencial que chegam ao e-mail do GEDI (zip com o CSV).
+  - Na aba **Importação automática**, o administrador liga ou desliga, escolhe dias e horários e pode pedir **Verificar agora**.
+  - A aba mostra a próxima verificação e o resultado das últimas.
+- **O mesmo código nos dois caminhos.** `modelo/importacao.js` faz, para o envio manual e para a automática:
+  - abrir o zip;
+  - ler o CSV;
+  - conferir com a importação vigente;
+  - montar o plano de gravação.
+
+  A leitura de texto e a digital (SHA-256) passaram a ser em JavaScript puro, com resultado idêntico ao de antes. Teste de comparação em `ferramentas/teste-importacao-automatica/`.
+- **Autoria sempre gravada:** o e-mail de quem envia ou **Importação automática**, com a conta e o e-mail de origem. A lista mostra a origem.
+- **Revisão:** uma importação automática com diferença forte fica **aguardando revisão**. Diferença forte é qualquer um destes casos:
+  - mais de 2% das linhas a menos;
+  - total mais de 5% menor;
+  - dados mais antigos que os da vigente.
+
+  Aprovar põe a importação em vigor; descartar pede motivo.
+- **Envio manual aceita o zip da submissão.**
+- **Formulários no formato novo:** trilha a partir do módulo e título no padrão das telas.
+
+---
+
 # Atualização v6.9.4 · Origem do crédito e projeto gráfico (02/12/2026)
 
 ## 1 · Firebase

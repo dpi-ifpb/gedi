@@ -13,7 +13,7 @@ function htmlComoFuncionaTG(){
       <section>
         <h3 class="ig-h3">Como os dados chegam</h3>
         <p>O GEDI lê relatórios exportados do Tesouro Gerencial em CSV. Cada arquivo traz o ano inteiro e substitui o anterior do mesmo relatório e exercício; a cada envio o GEDI compara com a importação vigente e mostra o que entrou, o que mudou e o que saiu antes de gravar.</p>
-        <p>Hoje o envio é manual, na aba “Enviar arquivo”, por administradores e gestores de orçamento com acesso a todas as unidades. Em seguida, a leitura será automática a partir das submissões do Tesouro Gerencial que chegam ao e-mail do GEDI, com o mesmo processamento. O envio manual continua disponível para forçar uma atualização.</p>
+        <p>Os relatórios chegam de duas formas, com o mesmo processamento: pela <b>importação automática</b>, que lê nos dias e horários da agenda as submissões do Tesouro Gerencial enviadas ao e-mail do GEDI, e pelo <b>envio manual</b>, na aba “Enviar arquivo” (CSV, Excel ou o zip da submissão), por administradores e gestores de orçamento com acesso a todas as unidades. Uma importação automática com diferenças fortes em relação à vigente fica aguardando revisão.</p>
         <ul class="ig-lista">
           <li>O GEDI reconhece o relatório pelas colunas e aceita CSV (UTF-16, UTF-8 ou Latin-1, separados por tabulação, ponto e vírgula ou vírgula; recomendado: tabulação) ou planilha Excel (.xlsx), quando o Tesouro Gerencial não exporta em CSV. No Excel, as células mescladas (dia e empenho repetidos) são preenchidas na leitura.</li>
           <li>Um arquivo idêntico ao da importação vigente é recusado. Linhas em que todos os valores são zero ou vazios são ignoradas.</li>

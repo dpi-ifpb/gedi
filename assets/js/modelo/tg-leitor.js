@@ -185,14 +185,52 @@ const TG = (() => {
   const RP_ACOMPANHADOS = ['2', '3', '6', '7', '8', '9'];   // fora da peça, RP 0 e 1 ficam de fora por padrão
 
   /* ---------------- leitura do arquivo ---------------- */
-  // bytes → texto: UTF-16 (com BOM), UTF-8 ou Windows-1252 (o TG exporta os dois primeiros e o Excel o último)
+  // bytes → texto: UTF-16 (com BOM), UTF-8 ou Windows-1252 (o TG exporta os dois primeiros e o Excel o último).
+  // Decodificação em JavaScript puro, para dar exatamente o mesmo texto no navegador e no Apps Script.
+  const montarTexto = (n, codigo) => {
+    const partes = [], TAM = 8192;
+    for(let i = 0; i < n; i += TAM){
+      const fim = Math.min(n, i + TAM), u = new Array(fim - i);
+      for(let j = i; j < fim; j++) u[j - i] = codigo(j);
+      partes.push(String.fromCharCode.apply(null, u));
+    }
+    return partes.join('');
+  };
+  function deUTF16(b, le){
+    const n = b.length >> 1;
+    const t = montarTexto(n, le ? j => b[2 * j] | (b[2 * j + 1] << 8) : j => (b[2 * j] << 8) | b[2 * j + 1]);
+    return b.length % 2 ? t + '\uFFFD' : t;
+  }
+  function deUTF8(b){   // estrito: qualquer sequência inválida lança erro
+    const u = []; let i = 0;
+    const falha = () => { throw new Error('UTF-8 inválido'); };
+    const cont = k => { const c = b[k]; if(c === undefined || (c & 0xC0) !== 0x80) falha(); return c & 0x3F; };
+    while(i < b.length){
+      const c = b[i];
+      if(c < 0x80){ u.push(c); i++; continue; }
+      let cp;
+      if(c >= 0xC2 && c <= 0xDF){ cp = ((c & 0x1F) << 6) | cont(i + 1); i += 2; }
+      else if(c >= 0xE0 && c <= 0xEF){
+        cp = ((c & 0x0F) << 12) | (cont(i + 1) << 6) | cont(i + 2); i += 3;
+        if(cp < 0x800 || (cp >= 0xD800 && cp <= 0xDFFF)) falha();
+      } else if(c >= 0xF0 && c <= 0xF4){
+        cp = ((c & 0x07) << 18) | (cont(i + 1) << 12) | (cont(i + 2) << 6) | cont(i + 3); i += 4;
+        if(cp < 0x10000 || cp > 0x10FFFF) falha();
+      } else falha();
+      if(cp > 0xFFFF){ cp -= 0x10000; u.push(0xD800 + (cp >> 10), 0xDC00 + (cp & 0x3FF)); } else u.push(cp);
+    }
+    return montarTexto(u.length, j => u[j]);
+  }
+  const CP1252 = [0x20AC, 0x81, 0x201A, 0x192, 0x201E, 0x2026, 0x2020, 0x2021, 0x2C6, 0x2030, 0x160, 0x2039, 0x152, 0x8D, 0x17D, 0x8F,
+    0x90, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x2DC, 0x2122, 0x161, 0x203A, 0x153, 0x9D, 0x17E, 0x178];
+  const de1252 = b => montarTexto(b.length, j => b[j] >= 0x80 && b[j] <= 0x9F ? CP1252[b[j] - 0x80] : b[j]);
   function decodificar(buffer){
-    const b = new Uint8Array(buffer);
-    if(b.length >= 2 && b[0] === 0xFF && b[1] === 0xFE) return { texto: new TextDecoder('utf-16le').decode(b.subarray(2)), codificacao: 'UTF-16' };
-    if(b.length >= 2 && b[0] === 0xFE && b[1] === 0xFF) return { texto: new TextDecoder('utf-16be').decode(b.subarray(2)), codificacao: 'UTF-16' };
+    const b = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+    if(b.length >= 2 && b[0] === 0xFF && b[1] === 0xFE) return { texto: deUTF16(b.subarray(2), true), codificacao: 'UTF-16' };
+    if(b.length >= 2 && b[0] === 0xFE && b[1] === 0xFF) return { texto: deUTF16(b.subarray(2), false), codificacao: 'UTF-16' };
     const semBom = (b.length >= 3 && b[0] === 0xEF && b[1] === 0xBB && b[2] === 0xBF) ? b.subarray(3) : b;
-    try { return { texto: new TextDecoder('utf-8', { fatal: true }).decode(semBom), codificacao: 'UTF-8' }; }
-    catch(e){ return { texto: new TextDecoder('windows-1252').decode(semBom), codificacao: 'Windows-1252 (Latin-1)' }; }
+    try { return { texto: deUTF8(semBom), codificacao: 'UTF-8' }; }
+    catch(e){ return { texto: de1252(semBom), codificacao: 'Windows-1252 (Latin-1)' }; }
   }
 
   // CSV com aspas (RFC 4180), separador escolhido

@@ -765,11 +765,13 @@ const Repo = (() => {
    * Cada importação traz o ano inteiro; a vigente é a mais recente ativa com linhas guardadas.
    * Remover marca o lote como removido (a anterior volta a valer); nada é apagado, exceto as
    * linhas de importações antigas (além das 10 mais recentes de cada relatório e exercício). */
-  const PARTES_POR_DOC = 1000;
+  const PARTES_POR_DOC = 1000;   // o mesmo TG_PARTES_POR_DOC de modelo/importacao.js (repo.js carrega antes do modelo)
   const mapearLote = (id, d) => ({
     id, tipo: d.tipo, ano: d.ano, arquivo: d.arquivo || '', digital: d.digital || '', origem: d.origem || 'manual',
     codificacao: d.codificacao || '', resumo: d.resumo || {}, nomes: d.nomes || {}, partes: d.partes || 0,
     status: d.status || 'ativo', motivo: d.motivo || '', partesDescartadas: !!d.partesDescartadas,
+    criadoPor: d.criadoPor || '', email: d.email || null, motivosRevisao: d.motivosRevisao || [],
+    revisadoPor: d.revisadoPor || '', revisadoEm: paraData(d.revisadoEm),
     em: paraData(d.criadoEm), removidoEm: paraData(d.removidoEm),
   });
   const integracoes = {
@@ -785,24 +787,18 @@ const Repo = (() => {
       const s = await db().collection('tg_lotes').doc(loteId).collection('partes').get();
       return s.docs.sort((a, b) => a.id.localeCompare(b.id)).flatMap(d => d.data().linhas || []);
     },
-    // grava o lote, o registro no histórico e as partes. Arquivos grandes (execução) vão em vários lotes
-    // de gravação; se algum falhar depois do primeiro, a importação é marcada como removida (incompleta).
-    async importar(lote, textos, aoProgredir){
-      const carimbo = new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 14);
-      const id = `${lote.tipo}_${lote.ano}_${carimbo}_${Math.random().toString(36).slice(2, 6)}`;
+    // grava o plano de uma importação (modelo/importacao.js): o lote, o registro no histórico e as partes.
+    // Arquivos grandes (execução) vão em vários lotes de gravação; se algum falhar depois do primeiro,
+    // a importação é marcada como removida (incompleta). A importação automática grava o mesmo plano.
+    async importar(plano, aoProgredir){
+      const { id, lote, partes, historico } = plano;
       const ref = db().collection('tg_lotes').doc(id);
-      const partes = [];
-      for(let i = 0; i < textos.length; i += PARTES_POR_DOC) partes.push(textos.slice(i, i + PARTES_POR_DOC));
-      if(!partes.length) partes.push([]);
       const POR_GRAVACAO = 8;   // partes por gravação (limite de tamanho de cada envio ao Firestore)
       const doc = i => ref.collection('partes').doc('p' + String(i).padStart(3, '0'));
       const b = db().batch();
-      b.set(ref, { tipo: lote.tipo, ano: lote.ano, arquivo: lote.arquivo, digital: lote.digital, origem: 'manual',
-        codificacao: lote.codificacao || '', resumo: lote.resumo, nomes: lote.nomes || {}, partes: partes.length,
-        status: 'ativo', criadoPor: emailAtual(), criadoEm: agora() });
+      b.set(ref, { ...lote, criadoEm: agora() });
       partes.slice(0, POR_GRAVACAO).forEach((linhas, i) => b.set(doc(i), { linhas }));
-      b.set(db().collection('historico').doc(`tg_lotes_${id}_1`), { entidade: 'tg_lotes', docId: id, versao: 1, acao: 'importar',
-        por: emailAtual(), em: agora(), alteracoes: { _documento: { de: null, para: { tipo: lote.tipo, ano: lote.ano, arquivo: lote.arquivo, linhas: lote.resumo && lote.resumo.linhas != null ? lote.resumo.linhas : textos.length } } } });
+      b.set(db().collection('historico').doc(`tg_lotes_${id}_1`), { ...historico, em: agora() });
       await b.commit();
       if(aoProgredir) aoProgredir(Math.min(POR_GRAVACAO, partes.length), partes.length);
       try {
@@ -826,6 +822,16 @@ const Repo = (() => {
         por: emailAtual(), em: agora(), alteracoes: { status: { de: 'ativo', para: 'removido' }, motivo: { de: null, para: motivo } } });
       await b.commit();
     },
+    // importação automática que aguardava revisão: aprovar (passa a valer) ou descartar (fica removida)
+    async revisar(loteId, aprovar, motivo){
+      const ref = db().collection('tg_lotes').doc(loteId);
+      const b = db().batch();
+      const para = aprovar ? 'ativo' : 'removido';
+      b.update(ref, { status: para, revisadoPor: emailAtual(), revisadoEm: agora(), ...(aprovar ? {} : { motivo, removidoPor: emailAtual(), removidoEm: agora() }) });
+      b.set(db().collection('historico').doc(`tg_lotes_${loteId}_r`), { entidade: 'tg_lotes', docId: loteId, versao: 2, acao: aprovar ? 'aprovar' : 'descartar',
+        por: emailAtual(), em: agora(), alteracoes: { status: { de: 'revisao', para }, ...(aprovar ? {} : { motivo: { de: null, para: motivo } }) } });
+      await b.commit();
+    },
     // apaga as linhas de uma importação antiga (o resumo continua no histórico)
     async descartarPartes(loteId){
       const ref = db().collection('tg_lotes').doc(loteId);
@@ -837,7 +843,41 @@ const Repo = (() => {
     },
   };
 
+  /* ---------------- importação automática ----------------
+   * tg_automatica/agenda: ligada ou não, dias e horários (só o administrador altera; fica no histórico)
+   * tg_automatica/estado: o que a conta do GEDI informa a cada verificação; e as verificações em
+   * tg_automatica/estado/verificacoes/{id}. O pedido "verificar agora" fica na própria agenda. */
+  const automatica = {
+    async ler(){
+      const col = db().collection('tg_automatica');
+      const [a, e, v] = await Promise.all([col.doc('agenda').get(), col.doc('estado').get(),
+        col.doc('estado').collection('verificacoes').orderBy('em', 'desc').limit(15).get().catch(() => ({ docs: [] }))]);
+      const ag = a.exists ? a.data() : {};
+      return {
+        agenda: { ativa: !!ag.ativa, dias: ag.dias || [1, 2, 3, 4, 5], horarios: ag.horarios || ['07:00'],
+          atualizadoPor: ag.atualizadoPor || '', atualizadoEm: paraData(ag.atualizadoEm),
+          pedido: ag.pedido ? { por: ag.pedido.por, em: paraData(ag.pedido.em) } : null },
+        estado: e.exists ? { ...e.data(), ultimaEm: paraData(e.data().ultimaEm) } : null,
+        verificacoes: v.docs.map(d => ({ id: d.id, ...d.data(), em: paraData(d.data().em) })),
+      };
+    },
+    async salvarAgenda(nova, antiga){
+      const ref = db().collection('tg_automatica').doc('agenda');
+      const b = db().batch();
+      const dados = { ativa: !!nova.ativa, dias: nova.dias, horarios: nova.horarios };
+      b.set(ref, { ...dados, atualizadoPor: emailAtual(), atualizadoEm: agora() }, { merge: true });
+      const alt = {};
+      ['ativa', 'dias', 'horarios'].forEach(k => { if(JSON.stringify(antiga[k]) !== JSON.stringify(dados[k])) alt[k] = { de: antiga[k], para: dados[k] }; });
+      b.set(db().collection('historico').doc(`tg_automatica_agenda_${Date.now()}`), { entidade: 'tg_automatica', docId: 'agenda', versao: 1, acao: 'editar', por: emailAtual(), em: agora(), alteracoes: alt });
+      await b.commit();
+    },
+    async pedirVerificacao(){
+      await db().collection('tg_automatica').doc('agenda').set({ pedido: { por: emailAtual(), em: agora() } }, { merge: true });
+    },
+  };
+
   return {
+    automatica, emailAtual,
     usuarios, unidades, ugrs, pecas, origens, acoes, ptres, posicoes, financiadores, receitas, transferencias, despesas, historico,
     aplicarDadosBasicos, ID_REGEX, ID_LEGADO_REGEX, montarIdBase, idCompleto, codificarBeneficiarias,
     decodificarBeneficiarias, precisaTransferencia, statusTransferencia, TIPOS_TRANSF, integracoes,

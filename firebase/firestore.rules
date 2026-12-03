@@ -11,7 +11,8 @@ rules_version = '2';
 //   registrador_despesas = "Demandante de despesas" (demanda, ajusta e reenvia demandas das suas unidades),
 // Status das demandas: pendente (em análise) · ajuste (devolvida) · deferida (priorizada) · indeferida.
 // Cancelada = ativo false, só antes do 1º empenho.
-//   leitor_orcamentario_financeiro, leitor_recursos_humanos
+//   leitor_orcamentario_financeiro, leitor_recursos_humanos,
+//   importador_automatico (só a conta do GEDI: importação automática do Tesouro Gerencial)
 // Escopo por perfil: usuarios/{email}.escopos.{perfil} = { todas: bool, unidades: [...] }.
 // (Cadastro antigo do registrador: campo "unidades".)
 // Cadastro antigo (campo "grupo"): completo -> leitores orçamentário + RH; limitado -> leitor orçamentário.
@@ -45,6 +46,9 @@ service cloud.firestore {
     function leitorOrc()   { return temAlgum(['administrador', 'gestor_planejamento', 'gestor_orcamento', 'leitor_orcamentario_financeiro']); }
     function leitorRH()    { return temAlgum(['administrador', 'leitor_recursos_humanos']); }
     function registrador() { return temAlgum(['registrador_despesas']); }
+    // conta do GEDI (Apps Script): grava as importações automáticas e as verificações; não lê o resto
+    function importador()  { return temAlgum(['importador_automatico']); }
+    function autorAutomatica() { return 'Importação automática'; }
     // importa arquivos do Tesouro Gerencial: administrador ou gestor de orçamento com todas as unidades
     function orcaSistemico() {
       return admin() || (temAlgum(['gestor_orcamento']) && escopo('gestor_orcamento').get('todas', false) == true);
@@ -72,7 +76,7 @@ service cloud.firestore {
     function perfisValidos(p) {
       return p is list && p.size() > 0 && p.hasOnly([
         'administrador', 'gestor_planejamento', 'gestor_orcamento', 'registrador_despesas',
-        'leitor_orcamentario_financeiro', 'leitor_recursos_humanos'
+        'leitor_orcamentario_financeiro', 'leitor_recursos_humanos', 'importador_automatico'
       ]);
     }
     function escoposValidos(d) { return d.get('unidades', []) is list && d.get('escopos', {}) is map; }
@@ -103,7 +107,7 @@ service cloud.firestore {
     match /historico/{hid} {
       allow read: if gestao();
       allow create: if cadastrado()
-        && request.resource.data.por == emailAtual()
+        && (request.resource.data.por == emailAtual() || (importador() && request.resource.data.por == autorAutomatica()))
         && request.resource.data.em == request.time
         && request.resource.data.entidade is string
         && request.resource.data.versao is int;
@@ -372,30 +376,73 @@ service cloud.firestore {
     // Não se apaga importação: remover = status "removido" com motivo. As linhas de importações
     // antigas podem ser descartadas (partesDescartadas), o resumo continua.
     // a dotação (sem divisão por unidade) só para a visão sistêmica; os demais relatórios para quem lê o orçamento
+    // Importação automática (conta do GEDI, perfil importador_automatico): cria com origem "automatica", autoria
+    // "Importação automática" e a conta que importou; com diferença forte, fica "revisao" até alguém aprovar ou descartar.
     match /tg_lotes/{id} {
-      allow read: if leitorOrc() && (resource.data.tipo in ['nc', 'execucao', 'eventos'] || visaoSistemica());
-      allow create: if orcaSistemico()
-        && novo().tipo in ['dotacao', 'nc', 'execucao', 'eventos'] && novo().ano is int && novo().ano >= 2000 && novo().ano <= 2100
-        && novo().arquivo is string && novo().digital is string && novo().origem == 'manual'
+      allow read: if importador() || (leitorOrc() && (resource.data.tipo in ['nc', 'execucao', 'eventos'] || visaoSistemica()));
+      allow create: if novo().tipo in ['dotacao', 'nc', 'execucao', 'eventos'] && novo().ano is int && novo().ano >= 2000 && novo().ano <= 2100
+        && novo().arquivo is string && novo().digital is string
         && novo().resumo is map && novo().partes is int && novo().partes > 0 && novo().partes <= 120
-        && novo().status == 'ativo' && novo().criadoPor == emailAtual() && novo().criadoEm == request.time;
-      allow update: if orcaSistemico() && (
-          (resource.data.status == 'ativo' && novo().status == 'removido'
+        && novo().criadoEm == request.time
+        && ((orcaSistemico() && novo().origem == 'manual' && novo().status == 'ativo' && novo().criadoPor == emailAtual())
+          || (importador() && novo().origem == 'automatica' && novo().status in ['ativo', 'revisao']
+              && novo().criadoPor == autorAutomatica() && novo().conta == emailAtual()));
+      allow update: if
+          // remover (com motivo); a conta do GEDI só remove o que ela mesma deixou incompleto
+          ((orcaSistemico() || (importador() && resource.data.origem == 'automatica'))
+            && resource.data.status in ['ativo', 'revisao'] && novo().status == 'removido'
             && novo().diff(resource.data).affectedKeys().hasOnly(['status', 'motivo', 'removidoPor', 'removidoEm'])
             && novo().motivo is string && novo().motivo.size() >= 5 && novo().motivo.size() <= 500
             && novo().removidoPor == emailAtual() && novo().removidoEm == request.time)
-          || (novo().diff(resource.data).affectedKeys().hasOnly(['partesDescartadas']) && novo().partesDescartadas == true));
+          // revisar uma importação automática: aprovar (passa a valer) ou descartar (com motivo)
+          || (orcaSistemico() && resource.data.status == 'revisao' && novo().status in ['ativo', 'removido']
+            && novo().diff(resource.data).affectedKeys().hasOnly(['status', 'revisadoPor', 'revisadoEm', 'motivo', 'removidoPor', 'removidoEm'])
+            && novo().revisadoPor == emailAtual() && novo().revisadoEm == request.time
+            && (novo().status == 'ativo' || (novo().motivo is string && novo().motivo.size() >= 5 && novo().motivo.size() <= 500
+                && novo().removidoPor == emailAtual() && novo().removidoEm == request.time)))
+          // descartar as linhas de importações antigas (fica o resumo)
+          || ((orcaSistemico() || importador()) && novo().diff(resource.data).affectedKeys().hasOnly(['partesDescartadas']) && novo().partesDescartadas == true);
       allow delete: if false;
 
       match /partes/{parte} {
-        allow read: if leitorOrc() && (visaoSistemica()
-          || get(/databases/$(database)/documents/tg_lotes/$(id)).data.tipo in ['nc', 'execucao', 'eventos']);
-        allow create: if orcaSistemico() && parte.matches('^p[0-9]{3}$')
+        allow read: if importador() || (leitorOrc() && (visaoSistemica()
+          || get(/databases/$(database)/documents/tg_lotes/$(id)).data.tipo in ['nc', 'execucao', 'eventos']));
+        allow create: if (orcaSistemico() || importador()) && parte.matches('^p[0-9]{3}$')
           && request.resource.data.keys().hasOnly(['linhas']) && request.resource.data.linhas is list
           && request.resource.data.linhas.size() <= 1000
-          && getAfter(/databases/$(database)/documents/tg_lotes/$(id)).data.status == 'ativo';
+          && getAfter(/databases/$(database)/documents/tg_lotes/$(id)).data.status in ['ativo', 'revisao'];
         allow update: if false;
-        allow delete: if orcaSistemico();
+        allow delete: if orcaSistemico() || importador();
+      }
+    }
+
+    // ---------- importação automática: agenda, estado e verificações ----------
+    // agenda: o administrador liga/desliga, escolhe dias e horários e pede "verificar agora";
+    // a conta do GEDI lê e, ao atender o pedido, o limpa. estado/verificações/e-mails: escritos só pela conta do GEDI.
+    match /tg_automatica/agenda {
+      allow read: if orcaSistemico() || importador();
+      allow create, update: if (admin()
+          && request.resource.data.keys().hasOnly(['ativa', 'dias', 'horarios', 'atualizadoPor', 'atualizadoEm', 'pedido'])
+          && ((request.resource.data.ativa is bool && request.resource.data.dias is list && request.resource.data.dias.size() <= 7
+              && request.resource.data.horarios is list && request.resource.data.horarios.size() <= 6
+              && request.resource.data.atualizadoPor == emailAtual() && request.resource.data.atualizadoEm == request.time)
+            || ((resource == null ? request.resource.data.keys().hasOnly(['pedido']) : novo().diff(resource.data).affectedKeys().hasOnly(['pedido']))
+              && novo().pedido.por == emailAtual() && novo().pedido.em == request.time)))
+        || (importador() && resource != null && novo().diff(resource.data).affectedKeys().hasOnly(['pedido']) && novo().pedido == null);
+      allow delete: if false;
+    }
+    match /tg_automatica/estado {
+      allow read: if orcaSistemico() || importador();
+      allow create, update: if importador();
+      allow delete: if false;
+      match /verificacoes/{v} {
+        allow read: if orcaSistemico();
+        allow create: if importador();
+        allow update, delete: if false;
+      }
+      match /emails/{m} {
+        allow read, create: if importador();
+        allow update, delete: if false;
       }
     }
   }

@@ -5,6 +5,7 @@
  */
 const IG = {
   aba: 'importacoes',
+  auto: null, autoEdicao: null, autoSalvando: false,
   ano: null,
   lotes: null, carregando: false, erro: '',
   linhas: {},            // cache: loteId → registros
@@ -45,9 +46,10 @@ function renderIntegracoes(){
   IG.ano = EXERCICIO.ano;   // o exercício vem da faixa do topo
   if(IG.aba === 'enviar' && !podeImportarTG()) IG.aba = 'importacoes';
   if(IG.aba === 'dotacao' && !podeVerDotacao()) IG.aba = 'importacoes';
+  if(IG.aba === 'automatica' && !podeImportarTG()) IG.aba = 'importacoes';
   const abas = [
     ['importacoes', 'Importações'],
-    ...(podeImportarTG() ? [['enviar', 'Enviar arquivo']] : []),
+    ...(podeImportarTG() ? [['enviar', 'Enviar arquivo'], ['automatica', 'Importação automática']] : []),
     ...(podeVerDotacao() ? [['dotacao', 'Dotações']] : []),
     ['nc', 'Créditos'],
     ['execucao', 'Execuções'],
@@ -55,7 +57,7 @@ function renderIntegracoes(){
   ];
   el.innerHTML = htmlCabIntegracoes({ abas, aba: IG.aba, erro: IG.erro });
   const corpo = document.getElementById('igCorpo');
-  ({ importacoes: abaImportacoes, enviar: abaEnviar, dotacao: abaDotacao, nc: abaNC, execucao: abaExecucao, como: abaComo })[IG.aba](corpo);
+  ({ importacoes: abaImportacoes, enviar: abaEnviar, automatica: abaAutomatica, dotacao: abaDotacao, nc: abaNC, execucao: abaExecucao, como: abaComo })[IG.aba](corpo);
 }
 function irAbaTG(aba){ IG.aba = aba; renderIntegracoes(); }
 // filtros das abas: grupo = dot | nc | ex
@@ -81,7 +83,78 @@ function abaImportacoes(el){
     situacoes: new Map(lotes.map(l => [l.id, situacaoDoLote(lotes, l)])),
     cartoes: tipos.map(t => [t, ano ? loteVigente(t, ano) : null]),
     ex: ano ? loteVigente('execucao', ano) : null, ev: ano ? loteVigente('eventos', ano) : null,
+    emRevisao: lotes.filter(l => l.status === 'revisao'),
+    auto: IG.auto ? IG.auto.agenda : null, proxima: IG.auto ? proximaVerificacao(IG.auto.agenda) : null,
   });
+  if(!IG.auto && podeImportarTG()) carregarAutomaticaTG().then(() => { if(IG.aba === 'importacoes' && paginaAtual === 'integracoes') abaImportacoes(el); });
+}
+// revisão de uma importação automática com diferenças fortes: aprovar ou descartar
+function revisarLoteTG(id){
+  const l = (IG.lotes || []).find(x => x.id === id);
+  if(!l || l.status !== 'revisao') return;
+  abrirFormModal({
+    titulo: 'Revisar importação automática',
+    corpo: htmlFormRevisaoTG(l, loteVigente(l.tipo, l.ano)),
+    textoSalvar: 'Confirmar decisão',
+    aoSalvar: async () => {
+      const aprovar = (document.querySelector('input[name="igRevDecisao"]:checked') || {}).value !== 'descartar';
+      const motivo = aprovar ? '' : document.getElementById('igRevMotivo').value.trim();
+      if(!aprovar && motivo.length < 5) throw new Error('Escreva o motivo do descarte (pelo menos 5 caracteres).');
+      await Repo.integracoes.revisar(id, aprovar, motivo);
+      fecharFormModal();
+      mostrarToast(aprovar ? 'Importação aprovada: passa a valer.' : 'Importação descartada.');
+      await carregarLotesTG(true);
+      if(aprovar) descartarLinhasAntigasTG(l.tipo, l.ano);
+    },
+  });
+}
+
+/* ---------------- aba: importação automática ---------------- */
+const podeConfigurarAutomatica = () => temPerfil(P_ADMIN);
+async function carregarAutomaticaTG(){
+  try { IG.auto = await Repo.automatica.ler(); }
+  catch(e){ console.warn('Importação automática:', e); IG.auto = { agenda: { ...AUTOMATICA_PADRAO }, estado: null, verificacoes: [] }; }
+  IG.autoEdicao = { ativa: IG.auto.agenda.ativa, dias: [...IG.auto.agenda.dias], horarios: [...IG.auto.agenda.horarios] };
+}
+async function abaAutomatica(el){
+  if(!IG.auto){ el.innerHTML = estadoCarregando('Carregando a importação automática…'); await carregarAutomaticaTG(); if(IG.aba !== 'automatica') return; }
+  const ag = IG.auto.agenda, ed = IG.autoEdicao;
+  el.innerHTML = htmlAbaAutomatica({ agenda: ag, estado: IG.auto.estado, verificacoes: IG.auto.verificacoes, edicao: ed,
+    podeEditar: podeConfigurarAutomatica(), proxima: proximaVerificacao(ag), salvando: IG.autoSalvando,
+    mudou: JSON.stringify([ag.ativa, ag.dias, ag.horarios]) !== JSON.stringify([ed.ativa, ed.dias, ed.horarios]) });
+}
+function igAutoRedesenhar(){ const c = document.getElementById('igCorpo'); if(c && IG.aba === 'automatica') abaAutomatica(c); }
+function igAutoAtivar(v){ IG.autoEdicao.ativa = !!v; igAutoRedesenhar(); }
+function igAutoDia(d){
+  const s = new Set(IG.autoEdicao.dias); s.has(d) ? s.delete(d) : s.add(d);
+  IG.autoEdicao.dias = [...s].sort(); igAutoRedesenhar();
+}
+function igAutoAdicionarHora(){
+  const v = (document.getElementById('igNovaHora') || {}).value || '';
+  if(!/^\d{2}:\d{2}$/.test(v)){ mostrarToast('Escolha um horário.', true); return; }
+  if(!IG.autoEdicao.horarios.includes(v)) IG.autoEdicao.horarios = [...IG.autoEdicao.horarios, v].sort();
+  igAutoRedesenhar();
+}
+function igAutoRemoverHora(h){ IG.autoEdicao.horarios = IG.autoEdicao.horarios.filter(x => x !== h); igAutoRedesenhar(); }
+async function igAutoSalvar(){
+  if(!podeConfigurarAutomatica()) return;
+  const ed = IG.autoEdicao;
+  if(ed.ativa && (!ed.dias.length || !ed.horarios.length)){ mostrarToast('Para ativar, escolha pelo menos um dia e um horário.', true); return; }
+  IG.autoSalvando = true; igAutoRedesenhar();
+  try {
+    await Repo.automatica.salvarAgenda(ed, IG.auto.agenda);
+    mostrarToast('Agenda da importação automática salva.');
+    await carregarAutomaticaTG();
+  } catch(e){ mostrarToast(`Não foi possível salvar: ${traduzirErro(e)}`, true); }
+  IG.autoSalvando = false; igAutoRedesenhar();
+}
+async function igAutoVerificarAgora(){
+  if(!podeConfigurarAutomatica()) return;
+  try {
+    await Repo.automatica.pedirVerificacao();
+    mostrarToast('Verificação pedida: a caixa do GEDI será lida em até 15 minutos.');
+    await carregarAutomaticaTG(); igAutoRedesenhar();
+  } catch(e){ mostrarToast(`Não foi possível pedir a verificação: ${traduzirErro(e)}`, true); }
 }
 function pedirRemocaoTG(id){
   const l = (IG.lotes || []).find(x => x.id === id);
@@ -111,11 +184,25 @@ function abaEnviar(el){
   z.addEventListener('drop', e => { if(e.dataTransfer.files.length) lerArquivosTG(e.dataTransfer.files); });
 }
 // vários arquivos: lê o primeiro e deixa os outros na fila (o de execuções antes do de eventos, para a conferência cruzada)
-function lerArquivosTG(lista){
-  const arqs = [...(lista || [])].sort((a, b) => /evento/i.test(a.name) - /evento/i.test(b.name));
-  if(!arqs.length) return;
-  IG.fila = arqs.slice(1);
-  lerArquivoTG(arqs[0]);
+// arquivos escolhidos (CSV, Excel ou o zip da submissão): o zip é aberto pelo mesmo código da importação automática
+// e cada relatório vai para a fila; lê o primeiro e deixa os outros (execuções antes de eventos, para a conferência cruzada)
+async function lerArquivosTG(lista){
+  const escolhidos = [...(lista || [])];
+  if(!escolhidos.length) return;
+  IG.lendo = true; IG.previa = null; renderIntegracoes();
+  const itens = [], erros = [];
+  for(const f of escolhidos){
+    try {
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      IMPORTACAO.abrir(f.name, bytes).forEach(a => itens.push({ nome: a.nome, bytes: a.bytes, excel: IMPORTACAO.ehPlanilhaExcel(f.name) || (IMPORTACAO.ehZip(a.bytes) && a.bytes === bytes) }));
+    } catch(e){ erros.push(`${f.name}: ${traduzirErro(e)}`); }
+  }
+  IG.lendo = false;
+  if(!itens.length){ IG.previa = { erros: erros.length ? erros : ['Nenhum arquivo para ler.'], avisos: [], linhas: [], arquivo: escolhidos.map(f => f.name).join(', ') }; renderIntegracoes(); return; }
+  if(erros.length) mostrarToast(`Não foi possível abrir: ${erros.join('; ')}`, true);
+  itens.sort((a, b) => /evento/i.test(a.nome) - /evento/i.test(b.nome));
+  IG.fila = itens.slice(1);
+  lerArquivoTG(itens[0]);
 }
 function proximoDaFilaTG(){
   const f = IG.fila.shift();
@@ -124,10 +211,6 @@ function proximoDaFilaTG(){
 }
 function igCancelarPrevia(){ IG.fila = []; IG.previa = null; renderIntegracoes(); }
 function igSairDaPrevia(){ IG.previa = null; if(!proximoDaFilaTG()) renderIntegracoes(); }
-async function digitalSHA256(buffer){
-  const h = await crypto.subtle.digest('SHA-256', buffer);
-  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
-}
 // planilha Excel: o SheetJS é carregado só quando um .xlsx é escolhido
 let IG_SHEETJS = null;
 function carregarSheetJS(){
@@ -141,52 +224,50 @@ function carregarSheetJS(){
   });
   return IG_SHEETJS;
 }
-const ehExcel = (arquivo, bytes) => /\.xlsx$/i.test(arquivo.name) || (bytes[0] === 0x50 && bytes[1] === 0x4B);
-async function lerArquivoTG(arquivo){
-  if(!arquivo) return;
+// um relatório da fila → prévia: a mesma leitura e a mesma conferência da importação automática (modelo/importacao.js)
+async function lerArquivoTG(item){
+  if(!item) return;
   IG.lendo = true; IG.previa = null; renderIntegracoes();
   try {
-    const buffer = await arquivo.arrayBuffer();
-    let entrada = buffer;
-    if(ehExcel(arquivo, new Uint8Array(buffer, 0, Math.min(4, buffer.byteLength)))){
+    let r;
+    if(item.excel){
+      // planilha Excel (só no envio manual): vira texto pelo SheetJS e segue a mesma leitura
       const X = await carregarSheetJS();
-      const wb = X.read(buffer, { type: 'array' });
+      const wb = X.read(item.bytes, { type: 'array' });
       const ws = wb.Sheets[wb.SheetNames[0]];
       const aoa = X.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null });
-      entrada = { texto: TG.planilhaParaTexto(aoa, ws['!merges']), codificacao: 'Excel (.xlsx)' };
-    }
-    const r = TG.lerRelatorio(entrada);
-    r.arquivo = arquivo.name; r.tamanho = arquivo.size;
-    r.digital = await digitalSHA256(buffer);
-    if(!r.erros.length){
-      const vig = loteVigente(r.tipo, r.ano);
-      r.vigente = vig;
-      r.identico = !!(vig && vig.digital === r.digital);
-      r.conferencia = TG.conferir(r.tipo, r.linhas, vig ? await linhasDoLote(vig) : []);
-      r.anoNovo = !vig;
-      // execuções × eventos: confere com o par já importado
-      const par = r.tipo === 'execucao' ? 'eventos' : r.tipo === 'eventos' ? 'execucao' : null;
-      const vPar = par ? loteVigente(par, r.ano) : null;
-      if(vPar){
-        const lPar = await linhasDoLote(vPar);
-        r.cruzamento = { ...(r.tipo === 'execucao' ? TG.conferirEventos(r.linhas, lPar) : TG.conferirEventos(lPar, r.linhas)), par: vPar };
-      }
-    }
+      r = TG.lerRelatorio({ texto: TG.planilhaParaTexto(aoa, ws['!merges']), codificacao: 'Excel (.xlsx)' });
+      r.arquivo = item.nome; r.tamanho = item.bytes.length; r.digital = IMPORTACAO.sha256(item.bytes);
+    } else r = IMPORTACAO.ler(item.nome, item.bytes);
+    if(!r.erros.length) IMPORTACAO.conferir(r, await contextoDaConferenciaTG(r));
     IG.previa = r;
   } catch(e){
     console.error(e);
-    IG.previa = { erros: [`Não foi possível ler o arquivo: ${traduzirErro(e)}`], avisos: [], linhas: [], arquivo: arquivo.name };
+    IG.previa = { erros: [`Não foi possível ler o arquivo: ${traduzirErro(e)}`], avisos: [], linhas: [], arquivo: item.nome };
   }
   IG.lendo = false;
   renderIntegracoes();
 }
+// o que a conferência precisa do que já está no GEDI: a importação vigente, o par (execuções × eventos) e as já feitas
+async function contextoDaConferenciaTG(r){
+  const vigente = loteVigente(r.tipo, r.ano);
+  const tipoPar = IMPORTACAO.parDe(r.tipo), par = tipoPar ? loteVigente(tipoPar, r.ano) : null;
+  return {
+    vigente, linhasVigente: vigente ? await linhasDoLote(vigente) : [],
+    par, linhasPar: par ? await linhasDoLote(par) : null,
+    digitais: new Set((IG.lotes || []).filter(l => l.status !== 'removido').map(l => l.digital)),
+  };
+}
+const carimboTG = () => new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 14);
+const sufixoTG = () => Math.random().toString(36).slice(2, 6);
 async function confirmarImportacaoTG(){
   const p = IG.previa;
   if(!p || p.erros.length || p.identico) return;
   const btn = document.getElementById('igConfirmar'); if(btn){ btn.disabled = true; btn.textContent = 'Importando…'; }
   try {
-    const { linhas, nomes } = TG.compactar(p.tipo, p.linhas);
-    const id = await Repo.integracoes.importar({ tipo: p.tipo, ano: p.ano, arquivo: p.arquivo, digital: p.digital, codificacao: p.codificacao, resumo: resumoDaImportacao(p), nomes }, linhas,
+    // o mesmo plano de gravação da importação automática; aqui com a autoria de quem envia
+    const plano = IMPORTACAO.plano(p, { origem: 'manual', criadoPor: Repo.emailAtual(), carimbo: carimboTG(), sufixo: sufixoTG() });
+    const id = await Repo.integracoes.importar(plano,
       (feitas, total) => { if(btn && total > 1) btn.textContent = `Gravando… ${Math.round(feitas / total * 100)}%`; });
     IG.linhas[id] = p.linhas;
     IG.previa = null;
