@@ -18,6 +18,8 @@ Em Administração → Cadastros → **Ações**, inclua a descrição das açõ
 - **O que o Panorama analisa:** ficam fora, em qualquer origem, Pessoal e Encargos Sociais (GND 1) e a dívida (GND 2 e 6). Antes só o filtro de RP do orçamento próprio tirava a folha; agora um TED ou destaque de pessoal também fica de fora. Com os relatórios atuais, nenhum número muda.
 - **Nomes das ações:** mais acentos e siglas corrigidos (Exigência, Específica, Deficiência, Extensão, RFEPCT…).
 - **Celular:** a tela não rola mais para o lado.
+- **Treemap:** os blocos pequenos não passam mais da borda do gráfico.
+- **Faixa do topo:** os rótulos Exercício, Módulo e Escopo na mesma linha, e os valores alinhados ao seletor do ano.
 
 ---
 
