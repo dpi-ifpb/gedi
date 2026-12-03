@@ -23,7 +23,7 @@
 .ig-nota{margin:10px 2px 0;}
 .ig-sec{margin:30px 0 12px;}
 /* N3: roxo escuro, sobre um fio fino coral com um trecho grosso no início (a ideia do N2, em coral) */
-.ig-h3{font-size:20px; font-weight:700; color:var(--c1); letter-spacing:.005em; margin:0 0 14px; padding-bottom:9px; display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px;
+.ig-h3{font-size:20px; font-weight:700; color:var(--c1); letter-spacing:.005em; margin:0 0 var(--esp-apos-fio, 24px); padding-bottom:9px; display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px;
   background:linear-gradient(var(--c3), var(--c3)) left bottom / 48px 3px no-repeat, linear-gradient(var(--c3), var(--c3)) left bottom 1px / 100% 1px no-repeat;}
 .ig-h4{font-family:var(--mono); font-size:12px; font-weight:500; letter-spacing:.12em; text-transform:uppercase; color:#6B5F69; margin:22px 0 10px;}
 .ig-lista{margin:6px 0 0; padding-left:20px; display:flex; flex-direction:column; gap:6px; line-height:1.55;}
@@ -164,8 +164,7 @@
 .pc-conf td:first-child{min-width:220px;}
 
 /* ---------- Panorama v6.9: seções, cards que abrem detalhes, telas de detalhe ---------- */
-.pan-sec{margin:44px 0 16px; display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px; font-size:20px;}
-.pan-sec-1{margin-top:26px;}
+.pan-sec{margin:var(--esp-antes-titulo, 52px) 0 var(--esp-apos-fio, 24px); display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px; font-size:20px;}
 .pan-sec-sub{font-size:13.5px; font-weight:400; color:#6B5F69; letter-spacing:0;}
 .pan-card-ir{display:flex; flex-direction:column; align-items:stretch; text-align:left; width:100%; font:inherit; color:inherit; cursor:pointer;
   transition:border-color .15s ease, box-shadow .15s ease;}
