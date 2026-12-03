@@ -40,7 +40,7 @@ function htmlPanorama(vm, chaveOrigem){
   const origem = vm.origens[chaveOrigem] || vm.origens.todos;
   const O = vm.origens, ch = origem.chave;
   const pct = igPct, cel = igCel, dias = igDias;
-  const ambas = (k, f) => `próprio ${(f || fmtBRL)(O.proprio[k])} · descentralizados ${(f || fmtBRL)(O.descentralizado[k])}`;
+  const ambas = (k, f) => `próprio ${(f || fmtBRL)(O.proprio[k])} · outros órgãos ${(f || fmtBRL)(O.descentralizado[k])}`;
   const nOrgaos = outros.porUO.filter(x => x.recebido >= 0.005).length;
   const barra = `<div class="pan-comp" role="img" aria-label="Composição do crédito">${origem.segs.map(s => s.valor > 0 ? `<i class="pan-c-${s.chave}" style="width:${(s.valor / origem.totSegs * 100).toFixed(2)}%" title="${s.rotulo}: ${fmtBRL(s.valor)}"></i>` : '').join('')}</div>
     <div class="pan-leg">${origem.segs.map(s => `<span><i class="pan-c-${s.chave}"></i>${s.rotulo} <b>${fmtBRL(s.valor)}</b> <span class="muted">${pct(Math.max(0, s.valor), origem.totSegs)}</span></span>`).join('')}</div>`;
@@ -48,7 +48,7 @@ function htmlPanorama(vm, chaveOrigem){
   const subCredito = ch === 'todos' ? ambas('credito')
     : ch === 'descentralizado' ? `recebido por TED e destaques${sistemico && nOrgaos ? ` de ${nOrgaos} órgão(s)` : ''} · executado como o crédito do IFPB`
     : sistemico ? 'dotação atualizada · ações acompanhadas (sem pessoal e benefícios)' : 'provisões recebidas da Reitoria, líquidas de devoluções';
-  const subIndisp = ch === 'descentralizado' ? 'os créditos descentralizados chegam disponíveis para empenho'
+  const subIndisp = ch === 'descentralizado' ? 'os créditos de outros órgãos chegam disponíveis para empenho'
     : !sistemico ? 'a restrição fica na dotação, na Reitoria'
     : `contingenciado ${fmtBRL(origem.indisp.contingenciado)} · bloqueado ${fmtBRL(origem.indisp.bloqueado)}${Math.abs(origem.indisp.outro) >= 0.005 ? ` · outros ${fmtBRL(origem.indisp.outro)}` : ''}${ch === 'todos' ? ' · só no orçamento próprio' : ' · restrições externas ao IFPB'}`;
   const subSemDir = `${pct(Math.max(0, origem.semDir), origem.disponivel)} do disponível · direcionado ${fmtBRL(origem.direcionado)}`
@@ -60,7 +60,7 @@ function htmlPanorama(vm, chaveOrigem){
     <div class="pan-origem-linha">
       <div class="filter-field pan-origem"><label for="panOrigem">Origem do crédito</label>
         <select id="panOrigem" onchange="panOrigem(this.value)">${Object.entries(ORIGENS).map(([k, r]) => `<option value="${k}"${k === ch ? ' selected' : ''}>${r}</option>`).join('')}</select></div>
-      <p class="pan-origem-ajuda">${ch === 'todos' ? 'Orçamento próprio do IFPB e créditos descentralizados (TED e destaques de outros órgãos), juntos.' : ch === 'proprio' ? 'Só o orçamento do IFPB (UO 26417).' : 'Só os créditos descentralizados por outros órgãos (TED e destaques): mesma obrigação de executar, acompanhados à parte pela fonte.'}</p>
+      <p class="pan-origem-ajuda">${ch === 'todos' ? 'Orçamento próprio do IFPB e créditos de outros órgãos (TED e destaques), juntos.' : ch === 'proprio' ? 'Só o orçamento do IFPB (UO 26417).' : 'Só os créditos de outros órgãos (TED e destaques): mesma obrigação de executar, acompanhados à parte pela fonte.'}</p>
     </div>
     <h2 class="titulo-n2 pan-n2">Crédito ${sistemico ? 'do IFPB' : `de ${escopo.length === 1 ? escapeHtml(nomeUnidade(escopo[0])) : 'suas unidades'}`} em ${ano}</h2>
     <p class="texto-n2">${ch === 'descentralizado' ? 'Créditos recebidos de outros órgãos por TED e destaques, executados como o crédito do IFPB.' : sistemico ? `Dotação atualizada das ações acompanhadas, sem pessoal e benefícios${ch === 'todos' ? ', e os créditos recebidos de outros órgãos por TED e destaques' : ''}.` : `Provisões recebidas da Reitoria${ch === 'todos' ? ' e créditos de outros órgãos' : ''}.`}</p>

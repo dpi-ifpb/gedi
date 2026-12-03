@@ -104,7 +104,7 @@ const FAQ_SECOES = [
     { p: 'De onde virão os dados do Tesouro Gerencial?',
       r: 'Da tela <b>Integrações → Tesouro Gerencial</b>: dotações, créditos (notas de crédito) e execução (empenhos, liquidações e pagamentos). O <b>Panorama</b> reúne tudo por ação e por unidade.' },
     { p: 'O que muda com a “Origem do crédito” no Panorama?',
-      r: 'O seletor escolhe o crédito que a tela mostra: <b>Orçamento próprio</b> (UO do IFPB), <b>Créditos descentralizados</b> (TED e destaques de outros órgãos) ou <b>Todos</b>. Os cards, a composição, o gráfico e a tabela por ação passam a mostrar só a origem escolhida. Os créditos descentralizados chegam disponíveis (sem indisponível) e precisam ser executados como o crédito do IFPB: a separação só mostra a fonte.' },
+      r: 'O seletor escolhe o crédito que a tela mostra: <b>Orçamento próprio</b> (UO do IFPB), <b>Créditos de outros órgãos</b> (TED e destaques) ou <b>Todos</b>. Os cards, a composição, o gráfico e a tabela por ação passam a mostrar só a origem escolhida. Os créditos de outros órgãos chegam disponíveis (sem indisponível) e precisam ser executados como o crédito do IFPB: a separação só mostra a fonte.' },
     { p: 'O que são restos a pagar pagos e não pagos?',
       r: '<b>Pagos</b>: o que foi pago neste exercício de empenhos feitos em anos anteriores. <b>Não pagos</b>: o que ainda falta desses empenhos (inscrito + reinscrito − cancelado − pago), em duas partes: <b>a pagar</b> (já liquidado, falta só o pagamento) e <b>a liquidar</b> (o bem ou serviço ainda não foi atestado).' },
     { p: 'O que é “disponível sem direcionamento” no Panorama?',

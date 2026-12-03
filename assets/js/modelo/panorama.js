@@ -253,7 +253,7 @@ function montarPanorama(l, v, ano, escopo, vigPeca){
  * (TED e destaques de outros órgãos, executados como o crédito do IFPB e acompanhados à parte pela fonte) e as duas juntas.
  * Crédito previsto: no IFPB inteiro, a dotação atualizada (próprio) e o recebido dos outros órgãos (descentralizados);
  * numa unidade, o crédito recebido. Direcionado = disponível − sem direcionamento. */
-const ORIGENS = { todos: 'Todos', proprio: 'Orçamento próprio', descentralizado: 'Créditos descentralizados' };
+const ORIGENS = { todos: 'Todos', proprio: 'Orçamento próprio', descentralizado: 'Créditos de outros órgãos' };
 function montarOrigens(P, T, sistemico){
   const proprio = {
     credito: sistemico ? P.credito : T.credito, indisponivel: sistemico ? P.indisponivel : 0, indisp: P.indisp,

@@ -1,3 +1,17 @@
+# Atualização v6.10.1 · Ajustes (03/12/2026)
+
+## 1 · Firebase
+Nada a fazer.
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## O que mudou
+- **Listas de marcar** (ex.: perfis no cadastro de usuário): caixas alinhadas à esquerda e textos alinhados ao lado. A caixa ocupava a largura inteira do campo.
+- Panorama: a origem **Créditos descentralizados** passa a se chamar **Créditos de outros órgãos**.
+
+---
+
 # Atualização v6.10 · Importação automática (03/12/2026)
 
 ## 1 · Firebase
