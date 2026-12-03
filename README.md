@@ -288,7 +288,7 @@ O GEDI **planeja**; o SIAFI **executa**; o **Tesouro Gerencial** lê o SIAFI e d
 
 ### 6.1 Relatórios já integrados (v6.3 e v6.4)
 
-A tela **Integrações → Tesouro Gerencial** recebe os relatórios em CSV, confere e grava. Hoje o envio é manual (administrador ou gestor de orçamento com todas as unidades); a leitura automática das submissões que chegam ao e-mail do GEDI virá em seguida, com o mesmo processamento (`assets/js/modelo/tg-leitor.js`).
+A tela **Integrações → Tesouro Gerencial** recebe os relatórios, confere e grava. Eles chegam de duas formas, com **o mesmo processamento** (`assets/js/modelo/importacao.js` e `tg-leitor.js`): pela **importação automática** (seção 6.3) e pelo **envio manual** (administrador ou gestor de orçamento com todas as unidades), em CSV, Excel ou o próprio zip da submissão.
 
 | Relatório | Linhas | Métrica | Regra principal |
 |---|---|---|---|
@@ -313,11 +313,20 @@ A tela **Integrações → Tesouro Gerencial** recebe os relatórios em CSV, con
 - **UGR** (`ugrs/{código}`): `unidade` (valores vão para a unidade ligada), `setor` (separado dentro da UG executora e somado em todo o IFPB, ex.: Projetos de Extensão) ou `outro` (somado à UG). As UGRs de 2026 (85) foram levantadas do relatório de execução e estão em `dados/base/ugrs.json`: as cinco unidades administradas pela Reitoria (C.A. Areia, Pedras de Fogo, Mangabeira, Cabedelo Centro e Soledade), as UGRs com nome de campus, os setores da Reitoria (pró-reitorias, diretorias, Projetos de Extensão e de Pesquisa, Polo de Inovação, Reserva Técnica) e as internas dos campi. Uma UGR com o mesmo código da UG de uma unidade vai para essa unidade sem cadastro.
 - Nas importações, UG ou UGR sem cadastro (ou fora da vigência) vira pendência com cadastro pré-preenchido; os valores ficam na UG executora até lá.
 
-### 6.3 Próximas etapas
+### 6.3 Importação automática
 
-- **Peça orçamentária** (PLOA/LOA por unidade), para previsto × recebido × executado.
+O Tesouro Gerencial envia as submissões dos relatórios, em zip, ao e-mail institucional do GEDI. Um script na própria conta do GEDI (Google Apps Script, `automacao/importacao-automatica/`) verifica essa caixa nos dias e horários escolhidos na aplicação e importa o que chegou de novo.
+
+- **Mesmo resultado do envio manual.** Do zip ao que é gravado, a importação automática usa os mesmos arquivos do site (`modelo/importacao.js`, `tg-leitor.js`, `integracoes.js`), carregados da versão publicada. Um teste (`ferramentas/teste-importacao-automatica/`) importa os mesmos zips pelos dois caminhos e confere que o documento da importação, as linhas e o histórico são idênticos; só mudam a data, a origem e a autoria.
+- **Autoria.** Toda importação grava quem a fez: o e-mail de quem enviou (manual) ou **“Importação automática”**, com a conta que importou e o e-mail de origem (automática). A lista mostra a origem; o histórico fica na auditoria.
+- **Agenda.** Em **Importação automática** (aba da tela Tesouro Gerencial), o administrador liga ou desliga, escolhe os dias e até seis horários (Brasília) e pode pedir **Verificar agora**. A verificação acontece em até 15 minutos do horário. Se a frequência dos e-mails mudar (diária, semanal…), nada precisa mudar: cada verificação importa só o que chegou de novo.
+- **Cuidado com diferenças fortes.** Arquivo idêntico a uma importação já feita é ignorado. Se a nova importação perde mais de 2% das linhas da vigente, tem total menor em mais de 5% ou dados mais antigos, ela fica **aguardando revisão** e só vale depois que alguém aprova; descartar exige motivo.
+- **Segurança.** O script não guarda senha nem chave: roda como a conta do GEDI e entra no GEDI com a identidade dela, num perfil próprio (**Importador automático**) que as regras do Firestore limitam a criar importações automáticas, ler a agenda e registrar as verificações. O e-mail é lido só em modo leitura; remetente e assunto aceitos ficam nas propriedades do script, fora do repositório. O zip passa por limites de tamanho e só pode conter CSV; o registro de execução tem só contagens, nenhum dado dos relatórios.
+- **Acompanhamento.** A aba mostra a próxima verificação, a última e o resultado de cada uma (importadas, em revisão, idênticas, erros).
+
+### 6.4 Próximas etapas
+
 - **Fila de não conciliados**: NEs sem ID nem processo reconhecível, para o gestor ligar à demanda; e a tela Execução da demanda passando a mostrar as NEs do SIAFI no lugar do lançamento manual.
-- **Leitura automática** das submissões do Tesouro Gerencial que chegam ao e-mail do GEDI.
 
 ---
 

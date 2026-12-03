@@ -765,7 +765,7 @@ const Repo = (() => {
    * Cada importação traz o ano inteiro; a vigente é a mais recente ativa com linhas guardadas.
    * Remover marca o lote como removido (a anterior volta a valer); nada é apagado, exceto as
    * linhas de importações antigas (além das 10 mais recentes de cada relatório e exercício). */
-  const PARTES_POR_DOC = 1000;
+  const PARTES_POR_DOC = 1000;   // o mesmo TG_PARTES_POR_DOC de modelo/importacao.js (repo.js carrega antes do modelo)
   const mapearLote = (id, d) => ({
     id, tipo: d.tipo, ano: d.ano, arquivo: d.arquivo || '', digital: d.digital || '', origem: d.origem || 'manual',
     codificacao: d.codificacao || '', resumo: d.resumo || {}, nomes: d.nomes || {}, partes: d.partes || 0,
@@ -787,24 +787,18 @@ const Repo = (() => {
       const s = await db().collection('tg_lotes').doc(loteId).collection('partes').get();
       return s.docs.sort((a, b) => a.id.localeCompare(b.id)).flatMap(d => d.data().linhas || []);
     },
-    // grava o lote, o registro no histórico e as partes. Arquivos grandes (execução) vão em vários lotes
-    // de gravação; se algum falhar depois do primeiro, a importação é marcada como removida (incompleta).
-    async importar(lote, textos, aoProgredir){
-      const carimbo = new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 14);
-      const id = `${lote.tipo}_${lote.ano}_${carimbo}_${Math.random().toString(36).slice(2, 6)}`;
+    // grava o plano de uma importação (modelo/importacao.js): o lote, o registro no histórico e as partes.
+    // Arquivos grandes (execução) vão em vários lotes de gravação; se algum falhar depois do primeiro,
+    // a importação é marcada como removida (incompleta). A importação automática grava o mesmo plano.
+    async importar(plano, aoProgredir){
+      const { id, lote, partes, historico } = plano;
       const ref = db().collection('tg_lotes').doc(id);
-      const partes = [];
-      for(let i = 0; i < textos.length; i += PARTES_POR_DOC) partes.push(textos.slice(i, i + PARTES_POR_DOC));
-      if(!partes.length) partes.push([]);
       const POR_GRAVACAO = 8;   // partes por gravação (limite de tamanho de cada envio ao Firestore)
       const doc = i => ref.collection('partes').doc('p' + String(i).padStart(3, '0'));
       const b = db().batch();
-      b.set(ref, { tipo: lote.tipo, ano: lote.ano, arquivo: lote.arquivo, digital: lote.digital, origem: 'manual',
-        codificacao: lote.codificacao || '', resumo: lote.resumo, nomes: lote.nomes || {}, partes: partes.length,
-        status: 'ativo', criadoPor: emailAtual(), criadoEm: agora() });
+      b.set(ref, { ...lote, criadoEm: agora() });
       partes.slice(0, POR_GRAVACAO).forEach((linhas, i) => b.set(doc(i), { linhas }));
-      b.set(db().collection('historico').doc(`tg_lotes_${id}_1`), { entidade: 'tg_lotes', docId: id, versao: 1, acao: 'importar',
-        por: emailAtual(), em: agora(), alteracoes: { _documento: { de: null, para: { tipo: lote.tipo, ano: lote.ano, arquivo: lote.arquivo, linhas: lote.resumo && lote.resumo.linhas != null ? lote.resumo.linhas : textos.length } } } });
+      b.set(db().collection('historico').doc(`tg_lotes_${id}_1`), { ...historico, em: agora() });
       await b.commit();
       if(aoProgredir) aoProgredir(Math.min(POR_GRAVACAO, partes.length), partes.length);
       try {
@@ -874,7 +868,7 @@ const Repo = (() => {
       b.set(ref, { ...dados, atualizadoPor: emailAtual(), atualizadoEm: agora() }, { merge: true });
       const alt = {};
       ['ativa', 'dias', 'horarios'].forEach(k => { if(JSON.stringify(antiga[k]) !== JSON.stringify(dados[k])) alt[k] = { de: antiga[k], para: dados[k] }; });
-      b.set(db().collection('historico').doc(`tg_automatica_agenda_${Date.now()}`), { entidade: 'tg_automatica', docId: 'agenda', acao: 'editar', por: emailAtual(), em: agora(), alteracoes: alt });
+      b.set(db().collection('historico').doc(`tg_automatica_agenda_${Date.now()}`), { entidade: 'tg_automatica', docId: 'agenda', versao: 1, acao: 'editar', por: emailAtual(), em: agora(), alteracoes: alt });
       await b.commit();
     },
     async pedirVerificacao(){
@@ -883,7 +877,7 @@ const Repo = (() => {
   };
 
   return {
-    automatica,
+    automatica, emailAtual,
     usuarios, unidades, ugrs, pecas, origens, acoes, ptres, posicoes, financiadores, receitas, transferencias, despesas, historico,
     aplicarDadosBasicos, ID_REGEX, ID_LEGADO_REGEX, montarIdBase, idCompleto, codificarBeneficiarias,
     decodificarBeneficiarias, precisaTransferencia, statusTransferencia, TIPOS_TRANSF, integracoes,

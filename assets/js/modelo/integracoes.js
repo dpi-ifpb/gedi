@@ -74,6 +74,17 @@ function proximaVerificacao(agenda, agora){
   }
   return null;
 }
+// a verificação agendada que vale agora, se houver: local = { data: 'AAAA-MM-DD', diaSemana: 0–6, hhmm: 'HH:MM' } no horário de Brasília.
+// A conta do GEDI acorda a cada 15 minutos; cada horário vale por 30 minutos e só roda uma vez (a chave volta e fica gravada).
+const TOLERANCIA_AGENDA_MIN = 30;
+function janelaDaAgenda(agenda, local){
+  const a = agenda || {};
+  if(!a.ativa || !(a.dias || []).includes(local.diaSemana)) return null;
+  const min = h => { const [x, y] = h.split(':').map(Number); return x * 60 + y; };
+  const agora = min(local.hhmm);
+  const h = [...(a.horarios || [])].sort().find(x => agora >= min(x) && agora < min(x) + TOLERANCIA_AGENDA_MIN);
+  return h ? `${local.data} ${h}` : null;
+}
 // quem fez a importação (a automática tem identificação própria)
 const autorDoLote = l => l.origem === 'automatica' ? IG_AUTOMATICA_POR : (l.criadoPor || '—');
 

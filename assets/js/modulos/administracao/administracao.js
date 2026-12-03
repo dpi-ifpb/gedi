@@ -486,6 +486,7 @@ const DESCRICAO_PERFIS = {
   registrador_despesas: 'Demanda despesas das suas unidades e as edita enquanto aguardam priorização.',
   leitor_orcamentario_financeiro: 'Consulta o módulo Orçamento, só das unidades indicadas (com “Todas as unidades”, o IFPB inteiro).',
   leitor_recursos_humanos: 'Consulta Estrutura Organizacional e Funções Gratificadas.',
+  importador_automatico: 'Só para a conta do GEDI: lê a agenda e grava as importações automáticas do Tesouro Gerencial. Não abre nenhuma tela.',
 };
 // texto curto do escopo: "Todas as unidades" ou a lista
 function textoEscopo(e){

@@ -27,6 +27,7 @@ const PERFIS = {
   registrador_despesas: 'Demandante de Despesas',
   leitor_orcamentario_financeiro: 'Leitor Orçamentário-Financeiro',
   leitor_recursos_humanos: 'Leitor de Recursos Humanos',
+  importador_automatico: 'Importador automático (conta do GEDI)',
 };
 
 // Compatibilidade com o cadastro antigo (campo "grupo"), até cada usuário ser

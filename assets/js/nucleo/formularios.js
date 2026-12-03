@@ -31,8 +31,8 @@ function abrirFormModal(opcoes){
   // trilha: módulo › tela de onde o formulário foi aberto
   const pag = typeof paginaAtual !== 'undefined' ? paginaAtual : null;
   const m = pag && MODULO_DA_PAGINA[pag], t = pag && TELA_DA_PAGINA[pag];
-  document.getElementById('formModalTrilha').textContent = m && m.titulo ? `${m.titulo} › ${t.nome}` : (t ? t.nome : '');
-  document.getElementById('formModalVoltar').textContent = t ? `Voltar para ${t.nome}` : 'Voltar';
+  // trilha no padrão das telas: módulo › tela (o clique na tela volta para ela)
+  document.getElementById('formModalTrilha').innerHTML = htmlTrilha([...(m && m.titulo ? [{ rotulo: m.titulo }] : []), { rotulo: t ? t.nome : 'Voltar', onclick: 'fecharFormModal()' }, { rotulo: opcoes.trilha || opcoes.titulo || 'Formulário' }]);
   document.getElementById('formModalBody').innerHTML = opcoes.corpo || '';
   iniciarCombos(document.getElementById('formModalBody'));
   const salvar = document.getElementById('formModalSalvar');

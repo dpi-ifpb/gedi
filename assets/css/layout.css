@@ -150,7 +150,11 @@ body{font-size:15.5px; line-height:1.55;}
   border:0; background:none; font-family:inherit; font-size:14.5px; font-weight:600; color:var(--c2); cursor:pointer;
 }
 .form-voltar:hover{color:var(--c1); text-decoration:underline;}
-.form-topo h1{font-size:30px; font-weight:800; letter-spacing:.005em; color:var(--c1);}
+.form-pagina{padding-top:12px !important;}
+.form-topo .trilha{margin-bottom:28px;}
+/* título do formulário = N1 (o mesmo das telas) */
+.form-topo h1{font-family:'Oswald', 'Plus Jakarta Sans', system-ui, sans-serif; font-size:44px; line-height:1.1; font-weight:700; text-transform:uppercase; letter-spacing:.005em; color:var(--c1);}
+@media (max-width:768px){ .form-topo h1{font-size:32px;} }
 .form-topo p{font-size:15.5px; color:#5E5160; max-width:80ch;}
 .form-cartao{background:#FFFFFF; border:1px solid var(--border); border-radius:16px; overflow:visible;}
 .form-corpo{padding:24px 26px;}
