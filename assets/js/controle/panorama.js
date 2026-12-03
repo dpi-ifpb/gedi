@@ -4,7 +4,7 @@
  * à visão. Os números ficam guardados enquanto nada muda, para ir e voltar entre as telas sem recalcular.
  */
 const PAN_ORIGEM_CHAVE = 'gedi.panorama.origem', PAN_EMENDA_CHAVE = 'gedi.panorama.emenda';
-const PAN = { bruto: null, emenda: (() => { try { return localStorage.getItem(PAN_EMENDA_CHAVE) || ''; } catch(e){ return ''; } })(), origem: (() => { try { const v = localStorage.getItem(PAN_ORIGEM_CHAVE); if(['todos', 'proprio', 'descentralizado'].includes(v)) return v; } catch(e){} return 'todos'; })(), ano: null, carregando: false, tela: 'resumo', ug: null, versao: 0, calc: null, focoAntes: null, outrosVer: 'ug', outrosBusca: '', semdirAcao: '' };
+const PAN = { semdirSemReitoria: false, semdirUG: '', bruto: null, emenda: (() => { try { return localStorage.getItem(PAN_EMENDA_CHAVE) || ''; } catch(e){ return ''; } })(), origem: (() => { try { const v = localStorage.getItem(PAN_ORIGEM_CHAVE); if(['todos', 'proprio', 'descentralizado'].includes(v)) return v; } catch(e){} return 'todos'; })(), ano: null, carregando: false, tela: 'resumo', ug: null, versao: 0, calc: null, focoAntes: null, outrosVer: 'ug', outrosBusca: '', semdirAcao: '' };
 const PAN_TELAS = ['resumo', 'semdir', 'semdirug', 'execucao', 'outros', 'caminho'];
 
 
@@ -45,7 +45,8 @@ async function renderPanorama(){
   if(PAN.tela === 'semdirug' && !PAN.ug) PAN.tela = 'semdir';
   if(PAN.semdirAcao && !acoesComSaldoPorUG(vm.P, PAN.origem).includes(PAN.semdirAcao)) PAN.semdirAcao = '';
   // a origem do crédito escolhida acompanha o usuário nas telas de detalhe
-  const html = PAN.tela === 'semdir' ? htmlPanSemDir(vm, PAN.semdirAcao, PAN.origem)
+  if(PAN.semdirUG && !vm.P.ugs.some(u => u.ug === PAN.semdirUG)) PAN.semdirUG = '';
+  const html = PAN.tela === 'semdir' ? htmlPanSemDir(vm, PAN.semdirAcao, PAN.origem, PAN.semdirUG, PAN.semdirSemReitoria)
     : PAN.tela === 'semdirug' ? htmlPanSemDirUG(vm, PAN.ug, PAN.origem)
     : PAN.tela === 'execucao' ? htmlPanExecucao(vm, PAN.origem)
     : PAN.tela === 'outros' ? htmlPanOutros(vm, PAN.outrosVer, PAN.outrosBusca)
@@ -94,6 +95,19 @@ function panEmenda(v){
   PAN.emenda = v || '';
   try { localStorage.setItem(PAN_EMENDA_CHAVE, PAN.emenda); } catch(e){}
   renderPanorama();
+}
+function panSemDirReitoria(tirar){ PAN.semdirSemReitoria = !!tirar; renderPanorama(); }
+// unidade escolhida no treemap ou na busca (pelo nome); '' = todas
+function panSemDirFiltroUG(ug){ PAN.semdirUG = ug || ''; if(ug) PAN.ug = ug; renderPanorama(); }
+function panSemDirUGBusca(texto){
+  const t = normalizarTexto(String(texto || '').trim());
+  if(!t){ panSemDirFiltroUG(''); return; }
+  const vm = PAN.calc && PAN.calc.vm; if(!vm) return;
+  const ugs = vm.P.ugs;
+  const exata = ugs.find(u => normalizarTexto(panNomeUG(u)) === t || u.ug === t);
+  const achadas = exata ? [exata] : ugs.filter(u => normalizarTexto(panNomeUG(u)).includes(t));
+  if(achadas.length === 1){ panSemDirFiltroUG(achadas[0].ug); return; }
+  mostrarToast(achadas.length ? 'Mais de uma unidade com esse nome: escolha uma da lista.' : 'Nenhuma unidade com esse nome.', true);
 }
 // ação do orçamento escolhida na busca (pelo código ou por um trecho do nome)
 function panSemDirAcaoBusca(texto){

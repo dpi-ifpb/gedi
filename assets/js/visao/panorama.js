@@ -142,46 +142,60 @@ function htmlPanorama(vm, chaveOrigem){
 }
 
 /* ---------------- detalhe: crédito sem direcionamento ----------------
- * Só o que ainda não tem destino, por unidade (UG), filtrado pela origem do crédito, pelas emendas e pela
- * ação do orçamento (busca pelo código ou pelo nome). Clique na unidade para ver o detalhe por ação. */
-function htmlPanSemDir(vm, acao, ch){
+ * Só o que ainda não tem destino, num treemap. Filtros: origem do crédito, emendas, unidade e ação do orçamento
+ * (as duas últimas por busca; dá para usar uma, a outra ou as duas). Sem unidade escolhida, o treemap mostra as
+ * unidades; com unidade, as ações dela. O clique num bloco aplica o filtro correspondente. */
+function htmlPanSemDir(vm, acao, ch, ugSel, semReitoria){
   const { sistemico, P } = vm;
   ch = ch || 'proprio';
   const pct = igPct, dias = igDias;
-  const comIdade = ch !== 'descentralizado' && !acao;
   const base = ugsDaOrigem(P, ch);
-  const linhas = (acao ? semDirecionamentoDaAcao(P, acao, ch).map(x => ({ u: x.u, valor: x.semDirecionamento, credito: x.credito }))
-    : base.map(x => ({ u: x.u, valor: x.semDirecionamento, credito: x.credito })))
-    .filter(x => Math.abs(x.valor) >= 0.005).sort((a, b) => b.valor - a.valor);
+  const uSel = ugSel ? base.find(x => x.u.ug === ugSel) : null;
+  // unidades (com ou sem ação) ou ações (de uma unidade)
+  const porUnidade = (acao ? semDirecionamentoDaAcao(P, acao, ch).map(x => ({ u: x.u, valor: x.semDirecionamento, credito: x.credito }))
+    : base.map(x => ({ u: x.u, valor: x.semDirecionamento, credito: x.credito })));
+  const porAcaoDaUG = uSel ? uSel.porAcao.filter(a => !acao || a.acao === acao).map(a => ({ acao: a.acao, valor: a.semDirecionamento, credito: a.credito })) : [];
+  const linhas = uSel ? porAcaoDaUG : porUnidade;
   const total = linhas.reduce((s, x) => s + x.valor, 0), disponivel = linhas.reduce((s, x) => s + x.credito, 0);
-  const set = linhas.find(x => x.u === P.setorial), naReitoria = set ? set.valor : 0;
-  const f = P.idade.faixas;
-  const acoes = acoesComSaldoPorUG(P, ch);
+  const set = !uSel ? porUnidade.find(x => x.u === P.setorial) : null, naReitoria = set ? set.valor : 0;
+  const idade = !acao ? (uSel ? uSel.idade : (ch !== 'descentralizado' ? P.idade : null)) : null;
+  const acoes = uSel ? uSel.porAcao.map(a => a.acao) : acoesComSaldoPorUG(P, ch);
+  const unidades = (acao ? semDirecionamentoDaAcao(P, acao, ch).map(x => x.u) : base.map(x => x.u));
+  const negativos = linhas.filter(x => x.valor <= -0.005).length;
+  const itens = uSel
+    ? porAcaoDaUG.map(x => ({ rotulo: x.acao, sub: fmtBRL(x.valor), valor: x.valor, titulo: descricaoAcao(x.acao), onclick: acao ? '' : `panSemDirAcao('${escapeAttr(x.acao)}')` }))
+    : porUnidade.filter(x => !(semReitoria && x.u === P.setorial)).map(x => ({ rotulo: panNomeUG(x.u), sub: fmtBRL(x.valor), valor: x.valor, onclick: `panSemDirFiltroUG('${escapeAttr(x.u.ug)}')` }));
+  // a Reitoria costuma concentrar quase todo o valor: dá para tirá-la do gráfico para comparar os campi
+  const opReitoria = !uSel && sistemico && P.setorial && set && set.valor >= 0.005
+    ? `<label class="pan-check"><input type="checkbox" ${semReitoria ? '' : 'checked'} onchange="panSemDirReitoria(!this.checked)"> Incluir a Reitoria no gráfico</label>` : '';
+  const titulo = uSel ? `Por ação · ${escapeHtml(panNomeUG(uSel.u))}${acao ? ` · ${escapeHtml(acao)}` : ''}` : `Por unidade${acao ? ` · ${escapeHtml(acao)}` : ''}`;
   return `<h2 class="titulo-n2 pan-n2">Integrações</h2>
     <div class="pan-fontes pan-fontes-secao" role="group" aria-label="Relatórios importados">${htmlFontesPanorama(vm)}</div>
-    ${htmlCabDetalhePan(vm, 'Crédito sem direcionamento', 'Crédito disponível em cada unidade que ainda não virou pré-empenho nem empenho.', true)}
+    ${htmlCabDetalhePan(vm, 'Crédito sem direcionamento', 'Crédito disponível que ainda não virou pré-empenho nem empenho.', true)}
     ${htmlSeletorOrigem(ch, vm)}
     <div class="pan-origem-linha">
+      <div class="filter-field pan-origem pan-busca-acao"><label for="panSemDirUG">Unidade</label>
+        <input type="search" id="panSemDirUG" list="panUGsLista" autocomplete="off" placeholder="Todas as unidades · digite o nome"
+          value="${uSel ? escapeAttr(panNomeUG(uSel.u)) : ''}" onchange="panSemDirUGBusca(this.value)" onsearch="panSemDirUGBusca(this.value)">
+        <datalist id="panUGsLista">${unidades.map(u => `<option value="${escapeAttr(panNomeUG(u))}"></option>`).join('')}</datalist></div>
       <div class="filter-field pan-origem pan-busca-acao"><label for="panSemDirAcao">Ação do Orçamento</label>
         <input type="search" id="panSemDirAcao" list="panAcoesLista" autocomplete="off" placeholder="Todas as ações · digite o código ou o nome"
           value="${acao ? escapeAttr(`${acao} · ${descricaoAcao(acao)}`) : ''}" onchange="panSemDirAcaoBusca(this.value)" onsearch="panSemDirAcaoBusca(this.value)">
         <datalist id="panAcoesLista">${acoes.map(a => `<option value="${escapeAttr(`${a} · ${descricaoAcao(a)}`)}"></option>`).join('')}</datalist></div>
     </div>
     <div class="kpi-row pan-kpis">
-      ${panCardFixo('Sem direcionamento', fmtBRL(total), `${pct(Math.max(0, total), disponivel)} do disponível${acao ? ` na ação ${escapeHtml(acao)}` : ''}`, total >= 0.005 ? 'pan-semdir' : '')}
-      ${sistemico && P.setorial ? `${panCardFixo('Na Reitoria', fmtBRL(naReitoria), ch === 'descentralizado' ? 'recebido de outros órgãos menos o repassado aos campi e os empenhos' : 'dotação disponível menos o repassado aos campi e os empenhos')}
+      ${panCardFixo('Sem direcionamento', fmtBRL(total), `${pct(Math.max(0, total), disponivel)} do disponível${uSel ? ` em ${escapeHtml(panNomeUG(uSel.u))}` : ''}${acao ? ` na ação ${escapeHtml(acao)}` : ''}`, total >= 0.005 ? 'pan-semdir' : '')}
+      ${sistemico && P.setorial && !uSel ? `${panCardFixo('Na Reitoria', fmtBRL(naReitoria), ch === 'descentralizado' ? 'recebido de outros órgãos menos o repassado aos campi e os empenhos' : 'dotação disponível menos o repassado aos campi e os empenhos')}
       ${panCardFixo('Nos campi', fmtBRL(total - naReitoria), 'recebido menos os empenhos')}` : ''}
-      ${comIdade ? panCardFixo('Parado há mais de 90 dias', fmtBRL(f.mais90), `idade média do saldo: ${dias(P.idade.idadeMedia)}${ch === 'todos' ? ' · do orçamento próprio' : ''}`, f.mais90 >= 0.005 ? 'pan-alerta' : '')
-        : ch === 'descentralizado' ? panCard('outros', 'De onde veio', `${vm.outros.porUO.filter(x => x.recebido >= 0.005).length} órgão(s)`, 'recebido por UG e por órgão de origem, com o caminho do crédito', 'Por órgão de origem') : ''}
+      ${idade ? panCardFixo('Parado há mais de 90 dias', fmtBRL(idade.faixas.mais90), `idade média do saldo: ${dias(idade.idadeMedia)}${ch === 'todos' ? ' · do orçamento próprio' : ''}`, idade.faixas.mais90 >= 0.005 ? 'pan-alerta' : '')
+        : ch === 'descentralizado' && !uSel ? panCard('outros', 'De onde veio', `${vm.outros.porUO.filter(x => x.recebido >= 0.005).length} órgão(s)`, 'recebido por UG e por órgão de origem, com o caminho do crédito', 'Por órgão de origem') : ''}
+      ${uSel ? panCard('semdirug', 'Detalhe da unidade', escapeHtml(panNomeUG(uSel.u)), 'crédito, direcionado, empenho, apropriação e pagamento por ação', 'Por ação') : ''}
     </div>
-    <h3 class="ig-h3 pan-sec">Por unidade <span class="pan-sec-sub">clique numa unidade para ver o sem direcionamento de cada ação</span></h3>
-    <div class="panel"><table class="pan-ugs pan-semdir-tab">
-      <thead><tr><th>Unidade</th><th class="num th-center">Sem direcionamento</th></tr></thead>
-      <tbody>${linhas.map(x => `<tr><td><a href="#" class="link-tabela" onclick="panIr('semdirug', '${escapeAttr(x.u.ug)}'); return false;">${escapeHtml(panNomeUG(x.u))}</a></td>
-        <td class="num"><b>${igCel(x.valor)}</b></td></tr>`).join('') || `<tr><td colspan="2" class="muted" style="padding:24px 26px;">${sistemico ? 'Nenhuma unidade com crédito sem direcionamento nesses filtros.' : 'As suas unidades não têm UG própria: o crédito delas fica na Reitoria.'}</td></tr>`}</tbody>
-      ${linhas.length > 1 ? `<tfoot><tr><td>Total${acao ? ` · ${escapeHtml(acao)}` : ''}</td><td class="num">${fmtBRLCell(total)}</td></tr></tfoot>` : ''}
-    </table></div>
-    <p class="form-nota ig-nota">Sem direcionamento = crédito disponível − direcionado (pré-empenho e empenho). Na Reitoria, o disponível é a dotação menos o repassado aos campi; nos campi, as provisões recebidas menos as devoluções. Valor negativo: a unidade empenhou mais do que o crédito registrado (relatórios de datas diferentes ou remanejamento ainda não refletido).</p>`;
+    <h3 class="ig-h3 pan-sec">${titulo} <span class="pan-sec-sub">${uSel ? (acao ? '' : 'clique numa ação para filtrar') : 'clique numa unidade para ver as ações dela'}</span></h3>
+    ${opReitoria}
+    ${htmlTreemap(itens, { rotulo: `Crédito sem direcionamento ${uSel ? 'por ação' : 'por unidade'}`, altura: uSel || acao ? 380 : 440,
+      vazio: sistemico || uSel ? 'Nenhum crédito sem direcionamento nesses filtros.' : 'As suas unidades não têm UG própria: o crédito delas fica na Reitoria.' })}
+    <p class="form-nota ig-nota">Área de cada bloco = valor sem direcionamento (crédito disponível − pré-empenho − empenho)${negativos ? `. ${negativos} ${uSel ? 'ação(ões)' : 'unidade(s)'} com valor negativo (empenhou mais do que o crédito registrado: relatórios de datas diferentes ou remanejamento ainda não refletido) ficam fora do gráfico` : ''}. Na Reitoria, o disponível é a dotação menos o repassado aos campi; nos campi, as provisões recebidas menos as devoluções.</p>`;
 }
 
 /* ---------------- detalhe: sem direcionamento de uma UG, por ação ---------------- */
@@ -345,14 +359,15 @@ function desenharGraficoPanorama(P, sistemico, rotuloCredito){
   if(panGraficoInstancia && panGraficoInstancia.destroy) panGraficoInstancia.destroy();
   const meses = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   const css = getComputedStyle(document.documentElement);
-  const c1 = (css.getPropertyValue('--c1') || '#2A1458').trim(), c2 = (css.getPropertyValue('--c2') || '#8E1774').trim();
+  // paleta dos gráficos (base.css): crédito em verde escuro, direcionado em amarelo; a área entre as linhas é o sem direcionamento
+  const c1 = (css.getPropertyValue('--gf2') || '#314641').trim(), c2 = (css.getPropertyValue('--gf6') || '#F2BB13').trim();
   panGraficoInstancia = new Chart(cv.getContext('2d'), {
     type: 'line',
     data: {
       labels: P.meses.map(m => meses[m.mes - 1]),
       datasets: [
         { label: rotuloCredito || (sistemico ? 'Crédito disponível (acumulado)' : 'Crédito recebido (acumulado)'), data: P.meses.map(m => Math.round(m.credito)), borderColor: c1, backgroundColor: c1, tension: 0.2, pointRadius: 3 },
-        { label: 'Direcionado: pré-empenhado + empenhado (acumulado)', data: P.meses.map(m => Math.round(m.empenhado)), borderColor: c2, backgroundColor: 'rgba(232,152,138,.28)', fill: '-1', tension: 0.2, pointRadius: 3 },
+        { label: 'Direcionado: pré-empenhado + empenhado (acumulado)', data: P.meses.map(m => Math.round(m.empenhado)), borderColor: c2, backgroundColor: 'rgba(242,209,109,.30)', fill: '-1', tension: 0.2, pointRadius: 3 },
       ],
     },
     options: {

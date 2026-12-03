@@ -47,3 +47,53 @@ const htmlTrilha = itens => itens.map((it, i) => {
     : it.onclick ? `<a href="#" onclick="${it.onclick}; return false;">${escapeHtml(it.rotulo)}</a>` : `<span>${escapeHtml(it.rotulo)}</span>`;
   return el + (ultimo ? '' : '<span class="sep" aria-hidden="true">›</span>');
 }).join('');
+
+/* ---------------- treemap (projeto gráfico) ----------------
+ * Retângulos proporcionais aos valores (algoritmo "squarified": linhas e colunas o mais quadradas possível).
+ * itens = [{ rotulo, valor, sub?, onclick?, titulo? }] (só positivos); cores da paleta dos gráficos, do maior
+ * (mais escuro) para o menor. Inclui uma tabela só para leitores de tela com os mesmos números. */
+function layoutTreemap(valores, W, H){
+  const total = valores.reduce((s, v) => s + v, 0);
+  if(!total) return [];
+  const area = valores.map(v => v / total * W * H);
+  const rects = new Array(valores.length);
+  let x = 0, y = 0, w = W, h = H, i = 0;
+  const pior = (linha, lado) => { const s = linha.reduce((a, b) => a + b, 0), mx = Math.max(...linha), mn = Math.min(...linha);
+    return Math.max(lado * lado * mx / (s * s), (s * s) / (lado * lado * mn)); };
+  while(i < area.length){
+    const lado = Math.min(w, h), linha = [area[i]];
+    let j = i + 1;
+    while(j < area.length && pior([...linha, area[j]], lado) <= pior(linha, lado)){ linha.push(area[j]); j++; }
+    const s = linha.reduce((a, b) => a + b, 0);
+    if(w >= h){   // coluna à esquerda
+      const cw = s / h; let yy = y;
+      linha.forEach((a, k) => { const rh = a / cw; rects[i + k] = { x, y: yy, w: cw, h: rh }; yy += rh; });
+      x += cw; w -= cw;
+    } else {      // linha no topo
+      const rh = s / w; let xx = x;
+      linha.forEach((a, k) => { const rw = a / rh; rects[i + k] = { x: xx, y, w: rw, h: rh }; xx += rw; });
+      y += rh; h -= rh;
+    }
+    i = j;
+  }
+  return rects;
+}
+function htmlTreemap(itens, opcoes){
+  const o = opcoes || {}, W = 1000, H = o.altura || 440;
+  const lista = itens.filter(x => x.valor >= 0.005).sort((a, b) => b.valor - a.valor);
+  if(!lista.length) return `<p class="muted treemap-vazio">${o.vazio || 'Nada a mostrar.'}</p>`;
+  const total = lista.reduce((s, x) => s + x.valor, 0);
+  const rects = layoutTreemap(lista.map(x => x.valor), W, H);
+  const pctTxt = v => `${(v / total * 100).toFixed(1).replace('.', ',')}%`;
+  const blocos = lista.map((x, k) => {
+    const r = rects[k], cor = Math.min(k, 7) + 1;
+    const grande = r.w > 150 && r.h > 70, medio = !grande && r.w > 110 && r.h > 34;
+    const rotulo = grande ? `<span class="tm-nome">${escapeHtml(x.rotulo)}</span><span class="tm-pct">${pctTxt(x.valor)}</span>${x.sub ? `<span class="tm-sub">${escapeHtml(x.sub)}</span>` : ''}`
+      : medio ? `<span class="tm-nome">${escapeHtml(x.rotulo)} · ${pctTxt(x.valor)}</span>` : '';
+    const tag = x.onclick ? 'button type="button"' : 'div';
+    return `<${tag} class="tm-bloco tm-c${cor}" style="left:${(r.x / W * 100).toFixed(3)}%; top:${(r.y / H * 100).toFixed(3)}%; width:${(r.w / W * 100).toFixed(3)}%; height:${(r.h / H * 100).toFixed(3)}%;"
+      ${x.onclick ? `onclick="${x.onclick}"` : ''} title="${escapeAttr(`${x.rotulo}: ${fmtBRL(x.valor)} (${pctTxt(x.valor)})${x.titulo ? ' · ' + x.titulo : ''}`)}" aria-label="${escapeAttr(`${x.rotulo}: ${fmtBRL(x.valor)}, ${pctTxt(x.valor)}`)}"><span class="tm-in">${rotulo}</span></${x.onclick ? 'button' : 'div'}>`;
+  }).join('');
+  return `<div class="treemap" style="aspect-ratio:${W} / ${H};" role="group" aria-label="${escapeAttr(o.rotulo || 'Distribuição dos valores')}">${blocos}</div>
+    <table class="sr-only"><caption>${escapeHtml(o.rotulo || 'Distribuição dos valores')}</caption><tbody>${lista.map(x => `<tr><th scope="row">${escapeHtml(x.rotulo)}</th><td>${fmtBRL(x.valor)}</td><td>${pctTxt(x.valor)}</td></tr>`).join('')}</tbody></table>`;
+}
