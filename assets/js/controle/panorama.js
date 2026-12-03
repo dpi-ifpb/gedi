@@ -27,8 +27,9 @@ async function renderPanorama(){
       for(const k of ['dot', 'nc', 'ex']) l[k] = v[k] ? await linhasDoLote(v[k]) : [];
     } catch(e){ el.innerHTML = estadoErro(traduzirErro(e)); return; }
     if(paginaAtual !== 'panorama' || ano !== PAN.ano) return;
-    PAN.bruto = { chave: base, l, emendas: emendasDoExercicio(l) };
     NOMES_ACOES_TG = nomesAcoesTG(l);
+    const lp = linhasDoPanorama(l);   // sem pessoal e dívida (GND 1, 2 e 6)
+    PAN.bruto = { chave: base, l: lp, emendas: emendasDoExercicio(lp) };
     PAN.calc = null;
   }
   // emendas: só as modalidades que o IFPB teve no ano; o filtro escolhido vale para todos os números

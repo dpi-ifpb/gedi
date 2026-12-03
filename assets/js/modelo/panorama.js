@@ -266,6 +266,16 @@ function emendasDoExercicio(l){
   ['dot', 'nc', 'ex'].forEach(k => (l[k] || []).forEach(x => { if(RP_EMENDAS.includes(String(x.rp)) && valor(x) >= 0.005) tem.add(String(x.rp)); }));
   return RP_EMENDAS.filter(r => tem.has(r));
 }
+/* ---------------- o que o Panorama analisa ----------------
+ * Só despesas que o IFPB decide como executar: ficam fora Pessoal e Encargos Sociais (GND 1) e a dívida
+ * (GND 2 juros, GND 6 amortização), em qualquer origem. O grupo vem da coluna do relatório (dotações) ou do
+ * primeiro dígito da natureza da despesa (créditos e execução). Os RP 0 e 1 do orçamento próprio já ficam
+ * fora no cálculo (TG.RP_ACOMPANHADOS). */
+const GND_FORA_DO_PANORAMA = ['1', '2', '6'];
+const gndDaLinha = x => String(x.gnd || '').trim() || String(x.natureza || '').trim().charAt(0);
+const linhaNoPanorama = x => !GND_FORA_DO_PANORAMA.includes(gndDaLinha(x));
+const linhasDoPanorama = l => ({ dot: (l.dot || []).filter(linhaNoPanorama), nc: (l.nc || []).filter(linhaNoPanorama), ex: (l.ex || []).filter(linhaNoPanorama) });
+
 // linhas só das emendas escolhidas: '' = tudo; 'emendas' = todas as emendas; '6'…'9' = uma modalidade
 function filtrarEmendas(l, emenda){
   if(!emenda) return l;

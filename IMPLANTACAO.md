@@ -15,6 +15,7 @@ Em Administração → Cadastros → **Ações**, inclua a descrição das açõ
   - se a unidade escolhida não tem crédito sem direcionamento na ação selecionada, a seleção volta para todas as ações;
   - cada ação vem com o nome do cadastro; na falta dele, com o nome do relatório de dotações, terminado em "…" quando vem cortado.
 - **Gráfico:** sai a caixa "Incluir a Reitoria no gráfico".
+- **O que o Panorama analisa:** ficam fora, em qualquer origem, Pessoal e Encargos Sociais (GND 1) e a dívida (GND 2 e 6). Antes só o filtro de RP do orçamento próprio tirava a folha; agora um TED ou destaque de pessoal também fica de fora. Com os relatórios atuais, nenhum número muda.
 - **Nomes das ações:** mais acentos e siglas corrigidos (Exigência, Específica, Deficiência, Extensão, RFEPCT…).
 - **Celular:** a tela não rola mais para o lado.
 
