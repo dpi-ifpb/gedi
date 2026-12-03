@@ -78,12 +78,9 @@
 
 /* ================= Panorama ================= */
 .pan-fontes{display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end;}
-/* tags das importações: lado a lado, fixas na parte inferior direita do Panorama, sempre visíveis; clicam para as importações */
-.pan-fontes.pan-fontes-fixas{position:fixed; right:20px; bottom:18px; z-index:40; flex-direction:row; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:8px; padding:0; max-width:calc(100vw - 40px);}
-.pan-fontes-fixas .ig-chip{box-shadow:0 4px 14px rgba(42,20,88,.14); font-size:12px; padding:5px 12px; border:0; cursor:pointer; font-family:var(--mono);}
-.pan-fontes-fixas .ig-chip:hover, .pan-fontes-fixas .ig-chip:focus-visible{outline:2px solid currentColor; outline-offset:1px;}
-.pan-fontes-fixas .ig-chip:not(.ok):not(.pan-tag-falta){background:#F1ECEF;}
-@media (max-width:760px){ .pan-fontes.pan-fontes-fixas{right:10px; bottom:10px; gap:4px;} .pan-fontes-fixas .ig-chip{font-size:11px; padding:4px 9px;} }
+/* tags das importações no rodapé: clicam para as importações (a da peça, para a Peça Orçamentária) */
+.rodape .ig-chip{font-size:12px; padding:5px 12px; border:0; cursor:pointer; font-family:var(--mono);}
+.rodape .ig-chip:hover, .rodape .ig-chip:focus-visible{outline:2px solid currentColor; outline-offset:1px;}
 .pan-fontes:empty{display:none;}
 /* alerta na barra de títulos: relatórios em datas diferentes ou faltando; leva às importações */
 .pan-alerta-ic{display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; padding:0; border-radius:50%; border:1px solid #F2B8AC; background:#FCE5E1; color:#9A2E1E; cursor:pointer; flex:none;}
@@ -222,4 +219,4 @@
 #panOutrosTabela tbody tr[hidden]{display:none;}
 .pan-unidades th.pan-col-fim, .pan-unidades td.pan-col-fim{border-right:1px solid var(--border);}
 .pan-ua tr.pan-ok td{color:#6B5F69;}
-#contentPanorama{padding-bottom:150px;}
+
