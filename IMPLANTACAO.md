@@ -1,3 +1,21 @@
+# Atualização v6.10.2 · Importação automática: leitura do Gmail (03/12/2026)
+
+## 1 · GitHub
+Faça o Merge do pull request.
+
+## 2 · Apps Script (na conta do GEDI)
+Substitua os dois arquivos do projeto pelos desta versão:
+- `automacao/importacao-automatica/appsscript.json`;
+- `automacao/importacao-automatica/Codigo.js`, colado em `Código.gs`.
+
+Depois execute `testar` e autorize, se o Google pedir.
+
+## O que mudou
+- O script passa a ler o e-mail pelo serviço **Gmail API** do Apps Script, declarado no manifesto. A versão anterior chamava a API diretamente, e a API do Gmail não estava habilitada no projeto do script: daí o `Gmail respondeu HTTP 403`. O acesso continua só leitura.
+- As mensagens de erro do Gmail agora trazem o motivo informado pelo Google.
+
+---
+
 # Atualização v6.10.1 · Ajustes (03/12/2026)
 
 ## 1 · Firebase

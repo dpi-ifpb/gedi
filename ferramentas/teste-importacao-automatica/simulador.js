@@ -103,8 +103,15 @@ function criarSimulador(op){
     base64DecodeWebSafe: s => [...Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base64')].map(b => b > 127 ? b - 256 : b),
     newBlob: bytes => ({ getDataAsString: () => Buffer.from(bytes.map(b => b & 0xFF)).toString('utf8') }),
   };
+  // serviço avançado Gmail API do Apps Script (mesmas respostas do REST)
+  const viaRest = url => { const r = gmail('https://gmail.googleapis.com/gmail/v1/users/me/' + url); if(r.getResponseCode() !== 200) throw new Error('API call to gmail failed with error: Not Found'); return JSON.parse(r.getContentText()); };
+  const Gmail = { Users: { Messages: {
+    list: (me, o) => viaRest('messages?maxResults=' + (o.maxResults || 50) + '&q=' + encodeURIComponent(o.q)),
+    get: (me, id) => viaRest('messages/' + id + '?format=full'),
+    Attachments: { get: (me, id, a) => viaRest('messages/' + id + '/attachments/' + a) },
+  } } };
   const contexto = vm.createContext({
-    UrlFetchApp, Utilities, console,
+    UrlFetchApp, Utilities, console, Gmail,
     ScriptApp: { getIdentityToken: () => 'cab.' + Buffer.from(JSON.stringify({ aud: 'cliente-teste.apps.googleusercontent.com', email: 'gedi@ifpb.edu.br' })).toString('base64url') + '.ass',
       getOAuthToken: () => 'token-gmail', getProjectTriggers: () => [], deleteTrigger(){}, newTrigger: () => ({ timeBased: () => ({ everyMinutes: () => ({ create(){} }) }) }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => ({ REMETENTES: op.remetente, ASSUNTO: '' })[k] || null }) },

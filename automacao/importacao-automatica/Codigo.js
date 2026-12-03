@@ -95,7 +95,7 @@ function executar(fb, cod, motivo){
     var info = { id: msgId, resumo: { arquivos: 0, importados: 0, revisao: 0, identicos: 0, erros: 0 } };
     lidos.push(info); res.emails++;
     try {
-      var msg = gmail('messages/' + msgId + '?format=full');
+      var msg = lerEmail(msgId);
       info.recebidoEm = new Date(Number(msg.internalDate));
       anexosZip(msg).forEach(function(anexo){
         var bytes;
@@ -201,22 +201,24 @@ function buscar(url){
   return r;
 }
 
-/* ---------------- Gmail (só leitura) ---------------- */
+/* ---------------- Gmail (só leitura) ----------------
+ * Pelo serviço avançado "Gmail API" do Apps Script (declarado no appsscript.json), que já habilita a API
+ * no projeto do script; o acesso pedido é só leitura (gmail.readonly). */
 function procurarEmails(){
   var p = PropertiesService.getScriptProperties();
   var remetentes = (p.getProperty('REMETENTES') || '').split(',').map(function(s){ return s.trim(); }).filter(String);
   if(!remetentes.length) throw new Error('defina REMETENTES nas Propriedades do script');
   var assunto = (p.getProperty('ASSUNTO') || '').trim();
   var q = 'from:(' + remetentes.join(' OR ') + ') has:attachment filename:zip newer_than:' + GEDI.PERIODO_DIAS + 'd' + (assunto ? ' subject:(' + assunto + ')' : '');
-  var r = gmail('messages?maxResults=50&q=' + encodeURIComponent(q));
+  var r = gmail(function(){ return Gmail.Users.Messages.list('me', { q: q, maxResults: 50 }); });
   return (r.messages || []).reverse();   // do mais antigo para o mais novo
 }
-function gmail(caminho){
-  var r = UrlFetchApp.fetch('https://gmail.googleapis.com/gmail/v1/users/me/' + caminho,
-    { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
-  if(r.getResponseCode() !== 200) throw new Error('Gmail respondeu HTTP ' + r.getResponseCode());
-  return JSON.parse(r.getContentText());
+function gmail(chamada){
+  if(typeof Gmail === 'undefined') throw new Error('o serviço Gmail API não está ativo no projeto: cole de novo o appsscript.json (veja o LEIA-ME)');
+  try { return chamada(); }
+  catch(e){ throw new Error('Gmail: ' + String(e && e.message || e).split('\n')[0].slice(0, 200)); }
 }
+function lerEmail(msgId){ return gmail(function(){ return Gmail.Users.Messages.get('me', msgId, { format: 'full' }); }); }
 function anexosZip(msg){
   var achados = [];
   (function andar(p){
@@ -227,8 +229,9 @@ function anexosZip(msg){
   return achados;
 }
 function baixarAnexo(msgId, anexoId){
-  var a = gmail('messages/' + msgId + '/attachments/' + anexoId);
-  var bytes = Utilities.base64DecodeWebSafe(a.data);
+  var a = gmail(function(){ return Gmail.Users.Messages.Attachments.get('me', msgId, anexoId); });
+  // o serviço devolve o conteúdo em base64 "web safe" (texto) ou já em bytes, conforme a versão
+  var bytes = typeof a.data === 'string' ? Utilities.base64DecodeWebSafe(a.data) : a.data;
   var u = new Uint8Array(bytes.length);
   for(var i = 0; i < bytes.length; i++) u[i] = bytes[i] & 0xFF;
   return u;
