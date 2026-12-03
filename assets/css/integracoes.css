@@ -279,10 +279,9 @@
 .pan-busca-acao input{width:100%; min-height:42px; padding:8px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface); font:inherit; font-size:15px; color:var(--ink);}
 .pan-busca-acao input:focus{outline:2px solid var(--c2); outline-offset:1px; border-color:var(--c2);}
 .panel:has(.pan-semdir-tab){max-width:760px;}
-.pan-check{display:inline-flex; align-items:center; gap:8px; margin:-6px 0 12px; font-size:14px; color:var(--ink); cursor:pointer;}
-.pan-check input{width:16px; height:16px; accent-color:var(--c1);}
 .pan-kpis-2{grid-template-columns:repeat(2, minmax(0, 1fr));}
 @media (max-width:700px){ .pan-kpis-2{grid-template-columns:1fr;} }
-.pan-sel-acao{flex:1 1 420px; max-width:640px;} .pan-sel-acao select{width:100%;}
+.pan-sel-acao{flex:1 1 420px; max-width:640px; min-width:0;} .pan-sel-acao select{width:100%; min-width:0;}
+@media (max-width:560px){ .pan-sel-acao{flex:1 1 100%;} }
 .pan-tm-cab{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 20px; margin:28px 0 10px;}
-.pan-tm-cab .pan-graf-rot{margin:0;} .pan-tm-cab .pan-check{margin:0;}
+.pan-tm-cab .pan-graf-rot{margin:0;}

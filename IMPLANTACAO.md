@@ -1,3 +1,25 @@
+# Atualização v6.12.2 · Ações do orçamento no crédito sem direcionamento (03/12/2026)
+
+## 1 · Firebase
+Nada a fazer.
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## 3 · Cadastros (recomendado)
+Em Administração → Cadastros → **Ações**, inclua a descrição das ações que aparecem como "sem descrição no cadastro de ações". Os relatórios de créditos e de execução não trazem o nome da ação, e o de dotações o corta em 60 caracteres.
+
+## O que mudou
+- **Crédito sem direcionamento, seleção Ação do Orçamento:**
+  - lista só as ações com crédito sem direcionamento, conforme a origem, as emendas e a unidade escolhidas;
+  - se a unidade escolhida não tem crédito sem direcionamento na ação selecionada, a seleção volta para todas as ações;
+  - cada ação vem com o nome do cadastro; na falta dele, com o nome do relatório de dotações, terminado em "…" quando vem cortado.
+- **Gráfico:** sai a caixa "Incluir a Reitoria no gráfico".
+- **Nomes das ações:** mais acentos e siglas corrigidos (Exigência, Específica, Deficiência, Extensão, RFEPCT…).
+- **Celular:** a tela não rola mais para o lado.
+
+---
+
 # Atualização v6.12.1 · Ajustes (03/12/2026)
 
 ## 1 · Firebase

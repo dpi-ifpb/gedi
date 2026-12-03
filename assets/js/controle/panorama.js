@@ -4,7 +4,7 @@
  * à visão. Os números ficam guardados enquanto nada muda, para ir e voltar entre as telas sem recalcular.
  */
 const PAN_ORIGEM_CHAVE = 'gedi.panorama.origem', PAN_EMENDA_CHAVE = 'gedi.panorama.emenda';
-const PAN = { semdirSemReitoria: false, semdirUG: '', bruto: null, emenda: (() => { try { return localStorage.getItem(PAN_EMENDA_CHAVE) || ''; } catch(e){ return ''; } })(), origem: (() => { try { const v = localStorage.getItem(PAN_ORIGEM_CHAVE); if(['todos', 'proprio', 'descentralizado'].includes(v)) return v; } catch(e){} return 'todos'; })(), ano: null, carregando: false, tela: 'resumo', ug: null, versao: 0, calc: null, focoAntes: null, outrosVer: 'ug', outrosBusca: '', semdirAcao: '' };
+const PAN = { semdirUG: '', bruto: null, emenda: (() => { try { return localStorage.getItem(PAN_EMENDA_CHAVE) || ''; } catch(e){ return ''; } })(), origem: (() => { try { const v = localStorage.getItem(PAN_ORIGEM_CHAVE); if(['todos', 'proprio', 'descentralizado'].includes(v)) return v; } catch(e){} return 'todos'; })(), ano: null, carregando: false, tela: 'resumo', ug: null, versao: 0, calc: null, focoAntes: null, outrosVer: 'ug', outrosBusca: '', semdirAcao: '' };
 const PAN_TELAS = ['resumo', 'semdir', 'semdirug', 'execucao', 'outros', 'caminho'];
 
 
@@ -28,6 +28,7 @@ async function renderPanorama(){
     } catch(e){ el.innerHTML = estadoErro(traduzirErro(e)); return; }
     if(paginaAtual !== 'panorama' || ano !== PAN.ano) return;
     PAN.bruto = { chave: base, l, emendas: emendasDoExercicio(l) };
+    NOMES_ACOES_TG = nomesAcoesTG(l);
     PAN.calc = null;
   }
   // emendas: só as modalidades que o IFPB teve no ano; o filtro escolhido vale para todos os números
@@ -43,10 +44,10 @@ async function renderPanorama(){
   const { vm, l } = PAN.calc;
   if(PAN.tela === 'caminho' && !PAN.ug) PAN.tela = 'outros';
   if(PAN.tela === 'semdirug' && !PAN.ug) PAN.tela = 'semdir';
-  if(PAN.semdirAcao && !acoesComSaldoPorUG(vm.P, PAN.origem).includes(PAN.semdirAcao)) PAN.semdirAcao = '';
   // a origem do crédito escolhida acompanha o usuário nas telas de detalhe
   if(PAN.semdirUG && !vm.P.ugs.some(u => u.ug === PAN.semdirUG)) PAN.semdirUG = '';
-  const html = PAN.tela === 'semdir' ? htmlPanSemDir(vm, PAN.semdirAcao, PAN.origem, PAN.semdirUG, PAN.semdirSemReitoria)
+  if(PAN.semdirAcao && !acoesSemDirecionamento(vm.P, PAN.origem, PAN.semdirUG).includes(PAN.semdirAcao)) PAN.semdirAcao = '';
+  const html = PAN.tela === 'semdir' ? htmlPanSemDir(vm, PAN.semdirAcao, PAN.origem, PAN.semdirUG)
     : PAN.tela === 'semdirug' ? htmlPanSemDirUG(vm, PAN.ug, PAN.origem)
     : PAN.tela === 'execucao' ? htmlPanExecucao(vm, PAN.origem)
     : PAN.tela === 'outros' ? htmlPanOutros(vm, PAN.outrosVer, PAN.outrosBusca)
@@ -96,7 +97,6 @@ function panEmenda(v){
   try { localStorage.setItem(PAN_EMENDA_CHAVE, PAN.emenda); } catch(e){}
   renderPanorama();
 }
-function panSemDirReitoria(tirar){ PAN.semdirSemReitoria = !!tirar; renderPanorama(); }
 // unidade escolhida no select ou no treemap; '' = todas
 function panSemDirFiltroUG(ug){ PAN.semdirUG = ug || ''; if(ug) PAN.ug = ug; renderPanorama(); }
 // sem direcionamento: uma ação em todas as UGs
