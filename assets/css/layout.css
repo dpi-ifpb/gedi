@@ -248,11 +248,11 @@ body{font-size:15.5px; line-height:1.55;}
 .sidebar.collapsed .nav-list-wrap .nav-section-label{margin:14px 8px !important;}
 
 /* ---------- subfaixa (projeto gráfico) ----------
-   Barra colada logo abaixo da faixa do topo, presa a ela durante a rolagem, em lilás.
+   Barra colada logo abaixo da faixa do topo, presa a ela durante a rolagem, sem cor própria (fundo da página, para o conteúdo não aparecer por trás ao rolar).
    Só existe nas telas que a usam (ex.: Panorama, com a situação dos relatórios importados).
    --faixa-h é medido pelo app.js (altura da faixa do topo). */
 .subfaixa{position:sticky; top:var(--faixa-h, 73px); z-index:19; display:flex; align-items:center; justify-content:flex-end; gap:8px 14px; flex-wrap:wrap;
-  padding:8px 32px; background:#C9B6E8;}
+  padding:8px 32px; background:var(--bg); border-bottom:1px solid var(--border);}
 .subfaixa-rotulo{font-family:var(--mono); font-size:11px; font-weight:500; letter-spacing:.14em; text-transform:uppercase; color:var(--c1);}
 @media (max-width:768px){ .subfaixa{padding:7px 14px; justify-content:flex-start; flex-wrap:nowrap;} .subfaixa-rotulo{display:none;}
   .subfaixa > .pan-fontes{flex-wrap:nowrap; overflow-x:auto; justify-content:flex-start; scrollbar-width:none;} }
