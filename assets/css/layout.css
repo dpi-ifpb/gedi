@@ -87,11 +87,10 @@ body{font-size:15.5px; line-height:1.55;}
    N1 título da tela (.topbar h1): Oswald, caixa alta, roxo escuro.
    N2 subtela (.titulo-n2): caixa alta, roxo escuro, sobre fio fino magenta com trecho grosso no início; texto (.texto-n2) abaixo.
    N3 seção (.ig-h3 e equivalentes): roxo escuro, sobre fio fino coral com trecho grosso no início.
-   N4 subseção (.ig-h4, monoespaçada em caixa alta). A trilha (.trilha) fica acima do título da tela.
+   N4 subseção (.ig-h4, monoespaçada em caixa alta). A trilha (.trilha) fica logo abaixo do título da tela.
    Espaços: --esp-antes-titulo antes de N2 e N3; --esp-apos-fio depois do fio, até o texto. */
-.trilha{display:flex; flex-wrap:wrap; align-items:center; gap:2px 7px; margin:0 0 28px; font-size:13px; line-height:1.4; color:#6B5F69;}
+.trilha{display:flex; flex-wrap:wrap; align-items:center; gap:2px 7px; margin:8px 0 0; font-size:13px; line-height:1.4; color:#6B5F69;}
 /* com trilha, ela fica perto da faixa do topo; dela ao título, o mesmo espaço que a faixa tem do título sem trilha */
-.topbar:has(.trilha:not([hidden])){padding-top:12px;}
 .trilha[hidden]{display:none;}
 .trilha a{color:var(--c2); text-decoration:underline; text-decoration-color:transparent; text-underline-offset:3px; min-height:24px; display:inline-flex; align-items:center;}
 .trilha a:hover, .trilha a:focus-visible{text-decoration-color:var(--c2);}
@@ -151,7 +150,7 @@ body{font-size:15.5px; line-height:1.55;}
 }
 .form-voltar:hover{color:var(--c1); text-decoration:underline;}
 .form-pagina{padding-top:12px !important;}
-.form-topo .trilha{margin-bottom:28px;}
+.form-topo .trilha{margin:8px 0 0;}
 /* título do formulário = N1 (o mesmo das telas) */
 .form-topo h1{font-family:'Oswald', 'Plus Jakarta Sans', system-ui, sans-serif; font-size:44px; line-height:1.1; font-weight:700; text-transform:uppercase; letter-spacing:.005em; color:var(--c1);}
 @media (max-width:768px){ .form-topo h1{font-size:32px;} }
