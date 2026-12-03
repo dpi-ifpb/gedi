@@ -105,6 +105,8 @@ const FAQ_SECOES = [
       r: 'Da tela <b>Integrações → Tesouro Gerencial</b>: dotações, créditos (notas de crédito) e execução (empenhos, liquidações e pagamentos). O <b>Panorama</b> reúne tudo por ação e por unidade.' },
     { p: 'O que muda com a “Origem do crédito” no Panorama?',
       r: 'O seletor escolhe o crédito que a tela mostra: <b>Orçamento próprio</b> (UO do IFPB), <b>Créditos de outros órgãos</b> (TED e destaques) ou <b>Todos</b>. Os cards, a composição, o gráfico e a tabela por ação passam a mostrar só a origem escolhida. Os créditos de outros órgãos chegam disponíveis (sem indisponível) e precisam ser executados como o crédito do IFPB: a separação só mostra a fonte.' },
+    { p: 'Como vejo só as emendas parlamentares no Panorama?',
+      r: 'Use o filtro <b>Emendas parlamentares</b>, ao lado de Origem do crédito: <b>Só emendas</b> ou uma modalidade (individuais, de bancada, de comissão ou de relator — resultado primário 6 a 9). Só aparecem as modalidades que o IFPB teve no exercício. O filtro combina com a origem (por exemplo, emendas de outros órgãos) e vale também nas telas de detalhe.' },
     { p: 'O que são restos a pagar pagos e não pagos?',
       r: '<b>Pagos</b>: o que foi pago neste exercício de empenhos feitos em anos anteriores. <b>Não pagos</b>: o que ainda falta desses empenhos (inscrito + reinscrito − cancelado − pago), em duas partes: <b>a pagar</b> (já liquidado, falta só o pagamento) e <b>a liquidar</b> (o bem ou serviço ainda não foi atestado).' },
     { p: 'O que é “disponível sem direcionamento” no Panorama?',

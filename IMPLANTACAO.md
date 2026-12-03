@@ -1,3 +1,31 @@
+# Atualização v6.12 · Emendas, treemap e paleta dos gráficos (03/12/2026)
+
+## 1 · Firebase
+Nada a fazer.
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## O que mudou
+- **Emendas parlamentares:** novo filtro ao lado de Origem do crédito.
+  - Opções: todos os créditos, só emendas ou uma modalidade (RP 6 a 9). Só aparecem as que o IFPB teve no exercício; sem emendas, o filtro fica desabilitado.
+  - Combina com qualquer origem e vale para todos os números do Panorama e das telas de detalhe.
+- **Crédito sem direcionamento:**
+  - treemap por unidade ou, com a unidade escolhida, por ação;
+  - busca por **Unidade** e por **Ação do Orçamento**, que podem ser usadas juntas;
+  - o clique num bloco aplica o filtro;
+  - opção de tirar a Reitoria do gráfico;
+  - card de detalhe da unidade.
+- **Popup da ação:** título "Ação do orçamento · código", e o nome da ação passa a ser a primeira chave/valor. Rótulos na cor dos títulos e valores na cor do texto básico (padrão de todos os popups).
+- **Nomes das ações** só com as iniciais em maiúscula, com acentos comuns devolvidos.
+- **Paleta dos gráficos**, mescla de verdes, amarelo, roxo e rosa, aplicada a:
+  - treemap;
+  - composição do crédito;
+  - gráfico "Ao longo do ano": crédito em amarelo, direcionado em verde;
+  - barras de idade, de direcionamento (verde = direcionado, amarelo = sem direcionamento), de recebido × previsto e de empenho e pagamento.
+
+---
+
 # Atualização v6.11 · Panorama reorganizado (03/12/2026)
 
 ## 1 · Firebase

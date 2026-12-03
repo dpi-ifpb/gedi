@@ -359,8 +359,8 @@ function desenharGraficoPanorama(P, sistemico, rotuloCredito){
   if(panGraficoInstancia && panGraficoInstancia.destroy) panGraficoInstancia.destroy();
   const meses = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   const css = getComputedStyle(document.documentElement);
-  // paleta dos gráficos (base.css): crédito em verde escuro, direcionado em amarelo; a área entre as linhas é o sem direcionamento
-  const c1 = (css.getPropertyValue('--gf2') || '#314641').trim(), c2 = (css.getPropertyValue('--gf6') || '#F2BB13').trim();
+  // paleta dos gráficos (base.css): crédito em amarelo, direcionado no verde mais claro; a área entre as linhas é o sem direcionamento
+  const c1 = (css.getPropertyValue('--gf6') || '#F2BB13').trim(), c2 = (css.getPropertyValue('--gf4') || '#526863').trim();
   panGraficoInstancia = new Chart(cv.getContext('2d'), {
     type: 'line',
     data: {
