@@ -247,12 +247,12 @@ body{font-size:15.5px; line-height:1.55;}
 .nav-list-wrap .nav-section-label{margin:28px 12px 6px !important;}
 .sidebar.collapsed .nav-list-wrap .nav-section-label{margin:14px 8px !important;}
 
-/* ---------- rodapé fixo (projeto gráfico) ----------
-   Barra no pé da área de conteúdo, presa embaixo durante a rolagem, num tom bem suave do coral do projeto (--c3, o do
-   "disponível sem direcionamento" na barra de composição do crédito).
-   Só existe nas telas que a usam (ex.: Panorama, com a situação dos relatórios importados). */
-.rodape{position:sticky; bottom:0; z-index:20; display:flex; align-items:center; justify-content:flex-end; gap:8px 14px; flex-wrap:wrap;
-  padding:10px 32px; background:#FBE9E4; border-top:1px solid #F3CFC6; margin-top:24px;}
-.rodape-rotulo{font-family:var(--mono); font-size:11px; font-weight:500; letter-spacing:.14em; text-transform:uppercase; color:var(--c1);}
-@media (max-width:768px){ .rodape{padding:8px 14px; justify-content:flex-start; flex-wrap:nowrap;} .rodape-rotulo{display:none;}
-  .rodape > .pan-fontes{flex-wrap:nowrap; overflow-x:auto; justify-content:flex-start; scrollbar-width:none;} }
+/* ---------- subfaixa (projeto gráfico) ----------
+   Barra colada logo abaixo da faixa do topo, presa a ela durante a rolagem, no roxo do menu lateral.
+   Só existe nas telas que a usam (ex.: Panorama, com a situação dos relatórios importados).
+   --faixa-h é medido pelo app.js (altura da faixa do topo). */
+.subfaixa{position:sticky; top:var(--faixa-h, 73px); z-index:19; display:flex; align-items:center; justify-content:flex-end; gap:8px 14px; flex-wrap:wrap;
+  padding:8px 32px; background:var(--c1);}
+.subfaixa-rotulo{font-family:var(--mono); font-size:11px; font-weight:500; letter-spacing:.14em; text-transform:uppercase; color:rgba(255,255,255,.66);}
+@media (max-width:768px){ .subfaixa{padding:7px 14px; justify-content:flex-start; flex-wrap:nowrap;} .subfaixa-rotulo{display:none;}
+  .subfaixa > .pan-fontes{flex-wrap:nowrap; overflow-x:auto; justify-content:flex-start; scrollbar-width:none;} }
