@@ -1,3 +1,16 @@
+# Atualização v6.12.4 · Página sem faixa vazia abaixo do menu (03/12/2026)
+
+## 1 · Firebase
+Nada a fazer.
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## O que mudou
+- **Rolagem da página:** a tabela para leitores de tela do treemap ficava presa à página inteira e a esticava. Aparecia uma faixa vazia abaixo do menu e do conteúdo, e o treemap era cortado. Agora o conteúdo contém esses elementos e só ele rola, com o menu em toda a altura.
+
+---
+
 # Atualização v6.12.3 · Escopo do Panorama, treemap e faixa do topo (03/12/2026)
 
 ## 1 · Firebase
