@@ -770,6 +770,8 @@ const Repo = (() => {
     id, tipo: d.tipo, ano: d.ano, arquivo: d.arquivo || '', digital: d.digital || '', origem: d.origem || 'manual',
     codificacao: d.codificacao || '', resumo: d.resumo || {}, nomes: d.nomes || {}, partes: d.partes || 0,
     status: d.status || 'ativo', motivo: d.motivo || '', partesDescartadas: !!d.partesDescartadas,
+    criadoPor: d.criadoPor || '', email: d.email || null, motivosRevisao: d.motivosRevisao || [],
+    revisadoPor: d.revisadoPor || '', revisadoEm: paraData(d.revisadoEm),
     em: paraData(d.criadoEm), removidoEm: paraData(d.removidoEm),
   });
   const integracoes = {
@@ -826,6 +828,16 @@ const Repo = (() => {
         por: emailAtual(), em: agora(), alteracoes: { status: { de: 'ativo', para: 'removido' }, motivo: { de: null, para: motivo } } });
       await b.commit();
     },
+    // importação automática que aguardava revisão: aprovar (passa a valer) ou descartar (fica removida)
+    async revisar(loteId, aprovar, motivo){
+      const ref = db().collection('tg_lotes').doc(loteId);
+      const b = db().batch();
+      const para = aprovar ? 'ativo' : 'removido';
+      b.update(ref, { status: para, revisadoPor: emailAtual(), revisadoEm: agora(), ...(aprovar ? {} : { motivo, removidoPor: emailAtual(), removidoEm: agora() }) });
+      b.set(db().collection('historico').doc(`tg_lotes_${loteId}_r`), { entidade: 'tg_lotes', docId: loteId, versao: 2, acao: aprovar ? 'aprovar' : 'descartar',
+        por: emailAtual(), em: agora(), alteracoes: { status: { de: 'revisao', para }, ...(aprovar ? {} : { motivo: { de: null, para: motivo } }) } });
+      await b.commit();
+    },
     // apaga as linhas de uma importação antiga (o resumo continua no histórico)
     async descartarPartes(loteId){
       const ref = db().collection('tg_lotes').doc(loteId);
@@ -837,7 +849,41 @@ const Repo = (() => {
     },
   };
 
+  /* ---------------- importação automática ----------------
+   * tg_automatica/agenda: ligada ou não, dias e horários (só o administrador altera; fica no histórico)
+   * tg_automatica/estado: o que a conta do GEDI informa a cada verificação; e as verificações em
+   * tg_automatica/estado/verificacoes/{id}. O pedido "verificar agora" fica na própria agenda. */
+  const automatica = {
+    async ler(){
+      const col = db().collection('tg_automatica');
+      const [a, e, v] = await Promise.all([col.doc('agenda').get(), col.doc('estado').get(),
+        col.doc('estado').collection('verificacoes').orderBy('em', 'desc').limit(15).get().catch(() => ({ docs: [] }))]);
+      const ag = a.exists ? a.data() : {};
+      return {
+        agenda: { ativa: !!ag.ativa, dias: ag.dias || [1, 2, 3, 4, 5], horarios: ag.horarios || ['07:00'],
+          atualizadoPor: ag.atualizadoPor || '', atualizadoEm: paraData(ag.atualizadoEm),
+          pedido: ag.pedido ? { por: ag.pedido.por, em: paraData(ag.pedido.em) } : null },
+        estado: e.exists ? { ...e.data(), ultimaEm: paraData(e.data().ultimaEm) } : null,
+        verificacoes: v.docs.map(d => ({ id: d.id, ...d.data(), em: paraData(d.data().em) })),
+      };
+    },
+    async salvarAgenda(nova, antiga){
+      const ref = db().collection('tg_automatica').doc('agenda');
+      const b = db().batch();
+      const dados = { ativa: !!nova.ativa, dias: nova.dias, horarios: nova.horarios };
+      b.set(ref, { ...dados, atualizadoPor: emailAtual(), atualizadoEm: agora() }, { merge: true });
+      const alt = {};
+      ['ativa', 'dias', 'horarios'].forEach(k => { if(JSON.stringify(antiga[k]) !== JSON.stringify(dados[k])) alt[k] = { de: antiga[k], para: dados[k] }; });
+      b.set(db().collection('historico').doc(`tg_automatica_agenda_${Date.now()}`), { entidade: 'tg_automatica', docId: 'agenda', acao: 'editar', por: emailAtual(), em: agora(), alteracoes: alt });
+      await b.commit();
+    },
+    async pedirVerificacao(){
+      await db().collection('tg_automatica').doc('agenda').set({ pedido: { por: emailAtual(), em: agora() } }, { merge: true });
+    },
+  };
+
   return {
+    automatica,
     usuarios, unidades, ugrs, pecas, origens, acoes, ptres, posicoes, financiadores, receitas, transferencias, despesas, historico,
     aplicarDadosBasicos, ID_REGEX, ID_LEGADO_REGEX, montarIdBase, idCompleto, codificarBeneficiarias,
     decodificarBeneficiarias, precisaTransferencia, statusTransferencia, TIPOS_TRANSF, integracoes,

@@ -26,7 +26,7 @@ function cartaoSituacao(tipo, v, podeEnviar){
     <div class="kpi-label">${rel.nome} · ${v.ano}</div>
     <div class="ig-sit-v">Dados até ${igData(v.resumo.cobreAte)}</div>
     <div class="kpi-sub"><span class="ig-chip ${emDia ? 'ok' : 'alerta'}">${emDia ? 'Em dia' : `Atrasado: ${atraso} ${atraso === 1 ? 'dia útil' : 'dias úteis'} sem dados novos`}</span></div>
-    <div class="kpi-sub">Importado em ${igDataHora(v.em)} · ${v.origem === 'email' ? 'e-mail' : 'envio manual'} · ${igNum(v.resumo.linhas)} linhas</div>
+    <div class="kpi-sub">Importado em ${igDataHora(v.em)} · ${v.origem === 'automatica' ? 'importação automática' : 'envio manual'} · ${igNum(v.resumo.linhas)} linhas</div>
   </div>`;
 }
 function avisoParExecucao(ano, ex, ev){
@@ -36,14 +36,16 @@ function avisoParExecucao(ano, ex, ev){
   if(s === 'datas') return `<div class="aviso-caixa aviso-cancelada"><strong>Execuções e eventos estão em datas diferentes</strong><p>Execuções até ${igData(ex.resumo.cobreAte)}; eventos até ${igData(ev.resumo.cobreAte)}. Envie os dois do mesmo dia para que se confiram.</p></div>`;
   return '';
 }
-const chipSituacaoLote = s => s === 'removido' ? `<span class="ig-chip removido">Removida</span>` : s === 'vigente' ? `<span class="ig-chip ok">Vigente</span>` : `<span class="ig-chip">Substituída</span>`;
+const chipSituacaoLote = s => s === 'removido' ? `<span class="ig-chip removido">Removida</span>` : s === 'vigente' ? `<span class="ig-chip ok">Vigente</span>` : s === 'revisao' ? `<span class="ig-chip alerta">Aguardando revisão</span>` : `<span class="ig-chip">Substituída</span>`;
+const origemDoLote = l => l.origem === 'automatica' ? `<span class="ig-origem ig-origem-auto">Importação automática</span>` : `<span class="ig-origem">Envio manual</span>`;
 // vm = { lotes, situacoes (id → situação), cartoes: [[tipo, vigente]], ano, ex, ev, podeEnviar }
 function htmlImportacoes(vm){
   return `
     <div class="kpi-row ig-sits">${vm.cartoes.map(([tipo, v]) => cartaoSituacao(tipo, v, vm.podeEnviar)).join('')}</div>
     ${vm.ano ? avisoParExecucao(vm.ano, vm.ex, vm.ev) : ''}
-    <div class="aviso-caixa ig-info"><strong>Como os arquivos chegam</strong>
-      <p>Por enquanto, os relatórios do Tesouro Gerencial são enviados aqui, na aba “Enviar arquivo”. A leitura automática das submissões que chegam ao e-mail do GEDI vem numa próxima etapa e vai usar exatamente o mesmo processamento; o envio manual continua disponível para forçar uma atualização.</p></div>
+    ${vm.emRevisao.length ? `<div class="aviso-caixa ig-revisao-aviso"><strong>${vm.emRevisao.length} importação(ões) automática(s) aguardando revisão</strong>
+      <p>Trouxeram diferenças fortes em relação à importação vigente e só passam a valer depois de aprovadas. ${vm.podeEnviar ? 'Use <b>Revisar</b> na linha da importação.' : 'Quem importa os relatórios pode aprovar ou descartar.'}</p></div>` : ''}
+    <p class="form-nota ig-nota">Os relatórios chegam de duas formas, com o mesmo processamento: pela <b>importação automática</b>, que lê as submissões enviadas ao e-mail do GEDI ${vm.auto ? (vm.auto.ativa ? `(ativa${vm.proxima ? `; próxima verificação ${igDataHora(vm.proxima)}` : ''})` : '(desativada)') : ''}, e pelo <b>envio manual</b>, na aba “Enviar arquivo”.</p>
     <div class="result-count">${vm.lotes.length} importação(ões) registrada(s)</div>
     <div class="panel"><table class="tabela-cartoes ig-hist">
       <thead><tr><th>Recebido em</th><th>Relatório</th><th class="th-center">Exercício</th><th>Arquivo</th><th class="num th-center">Linhas</th><th>Mudanças</th><th class="th-center">Dados até</th><th class="th-center">Situação</th><th class="th-center">Ações</th></tr></thead>
@@ -51,15 +53,15 @@ function htmlImportacoes(vm){
         const r = l.resumo || {};
         const mud = r.primeira ? 'primeira importação' : [r.novas ? `${igNum(r.novas)} nova(s)` : '', r.alteradas ? `${igNum(r.alteradas)} alterada(s)` : '', r.sairam ? `${igNum(r.sairam)} saíram` : ''].filter(Boolean).join(' · ') || 'nenhuma';
         return `<tr class="${l.status === 'removido' ? 'linha-inativa' : ''}">
-          <td>${igDataHora(l.em)}<div class="fase-pct" style="font-family:inherit;">${l.origem === 'email' ? 'por e-mail' : 'envio manual'}</div></td>
+          <td>${igDataHora(l.em)}<div>${origemDoLote(l)}</div></td>
           <td>${TG.RELATORIOS_TG[l.tipo] ? TG.RELATORIOS_TG[l.tipo].nome : l.tipo}</td>
           <td style="text-align:center;">${l.ano}</td>
-          <td class="desc-cell ig-arq">${escapeHtml(l.arquivo)}${l.status === 'removido' && l.motivo ? `<div class="fase-pct" style="font-family:inherit;">Motivo da remoção: ${escapeHtml(l.motivo)}</div>` : ''}${l.partesDescartadas ? `<div class="fase-pct" style="font-family:inherit;">Linhas descartadas (importação antiga); o resumo foi mantido.</div>` : ''}</td>
+          <td class="desc-cell ig-arq">${escapeHtml(l.arquivo)}${l.status === 'revisao' && l.motivosRevisao.length ? `<div class="fase-pct ig-motivo-rev">${l.motivosRevisao.map(escapeHtml).join('; ')}</div>` : ''}${l.status === 'removido' && l.motivo ? `<div class="fase-pct" style="font-family:inherit;">Motivo da remoção: ${escapeHtml(l.motivo)}</div>` : ''}${l.partesDescartadas ? `<div class="fase-pct" style="font-family:inherit;">Linhas descartadas (importação antiga); o resumo foi mantido.</div>` : ''}</td>
           <td class="num">${igNum(r.linhas)}</td>
           <td>${mud}</td>
           <td style="text-align:center;">${igData(r.cobreAte)}</td>
           <td style="text-align:center;">${chipSituacaoLote(vm.situacoes.get(l.id))}</td>
-          <td><div class="linha-acoes">${vm.podeEnviar && l.status === 'ativo' ? `<button class="linha-btn perigo" onclick="pedirRemocaoTG('${escapeAttr(l.id)}')">Remover</button>` : ''}</div></td>
+          <td><div class="linha-acoes">${vm.podeEnviar && l.status === 'revisao' ? `<button class="linha-btn" onclick="revisarLoteTG('${escapeAttr(l.id)}')">Revisar</button>` : ''}${vm.podeEnviar && l.status === 'ativo' ? `<button class="linha-btn perigo" onclick="pedirRemocaoTG('${escapeAttr(l.id)}')">Remover</button>` : ''}</div></td>
         </tr>`;
       }).join('') || `<tr><td colspan="9" class="muted" style="padding:24px 26px;">Nenhuma importação ainda.</td></tr>`}</tbody>
     </table></div>`;
@@ -96,8 +98,8 @@ function htmlEnvio(vm){
   return `
     <div class="panel ig-envio">
       <label class="ig-soltar" for="igArquivo" id="igSoltar">
-        <input type="file" id="igArquivo" accept=".csv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple onchange="lerArquivosTG(this.files)">
-        <b>${vm.lendo ? 'Lendo o arquivo…' : 'Escolha ou arraste os arquivos exportados do Tesouro Gerencial (CSV ou Excel)'}</b>
+        <input type="file" id="igArquivo" accept=".zip,.csv,.txt,.xlsx,application/zip,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple onchange="lerArquivosTG(this.files)">
+        <b>${vm.lendo ? 'Lendo o arquivo…' : 'Escolha ou arraste os arquivos exportados do Tesouro Gerencial (CSV, Excel ou o zip da submissão)'}</b>
         <small>Relatórios aceitos: ${Object.values(TG.RELATORIOS_TG).map(r => r.nome).join(', ')}. O GEDI reconhece cada relatório pelas colunas. Pode escolher vários arquivos de uma vez (por exemplo, Execuções e Execuções – eventos): eles são conferidos e importados um de cada vez.</small>
       </label>
     </div>
@@ -358,4 +360,86 @@ function htmlDetalheNE(d){
         </tr>`).join('')}</tbody>
       </table></div>
     </div>`;
+}
+
+/* ---------------- importação automática ---------------- */
+// formulário de revisão de uma importação automática com diferenças fortes
+function htmlFormRevisaoTG(l, vigente){
+  const r = l.resumo || {}, v = vigente ? vigente.resumo || {} : {};
+  const lin = (rot, a, b) => `<tr><td>${rot}</td><td class="num">${b}</td><td class="num">${a}</td></tr>`;
+  const val = k => r[k] != null ? fmtBRL(r[k]) : '—', valV = k => v[k] != null ? fmtBRL(v[k]) : '—';
+  const campo = l.tipo === 'dotacao' ? ['atualizada', 'Dotação atualizada'] : ['execucao', 'eventos'].includes(l.tipo) ? ['empenhado', 'Empenhado'] : null;
+  return `
+    <p class="form-nota">Importação automática de <b>${TG.RELATORIOS_TG[l.tipo].nome} ${l.ano}</b>${l.email && l.email.recebidoEm ? `, do e-mail recebido em ${igDataHora(l.email.recebidoEm.toDate ? l.email.recebidoEm.toDate() : new Date(l.email.recebidoEm))}` : ''} (arquivo ${escapeHtml(l.arquivo)}).</p>
+    <div class="aviso-caixa ig-revisao-aviso"><strong>Por que precisa de revisão</strong><ul class="ig-lista">${l.motivosRevisao.map(m => `<li>${escapeHtml(m)}</li>`).join('')}</ul></div>
+    <div class="panel"><table class="ig-rev-tab"><thead><tr><th></th><th class="num th-center">Vigente</th><th class="num th-center">Esta importação</th></tr></thead><tbody>
+      ${lin('Linhas', igNum(r.linhas), vigente ? igNum(v.linhas) : '—')}
+      ${lin('Dados até', igData(r.cobreAte), vigente ? igData(v.cobreAte) : '—')}
+      ${campo ? lin(campo[1], val(campo[0]), valV(campo[0])) : ''}
+      <tr><td>Mudanças</td><td class="num" colspan="2">${igNum(r.novas || 0)} nova(s) · ${igNum(r.alteradas || 0)} alterada(s) · ${igNum(r.sairam || 0)} saíram</td></tr>
+    </tbody></table></div>
+    <fieldset class="ig-rev-escolha"><legend>Decisão</legend>
+      <label><input type="radio" name="igRevDecisao" value="aprovar" checked onchange="document.getElementById('igRevMotivoBox').hidden = true"> <span><b>Aprovar</b>: esta importação passa a valer no lugar da vigente.</span></label>
+      <label><input type="radio" name="igRevDecisao" value="descartar" onchange="document.getElementById('igRevMotivoBox').hidden = false"> <span><b>Descartar</b>: fica registrada como removida; a vigente continua valendo.</span></label>
+    </fieldset>
+    <div class="form-field" id="igRevMotivoBox" hidden><label for="igRevMotivo">Motivo do descarte</label><textarea id="igRevMotivo" rows="2" placeholder="Ex.: relatório exportado com filtro errado"></textarea></div>`;
+}
+
+// aba Importação automática · vm = { agenda, estado, verificacoes, edicao, podeEditar, proxima, salvando }
+function htmlAbaAutomatica(vm){
+  const a = vm.edicao, ed = vm.podeEditar, est = vm.estado;
+  const dis = ed ? '' : ' disabled';
+  const ult = vm.verificacoes[0];
+  const resumoVer = x => {
+    const p = [];
+    if(x.importados) p.push(`<span class="ig-chip ok">${x.importados} importada(s)</span>`);
+    if(x.revisao) p.push(`<span class="ig-chip alerta">${x.revisao} aguardando revisão</span>`);
+    if(x.identicos) p.push(`<span class="ig-chip">${x.identicos} idêntica(s), ignorada(s)</span>`);
+    if((x.erros || []).length) p.push(`<span class="ig-chip removido">${x.erros.length} erro(s)</span>`);
+    return p.join(' ') || '<span class="ig-chip">nada novo</span>';
+  };
+  return `
+    <div class="kpi-row ig-auto-cards">
+      <div class="kpi-card"><div class="kpi-label">Situação</div><div class="kpi-value ig-auto-val">${vm.agenda.ativa ? 'Ativa' : 'Desativada'}</div>
+        <div class="kpi-sub">${vm.agenda.ativa ? (vm.proxima ? `próxima verificação ${igDataHora(vm.proxima)}` : 'sem dia ou horário na agenda') : 'a caixa do GEDI não é verificada; o envio manual continua disponível'}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Última verificação</div><div class="kpi-value ig-auto-val">${ult ? igDataHora(ult.em) : '—'}</div>
+        <div class="kpi-sub">${ult ? `${ult.motivo === 'pedido' ? 'pedida na aplicação' : 'pela agenda'} · ${ult.emails || 0} e-mail(s) novo(s)` : 'ainda não houve verificação'}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Conta que importa</div><div class="kpi-value ig-auto-val">Caixa do GEDI</div>
+        <div class="kpi-sub">registrada nas importações como “${IG_AUTOMATICA_POR}”${est && est.versao ? ` · processamento v${escapeHtml(est.versao)}` : ''}</div></div>
+    </div>
+
+    <h3 class="ig-h3 pan-sec">Agenda</h3>
+    <div class="panel ig-agenda">
+      <label class="ig-interruptor"><input type="checkbox" role="switch" ${a.ativa ? 'checked' : ''}${dis} onchange="igAutoAtivar(this.checked)"><span class="ig-interruptor-trilho" aria-hidden="true"></span>
+        <span><b>Importação automática ${a.ativa ? 'ativa' : 'desativada'}</b><small>Desativada, a conta do GEDI não lê a caixa de e-mail e nada é importado automaticamente.</small></span></label>
+      <div class="ig-agenda-linha"><div class="ig-agenda-rot" id="igDiasRot">Dias da semana</div>
+        <div class="ig-dias" role="group" aria-labelledby="igDiasRot">${DIAS_SEMANA.map((d, i) => `<button type="button" class="ig-dia" aria-pressed="${a.dias.includes(i)}"${dis} onclick="igAutoDia(${i})">${d}</button>`).join('')}</div></div>
+      <div class="ig-agenda-linha"><div class="ig-agenda-rot" id="igHorRot">Horários</div>
+        <div class="ig-horarios" role="group" aria-labelledby="igHorRot">${a.horarios.map(h => `<span class="ig-hora">${h}${ed ? `<button type="button" onclick="igAutoRemoverHora('${h}')" aria-label="Remover o horário ${h}">×</button>` : ''}</span>`).join('') || '<span class="muted">nenhum horário</span>'}
+          ${ed && a.horarios.length < 6 ? `<span class="ig-hora-nova"><label class="sr-only" for="igNovaHora">Novo horário</label><input type="time" id="igNovaHora" step="900" value="13:00"><button type="button" class="acao-btn secundario" onclick="igAutoAdicionarHora()">Adicionar horário</button></span>` : ''}</div></div>
+      <p class="form-nota">Horário de Brasília. A verificação acontece até 15 minutos depois do horário marcado. Se a submissão passar a chegar uma vez por semana, basta deixar os horários: em cada verificação o GEDI importa só o que chegou de novo.</p>
+      ${ed ? `<div class="ig-agenda-acoes">
+        <button type="button" class="acao-btn" onclick="igAutoSalvar()"${vm.mudou ? '' : ' disabled'}>${vm.salvando ? 'Salvando…' : 'Salvar agenda'}</button>
+        <button type="button" class="acao-btn secundario" onclick="igAutoVerificarAgora()"${vm.agenda.pedido ? ' disabled' : ''}>${vm.agenda.pedido ? `Verificação pedida em ${igDataHora(vm.agenda.pedido.em)}` : 'Verificar agora'}</button>
+      </div>` : '<p class="form-nota">Só o administrador altera a agenda.</p>'}
+      ${vm.agenda.atualizadoEm ? `<p class="form-nota muted">Agenda alterada em ${igDataHora(vm.agenda.atualizadoEm)}.</p>` : ''}
+    </div>
+
+    <h3 class="ig-h3 pan-sec">Como a importação automática decide</h3>
+    <ul class="ig-lista ig-regras">
+      <li>Lê só as submissões do Tesouro Gerencial que chegam ao e-mail do GEDI, abre o zip e reconhece cada relatório pelas colunas, com o <b>mesmo processamento do envio manual</b>.</li>
+      <li>Arquivo idêntico a uma importação já feita (automática ou manual) é <b>ignorado</b>.</li>
+      <li>Diferenças fortes em relação à importação vigente deixam a importação <b>aguardando revisão</b>: mais de ${LIMITES_REVISAO.sairamPct}% das linhas deixaram de vir, o total caiu mais de ${LIMITES_REVISAO.quedaPct}% ou os dados são de antes da vigente.</li>
+      <li>Toda importação guarda quem a fez: o e-mail de quem enviou (manual) ou “${IG_AUTOMATICA_POR}” (automática); o histórico fica na auditoria.</li>
+    </ul>
+
+    <h3 class="ig-h3 pan-sec">Últimas verificações</h3>
+    <div class="panel"><table class="ig-verif">
+      <thead><tr><th>Quando</th><th>Por quê</th><th class="num th-center">E-mails novos</th><th class="num th-center">Arquivos</th><th>Resultado</th></tr></thead>
+      <tbody>${vm.verificacoes.map(x => `<tr>
+        <td>${igDataHora(x.em)}</td><td>${x.motivo === 'pedido' ? 'pedida na aplicação' : 'agenda'}</td>
+        <td class="num">${igNum(x.emails || 0)}</td><td class="num">${igNum(x.arquivos || 0)}</td>
+        <td>${resumoVer(x)}${(x.erros || []).length ? `<div class="fase-pct" style="font-family:inherit;">${x.erros.map(escapeHtml).join('; ')}</div>` : ''}</td></tr>`).join('')
+        || `<tr><td colspan="5" class="muted" style="padding:24px 26px;">Nenhuma verificação ainda.</td></tr>`}</tbody>
+    </table></div>`;
 }

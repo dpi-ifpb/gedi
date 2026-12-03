@@ -25,6 +25,7 @@ function diasUteisDesde(iso){
 // situação de uma importação no histórico: vigente, substituída ou removida
 function situacaoDoLote(lotes, l){
   if(l.status === 'removido') return 'removido';
+  if(l.status === 'revisao') return 'revisao';
   const v = loteVigenteEm(lotes, l.tipo, l.ano);
   return v && v.id === l.id ? 'vigente' : 'substituida';
 }
@@ -35,6 +36,47 @@ function situacaoParExecucao(ex, ev){
   if(!ex && ev) return 'falta_execucao';
   return ex.resumo.cobreAte !== ev.resumo.cobreAte ? 'datas' : null;
 }
+/* ---------------- importação automática ----------------
+ * As submissões do Tesouro Gerencial chegam por e-mail (zip com os CSVs) e são lidas pelo mesmo processamento
+ * do envio manual. Diferenças fortes em relação à importação vigente não entram direto: ficam aguardando revisão.
+ * Agenda: dias da semana (0 = domingo) e horários (HH:MM, horário de Brasília) em que a caixa é verificada. */
+const AUTOMATICA_PADRAO = { ativa: false, dias: [1, 2, 3, 4, 5], horarios: ['07:00'] };
+const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const IG_AUTOMATICA_POR = 'Importação automática';
+const LIMITES_REVISAO = { sairamPct: 2, quedaPct: 5 };
+// por que uma importação (automática) precisa de revisão antes de valer; [] = pode valer direto
+function motivosDeRevisao(tipo, resumo, vigente){
+  const m = [];
+  if(!vigente) return m;
+  const r = resumo || {}, v = vigente.resumo || {};
+  const base = v.linhas || 0;
+  if(base && r.sairam && r.sairam / base * 100 > LIMITES_REVISAO.sairamPct)
+    m.push(`${r.sairam} linha(s) da importação vigente não vieram (${(r.sairam / base * 100).toFixed(1).replace('.', ',')}%)`);
+  const campo = tipo === 'dotacao' ? 'atualizada' : tipo === 'execucao' || tipo === 'eventos' ? 'empenhado' : null;
+  if(campo && v[campo] > 0 && r[campo] != null && (v[campo] - r[campo]) / v[campo] * 100 > LIMITES_REVISAO.quedaPct)
+    m.push(`o total ${campo === 'atualizada' ? 'da dotação atualizada' : 'empenhado'} caiu ${((v[campo] - r[campo]) / v[campo] * 100).toFixed(1).replace('.', ',')}%`);
+  if(r.cobreAte && v.cobreAte && r.cobreAte < v.cobreAte) m.push(`os dados vão até ${r.cobreAte.split('-').reverse().join('/')}, antes da vigente (${v.cobreAte.split('-').reverse().join('/')})`);
+  return m;
+}
+// próxima verificação pela agenda (null = desativada ou sem horário)
+function proximaVerificacao(agenda, agora){
+  const a = agenda || AUTOMATICA_PADRAO;
+  if(!a.ativa || !(a.dias || []).length || !(a.horarios || []).length) return null;
+  const base = agora ? new Date(agora) : new Date();
+  for(let d = 0; d < 8; d++){
+    const dia = new Date(base); dia.setDate(base.getDate() + d);
+    if(!a.dias.includes(dia.getDay())) continue;
+    for(const h of [...a.horarios].sort()){
+      const [hh, mm] = h.split(':').map(Number);
+      const t = new Date(dia); t.setHours(hh, mm, 0, 0);
+      if(t > base) return t;
+    }
+  }
+  return null;
+}
+// quem fez a importação (a automática tem identificação própria)
+const autorDoLote = l => l.origem === 'automatica' ? IG_AUTOMATICA_POR : (l.criadoPor || '—');
+
 // arquivo lido (prévia) → resumo gravado com a importação
 function resumoDaImportacao(p){
   const c = p.conferencia;

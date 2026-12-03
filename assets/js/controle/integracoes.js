@@ -5,6 +5,7 @@
  */
 const IG = {
   aba: 'importacoes',
+  auto: null, autoEdicao: null, autoSalvando: false,
   ano: null,
   lotes: null, carregando: false, erro: '',
   linhas: {},            // cache: loteId → registros
@@ -45,9 +46,10 @@ function renderIntegracoes(){
   IG.ano = EXERCICIO.ano;   // o exercício vem da faixa do topo
   if(IG.aba === 'enviar' && !podeImportarTG()) IG.aba = 'importacoes';
   if(IG.aba === 'dotacao' && !podeVerDotacao()) IG.aba = 'importacoes';
+  if(IG.aba === 'automatica' && !podeImportarTG()) IG.aba = 'importacoes';
   const abas = [
     ['importacoes', 'Importações'],
-    ...(podeImportarTG() ? [['enviar', 'Enviar arquivo']] : []),
+    ...(podeImportarTG() ? [['enviar', 'Enviar arquivo'], ['automatica', 'Importação automática']] : []),
     ...(podeVerDotacao() ? [['dotacao', 'Dotações']] : []),
     ['nc', 'Créditos'],
     ['execucao', 'Execuções'],
@@ -55,7 +57,7 @@ function renderIntegracoes(){
   ];
   el.innerHTML = htmlCabIntegracoes({ abas, aba: IG.aba, erro: IG.erro });
   const corpo = document.getElementById('igCorpo');
-  ({ importacoes: abaImportacoes, enviar: abaEnviar, dotacao: abaDotacao, nc: abaNC, execucao: abaExecucao, como: abaComo })[IG.aba](corpo);
+  ({ importacoes: abaImportacoes, enviar: abaEnviar, automatica: abaAutomatica, dotacao: abaDotacao, nc: abaNC, execucao: abaExecucao, como: abaComo })[IG.aba](corpo);
 }
 function irAbaTG(aba){ IG.aba = aba; renderIntegracoes(); }
 // filtros das abas: grupo = dot | nc | ex
@@ -81,7 +83,78 @@ function abaImportacoes(el){
     situacoes: new Map(lotes.map(l => [l.id, situacaoDoLote(lotes, l)])),
     cartoes: tipos.map(t => [t, ano ? loteVigente(t, ano) : null]),
     ex: ano ? loteVigente('execucao', ano) : null, ev: ano ? loteVigente('eventos', ano) : null,
+    emRevisao: lotes.filter(l => l.status === 'revisao'),
+    auto: IG.auto ? IG.auto.agenda : null, proxima: IG.auto ? proximaVerificacao(IG.auto.agenda) : null,
   });
+  if(!IG.auto && podeImportarTG()) carregarAutomaticaTG().then(() => { if(IG.aba === 'importacoes' && paginaAtual === 'integracoes') abaImportacoes(el); });
+}
+// revisão de uma importação automática com diferenças fortes: aprovar ou descartar
+function revisarLoteTG(id){
+  const l = (IG.lotes || []).find(x => x.id === id);
+  if(!l || l.status !== 'revisao') return;
+  abrirFormModal({
+    titulo: `Revisar a importação automática de ${igDataHora(l.em)}`,
+    corpo: htmlFormRevisaoTG(l, loteVigente(l.tipo, l.ano)),
+    textoSalvar: 'Confirmar decisão',
+    aoSalvar: async () => {
+      const aprovar = (document.querySelector('input[name="igRevDecisao"]:checked') || {}).value !== 'descartar';
+      const motivo = aprovar ? '' : document.getElementById('igRevMotivo').value.trim();
+      if(!aprovar && motivo.length < 5) throw new Error('Escreva o motivo do descarte (pelo menos 5 caracteres).');
+      await Repo.integracoes.revisar(id, aprovar, motivo);
+      fecharFormModal();
+      mostrarToast(aprovar ? 'Importação aprovada: passa a valer.' : 'Importação descartada.');
+      await carregarLotesTG(true);
+      if(aprovar) descartarLinhasAntigasTG(l.tipo, l.ano);
+    },
+  });
+}
+
+/* ---------------- aba: importação automática ---------------- */
+const podeConfigurarAutomatica = () => temPerfil(P_ADMIN);
+async function carregarAutomaticaTG(){
+  try { IG.auto = await Repo.automatica.ler(); }
+  catch(e){ console.warn('Importação automática:', e); IG.auto = { agenda: { ...AUTOMATICA_PADRAO }, estado: null, verificacoes: [] }; }
+  IG.autoEdicao = { ativa: IG.auto.agenda.ativa, dias: [...IG.auto.agenda.dias], horarios: [...IG.auto.agenda.horarios] };
+}
+async function abaAutomatica(el){
+  if(!IG.auto){ el.innerHTML = estadoCarregando('Carregando a importação automática…'); await carregarAutomaticaTG(); if(IG.aba !== 'automatica') return; }
+  const ag = IG.auto.agenda, ed = IG.autoEdicao;
+  el.innerHTML = htmlAbaAutomatica({ agenda: ag, estado: IG.auto.estado, verificacoes: IG.auto.verificacoes, edicao: ed,
+    podeEditar: podeConfigurarAutomatica(), proxima: proximaVerificacao(ag), salvando: IG.autoSalvando,
+    mudou: JSON.stringify([ag.ativa, ag.dias, ag.horarios]) !== JSON.stringify([ed.ativa, ed.dias, ed.horarios]) });
+}
+function igAutoRedesenhar(){ const c = document.getElementById('igCorpo'); if(c && IG.aba === 'automatica') abaAutomatica(c); }
+function igAutoAtivar(v){ IG.autoEdicao.ativa = !!v; igAutoRedesenhar(); }
+function igAutoDia(d){
+  const s = new Set(IG.autoEdicao.dias); s.has(d) ? s.delete(d) : s.add(d);
+  IG.autoEdicao.dias = [...s].sort(); igAutoRedesenhar();
+}
+function igAutoAdicionarHora(){
+  const v = (document.getElementById('igNovaHora') || {}).value || '';
+  if(!/^\d{2}:\d{2}$/.test(v)){ mostrarToast('Escolha um horário.', true); return; }
+  if(!IG.autoEdicao.horarios.includes(v)) IG.autoEdicao.horarios = [...IG.autoEdicao.horarios, v].sort();
+  igAutoRedesenhar();
+}
+function igAutoRemoverHora(h){ IG.autoEdicao.horarios = IG.autoEdicao.horarios.filter(x => x !== h); igAutoRedesenhar(); }
+async function igAutoSalvar(){
+  if(!podeConfigurarAutomatica()) return;
+  const ed = IG.autoEdicao;
+  if(ed.ativa && (!ed.dias.length || !ed.horarios.length)){ mostrarToast('Para ativar, escolha pelo menos um dia e um horário.', true); return; }
+  IG.autoSalvando = true; igAutoRedesenhar();
+  try {
+    await Repo.automatica.salvarAgenda(ed, IG.auto.agenda);
+    mostrarToast('Agenda da importação automática salva.');
+    await carregarAutomaticaTG();
+  } catch(e){ mostrarToast(`Não foi possível salvar: ${traduzirErro(e)}`, true); }
+  IG.autoSalvando = false; igAutoRedesenhar();
+}
+async function igAutoVerificarAgora(){
+  if(!podeConfigurarAutomatica()) return;
+  try {
+    await Repo.automatica.pedirVerificacao();
+    mostrarToast('Verificação pedida: a caixa do GEDI será lida em até 15 minutos.');
+    await carregarAutomaticaTG(); igAutoRedesenhar();
+  } catch(e){ mostrarToast(`Não foi possível pedir a verificação: ${traduzirErro(e)}`, true); }
 }
 function pedirRemocaoTG(id){
   const l = (IG.lotes || []).find(x => x.id === id);
