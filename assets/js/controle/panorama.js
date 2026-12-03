@@ -32,16 +32,16 @@ async function renderPanorama(){
   const { vm, l } = PAN.calc;
   if(PAN.tela === 'caminho' && !PAN.ug) PAN.tela = 'outros';
   if(PAN.tela === 'semdirug' && !PAN.ug) PAN.tela = 'semdir';
-  if(PAN.semdirAcao && !acoesComSaldoPorUG(vm.P).includes(PAN.semdirAcao)) PAN.semdirAcao = '';
-  const html = PAN.tela === 'semdir' ? htmlPanSemDir(vm, PAN.semdirAcao)
-    : PAN.tela === 'semdirug' ? htmlPanSemDirUG(vm, PAN.ug)
-    : PAN.tela === 'execucao' ? htmlPanExecucao(vm)
+  if(PAN.semdirAcao && !acoesComSaldoPorUG(vm.P, PAN.origem).includes(PAN.semdirAcao)) PAN.semdirAcao = '';
+  // a origem do crédito escolhida acompanha o usuário nas telas de detalhe
+  const html = PAN.tela === 'semdir' ? htmlPanSemDir(vm, PAN.semdirAcao, PAN.origem)
+    : PAN.tela === 'semdirug' ? htmlPanSemDirUG(vm, PAN.ug, PAN.origem)
+    : PAN.tela === 'execucao' ? htmlPanExecucao(vm, PAN.origem)
     : PAN.tela === 'outros' ? htmlPanOutros(vm, PAN.outrosVer, PAN.outrosBusca)
     : PAN.tela === 'caminho' ? htmlPanCaminho(vm, caminhoDoCredito(PAN.ug, l.nc, l.ex))
     : htmlPanorama(vm, PAN.origem);
   el.innerHTML = `${html}<div id="panPopup"></div>`;
   desenharTrilhaPanorama(vm);
-  const fontes = document.getElementById('panFontes'); if(fontes) fontes.innerHTML = htmlFontesPanorama(vm);
   if(PAN.tela === 'outros' && PAN.outrosBusca) panOutrosBuscar(PAN.outrosBusca);
   if(PAN.tela === 'resumo'){
     const o = vm.origens[PAN.origem] || vm.origens.todos;
@@ -59,7 +59,7 @@ function panIr(tela, ug){
 }
 // trilha acima do título (só nas telas de detalhe): parte sempre do módulo › Panorama
 function desenharTrilhaPanorama(vm){
-  const nomes = { semdir: 'Onde está o crédito sem direcionamento', execucao: 'Execução por unidade', outros: 'Créditos de outros órgãos' };
+  const nomes = { semdir: 'Crédito sem direcionamento', execucao: 'Execução por unidade', outros: 'Créditos de outros órgãos' };
   const ug = () => { const u = vm.P.ugs.find(x => x.ug === PAN.ug); return u ? panNomeUG(u) : `UG ${PAN.ug}`; };
   const itens = PAN.tela === 'semdirug' ? [{ rotulo: nomes.semdir, onclick: "panIr('semdir')" }, { rotulo: ug() }]
     : PAN.tela === 'caminho' ? [{ rotulo: nomes.outros, onclick: "panIr('outros')" }, { rotulo: `Caminho do crédito · ${ug()}` }]

@@ -133,6 +133,11 @@ function calcularPanorama(dot, nc, ex, ano, escopo, dataRef){
     if(!porAD.has(x.acao)) porAD.set(x.acao, { acao: x.acao, credito: 0, indisponivel: 0, preEmpenhado: 0, empenhado: 0, liquidado: 0, pago: 0 });
     const y = porAD.get(x.acao); y.credito += x.credito; y.empenhado += x.empenhado; y.liquidado += x.liquidado; y.pago += x.pago;
   });
+  // por UG, para as telas de detalhe com a origem "créditos de outros órgãos"
+  r.ugs.forEach(u => { u.porAcaoOutros = []; });
+  [...acoesD.values()].forEach(x => { const u = r.ugs.find(y => y.ug === x.ug); if(u && (Math.abs(x.credito) >= 0.005 || Math.abs(x.empenhado) >= 0.005))
+    u.porAcaoOutros.push({ acao: x.acao, credito: x.credito, preEmpenhado: 0, empenhado: x.empenhado, liquidado: x.liquidado, pago: x.pago, direcionado: x.empenhado, semDirecionamento: x.credito - x.empenhado }); });
+  r.ugs.forEach(u => u.porAcaoOutros.sort((a, b) => a.acao.localeCompare(b.acao)));
   r.porAcaoOutros = [...porAD.values()].map(x => ({ ...x, disponivel: x.credito, direcionado: x.empenhado, semDirecionamento: x.credito - x.empenhado }))
     .filter(x => Math.abs(x.credito) >= 0.005 || Math.abs(x.empenhado) >= 0.005).sort((a, b) => a.acao.localeCompare(b.acao));
 
@@ -295,15 +300,43 @@ function montarOrigens(P, T, sistemico){
   return { proprio: fechar(proprio, 'proprio'), descentralizado: fechar(descentralizado, 'descentralizado'), todos: fechar(todos, 'todos') };
 }
 
+/* ---------------- números de cada UG pela origem do crédito ----------------
+ * As telas de detalhe acompanham a origem escolhida no Panorama. Orçamento próprio: o crédito do IFPB
+ * (com a idade do saldo); créditos de outros órgãos: o recebido por TED e destaques e o empenhado nele;
+ * todos: a soma (a idade do saldo continua sendo a do orçamento próprio, a única que o GEDI acompanha). */
+const CAMPOS_UG = ['credito', 'preEmpenhado', 'empenhado', 'liquidado', 'pago', 'direcionado', 'semDirecionamento'];
+function numerosDaUG(u, origem){
+  const pr = { credito: u.credito, preEmpenhado: u.preEmpenhado, empenhado: u.empenhado, liquidado: u.liquidado, pago: u.pago,
+    direcionado: u.direcionado, semDirecionamento: u.semDirecionamento, porAcao: u.porAcao, idade: u.idade, repasses: u.repasses };
+  const ou = { credito: u.destaqueRecebido, preEmpenhado: 0, empenhado: u.destaqueEmpenhado, liquidado: u.destaqueLiquidado, pago: u.destaquePago,
+    direcionado: u.destaqueEmpenhado, semDirecionamento: u.destaqueRecebido - u.destaqueEmpenhado, porAcao: u.porAcaoOutros || [], idade: null, repasses: 0 };
+  if(origem === 'proprio') return pr;
+  if(origem === 'descentralizado') return ou;
+  const t = { idade: pr.idade, repasses: pr.repasses };
+  CAMPOS_UG.forEach(k => { t[k] = pr[k] + ou[k]; });
+  const m = new Map();
+  [...pr.porAcao, ...ou.porAcao].forEach(a => {
+    if(!m.has(a.acao)) m.set(a.acao, { acao: a.acao, ...Object.fromEntries(CAMPOS_UG.map(k => [k, 0])) });
+    const x = m.get(a.acao); CAMPOS_UG.forEach(k => { x[k] += a[k] || 0; });
+  });
+  t.porAcao = [...m.values()].sort((a, b) => a.acao.localeCompare(b.acao));
+  return t;
+}
+// UGs do escopo com os números da origem (só as que têm algum valor)
+function ugsDaOrigem(P, origem){
+  return P.ugs.map(u => ({ u, ...numerosDaUG(u, origem) }))
+    .filter(x => CAMPOS_UG.some(k => Math.abs(x[k]) >= 0.005));
+}
+
 /* ---------------- sem direcionamento de uma ação em cada UG ---------------- */
-function semDirecionamentoDaAcao(P, acao){
-  return P.ugs.map(u => {
-    const a = u.porAcao.find(x => x.acao === acao);
-    return a ? { u, ...a } : null;
+function semDirecionamentoDaAcao(P, acao, origem){
+  return ugsDaOrigem(P, origem || 'proprio').map(x => {
+    const a = x.porAcao.find(y => y.acao === acao);
+    return a ? { u: x.u, ...a } : null;
   }).filter(Boolean);
 }
 // ações com crédito ou execução em alguma UG do escopo
-const acoesComSaldoPorUG = P => [...new Set(P.ugs.flatMap(u => u.porAcao.map(a => a.acao)))].sort();
+const acoesComSaldoPorUG = (P, origem) => [...new Set(ugsDaOrigem(P, origem || 'proprio').flatMap(x => x.porAcao.map(a => a.acao)))].sort();
 
 /* ---------------- caminho do crédito de outros órgãos numa UG ----------------
  * Em ordem de data: de onde veio (o destaque recebido pela UG que repassou, só como referência),
