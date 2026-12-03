@@ -69,11 +69,12 @@ body{font-size:15.5px; line-height:1.55;}
 }
 .faixa-menu:hover{background:var(--c4);}
 .faixa-menu svg{width:20px; height:20px;}
-.faixa-contexto{display:flex; align-items:center; gap:20px; flex:1; min-width:0; flex-wrap:wrap;}
+.faixa-contexto{display:flex; align-items:flex-start; gap:20px; flex:1; min-width:0; flex-wrap:wrap;}
 .faixa-bloco{display:flex; flex-direction:column; min-width:0;}
 .faixa-bloco .rotulo{font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:#6B5F69;}
-.faixa-bloco .valor{font-weight:600; font-size:14.5px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:420px;}
-.faixa-divisor{width:1px; height:30px; background:var(--border); flex:none;}
+.faixa-bloco .valor{line-height:30px; margin-top:1px; font-weight:600; font-size:14.5px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:420px;}
+.faixa-divisor{width:1px; height:30px; background:var(--border); flex:none; align-self:center;}
+/* rótulos na mesma linha; o valor tem a altura do seletor de exercício (30 px + 1 px), para os textos também alinharem */
 
 /* ---------- página ---------- */
 .main > [id^="page-"], .form-pagina{box-sizing:border-box; width:100%; max-width:1440px; margin:0 auto;}
@@ -281,9 +282,11 @@ body{font-size:15.5px; line-height:1.55;}
 
 /* ---------- treemap (projeto gráfico) ---------- */
 .treemap{position:relative; width:100%; max-height:520px; min-height:260px;}
-.tm-bloco{position:absolute; padding:3px; margin:0; border:0; background:transparent; font:inherit; text-align:center; cursor:default;}
+.tm-bloco{position:absolute; padding:0; margin:0; border:0; background:transparent; font:inherit; text-align:center; cursor:default;}
 button.tm-bloco{cursor:pointer;}
-.tm-in{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; width:100%; height:100%; border-radius:8px; padding:6px 8px; overflow:hidden; transition:filter .12s;}
+.tm-in{position:absolute; inset:3px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; border-radius:8px; padding:6px 8px; overflow:hidden; transition:filter .12s;}
+/* blocos pequenos (sem rótulo): sem preenchimento, canto menor e margem de 1 px — nunca passam da borda do gráfico e não somem */
+.tm-in:empty{inset:1px; padding:0; border-radius:3px;}
 button.tm-bloco:hover .tm-in, button.tm-bloco:focus-visible .tm-in{filter:brightness(1.12);}
 button.tm-bloco:focus-visible{outline:none;} button.tm-bloco:focus-visible .tm-in{outline:3px solid var(--c2); outline-offset:-3px;}
 .tm-nome{font-size:15px; font-weight:600; line-height:1.25; overflow:hidden; text-overflow:ellipsis; max-width:100%;}
