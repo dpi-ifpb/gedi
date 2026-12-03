@@ -78,8 +78,8 @@
 
 /* ================= Panorama ================= */
 .pan-fontes{display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end;}
-/* tags das importações: fixas no canto inferior direito da tela, uma por linha, sempre visíveis; clicam para as importações */
-.pan-fontes.pan-fontes-fixas{position:fixed; right:20px; bottom:20px; z-index:40; flex-direction:column; align-items:flex-end; gap:6px; padding:0;}
+/* tags das importações: lado a lado, fixas na parte inferior direita do Panorama, sempre visíveis; clicam para as importações */
+.pan-fontes.pan-fontes-fixas{position:fixed; right:20px; bottom:18px; z-index:40; flex-direction:row; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:8px; padding:0; max-width:calc(100vw - 40px);}
 .pan-fontes-fixas .ig-chip{box-shadow:0 4px 14px rgba(42,20,88,.14); font-size:12px; padding:5px 12px; border:0; cursor:pointer; font-family:var(--mono);}
 .pan-fontes-fixas .ig-chip:hover, .pan-fontes-fixas .ig-chip:focus-visible{outline:2px solid currentColor; outline-offset:1px;}
 .pan-fontes-fixas .ig-chip:not(.ok):not(.pan-tag-falta){background:#F1ECEF;}
