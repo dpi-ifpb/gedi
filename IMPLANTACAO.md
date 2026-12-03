@@ -1,3 +1,20 @@
+# Atualização v6.9.4 · Origem do crédito e projeto gráfico (02/12/2026)
+
+## 1 · Firebase
+Nada a fazer.
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## O que mudou
+- **Panorama:** seletor **Origem do crédito** (Todos, Orçamento próprio, Créditos descentralizados) que organiza cards, composição, gráfico e tabela por ação. Sete cards em **Composição do crédito** (crédito previsto, indisponível, disponível, sem direcionamento) e **Execução** (apropriado, pago, restos a pagar pagos). Restos a pagar não pagos de anos anteriores divididos em **a pagar** (já liquidados) e **a liquidar**. Sem a descrição sob o título e sem a caixa de aviso de datas diferentes.
+- **Barra Integrações** logo abaixo da faixa do topo, presa na rolagem: tag verde quando o relatório foi importado hoje, laranja quando não (clique leva às importações); a peça em lilás.
+- **Títulos** N1 (Oswald, caixa alta), N2 (caixa alta com fio magenta) e N3 (fio coral), com novos espaçamentos, em todas as telas.
+- **Faixa do topo:** o módulo sem o nome da tela; o usuário só pelas iniciais, com cartão de nome, perfis e Sair.
+- **Selects** com a mesma seta e a mesma margem direita em toda a ferramenta. **Tags** sem marcador, em tons suaves. **Menu** com mais espaço entre agrupadores e menos entre itens.
+
+---
+
 # Atualização v6.9.3 · Tabelas retas, fundo mais claro e trilha (02/12/2026)
 
 ## 1 · Firebase

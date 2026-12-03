@@ -3,7 +3,8 @@
  * controle de Integrações), pede os números ao modelo (montarPanorama, caminhoDoCredito) e entrega
  * à visão. Os números ficam guardados enquanto nada muda, para ir e voltar entre as telas sem recalcular.
  */
-const PAN = { ano: null, carregando: false, tela: 'resumo', ug: null, versao: 0, calc: null, focoAntes: null, outrosVer: 'ug', outrosBusca: '', semdirAcao: '' };
+const PAN_ORIGEM_CHAVE = 'gedi.panorama.origem';
+const PAN = { origem: (() => { try { const v = localStorage.getItem(PAN_ORIGEM_CHAVE); if(['todos', 'proprio', 'descentralizado'].includes(v)) return v; } catch(e){} return 'todos'; })(), ano: null, carregando: false, tela: 'resumo', ug: null, versao: 0, calc: null, focoAntes: null, outrosVer: 'ug', outrosBusca: '', semdirAcao: '' };
 const PAN_TELAS = ['resumo', 'semdir', 'semdirug', 'execucao', 'outros', 'caminho'];
 
 
@@ -37,11 +38,15 @@ async function renderPanorama(){
     : PAN.tela === 'execucao' ? htmlPanExecucao(vm)
     : PAN.tela === 'outros' ? htmlPanOutros(vm, PAN.outrosVer, PAN.outrosBusca)
     : PAN.tela === 'caminho' ? htmlPanCaminho(vm, caminhoDoCredito(PAN.ug, l.nc, l.ex))
-    : htmlPanorama(vm);
+    : htmlPanorama(vm, PAN.origem);
   el.innerHTML = `${html}<div id="panPopup"></div>`;
   desenharTrilhaPanorama(vm);
+  const fontes = document.getElementById('panFontes'); if(fontes) fontes.innerHTML = htmlFontesPanorama(vm);
   if(PAN.tela === 'outros' && PAN.outrosBusca) panOutrosBuscar(PAN.outrosBusca);
-  if(PAN.tela === 'resumo') desenharGraficoPanorama(vm.P, vm.sistemico);
+  if(PAN.tela === 'resumo'){
+    const o = vm.origens[PAN.origem] || vm.origens.todos;
+    desenharGraficoPanorama(o, vm.sistemico, o.chave === 'descentralizado' ? 'Crédito recebido dos outros órgãos (acumulado)' : null);
+  }
 }
 // vai para uma tela do Panorama (e para o topo dela)
 function panIr(tela, ug){
@@ -62,6 +67,17 @@ function desenharTrilhaPanorama(vm){
   definirTrilha('panorama', "panIr('resumo')", itens);
 }
 
+// origem do crédito (todos, orçamento próprio ou créditos descentralizados): reorganiza a tela principal
+function panOrigem(v){
+  PAN.origem = ['proprio', 'descentralizado'].includes(v) ? v : 'todos';
+  try { localStorage.setItem(PAN_ORIGEM_CHAVE, PAN.origem); } catch(e){}
+  renderPanorama();
+}
+// alerta da barra de títulos → resumo dos arquivos importados (Integrações · Tesouro Gerencial)
+function panVerImportacoes(){
+  if(typeof IG !== 'undefined') IG.aba = 'importacoes';
+  switchPage('integracoes');
+}
 // sem direcionamento: uma ação em todas as UGs
 function panSemDirAcao(v){ PAN.semdirAcao = v || ''; renderPanorama(); }
 // créditos de outros órgãos: detalhar por UG ou por órgão de origem, com busca na tabela
@@ -77,7 +93,8 @@ function panOutrosBuscar(termo){
 /* ---------------- popup da ação ---------------- */
 function panAbrirAcao(cod){
   const caixa = document.getElementById('panPopup');
-  const g = PAN.calc && PAN.calc.vm.P.porAcao.find(x => x.acao === cod);
+  const vmA = PAN.calc && PAN.calc.vm, o = vmA && (vmA.origens[PAN.origem] || vmA.origens.todos);
+  const g = o && (o.porAcao.find(x => x.acao === cod) || vmA.P.porAcao.find(x => x.acao === cod));
   if(!caixa || !g) return;
   PAN.focoAntes = document.activeElement;
   caixa.innerHTML = htmlPopupAcao(g, PAN.calc.vm.priorPorAcao.get(cod));

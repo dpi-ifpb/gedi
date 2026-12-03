@@ -28,6 +28,14 @@ function montarMenu(){
 /* seta "rolar para baixo": aparece enquanto houver conteúdo abaixo na área que rola.
  * area = elemento que rola (ou null para a página); alvo(): elemento a mostrar ao clicar (opcional);
  * falta(): diz se ainda há o que ver abaixo (padrão: fim da rolagem da área) */
+// altura da faixa do topo, para a subfaixa ficar colada logo abaixo dela
+(function(){
+  const faixa = document.querySelector('.faixa');
+  if(!faixa) return;
+  const medir = () => document.documentElement.style.setProperty('--faixa-h', faixa.offsetHeight + 'px');
+  if(typeof ResizeObserver !== 'undefined') new ResizeObserver(medir).observe(faixa);
+  medir();
+})();
 function ligarSetaRolar(area, botao, opcoes){
   if(!area || !botao || botao.dataset.ligada) return;
   botao.dataset.ligada = '1';
@@ -69,11 +77,11 @@ function definirTrilha(pagina, raizOnclick, itens){
   nav.hidden = !tem;
   nav.innerHTML = tem ? htmlTrilha([...(m && m.titulo ? [{ rotulo: m.titulo }] : []), { rotulo: t ? t.nome : pagina, onclick: raizOnclick }, ...itens]) : '';
 }
-// faixa do topo: módulo › tela
+// faixa do topo: só o módulo (a tela já está no título)
 function atualizarFaixa(){
   const m = MODULO_DA_PAGINA[paginaAtual], t = TELA_DA_PAGINA[paginaAtual];
   const el = document.getElementById('faixaModulo');
-  if(el) el.textContent = m && m.titulo ? `${m.titulo} › ${t.nome}` : (t ? t.nome : '');
+  if(el) el.textContent = m && m.titulo ? m.titulo : (t ? t.nome : '');
   if(typeof desenharSeletorExercicio === 'function') desenharSeletorExercicio();
 }
 

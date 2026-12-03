@@ -7,12 +7,11 @@
 .ig-info{background:#EFE7F7; color:var(--c1);}
 .ig-info p{color:#3D2E5C;}
 
-.ig-chip{display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-family:var(--mono); font-size:11.5px; font-weight:500; white-space:nowrap; background:#F1ECEF; color:#5E5160;}
-.ig-chip::before{content:''; width:6px; height:6px; border-radius:50%; background:currentColor;}
-.ig-chip.ok{background:#E4F3EA; color:#1E6E46;}
-.ig-chip.alerta{background:#FFEAD8; color:#7A3B10;}
+/* tags (projeto gráfico): sem marcador, tons suaves · verde = em dia/ok · laranja = atenção/atrasado · lilás = neutro */
+.ig-chip{display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-family:var(--mono); font-size:11.5px; font-weight:500; white-space:nowrap; background:#E9E0F6; color:var(--c1);}
+.ig-chip.ok{background:#DDF1E4; color:#1E6E46;}
+.ig-chip.alerta{background:#FDE2CF; color:#9A4410;}
 .ig-chip.removido{background:#FCE5E1; color:#9A2E1E;}
-.ig-chip.rp::before{display:none;}
 .ig-chip.rp7, .ig-chip.rp6, .ig-chip.rp8, .ig-chip.rp9{background:#F7E4F1; color:#7E1467;}
 .ig-chip.rp0, .ig-chip.rp1{background:#F1ECEF; color:#5E5160;}
 .ig-chip.rp2, .ig-chip.rp3{background:#EFE7F7; color:#2A1458;}
@@ -22,8 +21,6 @@
 .ig-obs{max-width:340px; font-size:13px; color:#5E5160;}
 .ig-nota{margin:10px 2px 0;}
 .ig-sec{margin:30px 0 12px;}
-.ig-h3{font-size:18px; font-weight:700; color:var(--c1); letter-spacing:.005em; margin:0 0 10px; display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px;}
-.ig-h3::before{content:''; flex:none; align-self:center; width:4px; height:18px; border-radius:2px; background:var(--c3); margin-right:-2px;}
 .ig-h4{font-family:var(--mono); font-size:12px; font-weight:500; letter-spacing:.12em; text-transform:uppercase; color:#6B5F69; margin:22px 0 10px;}
 .ig-lista{margin:6px 0 0; padding-left:20px; display:flex; flex-direction:column; gap:6px; line-height:1.55;}
 .ig-tot{margin:14px 0; font-size:15px;}
@@ -76,7 +73,27 @@
 .ig-sub{font-size:12.5px; color:#6B5F69;}
 
 /* ================= Panorama ================= */
-.pan-fontes{display:flex; flex-wrap:wrap; gap:8px;}
+.pan-fontes{display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end;}
+/* tags das integrações na subfaixa (tons suaves): importada hoje = verde; sem importação no dia (ou faltando) = laranja; peça = lilás.
+   Clicam para as importações (a da peça, para a Peça Orçamentária). */
+.subfaixa .ig-chip{font-size:12px; padding:4px 12px; border:0; cursor:pointer; font-family:var(--mono); background:#E9E0F6; color:var(--c1);}
+.subfaixa .ig-chip:hover, .subfaixa .ig-chip:focus-visible{outline:2px solid currentColor; outline-offset:1px;}
+.subfaixa .ig-chip.ok{background:#DDF1E4; color:#1E6E46;}
+.subfaixa .ig-chip.pan-tag-falta{background:#FDE2CF; color:#9A4410;}
+.pan-fontes:empty{display:none;}
+/* alerta na barra de títulos: relatórios em datas diferentes ou faltando; leva às importações */
+.pan-alerta-ic{display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; padding:0; border-radius:50%; border:1px solid #F2B8AC; background:#FCE5E1; color:#9A2E1E; cursor:pointer; flex:none;}
+.pan-alerta-ic:hover, .pan-alerta-ic:focus-visible{background:#F9D3CB; border-color:#9A2E1E; outline:none;}
+.pan-alerta-ic svg{width:17px; height:17px;}
+/* tags das fontes: sem marcador; verde = importado hoje, vermelha = não importado hoje */
+.ig-chip.pan-tag-falta{background:#FDE2CF; color:#9A4410;}
+/* origem do crédito */
+.pan-origem-linha{display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px 20px; margin-bottom:6px;}
+.pan-origem select{min-width:260px;}
+.pan-origem-ajuda{margin:0 0 9px; font-size:14px; color:var(--ink-soft); line-height:1.5; flex:1 1 320px;}
+.pan-kpis-4{grid-template-columns:repeat(4, minmax(0, 1fr));}
+@media (max-width:1100px){ .pan-kpis-4{grid-template-columns:repeat(2, minmax(0, 1fr));} }
+@media (max-width:560px){ .pan-kpis-4{grid-template-columns:1fr;} .pan-origem select{min-width:0; width:100%;} .pan-origem{width:100%;} }
 .pan-kpis{grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));}
 .pan-kpis .kpi-value{font-size:clamp(17px, 1.45vw, 22px); white-space:nowrap; letter-spacing:-.02em;}
 .pan-alerta{border-color:#E8B98A; background:#FFF6EC;}
@@ -142,8 +159,7 @@
 .pc-conf td:first-child{min-width:220px;}
 
 /* ---------- Panorama v6.9: seções, cards que abrem detalhes, telas de detalhe ---------- */
-.pan-sec{margin:44px 0 14px; display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px; font-size:19px;}
-.pan-sec-1{margin-top:26px;}
+.pan-sec{margin:var(--esp-antes-titulo, 52px) 0 var(--esp-apos-fio, 24px); display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px; font-size:20px;}
 .pan-sec-sub{font-size:13.5px; font-weight:400; color:#6B5F69; letter-spacing:0;}
 .pan-card-ir{display:flex; flex-direction:column; align-items:stretch; text-align:left; width:100%; font:inherit; color:inherit; cursor:pointer;
   transition:border-color .15s ease, box-shadow .15s ease;}
@@ -201,3 +217,4 @@
 #panOutrosTabela tbody tr[hidden]{display:none;}
 .pan-unidades th.pan-col-fim, .pan-unidades td.pan-col-fim{border-right:1px solid var(--border);}
 .pan-ua tr.pan-ok td{color:#6B5F69;}
+

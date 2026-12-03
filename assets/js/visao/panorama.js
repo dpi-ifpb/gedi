@@ -16,84 +16,96 @@ function htmlCabDetalhePan(vm, titulo, texto){
     <p class="texto-n2">${texto} Exercício ${vm.ano}, dados até ${igData(vm.dataRef)}.</p>`;
 }
 
-/* ---------------- tela principal ---------------- */
-// vm = montarPanorama(...); o exercício é escolhido na faixa do topo
-function htmlPanorama(vm){
-  const { ano, escopo, sistemico, P, T, vigPeca, faltam, descasadas, demandas, priorPorAcao, priorTotal, empDemandas,
-    previstoUni, confPeca, aApropriar, aPagar, semDir, temPE, baseCredito, disponivelBase, segs, totSegs, outros, duasFontes } = vm;
+/* ---------------- tags das fontes (à direita do título) ----------------
+ * Verde quando o relatório foi importado hoje; vermelha quando não (ou quando falta). A peça é neutra. */
+function htmlFontesPanorama(vm){
+  const { sistemico, vigPeca } = vm;
   const { dot: vDot, nc: vNc, ex: vEx } = vm.v;
+  const hoje = new Date().toDateString();
+  const deHoje = x => { if(!x || !x.em) return false; const d = x.em.toDate ? x.em.toDate() : new Date(x.em); return d.toDateString() === hoje; };
+  const tag = (x, nome) => {
+    if(!x) return `<button type="button" class="ig-chip pan-tag pan-tag-falta" onclick="panVerImportacoes()" title="Sem importação neste exercício. Clique para ver as importações.">${nome}: sem importação</button>`;
+    const ok = deHoje(x);
+    return `<button type="button" class="ig-chip pan-tag ${ok ? 'ok' : 'pan-tag-falta'}" onclick="panVerImportacoes()" title="Importado em ${igDataHora(x.em && x.em.toDate ? x.em.toDate() : x.em)}${ok ? '' : ' · ainda não foi importado hoje'}. Clique para ver as importações.">${nome} até ${igData(x.resumo.cobreAte)}</button>`;
+  };
+  return `${sistemico ? tag(vDot, 'Dotações') : ''}${tag(vNc, 'Créditos')}${tag(vEx, 'Execução')}
+    <button type="button" class="ig-chip pan-tag" onclick="switchPage('peca')" title="Abrir a Peça Orçamentária">${vigPeca ? `Peça: ${escapeHtml(vigPeca.nome)}` : 'Peça: sem versão publicada'}</button>`;
+}
+
+/* ---------------- tela principal ---------------- */
+// vm = montarPanorama(...); o exercício é escolhido na faixa do topo e a origem do crédito no seletor da tela
+function htmlPanorama(vm, chaveOrigem){
+  const { ano, escopo, sistemico, P, vigPeca, faltam, descasadas, demandas, priorPorAcao, priorTotal, empDemandas, previstoUni, confPeca, outros } = vm;
+  const { dot: vDot, nc: vNc, ex: vEx } = vm.v;
+  const origem = vm.origens[chaveOrigem] || vm.origens.todos;
+  const O = vm.origens, ch = origem.chave;
   const pct = igPct, cel = igCel, dias = igDias;
-  const chip = (ok, txt) => `<span class="ig-chip ${ok ? 'ok' : ''}">${txt}</span>`;
-  const temOutros = [outros.recebido, outros.empenhado].some(x => Math.abs(x) >= 0.005);
-  const barra = `<div class="pan-comp" role="img" aria-label="Composição do crédito">${segs.map(s => s.valor > 0 ? `<i class="pan-c-${s.chave}" style="width:${(s.valor / totSegs * 100).toFixed(2)}%" title="${s.rotulo}: ${fmtBRL(s.valor)}"></i>` : '').join('')}</div>
-    <div class="pan-leg">${segs.map(s => `<span><i class="pan-c-${s.chave}"></i>${s.rotulo} <b>${fmtBRL(s.valor)}</b> <span class="muted">${pct(Math.max(0, s.valor), totSegs)}</span></span>`).join('')}</div>`;
+  const ambas = (k, f) => `próprio ${(f || fmtBRL)(O.proprio[k])} · descentralizados ${(f || fmtBRL)(O.descentralizado[k])}`;
+  const nOrgaos = outros.porUO.filter(x => x.recebido >= 0.005).length;
+  const barra = `<div class="pan-comp" role="img" aria-label="Composição do crédito">${origem.segs.map(s => s.valor > 0 ? `<i class="pan-c-${s.chave}" style="width:${(s.valor / origem.totSegs * 100).toFixed(2)}%" title="${s.rotulo}: ${fmtBRL(s.valor)}"></i>` : '').join('')}</div>
+    <div class="pan-leg">${origem.segs.map(s => `<span><i class="pan-c-${s.chave}"></i>${s.rotulo} <b>${fmtBRL(s.valor)}</b> <span class="muted">${pct(Math.max(0, s.valor), origem.totSegs)}</span></span>`).join('')}</div>`;
+
+  const subCredito = ch === 'todos' ? ambas('credito')
+    : ch === 'descentralizado' ? `recebido por TED e destaques${sistemico && nOrgaos ? ` de ${nOrgaos} órgão(s)` : ''} · executado como o crédito do IFPB`
+    : sistemico ? 'dotação atualizada · ações acompanhadas (sem pessoal e benefícios)' : 'provisões recebidas da Reitoria, líquidas de devoluções';
+  const subIndisp = ch === 'descentralizado' ? 'os créditos descentralizados chegam disponíveis para empenho'
+    : !sistemico ? 'a restrição fica na dotação, na Reitoria'
+    : `contingenciado ${fmtBRL(origem.indisp.contingenciado)} · bloqueado ${fmtBRL(origem.indisp.bloqueado)}${Math.abs(origem.indisp.outro) >= 0.005 ? ` · outros ${fmtBRL(origem.indisp.outro)}` : ''}${ch === 'todos' ? ' · só no orçamento próprio' : ' · restrições externas ao IFPB'}`;
+  const subSemDir = `${pct(Math.max(0, origem.semDir), origem.disponivel)} do disponível · direcionado ${fmtBRL(origem.direcionado)}`
+    + (ch === 'todos' ? ` · ${ambas('semDir')}` : ch === 'proprio' ? ` · parado há ${dias(P.idade.idadeMedia)} em média${sistemico && P.setorial ? ` · na Reitoria ${fmtBRL(P.semDirSetorial)}, nos campi ${fmtBRL(origem.semDir - P.semDirSetorial)}` : ''}` : '');
+  const irSemDir = ch === 'descentralizado' ? ['outros', 'Por UG e por órgão'] : ['semdir', 'Onde está e há quanto tempo'];
+  const rpNaoPago = origem.rpAPagar + origem.rpALiquidar;
 
   return `
-    <div class="ig-cab">
-      <div class="pan-fontes">
-        ${sistemico ? chip(!!vDot, vDot ? `Dotações até ${igData(vDot.resumo.cobreAte)}` : 'Dotações: sem importação') : ''}
-        ${chip(!!vNc, vNc ? `Créditos até ${igData(vNc.resumo.cobreAte)}` : 'Créditos: sem importação')}
-        ${chip(!!vEx, vEx ? `Execução até ${igData(vEx.resumo.cobreAte)}` : 'Execução: sem importação')}
-        ${chip(!!vigPeca, vigPeca ? `Peça: ${escapeHtml(vigPeca.nome)}` : 'Peça: sem versão publicada')}
-      </div>
+    <div class="pan-origem-linha">
+      <div class="filter-field pan-origem"><label for="panOrigem">Origem do crédito</label>
+        <select id="panOrigem" onchange="panOrigem(this.value)">${Object.entries(ORIGENS).map(([k, r]) => `<option value="${k}"${k === ch ? ' selected' : ''}>${r}</option>`).join('')}</select></div>
+      <p class="pan-origem-ajuda">${ch === 'todos' ? 'Orçamento próprio do IFPB e créditos descentralizados (TED e destaques de outros órgãos), juntos.' : ch === 'proprio' ? 'Só o orçamento do IFPB (UO 26417).' : 'Só os créditos descentralizados por outros órgãos (TED e destaques): mesma obrigação de executar, acompanhados à parte pela fonte.'}</p>
     </div>
-    ${faltam.length ? `<div class="aviso-caixa aviso-cancelada"><strong>Faltam relatórios de ${ano}: ${faltam.join(', ')}</strong><p>O crédito sem direcionamento precisa de ${sistemico ? 'Dotações, Créditos e Execuções' : 'Créditos e Execuções'}. Envie em Integrações → Tesouro Gerencial.</p></div>` : ''}
-    ${descasadas ? `<div class="aviso-caixa aviso-cancelada"><strong>Os relatórios estão em datas diferentes</strong><p>${[vDot && sistemico ? `Dotações até ${igData(vDot.resumo.cobreAte)}` : '', vNc ? `créditos até ${igData(vNc.resumo.cobreAte)}` : '', vEx ? `execução até ${igData(vEx.resumo.cobreAte)}` : ''].filter(Boolean).join(', ')}. Envie os do mesmo dia para que o saldo sem direcionamento de cada unidade seja exato.</p></div>` : ''}
+    <h2 class="titulo-n2 pan-n2">Crédito ${sistemico ? 'do IFPB' : `de ${escopo.length === 1 ? escapeHtml(nomeUnidade(escopo[0])) : 'suas unidades'}`} em ${ano}</h2>
+    <p class="texto-n2">${ch === 'descentralizado' ? 'Créditos recebidos de outros órgãos por TED e destaques, executados como o crédito do IFPB.' : sistemico ? `Dotação atualizada das ações acompanhadas, sem pessoal e benefícios${ch === 'todos' ? ', e os créditos recebidos de outros órgãos por TED e destaques' : ''}.` : `Provisões recebidas da Reitoria${ch === 'todos' ? ' e créditos de outros órgãos' : ''}.`}</p>
 
-    <h3 class="ig-h3 pan-sec pan-sec-1">Crédito ${sistemico ? 'do IFPB' : `de ${escopo.length === 1 ? escapeHtml(nomeUnidade(escopo[0])) : 'suas unidades'}`} em ${ano}</h3>
-    <div class="kpi-row pan-kpis">
-      ${sistemico ? `
-      ${panCardFixo('Crédito do exercício', fmtBRL(P.credito), 'dotação atualizada · ações acompanhadas (sem pessoal e benefícios)')}
-      ${panCardFixo('Indisponível', fmtBRL(P.indisponivel), `contingenciado ${fmtBRL(P.indisp.contingenciado)} · bloqueado ${fmtBRL(P.indisp.bloqueado)}${Math.abs(P.indisp.outro) >= 0.005 ? ` · outros ${fmtBRL(P.indisp.outro)}` : ''} · restrições externas ao IFPB`, P.indisponivel > 0 ? 'pan-alerta' : '')}
-      ${panCardFixo('Disponível', fmtBRL(P.disponivel), `${pct(P.disponivel, P.credito)} do crédito · liberado para empenho`)}` : `
-      ${panCardFixo('Crédito recebido', fmtBRL(T.credito), 'provisões da Reitoria, líquidas de devoluções · o previsto para o ano vem com a peça orçamentária')}`}
-      ${panCard('semdir', 'Disponível sem direcionamento', fmtBRL(semDir), `${pct(Math.max(0, semDir), disponivelBase)} do disponível · parado há ${dias(P.idade.idadeMedia)} em média${sistemico && P.setorial ? ` · na Reitoria ${fmtBRL(P.semDirSetorial)}, nos campi ${fmtBRL(semDir - P.semDirSetorial)}` : ''}`, 'Onde está e há quanto tempo', semDir >= 0.005 ? 'pan-semdir' : '')}
+    <h3 class="ig-h3 pan-sec pan-sec-1">Composição do crédito</h3>
+    <div class="kpi-row pan-kpis pan-kpis-4">
+      ${panCardFixo('Crédito previsto', fmtBRL(origem.credito), subCredito)}
+      ${panCardFixo('Indisponível', fmtBRL(origem.indisponivel), subIndisp, origem.indisponivel >= 0.005 ? 'pan-alerta' : '')}
+      ${panCardFixo('Disponível', fmtBRL(origem.disponivel), `${pct(origem.disponivel, origem.credito)} do crédito previsto · liberado para empenho`)}
+      ${panCard(irSemDir[0], 'Sem direcionamento', fmtBRL(origem.semDir), subSemDir, irSemDir[1], origem.semDir >= 0.005 ? 'pan-semdir' : '')}
     </div>
 
-    ${temOutros ? `
-    <h3 class="ig-h3 pan-sec">Créditos de outros órgãos <span class="pan-sec-sub">TED e destaques (MEC, FNDE, Saúde e outros): a executar como o crédito do IFPB, acompanhados à parte pela fonte</span></h3>
-    <div class="kpi-row pan-kpis">
-      ${panCard('outros', 'Recebido', fmtBRL(outros.recebido), sistemico ? `de ${outros.porUO.filter(x => x.recebido >= 0.005).length} órgão(s)${outros.repassado >= 0.005 ? ` · a Reitoria repassou ${fmtBRL(outros.repassado)} aos campi` : ''}` : 'do órgão ou repassado pela Reitoria', 'Por UG e por órgão')}
-      ${panCard('outros', 'Empenhado', fmtBRL(outros.empenhado), `${pct(outros.empenhado, outros.recebido)} do recebido`, 'Por UG e por órgão')}
-      ${panCard('outros', 'Apropriado (liquidado)', fmtBRL(outros.liquidado), `a apropriar ${fmtBRL(outros.empenhado - outros.liquidado)} (${pct(outros.empenhado - outros.liquidado, outros.empenhado)} do empenhado)`, 'Por UG e por órgão')}
-      ${panCard('outros', 'Pago', fmtBRL(outros.pago), `${pct(outros.pago, outros.empenhado)} do empenhado · apropriado a pagar ${fmtBRL(outros.liquidado - outros.pago)}`, 'Por UG e por órgão')}
-      ${panCard('outros', 'Sem direcionamento', fmtBRL(outros.semDir), 'recebido e ainda não empenhado', 'Caminho do crédito em cada UG', outros.semDir >= 0.005 ? 'pan-semdir' : '')}
+    <h3 class="ig-h3 pan-sec">Execução</h3>
+    <div class="kpi-row pan-kpis pan-kpis-4">
+      ${panCard('execucao', 'Apropriado (liquidado)', fmtBRL(origem.liquidado), `empenhado ${fmtBRL(origem.empenhado)} · a apropriar ${fmtBRL(origem.aApropriar)} (${pct(origem.aApropriar, origem.empenhado)})`, 'Por unidade')}
+      ${panCard('execucao', 'Pago', fmtBRL(origem.pago), `${pct(origem.pago, origem.empenhado)} do empenhado · apropriado a pagar ${fmtBRL(origem.aPagar)}`, 'Por unidade')}
+      ${panCard('execucao', 'Restos a pagar pagos', fmtBRL(origem.rpPago), `de empenhos de anos anteriores · não pagos ${fmtBRL(rpNaoPago)} (a pagar ${fmtBRL(origem.rpAPagar)} · a liquidar ${fmtBRL(origem.rpALiquidar)})`, 'Por unidade')}
     </div>
-    <div class="pan-duas"><b>Nas duas fontes:</b> disponível ${fmtBRL(duasFontes.disponivel)} · direcionado ${fmtBRL(duasFontes.direcionado)} (${pct(duasFontes.direcionado, duasFontes.disponivel)}) · sem direcionamento <b>${fmtBRL(duasFontes.semDir)}</b></div>` : ''}
+    ${ch !== 'descentralizado' && demandas.length ? `<p class="form-nota ig-nota">Demandas priorizadas ${fmtBRL(priorTotal)} (${demandas.length}) · empenhado nelas ${fmtBRL(empDemandas)}.</p>` : ''}
 
-    <h3 class="ig-h3 pan-sec">Execução <span class="pan-sec-sub">orçamento do IFPB</span></h3>
-    <div class="kpi-row pan-kpis">
-      ${panCard('execucao', 'Direcionado', fmtBRL(T.direcionado), `${pct(T.direcionado, disponivelBase)} do disponível · empenhado ${fmtBRL(T.empenhado)}${temPE ? ` · pré-empenhado ${fmtBRL(T.preEmpenhado)}` : ''} · demandas priorizadas ${fmtBRL(priorTotal)} (${demandas.length}), empenhado nelas ${fmtBRL(empDemandas)}`, 'Por unidade')}
-      ${panCard('execucao', 'Apropriado (liquidado)', fmtBRL(T.liquidado), `a apropriar ${fmtBRL(aApropriar)} (${pct(aApropriar, T.empenhado)} do empenhado)`, 'Por unidade')}
-      ${panCard('execucao', 'Pago', fmtBRL(T.pago), `${pct(T.pago, T.empenhado)} do empenhado · apropriado a pagar ${fmtBRL(aPagar)}`, 'Por unidade')}
-      ${panCard('execucao', 'Restos a pagar pagos', fmtBRL(T.rpPago), `saldo ${fmtBRL(T.rpInscrito - T.rpCancelado - T.rpPago)} de anos anteriores`, 'Por unidade')}
-    </div>
-
-    <h3 class="ig-h3 pan-sec">Para onde foi o crédito ${sistemico ? 'do exercício' : 'recebido'} <span class="pan-sec-sub">${fmtBRL(baseCredito)}</span></h3>
+    <h3 class="ig-h3 pan-sec">Para onde foi o crédito <span class="pan-sec-sub">${fmtBRL(origem.credito)}</span></h3>
     <div class="panel pan-comp-box">${barra}</div>
 
     <h3 class="ig-h3 pan-sec">Ao longo do ano</h3>
     <div class="panel pan-graf"><canvas id="panGrafico" height="110" aria-label="Crédito disponível e direcionado acumulados, por mês"></canvas></div>
-    <p class="form-nota ig-nota">${sistemico ? 'Crédito disponível = dotação atualizada menos o indisponível, acumulada até o fim de cada mês.' : 'Crédito = provisões recebidas, acumuladas até o fim de cada mês.'} A distância entre as duas linhas é o disponível sem direcionamento naquele momento.</p>
+    <p class="form-nota ig-nota">${ch === 'descentralizado' ? 'Crédito = recebido dos outros órgãos, acumulado até o fim de cada mês.' : sistemico ? `Crédito disponível = dotação atualizada menos o indisponível${ch === 'todos' ? ', mais o recebido dos outros órgãos' : ''}, acumulado até o fim de cada mês.` : 'Crédito = provisões recebidas, acumuladas até o fim de cada mês.'} A distância entre as duas linhas é o disponível sem direcionamento naquele momento.</p>
 
-    ${sistemico ? `
+    ${sistemico || ch === 'descentralizado' ? `
     <h3 class="ig-h3 pan-sec">Por ação <span class="pan-sec-sub">clique no código para ver a descrição</span></h3>
     <div class="panel"><table class="pan-acoes">
-      <thead><tr><th>Ação</th><th class="num th-center">Crédito</th><th class="num th-center">Indisponível</th><th class="num th-center">Disponível</th><th class="num th-center">Direcionado</th><th class="num th-center">Sem direcionamento</th><th class="num th-center">A apropriar</th><th class="num th-center">Priorizado nas demandas</th><th class="th-center">Direcionado / disponível</th></tr></thead>
-      <tbody>${P.porAcao.map(g => {
+      <thead><tr><th>Ação</th><th class="num th-center">Crédito previsto</th><th class="num th-center">Indisponível</th><th class="num th-center">Disponível</th><th class="num th-center">Direcionado</th><th class="num th-center">Sem direcionamento</th><th class="num th-center">A apropriar</th>${ch !== 'descentralizado' ? '<th class="num th-center">Priorizado nas demandas</th>' : ''}<th class="th-center">Direcionado / disponível</th></tr></thead>
+      <tbody>${origem.porAcao.map(g => {
         const p = g.disponivel > 0 ? g.direcionado / g.disponivel : 0;
         return `<tr>
           <td><button type="button" class="pan-cod" onclick="panAbrirAcao('${escapeAttr(g.acao)}')" aria-label="Ver a descrição da ação ${escapeAttr(g.acao)}">${escapeHtml(g.acao)}</button></td>
           <td class="num">${cel(g.credito)}</td><td class="num">${cel(g.indisponivel)}</td><td class="num">${cel(g.disponivel)}</td>
           <td class="num">${cel(g.direcionado)}${Math.abs(g.preEmpenhado) >= 0.005 ? `<div class="fase-pct">pré-empenho ${fmtBRL(g.preEmpenhado)}</div>` : ''}</td><td class="num"><b>${cel(g.semDirecionamento)}</b></td><td class="num">${cel(g.empenhado - g.liquidado)}</td>
-          <td class="num">${cel(priorPorAcao.get(g.acao) || 0)}</td>
-          <td><div class="pan-barra" title="${pct(g.direcionado, g.disponivel)}"><i style="width:${Math.min(100, p * 100).toFixed(1)}%"></i></div><div class="fase-pct" style="text-align:center;">${pct(g.direcionado, g.disponivel)}</div></td></tr>`;
-      }).join('') || `<tr><td colspan="9" class="muted" style="padding:24px 26px;">Sem dotações importadas para ${ano}.</td></tr>`}</tbody>
-      ${P.porAcao.length ? `<tfoot><tr><td>Total</td><td class="num">${fmtBRLCell(P.credito)}</td><td class="num">${fmtBRLCell(P.indisponivel)}</td><td class="num">${fmtBRLCell(P.disponivel)}</td><td class="num">${fmtBRLCell(P.porAcao.reduce((s, g) => s + g.direcionado, 0))}</td><td class="num">${fmtBRLCell(P.porAcao.reduce((s, g) => s + g.semDirecionamento, 0))}</td><td class="num">${fmtBRLCell(P.porAcao.reduce((s, g) => s + g.empenhado - g.liquidado, 0))}</td><td class="num">${fmtBRLCell(vm.priorNasAcoes)}</td><td></td></tr></tfoot>` : ''}
+          ${ch !== 'descentralizado' ? `<td class="num">${cel(priorPorAcao.get(g.acao) || 0)}</td>` : ''}
+          <td><div class="pan-barra" title="${pct(g.direcionado, g.disponivel)}"><i style="width:${Math.min(100, Math.max(0, p * 100)).toFixed(1)}%"></i></div><div class="fase-pct" style="text-align:center;">${pct(g.direcionado, g.disponivel)}</div></td></tr>`;
+      }).join('') || `<tr><td colspan="9" class="muted" style="padding:24px 26px;">Sem crédito desta origem em ${ano}.</td></tr>`}</tbody>
+      ${origem.porAcao.length ? `<tfoot><tr><td>Total</td>${['credito', 'indisponivel', 'disponivel', 'direcionado', 'semDirecionamento'].map(k => `<td class="num">${fmtBRLCell(origem.porAcao.reduce((s, g) => s + (g[k] || 0), 0))}</td>`).join('')}<td class="num">${fmtBRLCell(origem.porAcao.reduce((s, g) => s + g.empenhado - g.liquidado, 0))}</td>${ch !== 'descentralizado' ? `<td class="num">${fmtBRLCell(vm.priorNasAcoes)}</td>` : ''}<td></td></tr></tfoot>` : ''}
     </table></div>
-    <p class="form-nota ig-nota">Por ação, o sem direcionamento é do IFPB inteiro (Reitoria e campi juntos). Demandas sem ação definida ficam fora desta tabela.</p>` : ''}
+    <p class="form-nota ig-nota">${ch === 'descentralizado' ? 'Por ação, o recebido e o empenhado dos créditos de outros órgãos em todas as UGs do IFPB; os repasses entre a Reitoria e os campi se anulam.' : `Por ação, o sem direcionamento é do IFPB inteiro (Reitoria e campi juntos)${ch === 'todos' ? ', nas duas origens' : ''}. Demandas sem ação definida ficam fora desta tabela.`}</p>` : ''}
 
-    ${vigPeca ? `
+    ${vigPeca && origem.chave !== 'descentralizado' ? `
     <h3 class="ig-h3 pan-sec">Previsto na peça × recebido</h3>
     ${confPeca.length && sistemico ? `<div class="aviso-caixa aviso-cancelada"><strong>${confPeca.length} restrição(ões) ainda não revista(s) na peça</strong><p>${confPeca.map(c => `${escapeHtml(pecaRotCol(c))}: ${fmtBRL(c.dif)}`).join('; ')}. O setor de orçamento define o impacto nas unidades e publica um ajuste em Orçamento → Peça Orçamentária.</p></div>` : ''}
     <div class="panel"><table class="pan-peca">
@@ -328,7 +340,7 @@ function htmlPopupAcao(g, priorizado){
     </div></div>`;
 }
 
-function desenharGraficoPanorama(P, sistemico){
+function desenharGraficoPanorama(P, sistemico, rotuloCredito){
   const cv = document.getElementById('panGrafico');
   if(!cv || typeof Chart === 'undefined') return;
   if(panGraficoInstancia && panGraficoInstancia.destroy) panGraficoInstancia.destroy();
@@ -340,7 +352,7 @@ function desenharGraficoPanorama(P, sistemico){
     data: {
       labels: P.meses.map(m => meses[m.mes - 1]),
       datasets: [
-        { label: sistemico ? 'Crédito disponível (acumulado)' : 'Crédito recebido (acumulado)', data: P.meses.map(m => Math.round(m.credito)), borderColor: c1, backgroundColor: c1, tension: 0.2, pointRadius: 3 },
+        { label: rotuloCredito || (sistemico ? 'Crédito disponível (acumulado)' : 'Crédito recebido (acumulado)'), data: P.meses.map(m => Math.round(m.credito)), borderColor: c1, backgroundColor: c1, tension: 0.2, pointRadius: 3 },
         { label: 'Direcionado: pré-empenhado + empenhado (acumulado)', data: P.meses.map(m => Math.round(m.empenhado)), borderColor: c2, backgroundColor: 'rgba(232,152,138,.28)', fill: '-1', tension: 0.2, pointRadius: 3 },
       ],
     },

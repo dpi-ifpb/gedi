@@ -124,13 +124,13 @@ function showApp(label){
   document.getElementById('appRoot').style.display = '';
   const el = document.getElementById('authUserLabel');
   if(el) el.textContent = label || '';
+  // na faixa do topo, só as iniciais; o nome, os perfis e o botão Sair ficam no cartão que abre no clique
   const av = document.getElementById('authUserAvatar');
-  if(av) av.textContent = initials(label);
+  if(av){ av.textContent = initials(label); av.setAttribute('aria-label', `${label || 'Usuário'}: ver perfis e sair`); av.title = label || ''; }
   const pf = document.getElementById('authUserPerfil');
-  const principal = ['administrador', 'gestor_planejamento', 'gestor_orcamento', 'registrador_despesas', 'leitor_orcamentario_financeiro', 'leitor_recursos_humanos'].find(p => PERFIS_ATUAIS.includes(p));
-  if(pf) pf.textContent = (PERFIS[principal] || '') + (PERFIS_ATUAIS.length > 1 ? ` +${PERFIS_ATUAIS.length - 1}` : '');
-  const box = document.getElementById('authUser');
-  if(box) box.title = 'Perfis: ' + PERFIS_ATUAIS.map(p => PERFIS[p] || p).join(', ') + (window.GEDI_VERSAO ? ' · GEDI v' + window.GEDI_VERSAO : '');
+  if(pf) pf.innerHTML = PERFIS_ATUAIS.map(p => `<li>${escapeHtml(PERFIS[p] || p)}</li>`).join('') || '<li>Sem perfil</li>';
+  const ver = document.getElementById('authUserVersao');
+  if(ver) ver.textContent = window.GEDI_VERSAO ? 'GEDI v' + window.GEDI_VERSAO : '';
   aplicarRestricaoDePerfil();
   if(typeof atualizarFaixa === 'function') atualizarFaixa();
   const esc = document.getElementById('faixaEscopo');
@@ -141,7 +141,20 @@ function showApp(label){
   startInactivityWatch();
 }
 
+/* cartão do usuário (iniciais na faixa do topo) */
+function alternarCartaoUsuario(abrir){
+  const pop = document.getElementById('authUserPop'), bt = document.getElementById('authUserAvatar');
+  if(!pop || !bt) return;
+  const vai = abrir === undefined ? pop.hidden : abrir;
+  pop.hidden = !vai; bt.setAttribute('aria-expanded', String(vai));
+  if(vai){ document.addEventListener('click', fecharCartaoUsuarioFora, true); document.addEventListener('keydown', teclaCartaoUsuario); }
+  else { document.removeEventListener('click', fecharCartaoUsuarioFora, true); document.removeEventListener('keydown', teclaCartaoUsuario); }
+}
+function fecharCartaoUsuarioFora(e){ const box = document.getElementById('authUser'); if(box && !box.contains(e.target)) alternarCartaoUsuario(false); }
+function teclaCartaoUsuario(e){ if(e.key === 'Escape'){ alternarCartaoUsuario(false); const bt = document.getElementById('authUserAvatar'); if(bt) bt.focus(); } }
+
 function signOut(){
+  alternarCartaoUsuario(false);
   if(inactivityTimer) clearInterval(inactivityTimer);
   if(typeof pararAssinaturas === 'function') pararAssinaturas();
   auth.signOut();
