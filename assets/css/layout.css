@@ -263,12 +263,11 @@ body{font-size:15.5px; line-height:1.55;}
 .nav-list-wrap .nav-section-label{margin:28px 12px 6px !important;}
 .sidebar.collapsed .nav-list-wrap .nav-section-label{margin:14px 8px !important;}
 
-/* ---------- subfaixa (projeto gráfico) ----------
-   Barra colada logo abaixo da faixa do topo, presa a ela durante a rolagem, sem cor própria (fundo da página, para o conteúdo não aparecer por trás ao rolar).
-   Só existe nas telas que a usam (ex.: Panorama, com a situação dos relatórios importados).
-   --faixa-h é medido pelo app.js (altura da faixa do topo). */
-.subfaixa{position:sticky; top:var(--faixa-h, 73px); z-index:19; display:flex; align-items:center; justify-content:flex-end; gap:8px 14px; flex-wrap:wrap;
-  padding:8px 32px; background:var(--bg);}
-.subfaixa-rotulo{font-family:var(--mono); font-size:11px; font-weight:500; letter-spacing:.14em; text-transform:uppercase; color:var(--c1);}
-@media (max-width:768px){ .subfaixa{padding:7px 14px; justify-content:flex-start; flex-wrap:nowrap;} .subfaixa-rotulo{display:none;}
-  .subfaixa > .pan-fontes{flex-wrap:nowrap; overflow-x:auto; justify-content:flex-start; scrollbar-width:none;} }
+
+/* ---------- textos clicáveis em tabelas (projeto gráfico) ----------
+   Só a cor de destaque, em negrito e sublinhado; o link já visitado não muda. (Botões de ação das tabelas,
+   como .linha-btn, continuam com o seu próprio formato.) */
+.link-tabela, .link-tabela:visited{display:inline; padding:0; margin:0; border:0; background:none; font:inherit; font-weight:700;
+  color:var(--c2); text-decoration:underline; text-underline-offset:3px; cursor:pointer; text-align:left;}
+.link-tabela:hover{color:var(--c1);}
+.link-tabela:focus-visible{outline:2px solid var(--c2); outline-offset:2px; border-radius:2px;}
