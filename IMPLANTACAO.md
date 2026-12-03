@@ -1,3 +1,18 @@
+# Atualização v6.12.3 · Escopo do Panorama, treemap e faixa do topo (03/12/2026)
+
+## 1 · Firebase
+Nada a fazer.
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## O que mudou
+- **O que o Panorama analisa:** ficam fora, em qualquer origem, Pessoal e Encargos Sociais (GND 1) e a dívida (GND 2 e 6). Antes só o filtro de RP do orçamento próprio tirava a folha; agora um TED ou destaque de pessoal também fica de fora. Com os relatórios atuais, nenhum número muda.
+- **Treemap:** os blocos pequenos não passam mais da borda do gráfico.
+- **Faixa do topo:** os rótulos Exercício, Módulo e Escopo na mesma linha, e os valores alinhados ao seletor do ano.
+
+---
+
 # Atualização v6.12.2 · Ações do orçamento no crédito sem direcionamento (03/12/2026)
 
 ## 1 · Firebase
