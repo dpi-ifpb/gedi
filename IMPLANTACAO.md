@@ -1,3 +1,22 @@
+# Atualização v6.12.1 · Ajustes (03/12/2026)
+
+## 1 · Firebase
+Nada a fazer.
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## O que mudou
+- **Crédito sem direcionamento:**
+  - Ficam só dois cards: **Sem direcionamento**, com a Reitoria e os campi no texto, e **Parado há mais de 90 dias**.
+  - Unidade e Ação do Orçamento voltam a ser seleções.
+  - Saem a descrição e o título da seção: o treemap vem logo depois dos cards.
+- **Seletores de origem e de emendas** sem o texto de orientação ao lado.
+- **Trilha (breadcrumb)** logo abaixo do título da tela, também nos formulários.
+- **Tela de entrada:** ilustração menor, com até 950 px de largura.
+
+---
+
 # Atualização v6.12 · Emendas, treemap e paleta dos gráficos (03/12/2026)
 
 ## 1 · Firebase

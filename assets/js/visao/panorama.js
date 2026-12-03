@@ -34,21 +34,16 @@ function htmlFontesPanorama(vm){
 
 /* ---------------- seletor da origem do crédito ----------------
  * O mesmo seletor na tela principal e nas telas de detalhe: a escolha acompanha o usuário. */
-const PAN_AJUDA_ORIGEM = { todos: 'Orçamento próprio do IFPB e créditos de outros órgãos (TED e destaques), juntos.', proprio: 'Só o orçamento do IFPB (UO 26417).',
-  descentralizado: 'Só os créditos de outros órgãos (TED e destaques): mesma obrigação de executar, acompanhados à parte pela fonte.' };
 // com o filtro de emendas ao lado (desabilitado quando o IFPB não teve emendas no exercício)
 function htmlSeletorOrigem(ch, vm){
   const em = (vm && vm.emendas) || [], sel = (vm && vm.emenda) || '';
-  const ajudaEm = !em.length ? 'sem emendas parlamentares neste exercício'
-    : sel === 'emendas' ? 'só as emendas parlamentares (RP 6 a 9)' : sel ? `só as emendas ${EMENDAS[sel].toLowerCase()}` : '';
   return `<div class="pan-origem-linha">
       <div class="filter-field pan-origem"><label for="panOrigem">Origem do crédito</label>
         <select id="panOrigem" onchange="panOrigem(this.value)">${Object.entries(ORIGENS).map(([k, r]) => `<option value="${k}"${k === ch ? ' selected' : ''}>${r}</option>`).join('')}</select></div>
       <div class="filter-field pan-origem"><label for="panEmenda">Emendas parlamentares</label>
-        <select id="panEmenda" onchange="panEmenda(this.value)"${em.length ? '' : ' disabled'}>
+        <select id="panEmenda" onchange="panEmenda(this.value)"${em.length ? '' : ' disabled title="Sem emendas parlamentares neste exercício"'}>
           <option value="">Todos os créditos</option>${em.length ? `<option value="emendas"${sel === 'emendas' ? ' selected' : ''}>Só emendas (todas)</option>${em.map(r => `<option value="${r}"${sel === r ? ' selected' : ''}>${EMENDAS[r]}</option>`).join('')}` : ''}
         </select></div>
-      <p class="pan-origem-ajuda">${PAN_AJUDA_ORIGEM[ch] || ''}${ajudaEm ? ` <span class="${sel ? 'pan-emenda-ativa' : 'muted'}">· ${ajudaEm}.</span>` : ''}</p>
     </div>`;
 }
 
@@ -168,31 +163,22 @@ function htmlPanSemDir(vm, acao, ch, ugSel, semReitoria){
   // a Reitoria costuma concentrar quase todo o valor: dá para tirá-la do gráfico para comparar os campi
   const opReitoria = !uSel && sistemico && P.setorial && set && set.valor >= 0.005
     ? `<label class="pan-check"><input type="checkbox" ${semReitoria ? '' : 'checked'} onchange="panSemDirReitoria(!this.checked)"> Incluir a Reitoria no gráfico</label>` : '';
-  const titulo = uSel ? `Por ação · ${escapeHtml(panNomeUG(uSel.u))}${acao ? ` · ${escapeHtml(acao)}` : ''}` : `Por unidade${acao ? ` · ${escapeHtml(acao)}` : ''}`;
+  const titulo = uSel ? `Por ação · ${escapeHtml(panNomeUG(uSel.u))}${acao ? ` · ${escapeHtml(acao)}` : ''} · clique numa ação para filtrar` : `Por unidade${acao ? ` · ${escapeHtml(acao)}` : ''} · clique numa unidade para ver as ações dela`;
   return `<h2 class="titulo-n2 pan-n2">Integrações</h2>
     <div class="pan-fontes pan-fontes-secao" role="group" aria-label="Relatórios importados">${htmlFontesPanorama(vm)}</div>
-    ${htmlCabDetalhePan(vm, 'Crédito sem direcionamento', 'Crédito disponível que ainda não virou pré-empenho nem empenho.', true)}
+    <h2 class="titulo-n2">Crédito sem direcionamento</h2>
     ${htmlSeletorOrigem(ch, vm)}
     <div class="pan-origem-linha">
-      <div class="filter-field pan-origem pan-busca-acao"><label for="panSemDirUG">Unidade</label>
-        <input type="search" id="panSemDirUG" list="panUGsLista" autocomplete="off" placeholder="Todas as unidades · digite o nome"
-          value="${uSel ? escapeAttr(panNomeUG(uSel.u)) : ''}" onchange="panSemDirUGBusca(this.value)" onsearch="panSemDirUGBusca(this.value)">
-        <datalist id="panUGsLista">${unidades.map(u => `<option value="${escapeAttr(panNomeUG(u))}"></option>`).join('')}</datalist></div>
-      <div class="filter-field pan-origem pan-busca-acao"><label for="panSemDirAcao">Ação do Orçamento</label>
-        <input type="search" id="panSemDirAcao" list="panAcoesLista" autocomplete="off" placeholder="Todas as ações · digite o código ou o nome"
-          value="${acao ? escapeAttr(`${acao} · ${descricaoAcao(acao)}`) : ''}" onchange="panSemDirAcaoBusca(this.value)" onsearch="panSemDirAcaoBusca(this.value)">
-        <datalist id="panAcoesLista">${acoes.map(a => `<option value="${escapeAttr(`${a} · ${descricaoAcao(a)}`)}"></option>`).join('')}</datalist></div>
+      <div class="filter-field pan-origem"><label for="panSemDirUG">Unidade</label>
+        <select id="panSemDirUG" onchange="panSemDirFiltroUG(this.value)"><option value="">Todas as unidades</option>${[...unidades].sort((a, b) => panNomeUG(a).localeCompare(panNomeUG(b), 'pt-BR')).map(u => `<option value="${escapeAttr(u.ug)}"${uSel && uSel.u.ug === u.ug ? ' selected' : ''}>${escapeHtml(panNomeUG(u))}</option>`).join('')}</select></div>
+      <div class="filter-field pan-origem pan-sel-acao"><label for="panSemDirAcao">Ação do Orçamento</label>
+        <select id="panSemDirAcao" onchange="panSemDirAcao(this.value)"><option value="">Todas as ações</option>${acoes.map(a => { const d = descricaoAcao(a); return `<option value="${escapeAttr(a)}"${a === acao ? ' selected' : ''}>${escapeHtml(d ? `${a} · ${d}` : a)}</option>`; }).join('')}</select></div>
     </div>
-    <div class="kpi-row pan-kpis">
-      ${panCardFixo('Sem direcionamento', fmtBRL(total), `${pct(Math.max(0, total), disponivel)} do disponível${uSel ? ` em ${escapeHtml(panNomeUG(uSel.u))}` : ''}${acao ? ` na ação ${escapeHtml(acao)}` : ''}`, total >= 0.005 ? 'pan-semdir' : '')}
-      ${sistemico && P.setorial && !uSel ? `${panCardFixo('Na Reitoria', fmtBRL(naReitoria), ch === 'descentralizado' ? 'recebido de outros órgãos menos o repassado aos campi e os empenhos' : 'dotação disponível menos o repassado aos campi e os empenhos')}
-      ${panCardFixo('Nos campi', fmtBRL(total - naReitoria), 'recebido menos os empenhos')}` : ''}
-      ${idade ? panCardFixo('Parado há mais de 90 dias', fmtBRL(idade.faixas.mais90), `idade média do saldo: ${dias(idade.idadeMedia)}${ch === 'todos' ? ' · do orçamento próprio' : ''}`, idade.faixas.mais90 >= 0.005 ? 'pan-alerta' : '')
-        : ch === 'descentralizado' && !uSel ? panCard('outros', 'De onde veio', `${vm.outros.porUO.filter(x => x.recebido >= 0.005).length} órgão(s)`, 'recebido por UG e por órgão de origem, com o caminho do crédito', 'Por órgão de origem') : ''}
-      ${uSel ? panCard('semdirug', 'Detalhe da unidade', escapeHtml(panNomeUG(uSel.u)), 'crédito, direcionado, empenho, apropriação e pagamento por ação', 'Por ação') : ''}
+    <div class="kpi-row pan-kpis pan-kpis-2">
+      ${panCardFixo('Sem direcionamento', fmtBRL(total), `${pct(Math.max(0, total), disponivel)} do disponível${sistemico && P.setorial && !uSel ? ` · na Reitoria ${fmtBRL(naReitoria)} · nos campi ${fmtBRL(total - naReitoria)}` : ''}`, total >= 0.005 ? 'pan-semdir' : '')}
+      ${idade ? panCardFixo('Parado há mais de 90 dias', fmtBRL(idade.faixas.mais90), `idade média do saldo: ${dias(idade.idadeMedia)}${ch === 'todos' ? ' · do orçamento próprio' : ''}`, idade.faixas.mais90 >= 0.005 ? 'pan-alerta' : '') : ''}
     </div>
-    <h3 class="ig-h3 pan-sec">${titulo} <span class="pan-sec-sub">${uSel ? (acao ? '' : 'clique numa ação para filtrar') : 'clique numa unidade para ver as ações dela'}</span></h3>
-    ${opReitoria}
+    <div class="pan-tm-cab"><span class="pan-graf-rot">${titulo}</span>${opReitoria}</div>
     ${htmlTreemap(itens, { rotulo: `Crédito sem direcionamento ${uSel ? 'por ação' : 'por unidade'}`, altura: uSel || acao ? 380 : 440,
       vazio: sistemico || uSel ? 'Nenhum crédito sem direcionamento nesses filtros.' : 'As suas unidades não têm UG própria: o crédito delas fica na Reitoria.' })}
     <p class="form-nota ig-nota">Área de cada bloco = valor sem direcionamento (crédito disponível − pré-empenho − empenho)${negativos ? `. ${negativos} ${uSel ? 'ação(ões)' : 'unidade(s)'} com valor negativo (empenhou mais do que o crédito registrado: relatórios de datas diferentes ou remanejamento ainda não refletido) ficam fora do gráfico` : ''}. Na Reitoria, o disponível é a dotação menos o repassado aos campi; nos campi, as provisões recebidas menos as devoluções.</p>`;

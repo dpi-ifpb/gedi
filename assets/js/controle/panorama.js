@@ -97,31 +97,8 @@ function panEmenda(v){
   renderPanorama();
 }
 function panSemDirReitoria(tirar){ PAN.semdirSemReitoria = !!tirar; renderPanorama(); }
-// unidade escolhida no treemap ou na busca (pelo nome); '' = todas
+// unidade escolhida no select ou no treemap; '' = todas
 function panSemDirFiltroUG(ug){ PAN.semdirUG = ug || ''; if(ug) PAN.ug = ug; renderPanorama(); }
-function panSemDirUGBusca(texto){
-  const t = normalizarTexto(String(texto || '').trim());
-  if(!t){ panSemDirFiltroUG(''); return; }
-  const vm = PAN.calc && PAN.calc.vm; if(!vm) return;
-  const ugs = vm.P.ugs;
-  const exata = ugs.find(u => normalizarTexto(panNomeUG(u)) === t || u.ug === t);
-  const achadas = exata ? [exata] : ugs.filter(u => normalizarTexto(panNomeUG(u)).includes(t));
-  if(achadas.length === 1){ panSemDirFiltroUG(achadas[0].ug); return; }
-  mostrarToast(achadas.length ? 'Mais de uma unidade com esse nome: escolha uma da lista.' : 'Nenhuma unidade com esse nome.', true);
-}
-// ação do orçamento escolhida na busca (pelo código ou por um trecho do nome)
-function panSemDirAcaoBusca(texto){
-  const t = String(texto || '').trim();
-  if(!t){ panSemDirAcao(''); return; }
-  const vm = PAN.calc && PAN.calc.vm; if(!vm) return;
-  const acoes = acoesComSaldoPorUG(vm.P, PAN.origem);
-  const cod = t.split(/\s*·\s*|\s+/)[0].toUpperCase();
-  if(acoes.includes(cod)){ panSemDirAcao(cod); return; }
-  const n = normalizarTexto(t);
-  const achadas = acoes.filter(a => normalizarTexto(descricaoAcao(a)).includes(n));
-  if(achadas.length === 1){ panSemDirAcao(achadas[0]); return; }
-  mostrarToast(achadas.length ? 'Mais de uma ação com esse nome: escolha uma da lista.' : 'Nenhuma ação com esse código ou nome nestes filtros.', true);
-}
 // sem direcionamento: uma ação em todas as UGs
 function panSemDirAcao(v){ PAN.semdirAcao = v || ''; renderPanorama(); }
 // créditos de outros órgãos: detalhar por UG ou por órgão de origem, com busca na tabela
