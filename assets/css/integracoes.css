@@ -81,7 +81,7 @@
 /* tags das importações no rodapé: clicam para as importações (a da peça, para a Peça Orçamentária) */
 .rodape .ig-chip{font-size:12px; padding:5px 12px; border:0; cursor:pointer; font-family:var(--mono);}
 .rodape .ig-chip:hover, .rodape .ig-chip:focus-visible{outline:2px solid currentColor; outline-offset:1px;}
-.rodape .ig-chip:not(.ok):not(.pan-tag-falta){background:#FBF3EE;}
+.rodape .ig-chip:not(.ok):not(.pan-tag-falta){background:#FFFFFF;}
 .rodape .ig-chip.pan-tag-falta{background:#9A2E1E; color:#FFFFFF;}
 .rodape .ig-chip.ok{background:#EAF6EE;}
 .pan-fontes:empty{display:none;}
