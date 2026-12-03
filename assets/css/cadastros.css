@@ -52,7 +52,6 @@
 
   .cad-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(360px, 1fr)); gap:28px; align-items:start;}
   .cad-section-head{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px;}
-  .cad-section-head h2{font-size:16.5px; font-weight:600; color:var(--c1);}
 
   /* ---------- formulário no modal ---------- */
   .modal-card-form{max-width:min(640px, 94vw);}
@@ -176,7 +175,6 @@
   .exec-barra > div{height:100%; background:var(--c1); border-radius:5px;}
   .exec-barra.pag > div{background:var(--c2);}
   .exec-barra-num{text-align:right; font-weight:600; font-variant-numeric:tabular-nums;}
-  .exec-tit{font-size:15.5px; font-weight:600; color:var(--c1); margin:20px 0 8px;}
   .exec-tab{font-size:14px;}
   .exec-tab thead th{padding:8px 12px;}
   .exec-tab tbody td{padding:8px 12px;}
@@ -185,7 +183,6 @@
   .exec-form .form-field input, .exec-form .form-field select{padding:7px 9px; font-size:14px;}
 
   /* ---------- módulo Orçamento ---------- */
-  .po-bloco-titulo{font-size:12.5px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:var(--ink-soft); margin:4px 2px 8px;}
   .rp-cel{padding:4px 6px !important;}
   .rp-input{width:100%; text-align:right; font-family:inherit; font-size:14px; font-variant-numeric:tabular-nums; border:1px solid transparent; border-radius:6px; padding:6px 8px; background:transparent; color:var(--ink);}
   .rp-input:hover{border-color:var(--border); background:var(--surface);}
