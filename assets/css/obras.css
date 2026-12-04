@@ -48,6 +48,15 @@
 .ob-erro-imp{color:#8A3324; font-size:14px;}
 
 /* Início */
+.ini-content{padding-top:8px;}
+.ini-integracoes{display:flex; flex-direction:column;}
+.ini-int{display:grid; grid-template-columns:220px minmax(0, 1fr); align-items:start; gap:8px 18px; padding:14px 0; border-bottom:1px solid var(--border);}
+.ini-int:last-child{border-bottom:0;}
+.ini-int-cab{display:flex; flex-direction:column; gap:3px;}
+.ini-int-nome{align-self:flex-start; font:700 15px 'Plus Jakarta Sans', system-ui, sans-serif; color:var(--c1); background:none; border:0; padding:0; cursor:pointer; text-decoration:underline; text-underline-offset:3px;}
+.ini-int-auto{font-size:12.5px; color:var(--ink-soft);}
+.ini-int .pan-fontes{justify-content:flex-start; margin:0;}
+@media (max-width:640px){ .ini-int{grid-template-columns:minmax(0, 1fr);} }
 .ini-kpis{grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));}
 .ini-nota{margin-top:18px;}
 @media (max-width:560px){ .ob-barra{min-width:90px;} }

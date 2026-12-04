@@ -201,7 +201,7 @@ function htmlAgendaObras(vm){
 }
 
 /* ---------------- Início ---------------- */
-// vm = { orcamento: { origem, ano, cobreAte } | null, obras: cenario | null, fontes: [[rotulo, ok]] }
+// vm = { orcamento: { origem, ano } | null, obras: cenario | null, integracoes: [{ nome, onclick, auto, tags: [{ rot, cls, title, onclick }] }] }
 function htmlInicio(vm){
   const o = vm.orcamento;
   const secOrc = o ? `
@@ -215,8 +215,14 @@ function htmlInicio(vm){
   const secObras = vm.obras ? `
     <h2 class="titulo-n2 pan-n2">Obras</h2>
     <div class="kpi-row pan-kpis ini-kpis">${cardsObras(vm.obras, true)}</div>` : '';
-  return `${secOrc}${secObras}
+  const secInt = vm.integracoes.length ? `
     <h2 class="titulo-n2 pan-n2">Integrações</h2>
-    <div class="pan-fontes pan-fontes-secao" role="group" aria-label="Dados importados">${vm.fontes.map(([rot, ok]) => `<span class="ig-chip ${ok ? 'ok' : 'alerta'}">${rot}</span>`).join('')}</div>
-    <p class="form-nota ig-nota ini-nota">Clique num card para abrir a tela com os detalhes. Os números respeitam as unidades do seu perfil.</p>`;
+    <div class="ini-integracoes">${vm.integracoes.map(g => `
+      <div class="ini-int">
+        <div class="ini-int-cab"><button type="button" class="ini-int-nome" onclick="${g.onclick}">${escapeHtml(g.nome)}</button>
+          ${g.auto == null ? '' : `<span class="ini-int-auto">importação automática ${g.auto ? 'ativa' : 'desativada'}</span>`}</div>
+        <div class="pan-fontes pan-fontes-secao" role="group" aria-label="${escapeAttr(g.nome)}">${g.tags.map(t => `<button type="button" class="ig-chip pan-tag ${t.cls || ''}" onclick="${t.onclick || g.onclick}"${t.title ? ` title="${escapeAttr(t.title)}"` : ''}>${escapeHtml(t.rot)}</button>`).join('')}</div>
+      </div>`).join('')}</div>` : '';
+  return `${secInt}${secOrc}${secObras}
+    <p class="form-nota ig-nota ini-nota">Clique num card ou numa etiqueta para abrir a tela com os detalhes. Os números respeitam as unidades do seu perfil.</p>`;
 }

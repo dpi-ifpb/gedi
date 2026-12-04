@@ -78,18 +78,31 @@ async function renderInicio(){
   if(!el) return;
   const veOrc = podeVerPagina('panorama'), veObras = podeVerPagina('obras');
   el.innerHTML = estadoCarregando('Montando o resumo…');
-  const [calc] = await Promise.all([veOrc ? prepararPanorama(null, 'sobre') : null, veObras ? carregarObras() : null]);
+  const autoTG = async () => { if(!IG.auto){ try { IG.auto = await Repo.automatica.ler(); } catch(e){ console.warn(e); } } };
+  const [calc] = await Promise.all([veOrc ? prepararPanorama(null, 'sobre') : null, veObras ? carregarObras() : null, veOrc ? autoTG() : null]);
   if(paginaAtual !== 'sobre') return;
-  const fontes = [];
+  // integrações: uma etiqueta por fonte de dados, agrupadas pela integração; cada uma abre a tela da integração
+  const integracoes = [];
   if(veOrc && IG.lotes){
-    const ano = EXERCICIO.ano;
-    [['dotacao', 'Dotações'], ['nc', 'Créditos'], ['execucao', 'Execução']].forEach(([t, rot]) => {
-      const v = loteVigente(t, ano); if(v) fontes.push([`${rot} até ${igData(v.resumo.cobreAte)}`, (diasUteisDesde(v.resumo.cobreAte) || 0) <= 1]); });
+    const ano = EXERCICIO.ano, hoje = new Date().toDateString();
+    const deHoje = x => x && x.em && (x.em.toDate ? x.em.toDate() : new Date(x.em)).toDateString() === hoje;
+    const tags = [['dotacao', 'Dotações'], ['nc', 'Créditos'], ['execucao', 'Execução'], ['eventos', 'Execução – eventos']]
+      .filter(([t]) => t !== 'dotacao' || podeVerDotacao())
+      .map(([t, rot]) => { const v = loteVigente(t, ano);
+        return v ? { rot: `${rot} até ${igData(v.resumo.cobreAte)}`, cls: deHoje(v) ? 'ok' : 'pan-tag-falta', title: `Importado em ${igDataHora(v.em && v.em.toDate ? v.em.toDate() : v.em)}` }
+          : { rot: `${rot}: sem importação`, cls: 'pan-tag-falta', title: `Nenhuma importação em ${ano}` }; });
+    const peca = pecaVigente(ano);
+    tags.push({ rot: peca ? `Peça: ${peca.nome}` : 'Peça: sem versão publicada', cls: '', onclick: "switchPage('peca')", title: 'Abrir a Peça Orçamentária' });
+    integracoes.push({ nome: 'Tesouro Gerencial', onclick: "switchPage('integracoes')", tags, auto: IG.auto ? IG.auto.agenda.ativa : null });
   }
-  if(veObras && OB.vigente) fontes.push([`ObrasGov até ${igData(OB.vigente.fonteAtualizadaEm)}`, true]);
+  if(veObras){
+    const v = OB.vigente, semana = v && v.em && (Date.now() - v.em) < 8 * 864e5;
+    integracoes.push({ nome: 'ObrasGov', onclick: "switchPage('obrasgov')", auto: OB.auto ? OB.auto.agenda.ativa : null,
+      tags: [v ? { rot: `Obras até ${igData(v.fonteAtualizadaEm)}`, cls: semana ? 'ok' : 'pan-tag-falta', title: `Importado em ${igDataHora(v.em)}` } : { rot: 'Obras: sem importação', cls: 'pan-tag-falta' }] });
+  }
   el.innerHTML = htmlInicio({
     orcamento: calc ? { ano: EXERCICIO.ano, origem: calc.vm.origens.todos } : null,
     obras: veObras && OB.vigente ? calcularObras().cenario : null,
-    fontes,
+    integracoes,
   });
 }
