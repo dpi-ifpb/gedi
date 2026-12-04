@@ -223,6 +223,6 @@ function htmlInicio(vm){
           ${g.auto == null ? '' : `<span class="ini-int-auto">importação automática ${g.auto ? 'ativa' : 'desativada'}</span>`}</div>
         <div class="pan-fontes pan-fontes-secao" role="group" aria-label="${escapeAttr(g.nome)}">${g.tags.map(t => `<button type="button" class="ig-chip pan-tag ${t.cls || ''}" onclick="${t.onclick || g.onclick}"${t.title ? ` title="${escapeAttr(t.title)}"` : ''}>${escapeHtml(t.rot)}</button>`).join('')}</div>
       </div>`).join('')}</div>` : '';
-  return `${secInt}${secOrc}${secObras}
+  return `${secOrc}${secObras}${secInt}
     <p class="form-nota ig-nota ini-nota">Clique num card ou numa etiqueta para abrir a tela com os detalhes. Os números respeitam as unidades do seu perfil.</p>`;
 }
