@@ -876,8 +876,31 @@ const Repo = (() => {
     },
   };
 
+  /* ---------------- obras (ObrasGov) ----------------
+   * obras_lotes/{id}: cada consulta ao ObrasGov que trouxe dados (resumo, data de atualização da fonte, quem pediu)
+   *   e obras_lotes/{id}/partes/{pNNN}: as obras normalizadas (modelo/obras.js), em partes;
+   * obras_automatica/agenda e obras_automatica/estado/verificacoes/{id}: agenda e consultas, como no Tesouro Gerencial. */
+  const quando = v => paraData(v) || (typeof v === 'string' ? new Date(v) : null);
+  const obras = {
+    async listarLotes(){
+      const s = await db().collection('obras_lotes').get();
+      return s.docs.map(d => { const x = d.data(); return { id: d.id, ...x, em: quando(x.em) }; }).sort((a, b) => (b.em || 0) - (a.em || 0));
+    },
+    async lerObras(loteId){
+      const s = await db().collection('obras_lotes').doc(loteId).collection('partes').get();
+      return s.docs.sort((a, b) => a.id.localeCompare(b.id)).flatMap(d => d.data().obras || []);
+    },
+    async lerAutomatica(){
+      const col = db().collection('obras_automatica');
+      const [a, v] = await Promise.all([col.doc('agenda').get(), col.doc('estado').collection('verificacoes').orderBy('em', 'desc').limit(15).get().catch(() => ({ docs: [] }))]);
+      const ag = a.exists ? a.data() : {};
+      return { agenda: { ativa: !!ag.ativa, dias: ag.dias || [0], horarios: ag.horarios || ['07:00'], atualizadoEm: quando(ag.atualizadoEm), pedido: ag.pedido || null },
+        verificacoes: v.docs.map(d => ({ id: d.id, ...d.data(), em: quando(d.data().em) })) };
+    },
+  };
+
   return {
-    automatica, emailAtual,
+    automatica, obras, emailAtual,
     usuarios, unidades, ugrs, pecas, origens, acoes, ptres, posicoes, financiadores, receitas, transferencias, despesas, historico,
     aplicarDadosBasicos, ID_REGEX, ID_LEGADO_REGEX, montarIdBase, idCompleto, codificarBeneficiarias,
     decodificarBeneficiarias, precisaTransferencia, statusTransferencia, TIPOS_TRANSF, integracoes,

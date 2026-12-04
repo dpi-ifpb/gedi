@@ -33,6 +33,7 @@ window.GEDI_VERSAO = '6.12.4';
 <link rel="stylesheet" href="assets/css/cadastros.css?v=6.12.4">
 <link rel="stylesheet" href="assets/css/layout.css?v=6.12.4">
 <link rel="stylesheet" href="assets/css/integracoes.css?v=6.12.4">
+<link rel="stylesheet" href="assets/css/obras.css?v=6.12.4">
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -430,25 +431,35 @@ window.GEDI_VERSAO = '6.12.4';
     <div class="content" id="contentAjuda"></div>
   </div>
 
+  <!-- ============ INÍCIO: cenários dos módulos que o usuário acessa (controle/obras.js) ============ -->
   <div id="page-sobre">
-    <div class="content" style="padding-top:32px;">
-      <div class="sobre-panel-full">
-        <p>O <strong>GEDI — Gestão Estratégica e Desenvolvimento Institucional</strong> é uma ferramenta desenvolvida para apoiar o planejamento, o acompanhamento orçamentário e a tomada de decisão no Instituto Federal da Paraíba (IFPB), reunindo, em um único ambiente, informações, indicadores e recursos de análise aplicados à gestão.</p>
-
-        <p>Proposto pela Diretoria de Planejamento, Desenvolvimento Institucional e Interiorização (DPI/REITORIA), o GEDI busca transformar dados provenientes de diferentes fontes em informações organizadas, comparáveis e úteis ao processo decisório.</p>
-
-        <p>A ferramenta permite acompanhar despesas e demandas das unidades, analisar a distribuição de recursos e visualizar indicadores institucionais e da Rede Federal. Também incorpora recursos de análise e simulação que auxiliam na compreensão dos fatores relacionados ao planejamento e à distribuição orçamentária.</p>
-
-        <p>Ao integrar planejamento, orçamento e indicadores, o GEDI contribui para reduzir a dispersão das informações, facilitar análises comparativas e apoiar a identificação de tendências, necessidades e prioridades, fortalecendo uma gestão orientada por dados e evidências.</p>
-
-        <p>O GEDI está em desenvolvimento contínuo e poderá incorporar novas bases de dados, indicadores e funcionalidades. Os recursos de simulação possuem finalidade analítica e prospectiva e devem ser compreendidos como subsídios ao planejamento, não como projeções oficiais de orçamento.</p>
-
-        <h3>Construção colaborativa</h3>
-        <p>Sugestões de funcionalidades, indicadores, análises, melhorias ou correções podem ser encaminhadas à Diretoria de Planejamento, Desenvolvimento Institucional e Interiorização (DPI) pelo e-mail <a href="mailto:dpi@ifpb.edu.br">dpi@ifpb.edu.br</a>.</p>
-
-        <p class="sobre-footer"><strong>GEDI — Gestão Estratégica e Desenvolvimento Institucional</strong><br>Uma iniciativa proposta pela Diretoria de Planejamento, Desenvolvimento Institucional e Interiorização (DPI/REITORIA) do Instituto Federal da Paraíba.</p>
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Início</h1>
       </div>
     </div>
+    <div class="content" id="contentInicio"></div>
+  </div>
+
+  <!-- ============ MÓDULO OBRAS ============ -->
+  <div id="page-obras" style="display:none;">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Obras</h1>
+      </div>
+    </div>
+    <div class="content" id="contentObras"></div>
+  </div>
+
+  <!-- ============ MÓDULO INTEGRAÇÕES · OBRASGOV ============ -->
+  <div id="page-obrasgov" style="display:none;">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>ObrasGov</h1>
+        <p>Obras do IFPB na API pública do ObrasGov: o que chegou, quando e o que mudou.</p>
+      </div>
+    </div>
+    <div class="content" id="contentObrasGov"></div>
   </div>
 
 
@@ -555,15 +566,18 @@ window.GEDI_VERSAO = '6.12.4';
 <script src="assets/js/modelo/importacao.js?v=6.12.4"></script>
 <script src="assets/js/modelo/peca.js?v=6.12.4"></script>
 <script src="assets/js/modelo/panorama.js?v=6.12.4"></script>
+<script src="assets/js/modelo/obras.js?v=6.12.4"></script>
 <script src="assets/js/visao/comum.js?v=6.12.4"></script>
 <script src="assets/js/visao/integracoes.js?v=6.12.4"></script>
 <script src="assets/js/visao/integracoes-como.js?v=6.12.4"></script>
 <script src="assets/js/visao/peca.js?v=6.12.4"></script>
 <script src="assets/js/visao/panorama.js?v=6.12.4"></script>
+<script src="assets/js/visao/obras.js?v=6.12.4"></script>
 <script src="assets/js/controle/exercicio.js?v=6.12.4"></script>
 <script src="assets/js/controle/integracoes.js?v=6.12.4"></script>
 <script src="assets/js/controle/peca.js?v=6.12.4"></script>
 <script src="assets/js/controle/panorama.js?v=6.12.4"></script>
+<script src="assets/js/controle/obras.js?v=6.12.4"></script>
 <script src="assets/js/modulos/ajuda/perguntas.js?v=6.12.4"></script>
 <script src="assets/js/modulos/ajuda/ajuda.js?v=6.12.4"></script>
 <script src="assets/js/nucleo/app.js?v=6.12.4"></script>
