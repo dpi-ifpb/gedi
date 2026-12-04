@@ -136,15 +136,15 @@ function htmlImportacoesObras(vm){
   const linhas = [...vm.lotes.map(l => ({ em: l.em, l })), ...vm.falhas.map(f => ({ em: f.em, f }))].sort((a, b) => (b.em || 0) - (a.em || 0));
   return `
     <div class="kpi-row ig-sits">
-      <div class="kpi-card ig-sit"><div class="kpi-label">Obras do IFPB no ObrasGov</div><div class="ig-sit-v">${v ? `${igNum(r.obras)} obras` : 'Nenhuma importação'}</div>
-        <div class="kpi-sub">${v ? `${igNum(r.contratos)} contratos · ${igNum(r.empenhos)} empenhos ligados às obras` : 'Aguardando a primeira importação.'}</div></div>
+      <div class="kpi-card ig-sit"><div class="kpi-label">Obras no ObrasGov</div><div class="ig-sit-v">${v ? `${igNum(r.obras)} obras` : 'Nenhuma importação'}</div>
+        <div class="kpi-sub">${v ? `${igNum(r.contratos)} contratos · ${igNum(r.empenhos)} empenhos ligados às obras · CNPJ ${escapeHtml(formatarCNPJ(v.cnpj || OBRAS.CNPJ_IFPB))}` : 'Aguardando a primeira importação.'}</div></div>
       <div class="kpi-card ig-sit"><div class="kpi-label">Dados do ObrasGov</div><div class="ig-sit-v">${v ? `Atualizados em ${obData(v.fonteAtualizadaEm)}` : '—'}</div>
         ${v ? `<div class="kpi-sub"><span class="ig-chip ${recente ? 'ok' : 'alerta'}">${recente ? 'Em dia' : 'Sem importação há mais de uma semana'}</span></div>
         <div class="kpi-sub">Importado em ${igDataHora(v.em)} · ${v.motivo === 'pedido' ? `pedido por ${escapeHtml(v.pedidoPor || '—')}` : 'importação automática'}</div>` : ''}</div>
       <div class="kpi-card ig-sit"><div class="kpi-label">Importação automática</div><div class="ig-sit-v">${vm.agenda.ativa ? 'Ativa' : 'Desativada'}</div>
         <div class="kpi-sub">${vm.agenda.ativa && vm.proxima ? `próxima consulta ${igDataHora(vm.proxima)}` : 'as obras só são atualizadas quando alguém pede'}</div></div>
     </div>
-    <p class="form-nota ig-nota">Os dados vêm da <b>API pública do ObrasGov</b>: todas as obras em que o IFPB (CNPJ 10.783.898/0001-75) é o órgão responsável, com execução física, contratos, empenhos e localização. A consulta é feita pela conta do GEDI, na agenda da <b>importação automática</b> ou quando o administrador pede <b>Importar agora</b>. Se a consulta falhar, os dados da importação anterior continuam valendo.</p>
+    <p class="form-nota ig-nota">Os dados vêm da <b>API pública do ObrasGov</b>: todas as obras em que o órgão do CNPJ configurado (${escapeHtml(formatarCNPJ(vm.agenda.cnpj))}${soDigitos(vm.agenda.cnpj) === OBRAS.CNPJ_IFPB ? ', o IFPB' : ''}) é o responsável, com execução física, contratos, empenhos e localização. A consulta é feita pela conta do GEDI, na agenda da <b>importação automática</b> ou quando o administrador pede <b>Importar agora</b>. Se a consulta falhar, os dados da importação anterior continuam valendo.</p>
     <div class="result-count">${vm.lotes.length} importação(ões) registrada(s)${vm.falhas.length ? ` · ${vm.falhas.length} consulta(s) com falha` : ''}</div>
     <div class="panel"><table class="tabela-cartoes ig-hist">
       <thead><tr><th>Recebido em</th><th class="num th-center">Obras</th><th class="num th-center">Contratos</th><th class="num th-center">Empenhos</th><th>Mudanças</th><th class="th-center">ObrasGov atualizado em</th><th class="th-center">Situação</th></tr></thead>
@@ -176,7 +176,7 @@ function htmlAgendaObras(vm){
         <div class="kpi-sub">o mesmo script da importação do Tesouro Gerencial; registrado como “${IG_AUTOMATICA_POR}”</div></div>
     </div>
 
-    <h3 class="ig-h3 pan-sec">Agenda</h3>
+    <h3 class="ig-h3 pan-sec">Configuração</h3>
     <div class="panel ig-agenda">
       <label class="ig-interruptor"><input type="checkbox" role="switch" ${a.ativa ? 'checked' : ''}${dis} onchange="obAutoAtivar(this.checked)"><span class="ig-interruptor-trilho" aria-hidden="true"></span>
         <span><b>Importação automática ${a.ativa ? 'ativa' : 'desativada'}</b><small>Desativada, o ObrasGov só é consultado quando o administrador pede Importar agora.</small></span></label>
@@ -185,17 +185,21 @@ function htmlAgendaObras(vm){
       <div class="ig-agenda-linha"><div class="ig-agenda-rot" id="obHorRot">Horários</div>
         <div class="ig-horarios" role="group" aria-labelledby="obHorRot">${a.horarios.map(h => `<span class="ig-hora">${h}${ed ? `<button type="button" onclick="obAutoRemoverHora('${h}')" aria-label="Remover o horário ${h}">×</button>` : ''}</span>`).join('') || '<span class="muted">nenhum horário</span>'}
           ${ed && a.horarios.length < 6 ? `<span class="ig-hora-nova"><label class="sr-only" for="obNovaHora">Novo horário</label><input type="time" id="obNovaHora" step="900" value="07:00"><button type="button" class="acao-btn secundario" onclick="obAutoAdicionarHora()">Adicionar horário</button></span>` : ''}</div></div>
+      <div class="ig-agenda-linha"><label class="ig-agenda-rot" for="obCnpj">CNPJ consultado</label>
+        <div class="ob-cnpj"><input type="text" id="obCnpj" inputmode="numeric" autocomplete="off" maxlength="18" value="${escapeAttr(formatarCNPJ(a.cnpj))}"${dis}
+          oninput="obAutoCnpj(this.value)" onblur="if(cnpjValido(this.value)) this.value = formatarCNPJ(this.value)" aria-describedby="obCnpjAviso">
+          <span class="form-nota" id="obCnpjAviso">${soDigitos(a.cnpj) === OBRAS.CNPJ_IFPB ? 'CNPJ do IFPB.' : 'Outro órgão: a próxima importação troca as obras pelas desse CNPJ.'}</span></div></div>
       <p class="form-nota">Horário de Brasília. A consulta acontece até 15 minutos depois do horário marcado (se a importação do Tesouro Gerencial estiver rodando no mesmo momento, na verificação seguinte) e leva alguns minutos: são cerca de 4 chamadas à API por obra, com pausa entre elas. Um dia por semana costuma bastar.</p>
       ${ed ? `<div class="ig-agenda-acoes">
-        <button type="button" class="acao-btn" onclick="obAutoSalvar()"${vm.mudou && !vm.salvando ? '' : ' disabled'}>${vm.salvando ? 'Salvando…' : 'Salvar agenda'}</button>
+        <button type="button" class="acao-btn" id="obSalvarAgenda" onclick="obAutoSalvar()"${vm.mudou && !vm.salvando ? '' : ' disabled'}>${vm.salvando ? 'Salvando…' : 'Salvar configuração'}</button>
         <button type="button" class="acao-btn secundario" onclick="obImportarAgora()"${vm.agenda.pedido ? ' disabled' : ''}>${vm.agenda.pedido ? `Importação pedida em ${igDataHora(vm.agenda.pedido.em)}` : 'Importar agora'}</button>
-      </div>` : '<p class="form-nota">Só o administrador altera a agenda e pede a importação.</p>'}
-      ${vm.agenda.atualizadoEm ? `<p class="form-nota muted">Agenda alterada em ${igDataHora(vm.agenda.atualizadoEm)}.</p>` : ''}
+      </div>` : '<p class="form-nota">Só o administrador altera a configuração e pede a importação.</p>'}
+      ${vm.agenda.atualizadoEm ? `<p class="form-nota muted">Configuração alterada em ${igDataHora(vm.agenda.atualizadoEm)}.</p>` : ''}
     </div>
 
     <h3 class="ig-h3 pan-sec">Como a importação decide</h3>
     <ul class="ig-lista ig-regras">
-      <li>Consulta as obras do CNPJ do IFPB e, para cada uma, a execução física, os contratos, os empenhos e a localização. Cada chamada que falha é repetida até 3 vezes.</li>
+      <li>Consulta as obras do <b>CNPJ configurado</b> (o órgão responsável no ObrasGov; padrão: o do IFPB) e, para cada uma, a execução física, os contratos, os empenhos e a localização. Cada chamada que falha é repetida até 3 vezes.</li>
       <li>Se a API não responder ou vier vazia, <b>nada é gravado</b>: a consulta fica registrada como falha e os dados anteriores continuam valendo.</li>
       <li>Se nada mudou desde a importação vigente, a consulta é registrada, mas não cria uma nova versão.</li>
       <li>Campos vazios no ObrasGov ficam vazios no GEDI: nada é estimado ou preenchido. A localização vem do ponto do mapa da obra (a longitude avulsa vem malformada em algumas obras).</li>

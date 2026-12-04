@@ -1,3 +1,21 @@
+# Atualização v6.13.1 · CNPJ na configuração da importação das obras (03/12/2026)
+
+## 1 · Firebase
+Publique o arquivo `firebase/firestore.rules` desta versão (a configuração das obras passa a aceitar o CNPJ): Console do Firebase → Firestore Database → Regras → colar → **Publicar**.
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## 3 · Apps Script (conta do GEDI)
+Cole de novo o `automacao/importacao-automatica/Codigo.js` desta versão em `Código.gs` e salve. Não é preciso autorizar de novo.
+
+## O que mudou
+- **CNPJ consultado** na configuração da importação das obras (Integrações → ObrasGov → Importação automática). Vem preenchido com o do IFPB; só o administrador altera. O GEDI confere os dígitos verificadores antes de salvar, e a mudança fica no histórico.
+- Cada importação grava o CNPJ usado, que aparece em **Importações**. Trocar de CNPJ sempre cria uma nova versão, mesmo que as obras sejam iguais.
+- Se o CNPJ não tiver obras no ObrasGov, a consulta fica registrada como falha e nada é gravado.
+
+---
+
 # Atualização v6.13.0 · Obras (ObrasGov) e nova tela inicial (03/12/2026)
 
 ## 1 · Firebase

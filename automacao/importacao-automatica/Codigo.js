@@ -3,7 +3,7 @@
  * Google Apps Script instalado na conta do GEDI (ver LEIA-ME.md nesta pasta).
  *
  * Obras (desde a 6.13): na hora da agenda própria (obras_automatica/agenda) ou quando o administrador pede
- * "Importar agora", consulta a API pública do ObrasGov (sem autenticação) e grava as obras normalizadas
+ * "Importar agora", consulta a API pública do ObrasGov (sem autenticação), pelo CNPJ da configuração (6.13.1) e grava as obras normalizadas
  * pelo modelo do site (modelo/obras.js). Se a API falhar, nada é gravado e a importação anterior continua.
  * Em cada acionamento roda uma coisa só: o Tesouro Gerencial tem a vez; as obras ficam para o seguinte.
  *
@@ -60,10 +60,11 @@ function testar(){
   var msgs = procurarEmails();
   var agObras = fb.ler('obras_automatica/agenda');
   var api = apiObras();
-  var r = api.json('/projeto-investimento?cnpj_organizacao_resp=' + cod.OBRAS.CNPJ_IFPB + '&pagina=1&tamanho_da_pagina=1');
+  var cnpj = cod.cnpjDaAgenda(agObras);
+  var r = api.json('/projeto-investimento?cnpj_organizacao_resp=' + cnpj + '&pagina=1&tamanho_da_pagina=1');
   Logger.log('GEDI: ok (' + fb.email + ') · agenda: ' + (agenda ? (agenda.ativa ? 'ativa' : 'desativada') : 'não criada') +
     ' · código v' + cod.versao + ' · e-mails candidatos: ' + msgs.length +
-    ' · ObrasGov: ' + ((r && r.total_items) || 0) + ' obra(s) do IFPB · agenda das obras: ' + (agObras ? (agObras.ativa ? 'ativa' : 'desativada') : 'não criada'));
+    ' · ObrasGov: ' + ((r && r.total_items) || 0) + ' obra(s) do CNPJ ' + cnpj + ' · agenda das obras: ' + (agObras ? (agObras.ativa ? 'ativa' : 'desativada') : 'não criada'));
 }
 
 /* ---------------- verificação (acionada a cada 15 minutos) ---------------- */
@@ -194,31 +195,32 @@ function verificarObras(fb, cod, local){
   var motivo = agenda.pedido ? 'pedido' : (janela && janela !== estado.ultimaJanela ? 'agenda' : null);
   if(!motivo) return;
   var inicio = Date.now(), api = apiObras(), res = { mudou: false, erro: '' };
-  try { res = executarObras(fb, cod, api, motivo, agenda.pedido ? agenda.pedido.por : null, inicio); }
+  var cnpj = cod.cnpjDaAgenda(agenda);
+  try { res = executarObras(fb, cod, api, motivo, agenda.pedido ? agenda.pedido.por : null, inicio, cnpj); }
   catch(e){ res.erro = String(e && e.message || e).slice(0, 300); }
   var seg = Math.round((Date.now() - inicio) / 1000);
   var id = Utilities.formatDate(new Date(), GEDI.FUSO, 'yyyyMMddHHmmss') + '_' + Utilities.getUuid().slice(0, 4);
   var escritas = [
     fb.escrita('obras_automatica/estado/verificacoes/' + id, { motivo: motivo, por: agenda.pedido ? agenda.pedido.por : null, chamadas: api.chamadas,
-      duracao: (seg >= 60 ? Math.floor(seg / 60) + ' min ' : '') + (seg % 60) + ' s', mudou: !!res.mudou, obras: res.obras || 0, erro: res.erro || '', versao: cod.versao }, ['em']),
+      duracao: (seg >= 60 ? Math.floor(seg / 60) + ' min ' : '') + (seg % 60) + ' s', cnpj: cnpj, mudou: !!res.mudou, obras: res.obras || 0, erro: res.erro || '', versao: cod.versao }, ['em']),
     fb.escrita('obras_automatica/estado', { ultimaJanela: motivo === 'agenda' ? janela : (estado.ultimaJanela || null), versao: cod.versao, resultado: res.erro ? 'erro' : 'ok' }, ['ultimaEm'], true),
   ];
   if(motivo === 'pedido') escritas.push(fb.escrita('obras_automatica/agenda', { pedido: null }, [], true));
   fb.gravar(escritas);
   Logger.log('Obras (' + motivo + '): ' + api.chamadas + ' chamada(s) em ' + seg + ' s · ' + (res.erro ? 'erro: ' + res.erro : res.mudou ? (res.obras + ' obra(s), nova versão') : 'sem mudanças'));
 }
-function executarObras(fb, cod, api, motivo, pedidoPor, inicio){
+function executarObras(fb, cod, api, motivo, pedidoPor, inicio, cnpj){
   var tempo = function(){ if(Date.now() - inicio > GEDI.OBRAS_LIMITE_MS) throw new Error('a consulta passou de ' + (GEDI.OBRAS_LIMITE_MS / 60000) + ' minutos e foi interrompida; nada foi gravado'); };
-  // 1. as obras do CNPJ do IFPB, todas as páginas
+  // 1. as obras do CNPJ configurado (padrão: o do IFPB), todas as páginas
   var projetos = [], pagina = 1, total = 1;
   do {
-    var r = api.json('/projeto-investimento?cnpj_organizacao_resp=' + cod.OBRAS.CNPJ_IFPB + '&pagina=' + pagina + '&tamanho_da_pagina=200');
+    var r = api.json('/projeto-investimento?cnpj_organizacao_resp=' + cnpj + '&pagina=' + pagina + '&tamanho_da_pagina=200');
     var dados = listaDe(r);
     dados.forEach(function(p){ projetos.push(p); });
     total = Number(r && r.total_pages) || 1; pagina++;
     tempo();
   } while(pagina <= total);
-  if(!projetos.length) throw new Error('a API do ObrasGov não trouxe nenhuma obra do IFPB');
+  if(!projetos.length) throw new Error('a API do ObrasGov não trouxe nenhuma obra do CNPJ ' + cnpj);
   // 2. para cada obra: execução física, contratos, empenhos e localização (as quatro juntas), com pausa entre as obras
   var obras = projetos.map(function(p){
     var id = encodeURIComponent(p.id_projeto_investimento);
@@ -234,7 +236,8 @@ function executarObras(fb, cod, api, motivo, pedidoPor, inicio){
   var vigente = cod.loteObrasVigente(lotes);
   var anteriores = vigente ? fb.listarDocs('obras_lotes/' + vigente.id + '/partes').sort(function(a, b){ return a.id < b.id ? -1 : 1; })
     .reduce(function(t, d){ return t.concat(d.dados.obras || []); }, []) : [];
-  var plano = cod.planoObras(obras, anteriores, { motivo: motivo, pedidoPor: pedidoPor, criadoPor: GEDI.AUTOR, conta: fb.email, fonteAtualizadaEm: fonteAtualizadaEm });
+  var plano = cod.planoObras(obras, anteriores, { motivo: motivo, pedidoPor: pedidoPor, criadoPor: GEDI.AUTOR, conta: fb.email, fonteAtualizadaEm: fonteAtualizadaEm,
+    cnpj: cnpj, cnpjVigente: vigente ? (vigente.cnpj || cod.OBRAS.CNPJ_IFPB) : null });
   if(plano.identica) return { mudou: false, obras: obras.length };
   var loteId = Utilities.formatDate(new Date(), 'UTC', 'yyyyMMddHHmmss') + '_' + Utilities.getUuid().slice(0, 4);
   var base = 'obras_lotes/' + loteId;
@@ -300,7 +303,7 @@ function carregarCodigo(){
     'var module = { exports: {} }, exports = module.exports;\n' + fontes[0] + '\nvar fflate = module.exports; module = undefined; exports = undefined;\n' +
     fontes[1] + '\n' + fontes[2] + '\n' + fontes[3] + '\n' + fontes[4] + '\n' +
     'return { fflate: fflate, TG: TG, IMPORTACAO: IMPORTACAO, loteVigenteEm: loteVigenteEm, lotesParaDescartar: lotesParaDescartar, janelaDaAgenda: janelaDaAgenda,' +
-    ' OBRAS: OBRAS, normalizarObra: normalizarObra, planoObras: planoObras, loteObrasVigente: loteObrasVigente, dataDaAtualizacao: dataDaAtualizacao };');
+    ' OBRAS: OBRAS, cnpjDaAgenda: cnpjDaAgenda, normalizarObra: normalizarObra, planoObras: planoObras, loteObrasVigente: loteObrasVigente, dataDaAtualizacao: dataDaAtualizacao };');
   var cod = fabrica();
   cod.versao = versao; cod.digitais = digitais;
   return cod;

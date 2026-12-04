@@ -468,14 +468,15 @@ service cloud.firestore {
         allow delete: if importador();
       }
     }
-    // agenda: o administrador liga/desliga, escolhe dias e horários e pede "Importar agora"; a conta do GEDI lê e,
-    // ao atender o pedido, o limpa. estado e consultas: escritos só pela conta do GEDI.
+    // agenda: o administrador liga/desliga, escolhe dias, horários e o CNPJ consultado e pede "Importar agora"; a conta
+    // do GEDI lê e, ao atender o pedido, o limpa. estado e consultas: escritos só pela conta do GEDI.
     match /obras_automatica/agenda {
       allow read: if leitorOrc() || importador();
       allow create, update: if (admin()
-          && request.resource.data.keys().hasOnly(['ativa', 'dias', 'horarios', 'atualizadoPor', 'atualizadoEm', 'pedido'])
+          && request.resource.data.keys().hasOnly(['ativa', 'dias', 'horarios', 'cnpj', 'atualizadoPor', 'atualizadoEm', 'pedido'])
           && ((request.resource.data.ativa is bool && request.resource.data.dias is list && request.resource.data.dias.size() <= 7
               && request.resource.data.horarios is list && request.resource.data.horarios.size() <= 6
+              && (!('cnpj' in request.resource.data) || (request.resource.data.cnpj is string && request.resource.data.cnpj.matches('^[0-9]{14}$')))
               && request.resource.data.atualizadoPor == emailAtual() && request.resource.data.atualizadoEm == request.time)
             || ((resource == null ? request.resource.data.keys().hasOnly(['pedido']) : novo().diff(resource.data).affectedKeys().hasOnly(['pedido']))
               && novo().pedido.por == emailAtual() && novo().pedido.em == request.time)))

@@ -59,7 +59,7 @@ A instalação é feita uma vez. Leva cerca de 15 minutos.
    - a situação da agenda;
    - a versão do código carregada do site;
    - quantos e-mails candidatos existem;
-   - quantas obras do IFPB o ObrasGov tem e a situação da agenda das obras.
+   - quantas obras o ObrasGov tem para o CNPJ configurado e a situação da agenda das obras.
 
    Nada é importado nesse teste.
 10. Execute `instalar`. Isso cria o acionador de 15 em 15 minutos.
@@ -69,7 +69,7 @@ A instalação é feita uma vez. Leva cerca de 15 minutos.
     3. clique em **Salvar agenda**.
     
     Para conferir na hora, use **Verificar agora**. O resultado aparece em **Últimas verificações**, em até 15 minutos.
-12. Para as obras, abra Integrações → **ObrasGov** → **Importação automática**, ligue o interruptor, escolha o dia e o horário (por exemplo, domingo às 07:00) e salve. Para a primeira carga, use **Importar agora**: em até 15 minutos as obras aparecem em **Importações** e na tela **Obras**.
+12. Para as obras, abra Integrações → **ObrasGov** → **Importação automática**, ligue o interruptor, escolha o dia e o horário (por exemplo, domingo às 07:00), confira o **CNPJ consultado** (vem preenchido com o do IFPB) e salve. Para a primeira carga, use **Importar agora**: em até 15 minutos as obras aparecem em **Importações** e na tela **Obras**.
 
 ## Depois da instalação
 

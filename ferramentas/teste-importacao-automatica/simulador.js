@@ -102,7 +102,7 @@ function criarSimulador(op){
     if(og.falhar && og.falhar(caminho, chamadasObras.length)) return resposta(503, 'indisponível');
     const pag = (lista) => { const t = Number(q.get('tamanho_da_pagina') || 10), p = Number(q.get('pagina') || 1);
       return resposta(200, { data: lista.slice((p - 1) * t, p * t), total_pages: Math.max(1, Math.ceil(lista.length / t)), total_items: lista.length }); };
-    if(caminho === '/projeto-investimento') return q.get('cnpj_organizacao_resp') === '10783898000175' ? pag(og.projetos) : pag([]);
+    if(caminho === '/projeto-investimento') return q.get('cnpj_organizacao_resp') === (og.cnpj || '10783898000175') ? pag(og.projetos) : pag([]);
     if(caminho === '/data-atualizacao') return resposta(200, og.atualizacao || { data_atualizacao: '2026-11-28T03:00:00' });
     const d = og.detalhes[q.get('id_projeto_investimento')] || {};
     const k = { '/execucao-fisica': 'execucao', '/contrato': 'contrato', '/empenho': 'empenho', '/geometria': 'geometria' }[caminho];

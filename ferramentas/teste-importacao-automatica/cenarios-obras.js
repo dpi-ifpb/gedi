@@ -105,9 +105,26 @@ sim6.rodar('verificar');
 const n1 = sim6.chamadasObras.length; sim6.rodar('verificar');
 ok(n1 > 0 && sim6.chamadasObras.length === n1 && lotes(sim6).length === 1, 'na agenda: consulta uma vez por horário');
 
+// 7b. CNPJ da configuração: consulta esse CNPJ; trocar de CNPJ cria nova versão mesmo com as mesmas obras
+const ogOutro = { ...og, cnpj: '00000000000191' };
+let sim7 = novo(ogOutro, { ativa: false, dias: [], horarios: [], cnpj: '00000000000191', pedido: { por: 'admin@ifpb.edu.br' } });
+sim7.rodar('verificar');
+ok(lotes(sim7).length === 1 && lotes(sim7)[0].cnpj === '00000000000191', 'CNPJ da configuração: consulta e grava o CNPJ usado');
+let sim8 = novo(og, { ativa: false, dias: [], horarios: [], pedido: { por: 'admin@ifpb.edu.br' } });
+copiarBanco(sim7, sim8); sim8.banco['obras_automatica/agenda'] = { fields: sim8.valor({ ativa: false, dias: [], horarios: [], cnpj: '10783898000175', pedido: { por: 'admin@ifpb.edu.br' } }).mapValue.fields };
+sim8.rodar('verificar');
+ok(lotes(sim8).length === 2 && lotes(sim8).find(l => l.status === 'ativo').cnpj === '10783898000175', 'outro CNPJ com as mesmas obras: nova versão (não é "sem mudanças")');
+let sim9 = novo(og, { ativa: false, dias: [], horarios: [], cnpj: '00000000000191', pedido: { por: 'admin@ifpb.edu.br' } });
+sim9.rodar('verificar');
+vs = docs(sim9, 'obras_automatica/estado/verificacoes/').map(k => doc(sim9, k));
+ok(!lotes(sim9).length && /nenhuma obra do CNPJ 00000000000191/.test(vs[0].erro) && vs[0].cnpj === '00000000000191', 'CNPJ sem obras no ObrasGov: falha registrada, nada gravado');
+let sim10 = novo(og, { ativa: false, dias: [], horarios: [], cnpj: '12345678000100', pedido: { por: 'admin@ifpb.edu.br' } });
+sim10.rodar('verificar');
+ok(lotes(sim10).length === 1 && lotes(sim10)[0].cnpj === '10783898000175', 'CNPJ inválido na configuração: usa o do IFPB');
+
 /* 8. modelo: cruzamento com os empenhos do Tesouro Gerencial (o que a tela de Obras usa) */
 const ctx = vm.createContext({ console });
-vm.runInContext(fs.readFileSync(path.join(RAIZ, 'assets/js/modelo/obras.js'), 'utf8') + '\nthis.M = { financeiroPorEmpenho, montarObras, chaveNoTG, anosDosEmpenhos };', ctx);
+vm.runInContext(fs.readFileSync(path.join(RAIZ, 'assets/js/modelo/obras.js'), 'utf8') + '\nthis.M = { financeiroPorEmpenho, montarObras, chaveNoTG, anosDosEmpenhos, cnpjValido, formatarCNPJ };', ctx);
 const M = ctx.M;
 const lin = (ne, campos) => ({ ne, empenhado: 0, liquidado: 0, pago: 0, rppPago: 0, rpnpPago: 0, rpnpLiquidado: 0, ...campos });
 const fin = M.financeiroPorEmpenho({
@@ -130,5 +147,6 @@ ok(v.cenario.desatualizadas.map(o => o.id).join() === 'B', 'sem atualização h�
 ok(v.cenario.empenhado === 1400 && v.cenario.pago === 700 && v.compartilhados.size === 1, 'empenho em duas obras conta uma vez nos totais');
 ok(v.faltamAnos.join() === '2024', 'anos que faltam para as obras em execução');
 
+ok(M.cnpjValido('10.783.898/0001-75') && M.cnpjValido('00000000000191') && !M.cnpjValido('10783898000176') && !M.cnpjValido('11111111111111') && M.formatarCNPJ('10783898000175') === '10.783.898/0001-75', 'validação e formato do CNPJ');
 console.log(falhas ? `\n${falhas} falha(s)` : '\nTodos os cenários das obras passaram.');
 process.exit(falhas ? 1 : 0);
