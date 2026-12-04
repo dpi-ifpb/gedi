@@ -1,3 +1,42 @@
+# Atualização v6.13.0 · Obras (ObrasGov) e nova tela inicial (03/12/2026)
+
+## 1 · Firebase
+Publique o arquivo `firebase/firestore.rules` desta versão: Console do Firebase → Firestore Database → Regras → colar → **Publicar**. As regras novas são as das obras (`obras_lotes` e `obras_automatica`).
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## 3 · Apps Script (conta do GEDI)
+1. Abra o projeto **GEDI · Importação automática**, apague o conteúdo de `Código.gs` e cole o `automacao/importacao-automatica/Codigo.js` desta versão. Salve. O `appsscript.json` não muda e não é preciso autorizar de novo.
+2. Execute `testar`. O registro passa a mostrar também quantas obras do IFPB o ObrasGov tem.
+
+## 4 · GEDI (administrador)
+Em Integrações → **ObrasGov** → **Importação automática**: ligue, escolha o dia e o horário (por exemplo, domingo às 07:00), salve e clique em **Importar agora** para a primeira carga. Em até 15 minutos as obras aparecem.
+
+## 5 · Recomendado
+O empenhado e o pago das obras vêm dos relatórios de **execuções** do Tesouro Gerencial do ano de emissão de cada empenho. Para obras com empenhos de 2023, 2024 ou 2025, importe também os relatórios de execuções desses anos (Tesouro Gerencial → Enviar arquivo, escolhendo o exercício). A tela de Obras avisa quais anos faltam.
+
+## O que mudou
+- **Tela inicial nova.** No lugar do texto de apresentação, cards com os cenários de cada módulo que a pessoa acessa: **Orçamento** (do exercício escolhido no topo), **Obras** e, por último, **Integrações** (uma linha por integração, com as etiquetas de cada fonte de dados).
+- **Módulo Obras.** Cards (investido em obras em execução, execução física em valores, obras sem atualização há mais de 45 dias, pago), mapa da Paraíba com as obras coloridas pela execução física, filtro por situação e tabela com investimento previsto, pago, execução física e pagamento.
+- **Integrações → ObrasGov.** Histórico das importações, agenda da importação automática, **Importar agora** e as obras importadas, para conferência.
+- **Perguntas frequentes.** Seção nova sobre obras e a pergunta sobre a tela inicial.
+
+---
+
+# Atualização v6.12.4 · Página sem faixa vazia abaixo do menu (03/12/2026)
+
+## 1 · Firebase
+Nada a fazer.
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## O que mudou
+- **Rolagem da página:** a tabela para leitores de tela do treemap ficava presa à página inteira e a esticava. Aparecia uma faixa vazia abaixo do menu e do conteúdo, e o treemap era cortado. Agora o conteúdo contém esses elementos e só ele rola, com o menu em toda a altura.
+
+---
+
 # Atualização v6.12.3 · Escopo do Panorama, treemap e faixa do topo (03/12/2026)
 
 ## 1 · Firebase

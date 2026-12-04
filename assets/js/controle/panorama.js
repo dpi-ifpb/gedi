@@ -8,13 +8,15 @@ const PAN = { semdirUG: '', bruto: null, emenda: (() => { try { return localStor
 const PAN_TELAS = ['resumo', 'semdir', 'semdirug', 'execucao', 'outros', 'caminho'];
 
 
-async function renderPanorama(){
-  const el = document.getElementById('contentPanorama');
-  if(!el || !podeVerPagina('panorama')) return;
+// carrega as importações vigentes e calcula o panorama (guardado em PAN.calc enquanto nada muda).
+// el: onde mostrar "carregando" (opcional); pagina: a tela que pediu (se o usuário saiu dela, desiste).
+// O Início usa o mesmo cálculo sem o filtro de emendas (semFiltros), guardado à parte.
+async function prepararPanorama(el, pagina, semFiltros){
+  const mostrar = h => { if(el) el.innerHTML = h; };
   if(!IG.lotes){
-    el.innerHTML = estadoCarregando('Carregando os dados integrados…');
+    mostrar(estadoCarregando('Carregando os dados integrados…'));
     if(!PAN.carregando){ PAN.carregando = true; await carregarLotesTG(); PAN.carregando = false; }
-    if(!IG.lotes) return;
+    if(!IG.lotes) return null;
   }
   PAN.ano = EXERCICIO.ano;   // o exercício vem da faixa do topo
   const ano = PAN.ano, escopo = unidadesPanorama();
@@ -23,26 +25,35 @@ async function renderPanorama(){
   if(!PAN.bruto || PAN.bruto.chave !== base){
     const l = { dot: [], nc: [], ex: [] };
     try {
-      el.innerHTML = estadoCarregando('Calculando o panorama…');
+      mostrar(estadoCarregando('Calculando o panorama…'));
       for(const k of ['dot', 'nc', 'ex']) l[k] = v[k] ? await linhasDoLote(v[k]) : [];
-    } catch(e){ el.innerHTML = estadoErro(traduzirErro(e)); return; }
-    if(paginaAtual !== 'panorama' || ano !== PAN.ano) return;
+    } catch(e){ mostrar(estadoErro(traduzirErro(e))); return null; }
+    if(paginaAtual !== pagina || ano !== PAN.ano) return null;
     NOMES_ACOES_TG = nomesAcoesTG(l);
     const lp = linhasDoPanorama(l);   // sem pessoal e dívida (GND 1, 2 e 6)
     PAN.bruto = { chave: base, l: lp, emendas: emendasDoExercicio(lp) };
-    PAN.calc = null;
+    PAN.calc = null; PAN.calcInicio = null;
   }
   // emendas: só as modalidades que o IFPB teve no ano; o filtro escolhido vale para todos os números
   const emendas = PAN.bruto.emendas;
   if(!emendas.length || (PAN.emenda && PAN.emenda !== 'emendas' && !emendas.includes(PAN.emenda))) PAN.emenda = '';
-  const chave = base + '|' + PAN.emenda;
-  if(!PAN.calc || PAN.calc.chave !== chave){
-    const lf = filtrarEmendas(PAN.bruto.l, PAN.emenda);
+  const emenda = semFiltros ? '' : PAN.emenda, onde = semFiltros ? 'calcInicio' : 'calc';
+  const chave = base + '|' + emenda;
+  if(!PAN[onde] || PAN[onde].chave !== chave){
+    const lf = filtrarEmendas(PAN.bruto.l, emenda);
     const vm = montarPanorama(lf, v, ano, escopo, pecaVigente(ano));
-    vm.emendas = emendas; vm.emenda = PAN.emenda;
-    PAN.calc = { chave, l: lf, vm };
+    vm.emendas = emendas; vm.emenda = emenda;
+    PAN[onde] = { chave, l: lf, vm };
   }
-  const { vm, l } = PAN.calc;
+  return PAN[onde];
+}
+
+async function renderPanorama(){
+  const el = document.getElementById('contentPanorama');
+  if(!el || !podeVerPagina('panorama')) return;
+  const calc = await prepararPanorama(el, 'panorama');
+  if(!calc) return;
+  const { vm, l } = calc;
   if(PAN.tela === 'caminho' && !PAN.ug) PAN.tela = 'outros';
   if(PAN.tela === 'semdirug' && !PAN.ug) PAN.tela = 'semdir';
   // a origem do crédito escolhida acompanha o usuário nas telas de detalhe

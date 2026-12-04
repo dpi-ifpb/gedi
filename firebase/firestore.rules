@@ -12,7 +12,7 @@ rules_version = '2';
 // Status das demandas: pendente (em análise) · ajuste (devolvida) · deferida (priorizada) · indeferida.
 // Cancelada = ativo false, só antes do 1º empenho.
 //   leitor_orcamentario_financeiro, leitor_recursos_humanos,
-//   importador_automatico (só a conta do GEDI: importação automática do Tesouro Gerencial)
+//   importador_automatico (só a conta do GEDI: importação automática do Tesouro Gerencial e das obras do ObrasGov)
 // Escopo por perfil: usuarios/{email}.escopos.{perfil} = { todas: bool, unidades: [...] }.
 // (Cadastro antigo do registrador: campo "unidades".)
 // Cadastro antigo (campo "grupo"): completo -> leitores orçamentário + RH; limitado -> leitor orçamentário.
@@ -442,6 +442,53 @@ service cloud.firestore {
       }
       match /emails/{m} {
         allow read, create: if importador();
+        allow update, delete: if false;
+      }
+    }
+
+    // ---------- obras (API pública do ObrasGov) ----------
+    // obras_lotes/{id}: uma importação; partes/{pNNN}: as obras (até 40 por documento). Só a conta do GEDI grava,
+    // pela agenda ou atendendo ao pedido "Importar agora"; a importação nova passa a valer e a anterior fica
+    // "substituido" (com as partes que podem ser descartadas). Os dados do ObrasGov são públicos; quem lê é quem lê o orçamento.
+    match /obras_lotes/{id} {
+      allow read: if importador() || leitorOrc();
+      allow create: if importador() && novo().origem == 'automatica' && novo().status == 'ativo'
+        && novo().criadoPor == autorAutomatica() && novo().conta == emailAtual() && novo().criadoEm == request.time
+        && novo().motivo in ['agenda', 'pedido'] && novo().digital is string && novo().resumo is map
+        && novo().partes is int && novo().partes > 0 && novo().partes <= 60;
+      allow update: if importador() && (
+          (resource.data.status == 'ativo' && novo().status == 'substituido' && novo().diff(resource.data).affectedKeys().hasOnly(['status']))
+          || (novo().diff(resource.data).affectedKeys().hasOnly(['partesDescartadas']) && novo().partesDescartadas == true));
+      allow delete: if false;
+      match /partes/{parte} {
+        allow read: if importador() || leitorOrc();
+        allow create: if importador() && parte.matches('^p[0-9]{3}$')
+          && request.resource.data.keys().hasOnly(['obras']) && request.resource.data.obras is list && request.resource.data.obras.size() <= 40;
+        allow update: if false;
+        allow delete: if importador();
+      }
+    }
+    // agenda: o administrador liga/desliga, escolhe dias e horários e pede "Importar agora"; a conta do GEDI lê e,
+    // ao atender o pedido, o limpa. estado e consultas: escritos só pela conta do GEDI.
+    match /obras_automatica/agenda {
+      allow read: if leitorOrc() || importador();
+      allow create, update: if (admin()
+          && request.resource.data.keys().hasOnly(['ativa', 'dias', 'horarios', 'atualizadoPor', 'atualizadoEm', 'pedido'])
+          && ((request.resource.data.ativa is bool && request.resource.data.dias is list && request.resource.data.dias.size() <= 7
+              && request.resource.data.horarios is list && request.resource.data.horarios.size() <= 6
+              && request.resource.data.atualizadoPor == emailAtual() && request.resource.data.atualizadoEm == request.time)
+            || ((resource == null ? request.resource.data.keys().hasOnly(['pedido']) : novo().diff(resource.data).affectedKeys().hasOnly(['pedido']))
+              && novo().pedido.por == emailAtual() && novo().pedido.em == request.time)))
+        || (importador() && resource != null && novo().diff(resource.data).affectedKeys().hasOnly(['pedido']) && novo().pedido == null);
+      allow delete: if false;
+    }
+    match /obras_automatica/estado {
+      allow read: if leitorOrc() || importador();
+      allow create, update: if importador();
+      allow delete: if false;
+      match /verificacoes/{v} {
+        allow read: if leitorOrc() || importador();
+        allow create: if importador();
         allow update, delete: if false;
       }
     }

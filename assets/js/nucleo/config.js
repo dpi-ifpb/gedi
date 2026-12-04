@@ -71,8 +71,12 @@ const MODULOS = [
     { pagina: 'detalhe', nome: 'Detalhamento', perfis: P_ORC, oculta: true },
     { pagina: 'extra', nome: 'Nova Distribuição de Custeio', perfis: P_ORC, oculta: true },
   ] },
+  { id: 'obras', titulo: 'Obras', telas: [
+    { pagina: 'obras', nome: 'Obras', icone: 'obras', perfis: P_ORC },
+  ] },
   { id: 'integracoes', titulo: 'Integrações', telas: [
     { pagina: 'integracoes', nome: 'Tesouro Gerencial', icone: 'integracoes', perfis: P_ORC },
+    { pagina: 'obrasgov', nome: 'ObrasGov', icone: 'obrasgov', perfis: P_ORC },
   ] },
   { id: 'pessoal', titulo: 'Organização e Pessoal', telas: [
     { pagina: 'estrutura', nome: 'Estrutura Organizacional', icone: 'estrutura', perfis: P_RH },
@@ -113,6 +117,8 @@ const ICONES_MENU = {
   panorama: 'M3 12s3.5-6.5 9-6.5 9 6.5 9 6.5-3.5 6.5-9 6.5S3 12 3 12zM12 9.25a2.75 2.75 0 1 0 0 5.5 2.75 2.75 0 0 0 0-5.5z',
   peca: 'M4 5h16v14H4zM4 10h16M10 10v9M15 10v9',
   integracoes: 'M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5',
+  obras: 'M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6M9 11h.01M15 11h.01',
+  obrasgov: 'M12 3v4M5 7h14l-1.5 13h-11zM9 11v5M15 11v5M12 11v5',
   usuarios: 'M12 4.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 1 0 0-7M5 20c0-3.6 3.1-6.5 7-6.5s7 2.9 7 6.5',
 };
 

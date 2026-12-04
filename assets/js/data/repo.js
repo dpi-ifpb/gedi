@@ -876,8 +876,48 @@ const Repo = (() => {
     },
   };
 
+  /* ---------------- obras (ObrasGov) ----------------
+   * obras_lotes/{id}: cada consulta ao ObrasGov que trouxe dados novos (resumo, data de atualização da fonte, quem pediu)
+   *   e obras_lotes/{id}/partes/{pNNN}: as obras normalizadas (modelo/obras.js), em partes. Gravadas só pela conta do GEDI.
+   * obras_automatica/agenda: ligada ou não, dias, horários e o pedido "Importar agora" (só o administrador altera);
+   * obras_automatica/estado/verificacoes/{id}: cada consulta, com ou sem mudança, e as falhas. */
+  const quando = v => paraData(v) || (typeof v === 'string' || v instanceof Date ? new Date(v) : null);
+  const obras = {
+    async listarLotes(){
+      const s = await db().collection('obras_lotes').get();
+      return s.docs.map(d => { const x = d.data(); return { id: d.id, ...x, em: quando(x.criadoEm || x.em) }; }).sort((a, b) => (b.em || 0) - (a.em || 0));
+    },
+    async lerObras(loteId){
+      const s = await db().collection('obras_lotes').doc(loteId).collection('partes').get();
+      return s.docs.sort((a, b) => a.id.localeCompare(b.id)).flatMap(d => d.data().obras || []);
+    },
+    async lerAutomatica(){
+      const col = db().collection('obras_automatica');
+      const [a, v] = await Promise.all([col.doc('agenda').get(), col.doc('estado').collection('verificacoes').orderBy('em', 'desc').limit(15).get().catch(() => ({ docs: [] }))]);
+      const ag = a.exists ? a.data() : {};
+      return {
+        agenda: { ativa: !!ag.ativa, dias: ag.dias || [0], horarios: ag.horarios || ['07:00'], atualizadoPor: ag.atualizadoPor || '', atualizadoEm: quando(ag.atualizadoEm),
+          pedido: ag.pedido ? { por: ag.pedido.por, em: quando(ag.pedido.em) } : null },
+        verificacoes: v.docs.map(d => ({ id: d.id, ...d.data(), em: quando(d.data().em) })).sort((x, y) => (y.em || 0) - (x.em || 0)),
+      };
+    },
+    async salvarAgenda(nova, antiga){
+      const ref = db().collection('obras_automatica').doc('agenda');
+      const b = db().batch();
+      const dados = { ativa: !!nova.ativa, dias: nova.dias, horarios: nova.horarios };
+      b.set(ref, { ...dados, atualizadoPor: emailAtual(), atualizadoEm: agora() }, { merge: true });
+      const alt = {};
+      ['ativa', 'dias', 'horarios'].forEach(k => { if(JSON.stringify(antiga[k]) !== JSON.stringify(dados[k])) alt[k] = { de: antiga[k], para: dados[k] }; });
+      b.set(db().collection('historico').doc(`obras_automatica_agenda_${Date.now()}`), { entidade: 'obras_automatica', docId: 'agenda', versao: 1, acao: 'editar', por: emailAtual(), em: agora(), alteracoes: alt });
+      await b.commit();
+    },
+    async pedirImportacao(){
+      await db().collection('obras_automatica').doc('agenda').set({ pedido: { por: emailAtual(), em: agora() } }, { merge: true });
+    },
+  };
+
   return {
-    automatica, emailAtual,
+    automatica, obras, emailAtual,
     usuarios, unidades, ugrs, pecas, origens, acoes, ptres, posicoes, financiadores, receitas, transferencias, despesas, historico,
     aplicarDadosBasicos, ID_REGEX, ID_LEGADO_REGEX, montarIdBase, idCompleto, codificarBeneficiarias,
     decodificarBeneficiarias, precisaTransferencia, statusTransferencia, TIPOS_TRANSF, integracoes,

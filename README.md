@@ -14,6 +14,7 @@ Ferramenta da Diretoria de Planejamento, Desenvolvimento Institucional e Interio
 4. [Tutorial: o ciclo completo, passo a passo](#4-tutorial-o-ciclo-completo-passo-a-passo)
 5. [Tela por tela](#5-tela-por-tela)
 6. [Integração com o Tesouro Gerencial](#6-integração-com-o-tesouro-gerencial)
+6A. [Obras e integração com o ObrasGov](#6a-obras-e-integração-com-o-obrasgov)
 7. [Auditoria e histórico](#7-auditoria-e-histórico)
 8. [Glossário](#8-glossário)
 9. [Parte técnica](#9-parte-técnica)
@@ -228,6 +229,8 @@ Com a transferência *realizada*, a demanda passa para **Minhas pendências** do
 
 ## 5. Tela por tela
 
+**Início** (para todos): cenários dos módulos que a pessoa acessa, em cards, uma seção (título de nível 2) por módulo e, por último, **Integrações**. **Orçamento**: crédito disponível, sem direcionamento, apropriado e pago do exercício escolhido no topo (sem dados no ano, a seção avisa). **Obras**: investido nas obras em execução, execução física em valores e obras sem atualização há mais de 45 dias (não dependem do exercício). **Integrações**: uma linha por integração (Tesouro Gerencial, ObrasGov), com a situação da importação automática e uma etiqueta por fonte de dados (verde: em dia; laranja: atrasada ou sem importação; lilás: a peça). Cards e etiquetas abrem a tela correspondente. Substitui o texto de apresentação do GEDI.
+
 **Perguntas frequentes** (no menu, logo abaixo de Início, para todos os perfis): perguntas organizadas por seção (Acesso e navegação, Demandas, Análise e priorização, Transferências e NCs, Execução, Receitas e Painel do Orçamento, Administração), com busca por palavra (ignora acentos e destaca o termo) e filtro por seção. Cada pessoa vê só as seções das telas que acessa. O conteúdo fica em `assets/js/modulos/ajuda/perguntas.js`: para incluir uma pergunta, acrescente `{ p, r }` na seção certa.
 
 **Orçamento** (receitas e despesas no mesmo módulo)
@@ -330,6 +333,23 @@ O Tesouro Gerencial envia as submissões dos relatórios, em zip, ao e-mail inst
 
 ---
 
+## 6A. Obras e integração com o ObrasGov
+
+**Fonte.** A API pública do ObrasGov (`https://api-publica.obrasgov.gestao.gov.br/obras`, sem autenticação). As obras do IFPB vêm pelo CNPJ (10.783.898/0001-75), todas as páginas; para cada obra, a execução física, os contratos, os empenhos e a localização (município do IBGE e o ponto do mapa da obra, que é confiável: a longitude avulsa vem malformada em algumas obras). A data de atualização do ObrasGov vem de `/data-atualizacao`. Campos vazios ficam vazios: nada é estimado.
+
+**Importação.** Feita pela conta do GEDI, no mesmo script da importação do Tesouro Gerencial (`automacao/importacao-automatica/Codigo.js`), com o mesmo modelo do site (`modelo/obras.js`, carregado da versão publicada). Na tela **Integrações → ObrasGov**:
+- **Importações**: o histórico (quando, se pela agenda ou a pedido de quem, quantas obras, contratos e empenhos, o que mudou, até quando vão os dados do ObrasGov) e as consultas que falharam;
+- **Importação automática**: a agenda (dias e horários; um dia por semana costuma bastar), **Importar agora** e as últimas consultas (número de chamadas à API, duração, resultado). Só o administrador altera a agenda e pede a importação;
+- **Obras importadas**: as obras como vieram do ObrasGov, com busca, para conferência.
+
+Regras: até 4 chamadas por obra, juntas, com pausa de 0,3 s entre as obras e até 3 tentativas por chamada; se a API falhar ou vier vazia, **nada é gravado** e a importação anterior continua valendo; se nada mudou, a consulta fica registrada, mas não cria nova versão; a importação nova e a anterior guardam as obras, as mais antigas só o resumo. Em cada acionamento do script roda uma importação só: o Tesouro Gerencial tem a vez e as obras ficam para o acionamento seguinte (15 minutos).
+
+**Tela Obras** (módulo Obras; quem lê o orçamento): integrações (data do ObrasGov e da execução), cards (investido em execução, execução física em valores, sem atualização há mais de 45 dias, pago), **mapa da Paraíba** com os 223 municípios (`assets/js/dados/mapa-pb.js`, malha do IBGE simplificada, baixada só nesta tela) e um marcador por obra — cor = faixa de execução física, tamanho = investimento previsto, contorno tracejado = paralisada —, filtro por situação e a tabela (obra, município, investimento previsto, pago, execução física com a data da atualização e pagamento). Clicar numa obra abre os dados no popup.
+
+**Empenhado e pago** não vêm do ObrasGov: o GEDI cruza os empenhos de cada obra com os relatórios de **execuções do Tesouro Gerencial** de cada ano de emissão — empenhado no ano de emissão; pago no ano de emissão mais os restos a pagar pagos depois. A chave do empenho é UG + gestão (26417) + número; sem a UG no ObrasGov, vale a única UG com aquele número no Tesouro Gerencial (havendo mais de uma, a Reitoria, 158138). Um empenho em mais de uma obra conta em cada obra, mas uma vez só nos totais. Faltando o relatório de execuções de algum ano de emissão, a tela avisa. **Pagamento** = pago ÷ empenhado. **Em execução** = situação "Em execução" no ObrasGov (paralisadas ficam fora dos cards). **Execução física em valores** = média da execução física ponderada pelo investimento previsto.
+
+---
+
 ## 7. Auditoria e histórico
 
 - Todo cadastro guarda **quem criou, quando, quem alterou por último, quando** e o **número da versão**.
@@ -376,7 +396,7 @@ O Tesouro Gerencial envia as submissões dos relatórios, em zip, ao e-mail inst
 
 **Módulos e perfis.** O GEDI é organizado em módulos (Orçamento, Organização e Pessoal, Indicadores, Análises Estratégicas, Administração). O registro `MODULOS`, em `assets/js/nucleo/config.js`, lista as telas de cada módulo e os perfis que as veem; dele saem o menu lateral, as permissões de tela e a lista de telas. Cada pessoa vê só os módulos que os seus perfis liberam (com vários perfis, a soma deles). Para criar uma tela ou um módulo: acrescente-o em `MODULOS`, crie a `<div id="page-…">` no `index.html` e o código nas três camadas descritas abaixo (arquitetura MVC).
 
-**Exercício (ano) único.** O ano é escolhido na faixa do topo, antes do módulo, e vale para toda a ferramenta: Panorama, Peça Orçamentária, Tesouro Gerencial, Painel do Orçamento e Demandas (que mantém a opção "Todos" no próprio filtro). Nas telas que não dependem do ano, o seletor fica desabilitado. O ano escolhido fica guardado no navegador (`controle/exercicio.js`).
+**Exercício (ano) único.** O ano é escolhido na faixa do topo, antes do módulo, e vale para toda a ferramenta: Início (o orçamento), Panorama, Peça Orçamentária, Tesouro Gerencial, Painel do Orçamento e Demandas (que mantém a opção "Todos" no próprio filtro). Nas telas que não dependem do ano, o seletor fica desabilitado. O ano escolhido fica guardado no navegador (`controle/exercicio.js`).
 
 **Projeto gráfico.** Toda orientação de layout passa a valer para todos os componentes de mesmo comportamento ou apresentação.
 - **Títulos.** N1 título da tela (`.topbar h1`): Oswald, caixa alta, roxo escuro. Logo abaixo dele, a **trilha** (`.trilha`, criada por `definirTrilha`), só nas telas de detalhe, sempre a partir do módulo (Orçamento › Panorama › …), em letra menor. N2 subtela (`.titulo-n2`): caixa alta, roxo escuro, sobre um fio fino magenta com um trecho grosso no início; o texto vem logo abaixo (`.texto-n2`), na largura do conteúdo. N3 seção (`.ig-h3`; também os títulos de seção dos Cadastros, da execução da demanda e do Painel do Orçamento): roxo escuro, sobre um fio fino coral com um trecho grosso no início. N4 subseção (`.ig-h4`, monoespaçada em caixa alta). Espaços: `--esp-antes-titulo` antes de N2 e N3 e `--esp-apos-fio` do fio até o texto.
@@ -399,7 +419,7 @@ O Tesouro Gerencial envia as submissões dos relatórios, em zip, ao e-mail inst
 | **Visão** | `assets/js/visao/` | transforma os dados já calculados em HTML (funções `html…`) e desenha gráficos | não grava, não calcula regra de negócio, não altera estado; os cliques só chamam funções do controle |
 | **Controle** | `assets/js/controle/` | guarda o estado da tela (aba, exercício, filtros, edição), carrega os dados, chama o modelo, entrega à visão e responde aos cliques | não escreve HTML extenso nem repete cálculos do modelo |
 
-No `index.html` os arquivos carregam nessa ordem: dados → modelo → visão → controle. Assim, trocar de ambiente (outro banco, um servidor próprio, outro framework de tela) mexe numa camada só: o banco fica em `repo.js`; as regras do `modelo/` rodam também fora do navegador (o leitor do Tesouro Gerencial já é testado em Node e servirá à leitura automática por e-mail); a tela pode ser refeita sem tocar nos cálculos. Já seguem o padrão: Integrações (Tesouro Gerencial), Panorama e Peça Orçamentária (desde a v6.8). As demais telas, ainda em `assets/js/modulos/`, passam para as três camadas nas próximas versões: primeiro Demandas, Receitas e Transferências; depois Administração e as demais. Código novo já nasce nas três camadas.
+No `index.html` os arquivos carregam nessa ordem: dados → modelo → visão → controle. Assim, trocar de ambiente (outro banco, um servidor próprio, outro framework de tela) mexe numa camada só: o banco fica em `repo.js`; as regras do `modelo/` rodam também fora do navegador (o leitor do Tesouro Gerencial já é testado em Node e servirá à leitura automática por e-mail); a tela pode ser refeita sem tocar nos cálculos. Já seguem o padrão: Integrações (Tesouro Gerencial e ObrasGov), Panorama, Peça Orçamentária, Obras e Início. As demais telas, ainda em `assets/js/modulos/`, passam para as três camadas nas próximas versões: primeiro Demandas, Receitas e Transferências; depois Administração e as demais. Código novo já nasce nas três camadas.
 
 ```
 index.html                         estrutura: entrada (login), menu, faixa do topo, telas e formulário
@@ -417,9 +437,10 @@ assets/js/nucleo/
 assets/js/data/
   repo.js                          ÚNICA camada de acesso ao banco (gravação com auditoria + histórico)
   assinaturas.js                   dados ao vivo e escopo (unidades) de cada perfil
-assets/js/modelo/                  regras e cálculos (sem tela): tg-leitor.js (leitura dos relatórios), integracoes.js, panorama.js, peca.js
-assets/js/visao/                   HTML de cada tela: comum.js (formatação), integracoes.js, integracoes-como.js, panorama.js, peca.js
-assets/js/controle/                estado da tela e eventos: integracoes.js, panorama.js, peca.js
+assets/js/modelo/                  regras e cálculos (sem tela): tg-leitor.js (leitura dos relatórios), integracoes.js, panorama.js, peca.js, obras.js
+assets/js/visao/                   HTML de cada tela: comum.js (formatação), integracoes.js, integracoes-como.js, panorama.js, peca.js, obras.js (Obras, ObrasGov e Início)
+assets/js/controle/                estado da tela e eventos: integracoes.js, panorama.js, peca.js, obras.js
+assets/js/dados/                   dados fixos baixados sob demanda: mapa-pb.js (municípios da Paraíba, IBGE)
 assets/js/modulos/                 telas ainda não separadas em camadas (migração em andamento)
   orcamento/                       despesas.js, orcamento.js (painel, receitas, transferências), formacao-orcamento.js…
   pessoal/                         estrutura-organizacional.js, funcoes-gratificadas.js

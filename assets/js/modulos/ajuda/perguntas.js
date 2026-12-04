@@ -7,6 +7,8 @@ const FAQ_SECOES = [
   { id: 'acesso', titulo: 'Acesso e navegação', pagina: null, perguntas: [
     { p: 'Como entro no GEDI?',
       r: 'Use o botão <b>Entrar com Google</b> e escolha a sua conta institucional <b>@ifpb.edu.br</b>. Outras contas não são aceitas. No primeiro acesso, o GEDI só mostra as telas depois que o administrador (DPI) libera os seus perfis.' },
+    { p: 'O que mostra a tela inicial?',
+      r: 'Um resumo de cada módulo que você acessa, em cards: no <b>Orçamento</b>, crédito disponível, sem direcionamento, apropriado e pago do exercício escolhido no topo; em <b>Obras</b>, o investido nas obras em execução, a execução física em valores e as obras sem atualização há mais de 45 dias. Por último, <b>Integrações</b> mostra até quando vão os dados de cada fonte (verde: em dia; laranja: atrasado ou sem importação). Clique num card ou numa etiqueta para abrir a tela com os detalhes.' },
     { p: 'Por que não vejo alguns módulos no menu?',
       r: 'O menu é montado a partir dos seus <b>perfis</b>: cada perfil libera um conjunto de módulos e telas. Se precisar de uma tela que não aparece, peça ao administrador para revisar os seus perfis.' },
     { p: 'O que é o "escopo" mostrado no topo da tela?',
@@ -158,6 +160,19 @@ const FAQ_SECOES = [
       r: 'É a dotação atualizada menos o indisponível (contingenciamentos, bloqueios e pré-empenhos) e menos o que a Reitoria já descentralizou aos campi. Inclui o que a própria Reitoria executa.' },
     { p: 'Como os empenhos de Pedras de Fogo, Areia e das outras unidades sem UG aparecem?',
       r: 'Pela <b>UGR</b> do empenho. A Reitoria empenha por elas com UGRs próprias (C.A. Pedras de Fogo, C.A. Areia, C.A. Mangabeira, C.A. Cabedelo Centro, C.A. Soledade), cadastradas como unidade administrada. UGRs de setor, como Projetos de Extensão e Projetos de Pesquisa, usadas pela Reitoria e pelos campi, aparecem separadas e somadas em todo o IFPB.' },
+  ] },
+
+  { id: 'obras', titulo: 'Obras e ObrasGov', pagina: 'obras', perguntas: [
+    { p: 'De onde vêm os dados das obras?',
+      r: 'Da <b>API pública do ObrasGov</b>: todas as obras em que o IFPB é o órgão responsável, com situação, investimento previsto, execução física, contratos, empenhos e localização. A conta do GEDI consulta a API na agenda definida em <b>Integrações → ObrasGov → Importação automática</b>, ou quando o administrador pede <b>Importar agora</b>. As obras não dependem do exercício escolhido no topo.' },
+    { p: 'E o empenhado e o pago de cada obra?',
+      r: 'Não vêm do ObrasGov. O GEDI cruza os empenhos que o ObrasGov liga a cada obra com os relatórios de <b>execuções do Tesouro Gerencial</b>: o empenhado no ano de emissão do empenho e o pago naquele ano mais os restos a pagar pagos depois. Por isso é preciso ter importado o relatório de execuções de cada ano em que as obras têm empenho; quando falta algum ano, a tela avisa.' },
+    { p: 'O que significam as cores no mapa?',
+      r: 'A cor do marcador é a faixa de <b>execução física</b> informada no ObrasGov (do amarelo, até 25%, ao verde-escuro, concluída); o tamanho é o investimento previsto. Obra paralisada tem contorno tracejado vermelho. Clique numa obra para ver os dados.' },
+    { p: 'O que é "sem atualização há mais de 45 dias"?',
+      r: 'Obras <b>em execução</b> cuja execução física não foi atualizada no ObrasGov nos últimos 45 dias (ou nunca foi). É um alerta para cobrar a atualização do acompanhamento da obra.' },
+    { p: 'O que acontece se a API do ObrasGov estiver fora do ar?',
+      r: 'Nada é gravado: a consulta fica registrada como falha (cada chamada é tentada até 3 vezes) e os dados da importação anterior continuam valendo. Se nada mudou desde a última importação, também não se cria nova versão.' },
   ] },
 
   { id: 'administracao', titulo: 'Administração', pagina: 'usuarios', perguntas: [

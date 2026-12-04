@@ -58,7 +58,8 @@ body{font-size:15.5px; line-height:1.55;}
 .veu-menu{display:none;}
 
 /* ---------- área principal e faixa do topo ---------- */
-.main{background:var(--bg);}
+/* contém os elementos absolutos do conteúdo (ex.: tabelas só para leitores de tela): sem isso, eles ficam presos ao body e esticam a página abaixo do menu */
+.main{background:var(--bg); position:relative;}
 .faixa{
   position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:20px; flex-wrap:wrap;
   padding:12px 32px; background:#FFFFFF; border-bottom:1px solid var(--border);
