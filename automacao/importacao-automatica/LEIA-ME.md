@@ -1,6 +1,11 @@
 # Importação automática · instalação na conta do GEDI
 
-O script `Codigo.js` roda no **Google Apps Script** da conta institucional do GEDI. A cada 15 minutos ele confere a agenda definida na aplicação (Tesouro Gerencial → **Importação automática**). Na hora marcada, ou quando alguém pede **Verificar agora**, ele lê as submissões novas do Tesouro Gerencial na caixa de e-mail e importa os relatórios com o mesmo código do envio manual.
+O script `Codigo.js` roda no **Google Apps Script** da conta institucional do GEDI. A cada 15 minutos ele confere as agendas definidas na aplicação e faz duas importações:
+
+- **Tesouro Gerencial** (agenda em Tesouro Gerencial → **Importação automática**): na hora marcada, ou quando alguém pede **Verificar agora**, lê as submissões novas na caixa de e-mail e importa os relatórios com o mesmo código do envio manual.
+- **Obras** (desde a versão 6.13; agenda em Integrações → ObrasGov → **Importação automática**): na hora marcada, ou quando o administrador pede **Importar agora**, consulta a API pública do ObrasGov e grava as obras do IFPB. A API não pede senha nem chave.
+
+Em cada acionamento roda uma importação só. O Tesouro Gerencial tem a vez; as obras ficam para o acionamento seguinte.
 
 O script não guarda senha nem chave. Ele roda como a conta do GEDI e entra no GEDI com a identidade dela, no perfil **Importador automático**.
 
@@ -53,7 +58,8 @@ A instalação é feita uma vez. Leva cerca de 15 minutos.
    - `GEDI: ok`, com o e-mail da conta;
    - a situação da agenda;
    - a versão do código carregada do site;
-   - quantos e-mails candidatos existem.
+   - quantos e-mails candidatos existem;
+   - quantas obras do IFPB o ObrasGov tem e a situação da agenda das obras.
 
    Nada é importado nesse teste.
 10. Execute `instalar`. Isso cria o acionador de 15 em 15 minutos.
@@ -63,6 +69,7 @@ A instalação é feita uma vez. Leva cerca de 15 minutos.
     3. clique em **Salvar agenda**.
     
     Para conferir na hora, use **Verificar agora**. O resultado aparece em **Últimas verificações**, em até 15 minutos.
+12. Para as obras, abra Integrações → **ObrasGov** → **Importação automática**, ligue o interruptor, escolha o dia e o horário (por exemplo, domingo às 07:00) e salve. Para a primeira carga, use **Importar agora**: em até 15 minutos as obras aparecem em **Importações** e na tela **Obras**.
 
 ## Depois da instalação
 
@@ -79,4 +86,6 @@ A instalação é feita uma vez. Leva cerca de 15 minutos.
 | `Firestore respondeu HTTP 403` | Confira os passos 1 e 2: as regras publicadas e o perfil **Importador automático** da conta do GEDI. |
 | `defina REMETENTES nas Propriedades do script` | Faça o passo 6. |
 | `Gmail: …` ou `o serviço Gmail API não está ativo` | Confira se **Gmail API** aparece em **Serviços**, na lateral do editor. Se não aparecer, cole de novo o `appsscript.json` ou adicione o serviço pelo botão **+**. Depois execute `testar` e autorize de novo. Se o erro falar em acesso bloqueado pela organização, a administração do Google Workspace restringiu o Gmail para scripts; nesse caso, fale com a TI. |
+| Consulta das obras com `a API do ObrasGov não respondeu (…) depois de 3 tentativas` | A API estava fora do ar. Nada foi gravado e as obras da importação anterior continuam valendo. Peça **Importar agora** mais tarde. |
+| Consulta das obras `interrompida` (passou de 5 minutos) | A API estava lenta. Nada foi gravado. Tente de novo em outro horário. |
 | Verificação com erro em um arquivo | O motivo aparece em **Últimas verificações**. Um arquivo recusado não impede os demais. Se for preciso, envie o zip pela aba **Enviar arquivo**: o processamento é o mesmo. |

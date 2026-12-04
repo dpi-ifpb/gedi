@@ -1,14 +1,17 @@
 /* ================= Modelo · Obras (ObrasGov) =================
- * Regras puras, sem tela e sem banco: leitura dos registros da API pública do ObrasGov, cruzamento com
+ * Regras puras, sem tela e sem banco, usadas pelo navegador e pela importação automática (Apps Script):
+ * leitura dos registros da API pública do ObrasGov, plano de gravação de uma importação, cruzamento com
  * os empenhos importados do Tesouro Gerencial e os números que as telas mostram.
- * Fonte: https://api-publica.obrasgov.gestao.gov.br/obras (sem autenticação). A importação (automática
- * ou pedida na aplicação) grava as obras já no formato de normalizarObra; a tela só lê.
+ * Fonte: https://api-publica.obrasgov.gestao.gov.br/obras (sem autenticação; paginação pagina/tamanho_da_pagina).
  */
 const OBRAS = {
+  API: 'https://api-publica.obrasgov.gestao.gov.br/obras',
   CNPJ_IFPB: '10783898000175',
   UG_PADRAO: '158138', GESTAO: '26417',     // chave completa do empenho = UG + gestão + nº (2024NE000392)
   DIAS_DESATUALIZADA: 45,                    // execução física sem atualização há mais que isso
+  EM_EXECUCAO: 'Em execução',
   SITUACOES: ['Em execução', 'Paralisada', 'Cadastrada', 'Concluída', 'Cancelada', 'Inativada'],
+  POR_PARTE: 40,                             // obras por documento de partes
   // faixas de execução física: cor dos marcadores no mapa e das barras na tabela
   FAIXAS: [
     { ate: 25,  rotulo: 'até 25%',     cls: 'of1' },
@@ -25,89 +28,159 @@ function pontoDoPin(pin){
   const m = String(pin || '').match(/POINT\s*\(\s*(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s*\)/i);
   return m ? { lon: Number(m[1]), lat: Number(m[2]) } : null;
 }
-const chaveEmpenho = (nr, ug) => (ug || OBRAS.UG_PADRAO) + OBRAS.GESTAO + String(nr || '').trim().toUpperCase();
-const nuloSeVazio = v => (v === undefined || v === '' ? null : v);
-// junta o que as cinco consultas trazem de uma obra; campo vazio fica null (nada é estimado)
+// chave do empenho como no Tesouro Gerencial; sem a UG emitente, fica só "gestão + nº" e o cruzamento procura a UG
+function chaveEmpenho(nr, ug){
+  const n = String(nr || '').trim().toUpperCase();
+  if(!/^\d{4}NE\d{6}$/.test(n)) return null;
+  return (ug && /^\d{6}$/.test(String(ug)) ? String(ug) : '') + OBRAS.GESTAO + n;
+}
+const nuloSeVazio = v => (v === undefined || v === '' || (typeof v === 'string' && !v.trim()) ? null : v);
+const numeroOuNulo = v => (v === null || v === undefined || v === '' || isNaN(Number(v)) ? null : Number(v));
+// a UG emitente, se o registro de empenho trouxer (o nome do campo não é garantido pela especificação)
+const ugDoEmpenho = x => { const v = x.codigo_ug_emitente || x.cod_ug_emitente || x.ug_emitente || x.codigo_ug || x.cod_ug || ''; return /^\d{6}$/.test(String(v)) ? String(v) : null; };
+// junta o que as quatro consultas de detalhe trazem de uma obra; campo vazio fica null (nada é estimado)
 function normalizarObra(p, exec, contratos, empenhos, geo){
   const pt = pontoDoPin(((p.pins || [])[0] || {}).pin);
-  const inv = (p.investimentos_previstos || []).map(i => ({ fonte: nuloSeVazio(i.desc_nome_fonte_recurso), valor: Number(i.vl_investimento_previsto) || 0 }));
+  const inv = (p.investimentos_previstos || []).map(i => ({ fonte: nuloSeVazio(i.desc_nome_fonte_recurso), valor: numeroOuNulo(i.vl_investimento_previsto) }));
   const e = (exec || [])[0] || {};
   const g = (geo || [])[0] || {};
+  const valores = inv.filter(i => i.valor != null);
   return {
     id: String(p.id_projeto_investimento), nome: nuloSeVazio(p.desc_nome), descricao: nuloSeVazio(p.desc_projeto),
     endereco: nuloSeVazio(p.desc_endereco), cep: nuloSeVazio(p.nr_cep),
-    municipio: nuloSeVazio(g.no_municipio), codIbge: nuloSeVazio(g.cod_ibge),
+    municipio: nuloSeVazio(g.no_municipio), codIbge: g.cod_ibge == null ? null : String(g.cod_ibge),
     lat: pt ? pt.lat : null, lon: pt ? pt.lon : null,
     natureza: nuloSeVazio(p.natureza_intervencao), especie: nuloSeVazio(p.especie_intervencao), situacao: nuloSeVazio(p.situacao),
     inicioPrevisto: nuloSeVazio(p.dt_inicial_prevista), fimPrevisto: nuloSeVazio(p.dt_final_prevista),
-    fontes: inv, investimentoPrevisto: inv.length ? inv.reduce((s, i) => s + i.valor, 0) : null,
-    execucaoFisica: e.percentual_execucao_fisica == null ? null : Number(e.percentual_execucao_fisica),
+    fontes: inv, investimentoPrevisto: valores.length ? valores.reduce((s, i) => s + i.valor, 0) : null,
+    execucaoFisica: numeroOuNulo(e.percentual_execucao_fisica),
     inicioExecucao: nuloSeVazio(e.dt_inicial_execucao), fimExecucao: nuloSeVazio(e.dt_final_execucao),
     execucaoAtualizadaEm: nuloSeVazio(e.dt_atualizacao_execucao),
     contratos: (contratos || []).map(c => ({ numero: nuloSeVazio(c.numero_contrato), processo: nuloSeVazio(c.processo), licitacao: nuloSeVazio(c.licitacao_numero),
       fornecedor: nuloSeVazio(c.fornecedor_contrato), cnpjFornecedor: nuloSeVazio(c.cnpj_fornecedor_contrato),
       vigenciaInicio: nuloSeVazio(c.vigencia_inicio_contrato), vigenciaFim: nuloSeVazio(c.vigencia_fim_contrato), link: nuloSeVazio(c.link_transparencia) })),
-    empenhos: (empenhos || []).map(x => ({ nr: nuloSeVazio(x.nr_empenho), chave: x.nr_empenho ? chaveEmpenho(x.nr_empenho) : null })),
+    empenhos: (empenhos || []).map(x => ({ nr: nuloSeVazio(x.nr_empenho), ug: ugDoEmpenho(x), chave: chaveEmpenho(x.nr_empenho, ugDoEmpenho(x)) })).filter(x => x.nr),
   };
 }
+// datas da API: "2026-11-28", "2026-11-28T10:00:00" ou "28/11/2026" → "2026-11-28"
+function dataISO(v){
+  const s = String(v || '');
+  let m = s.match(/(\d{4})-(\d{2})-(\d{2})/); if(m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = s.match(/(\d{2})\/(\d{2})\/(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
+}
+// a resposta de /data-atualizacao: a primeira data que aparecer nela
+const dataDaAtualizacao = resposta => dataISO(typeof resposta === 'string' ? resposta : JSON.stringify(resposta || ''));
+
+/* ---------------- plano de gravação de uma importação ----------------
+ * obras: normalizadas; vigentes: as obras da importação vigente (ou []). Compara obra a obra (todos os campos,
+ * inclusive a data de atualização da execução) e diz se nada mudou: aí não se cria nova versão. */
+function digitalTexto(t){   // cyrb53: digital curta e estável do conteúdo (não é segurança, só comparação)
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for(let i = 0; i < t.length; i++){ const c = t.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
+}
+const ordenarObras = obras => obras.slice().sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+function planoObras(obras, vigentes, info){
+  const lista = ordenarObras(obras);
+  const texto = o => JSON.stringify(o);
+  const antes = new Map((vigentes || []).map(o => [o.id, texto(o)]));
+  const agora = new Map(lista.map(o => [o.id, texto(o)]));
+  const novas = lista.filter(o => !antes.has(o.id)).length;
+  const alteradas = lista.filter(o => antes.has(o.id) && antes.get(o.id) !== agora.get(o.id)).length;
+  const sairam = [...antes.keys()].filter(id => !agora.has(id)).length;
+  const digital = digitalTexto(lista.map(texto).join('\n'));
+  const partes = [];
+  for(let i = 0; i < lista.length; i += OBRAS.POR_PARTE) partes.push(lista.slice(i, i + OBRAS.POR_PARTE));
+  return {
+    identica: !!(vigentes && vigentes.length) && !novas && !alteradas && !sairam,
+    partes,
+    lote: {
+      origem: 'automatica', motivo: info.motivo, pedidoPor: info.pedidoPor || null, criadoPor: info.criadoPor, conta: info.conta,
+      status: 'ativo', digital, partes: partes.length, fonteAtualizadaEm: info.fonteAtualizadaEm || null,
+      resumo: { obras: lista.length, contratos: lista.reduce((s, o) => s + o.contratos.length, 0), empenhos: lista.reduce((s, o) => s + o.empenhos.length, 0),
+        novas, alteradas, sairam, primeira: !(vigentes && vigentes.length) },
+    },
+  };
+}
+// a importação vigente é a mais recente que vale; as anteriores guardam só o resumo (menos as 2 últimas)
+const loteObrasVigente = lotes => (lotes || []).filter(l => l.status === 'ativo').sort((a, b) => (b.em || 0) - (a.em || 0))[0] || null;
 
 /* ---------------- cruzamento com os empenhos do Tesouro Gerencial ----------------
  * linhasPorAno: { ano: linhas do relatório de execuções daquele ano }. Para cada empenho, soma:
  *  empenhado: o empenhado no ano de emissão (o ano do número: 2024NE… → relatório de 2024);
  *  pago: o pago no ano de emissão mais os restos a pagar pagos nos anos seguintes.
- * Só entra o que foi importado: faltando um ano, o empenho fica marcado como incompleto. */
+ * Só entra o que foi importado; os anos que faltam ficam indicados na obra. */
 function financeiroPorEmpenho(linhasPorAno){
   const m = new Map();
   Object.keys(linhasPorAno).forEach(ano => (linhasPorAno[ano] || []).forEach(x => {
     if(!x.ne) return;
-    const r = m.get(x.ne) || { empenhado: 0, liquidado: 0, pago: 0, anos: new Set() };
+    const r = m.get(x.ne) || { empenhado: 0, liquidado: 0, pago: 0 };
     const emissao = (x.ne.match(/(\d{4})NE/) || [])[1];
     if(emissao === String(ano)){ r.empenhado += x.empenhado || 0; r.liquidado += x.liquidado || 0; r.pago += x.pago || 0; }
     else { r.liquidado += x.rpnpLiquidado || 0; r.pago += (x.rppPago || 0) + (x.rpnpPago || 0); }
-    r.anos.add(String(ano));
     m.set(x.ne, r);
   }));
-  return m;
+  // sem a UG: "gestão + nº" → chaves completas que terminam assim
+  const sufixo = new Map();
+  m.forEach((v, k) => { const s = k.slice(6); sufixo.set(s, [...(sufixo.get(s) || []), k]); });
+  return { porNE: m, sufixo };
 }
-// valores de uma obra; um empenho em mais de uma obra é contado em cada uma, mas avisado (e uma vez só nos totais)
-function financeiroDaObra(o, porNE, anosImportados){
-  if(o.exemplo) return { ...o.exemplo, faltam: [], compartilhados: [] };   // PROTÓTIPO: dados de exemplo
-  let empenhado = 0, liquidado = 0, pago = 0; const faltam = [];
+// a chave completa de um empenho da obra: a do ObrasGov (com UG) ou a única do Tesouro Gerencial com aquele número
+// (havendo mais de uma UG com o mesmo número, a da Reitoria)
+function chaveNoTG(e, fin){
+  if(!e.chave) return null;
+  if(e.chave.length > 17) return e.chave;
+  const achadas = fin.sufixo.get(e.chave) || [];
+  return achadas.length === 1 ? achadas[0] : achadas.find(k => k.startsWith(OBRAS.UG_PADRAO)) || (achadas.length ? null : OBRAS.UG_PADRAO + e.chave);
+}
+const anosDosEmpenhos = obras => [...new Set(obras.flatMap(o => (o.empenhos || []).map(e => String(e.nr).slice(0, 4))).filter(a => /^\d{4}$/.test(a)))].sort();
+// valores de uma obra e os anos de emissão cujos relatórios de execução faltam no GEDI
+function financeiroDaObra(o, fin, anosImportados){
+  let empenhado = 0, liquidado = 0, pago = 0; const chaves = [], faltam = new Set();
   (o.empenhos || []).forEach(e => {
-    const f = porNE.get(e.chave);
-    const ano = (e.nr || '').slice(0, 4);
-    if(!f || !anosImportados.includes(ano)){ faltam.push(e.nr); }
-    if(f){ empenhado += f.empenhado; liquidado += f.liquidado; pago += f.pago; }
+    const ano = String(e.nr).slice(0, 4);
+    if(!anosImportados.includes(ano)) faltam.add(ano);
+    const k = chaveNoTG(e, fin), f = k && fin.porNE.get(k);
+    if(f){ chaves.push(k); empenhado += f.empenhado; liquidado += f.liquidado; pago += f.pago; }
   });
-  return { empenhado, liquidado, pago, faltam };
+  return { empenhado, liquidado, pago, chaves, faltam: [...faltam].sort() };
 }
 
 /* ---------------- números das telas ---------------- */
-const diasDesde = (iso, hoje) => iso ? Math.floor((hoje - new Date(iso + 'T12:00:00')) / 864e5) : null;
+const diasDesde = (iso, hoje) => iso ? Math.floor((hoje - new Date(dataISO(iso) + 'T12:00:00')) / 864e5) : null;
 const faixaDaObra = pct => pct == null ? null : OBRAS.FAIXAS.find(f => pct < f.ate || (f.ate === 101 && pct >= 100));
-// vm da tela de Obras e dos cards do Início
-function montarObras(obras, porNE, anosImportados, hoje){
+// vm da tela de Obras e dos cards do Início. fin = financeiroPorEmpenho(...) (ou vazio, sem o Tesouro Gerencial)
+function montarObras(obras, fin, anosImportados, hoje){
   hoje = hoje || new Date();
+  fin = fin || { porNE: new Map(), sufixo: new Map() };
   const lista = obras.map(o => {
-    const fin = financeiroDaObra(o, porNE, anosImportados);
+    const f = financeiroDaObra(o, fin, anosImportados || []);
     const dias = diasDesde(o.execucaoAtualizadaEm, hoje);
-    return { ...o, fin, dias, faixa: faixaDaObra(o.execucaoFisica),
-      pctPago: fin.empenhado > 0 ? fin.pago / fin.empenhado : null,
-      desatualizada: o.situacao === 'Em execução' && (dias == null || dias > OBRAS.DIAS_DESATUALIZADA) };
+    return { ...o, fin: f, dias, faixa: faixaDaObra(o.execucaoFisica),
+      pctPago: f.empenhado > 0 ? f.pago / f.empenhado : null,
+      desatualizada: o.situacao === OBRAS.EM_EXECUCAO && (dias == null || dias > OBRAS.DIAS_DESATUALIZADA) };
   });
-  const emExec = lista.filter(o => o.situacao === 'Em execução');
+  const emExec = lista.filter(o => o.situacao === OBRAS.EM_EXECUCAO);
   const investido = emExec.reduce((s, o) => s + (o.investimentoPrevisto || 0), 0);
   const comPct = emExec.filter(o => o.execucaoFisica != null && o.investimentoPrevisto);
   const basePct = comPct.reduce((s, o) => s + o.investimentoPrevisto, 0);
-  const execPonderada = basePct ? comPct.reduce((s, o) => s + o.investimentoPrevisto * o.execucaoFisica / 100, 0) / basePct : null;
-  const porSituacao = OBRAS.SITUACOES.map(s => [s, lista.filter(o => o.situacao === s).length]).filter(([, n]) => n);
+  const execPonderada = basePct ? comPct.reduce((s, o) => s + o.investimentoPrevisto * Math.min(100, o.execucaoFisica) / 100, 0) / basePct : null;
+  // nos totais, um empenho ligado a mais de uma obra conta uma vez só
+  const unicos = new Map();
+  emExec.forEach(o => o.fin.chaves.forEach(k => unicos.set(k, fin.porNE.get(k))));
+  const compartilhados = new Set();
+  const vistos = new Map();
+  lista.forEach(o => o.fin.chaves.forEach(k => { if(vistos.has(k) && vistos.get(k) !== o.id) compartilhados.add(k); vistos.set(k, o.id); }));
   return {
-    lista, porSituacao,
+    lista, compartilhados,
+    faltamAnos: [...new Set(emExec.flatMap(o => o.fin.faltam))].sort(),
     cenario: {
       emExecucao: emExec.length, investido, execPonderada, executadoValor: basePct * (execPonderada || 0),
       desatualizadas: emExec.filter(o => o.desatualizada),
       paralisadas: lista.filter(o => o.situacao === 'Paralisada'),
-      empenhado: emExec.reduce((s, o) => s + o.fin.empenhado, 0), pago: emExec.reduce((s, o) => s + o.fin.pago, 0),
+      empenhado: [...unicos.values()].reduce((s, f) => s + f.empenhado, 0), pago: [...unicos.values()].reduce((s, f) => s + f.pago, 0),
     },
   };
 }

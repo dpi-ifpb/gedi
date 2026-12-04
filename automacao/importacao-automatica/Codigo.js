@@ -1,6 +1,11 @@
 /* =====================================================================================
- * GEDI · Importação automática das submissões do Tesouro Gerencial
+ * GEDI · Importação automática: submissões do Tesouro Gerencial e obras do ObrasGov
  * Google Apps Script instalado na conta do GEDI (ver LEIA-ME.md nesta pasta).
+ *
+ * Obras (desde a 6.13): na hora da agenda própria (obras_automatica/agenda) ou quando o administrador pede
+ * "Importar agora", consulta a API pública do ObrasGov (sem autenticação) e grava as obras normalizadas
+ * pelo modelo do site (modelo/obras.js). Se a API falhar, nada é gravado e a importação anterior continua.
+ * Em cada acionamento roda uma coisa só: o Tesouro Gerencial tem a vez; as obras ficam para o seguinte.
  *
  * A cada 15 minutos o script acorda, entra no GEDI como a conta do GEDI e lê a agenda
  * (tg_automatica/agenda, definida na aplicação). Se for hora de verificar — ou se alguém pediu
@@ -28,7 +33,10 @@ var GEDI = {
   PERIODO_DIAS: 30,          // procura submissões dos últimos N dias ainda não processadas
   MAX_EMAILS: 10,            // por verificação
   POR_GRAVACAO: 8,           // partes por gravação (o mesmo do envio manual)
-  ARQUIVOS_MODELO: ['assets/js/lib/fflate.min.js', 'assets/js/modelo/tg-leitor.js', 'assets/js/modelo/integracoes.js', 'assets/js/modelo/importacao.js'],
+  ARQUIVOS_MODELO: ['assets/js/lib/fflate.min.js', 'assets/js/modelo/tg-leitor.js', 'assets/js/modelo/integracoes.js', 'assets/js/modelo/importacao.js', 'assets/js/modelo/obras.js'],
+  OBRAS_PAUSA_MS: 300,       // pausa entre as consultas de uma obra e da seguinte
+  OBRAS_TENTATIVAS: 3,       // cada chamada que falha é repetida até 3 vezes
+  OBRAS_LIMITE_MS: 5 * 60 * 1000,   // o Apps Script encerra em 6 minutos: passou disso, desiste sem gravar
 };
 
 /* ---------------- instalação (executar uma vez, pelo editor) ---------------- */
@@ -50,8 +58,12 @@ function testar(){
   var agenda = fb.ler('tg_automatica/agenda');
   var cod = carregarCodigo();
   var msgs = procurarEmails();
+  var agObras = fb.ler('obras_automatica/agenda');
+  var api = apiObras();
+  var r = api.json('/projeto-investimento?cnpj_organizacao_resp=' + cod.OBRAS.CNPJ_IFPB + '&pagina=1&tamanho_da_pagina=1');
   Logger.log('GEDI: ok (' + fb.email + ') · agenda: ' + (agenda ? (agenda.ativa ? 'ativa' : 'desativada') : 'não criada') +
-    ' · código v' + cod.versao + ' · e-mails candidatos: ' + msgs.length);
+    ' · código v' + cod.versao + ' · e-mails candidatos: ' + msgs.length +
+    ' · ObrasGov: ' + ((r && r.total_items) || 0) + ' obra(s) do IFPB · agenda das obras: ' + (agObras ? (agObras.ativa ? 'ativa' : 'desativada') : 'não criada'));
 }
 
 /* ---------------- verificação (acionada a cada 15 minutos) ---------------- */
@@ -67,7 +79,7 @@ function verificar(){
     var local = { data: Utilities.formatDate(agora, GEDI.FUSO, 'yyyy-MM-dd'), diaSemana: Number(Utilities.formatDate(agora, GEDI.FUSO, 'u')) % 7, hhmm: Utilities.formatDate(agora, GEDI.FUSO, 'HH:mm') };
     var janela = cod.janelaDaAgenda(agenda, local);
     var motivo = agenda.pedido ? 'pedido' : (janela && janela !== estado.ultimaJanela ? 'agenda' : null);
-    if(!motivo) return;
+    if(!motivo){ verificarObras(fb, cod, local); return; }   // sem Tesouro Gerencial nesta vez: as obras podem rodar
     var res = executar(fb, cod, motivo);
     // registra a verificação e o estado; o pedido "verificar agora" é atendido
     var id = Utilities.formatDate(agora, GEDI.FUSO, 'yyyyMMddHHmmss') + '_' + Utilities.getUuid().slice(0, 4);
@@ -174,6 +186,103 @@ function descartarPartes(fb, loteId){
   fb.gravar(escritas);
 }
 
+/* ---------------- obras (API pública do ObrasGov) ---------------- */
+function verificarObras(fb, cod, local){
+  var agenda = fb.ler('obras_automatica/agenda') || {};
+  var estado = fb.ler('obras_automatica/estado') || {};
+  var janela = cod.janelaDaAgenda(agenda, local);
+  var motivo = agenda.pedido ? 'pedido' : (janela && janela !== estado.ultimaJanela ? 'agenda' : null);
+  if(!motivo) return;
+  var inicio = Date.now(), api = apiObras(), res = { mudou: false, erro: '' };
+  try { res = executarObras(fb, cod, api, motivo, agenda.pedido ? agenda.pedido.por : null, inicio); }
+  catch(e){ res.erro = String(e && e.message || e).slice(0, 300); }
+  var seg = Math.round((Date.now() - inicio) / 1000);
+  var id = Utilities.formatDate(new Date(), GEDI.FUSO, 'yyyyMMddHHmmss') + '_' + Utilities.getUuid().slice(0, 4);
+  var escritas = [
+    fb.escrita('obras_automatica/estado/verificacoes/' + id, { motivo: motivo, por: agenda.pedido ? agenda.pedido.por : null, chamadas: api.chamadas,
+      duracao: (seg >= 60 ? Math.floor(seg / 60) + ' min ' : '') + (seg % 60) + ' s', mudou: !!res.mudou, obras: res.obras || 0, erro: res.erro || '', versao: cod.versao }, ['em']),
+    fb.escrita('obras_automatica/estado', { ultimaJanela: motivo === 'agenda' ? janela : (estado.ultimaJanela || null), versao: cod.versao, resultado: res.erro ? 'erro' : 'ok' }, ['ultimaEm'], true),
+  ];
+  if(motivo === 'pedido') escritas.push(fb.escrita('obras_automatica/agenda', { pedido: null }, [], true));
+  fb.gravar(escritas);
+  Logger.log('Obras (' + motivo + '): ' + api.chamadas + ' chamada(s) em ' + seg + ' s · ' + (res.erro ? 'erro: ' + res.erro : res.mudou ? (res.obras + ' obra(s), nova versão') : 'sem mudanças'));
+}
+function executarObras(fb, cod, api, motivo, pedidoPor, inicio){
+  var tempo = function(){ if(Date.now() - inicio > GEDI.OBRAS_LIMITE_MS) throw new Error('a consulta passou de ' + (GEDI.OBRAS_LIMITE_MS / 60000) + ' minutos e foi interrompida; nada foi gravado'); };
+  // 1. as obras do CNPJ do IFPB, todas as páginas
+  var projetos = [], pagina = 1, total = 1;
+  do {
+    var r = api.json('/projeto-investimento?cnpj_organizacao_resp=' + cod.OBRAS.CNPJ_IFPB + '&pagina=' + pagina + '&tamanho_da_pagina=200');
+    var dados = listaDe(r);
+    dados.forEach(function(p){ projetos.push(p); });
+    total = Number(r && r.total_pages) || 1; pagina++;
+    tempo();
+  } while(pagina <= total);
+  if(!projetos.length) throw new Error('a API do ObrasGov não trouxe nenhuma obra do IFPB');
+  // 2. para cada obra: execução física, contratos, empenhos e localização (as quatro juntas), com pausa entre as obras
+  var obras = projetos.map(function(p){
+    var id = encodeURIComponent(p.id_projeto_investimento);
+    var det = api.varios(['/execucao-fisica', '/contrato', '/empenho', '/geometria'].map(function(c){ return c + '?id_projeto_investimento=' + id + '&tamanho_da_pagina=200'; }));
+    Utilities.sleep(GEDI.OBRAS_PAUSA_MS);
+    tempo();
+    return cod.normalizarObra(p, listaDe(det[0]), listaDe(det[1]), listaDe(det[2]), listaDe(det[3]));
+  });
+  var fonteAtualizadaEm = null;
+  try { fonteAtualizadaEm = cod.dataDaAtualizacao(api.json('/data-atualizacao')); } catch(e){ /* a data é informativa */ }
+  // 3. compara com a importação vigente e grava, se mudou
+  var lotes = fb.listarDocs('obras_lotes').map(function(d){ var v = d.dados; v.id = d.id; v.em = v.criadoEm || null; return v; });
+  var vigente = cod.loteObrasVigente(lotes);
+  var anteriores = vigente ? fb.listarDocs('obras_lotes/' + vigente.id + '/partes').sort(function(a, b){ return a.id < b.id ? -1 : 1; })
+    .reduce(function(t, d){ return t.concat(d.dados.obras || []); }, []) : [];
+  var plano = cod.planoObras(obras, anteriores, { motivo: motivo, pedidoPor: pedidoPor, criadoPor: GEDI.AUTOR, conta: fb.email, fonteAtualizadaEm: fonteAtualizadaEm });
+  if(plano.identica) return { mudou: false, obras: obras.length };
+  var loteId = Utilities.formatDate(new Date(), 'UTC', 'yyyyMMddHHmmss') + '_' + Utilities.getUuid().slice(0, 4);
+  var base = 'obras_lotes/' + loteId;
+  var escritas = [fb.escrita(base, plano.lote, ['criadoEm'], false, true)];
+  plano.partes.forEach(function(lista, i){ escritas.push(fb.escrita(base + '/partes/p' + ('00' + i).slice(-3), { obras: lista }, [], false, true)); });
+  escritas.push(fb.escrita('historico/obras_lotes_' + loteId + '_1', { entidade: 'obras_lotes', docId: loteId, versao: 1, acao: 'importar', por: GEDI.AUTOR,
+    alteracoes: { resumo: { de: null, para: plano.lote.resumo } } }, ['em'], false, true));
+  if(vigente) escritas.push(fb.escrita('obras_lotes/' + vigente.id, { status: 'substituido' }, [], true));
+  fb.gravar(escritas);   // tudo junto: ou a importação inteira vale, ou nada muda
+  // só a nova e a anterior (a que era vigente) guardam as obras; as mais antigas ficam com o resumo
+  lotes.filter(function(l){ return l.id !== (vigente && vigente.id) && !l.partesDescartadas; })
+    .forEach(function(l){
+      var nomes = fb.listarNomes('obras_lotes/' + l.id + '/partes');
+      var e = nomes.map(function(n){ return { delete: n }; });
+      e.push(fb.escrita('obras_lotes/' + l.id, { partesDescartadas: true }, [], true));
+      fb.gravar(e);
+    });
+  return { mudou: true, obras: obras.length };
+}
+// a lista de registros de uma resposta da API ({ data: [...] } ou a própria lista)
+function listaDe(r){ return Array.isArray(r) ? r : (r && Array.isArray(r.data) ? r.data : []); }
+// chamadas à API do ObrasGov, com até 3 tentativas cada; nenhum dado vai para o registro de execução, só contagens
+function apiObras(){
+  var base = (PropertiesService.getScriptProperties().getProperty('OBRASGOV') || 'https://api-publica.obrasgov.gestao.gov.br/obras').replace(/\/$/, '');
+  var o = { chamadas: 0 };
+  var ler = function(resp, caminho){
+    var c = resp.getResponseCode();
+    if(c === 404 && !/^\/projeto-investimento/.test(caminho)) return [];   // obra sem registros nesse item
+    if(c !== 200) return { _falha: 'HTTP ' + c };
+    try { return JSON.parse(resp.getContentText('UTF-8')); } catch(e){ return { _falha: 'resposta inválida' }; }
+  };
+  o.varios = function(caminhos){
+    var res = caminhos.map(function(){ return null; }), falta = caminhos.map(function(c, i){ return i; }), ultima = '';
+    for(var t = 1; t <= GEDI.OBRAS_TENTATIVAS && falta.length; t++){
+      if(t > 1) Utilities.sleep(1000 * t);
+      var resp = UrlFetchApp.fetchAll(falta.map(function(i){ return { url: base + caminhos[i], muteHttpExceptions: true, headers: { Accept: 'application/json' } }; }));
+      o.chamadas += falta.length;
+      var ainda = [];
+      resp.forEach(function(r, k){ var i = falta[k], v = ler(r, caminhos[i]); if(v && v._falha){ ultima = v._falha; ainda.push(i); } else res[i] = v; });
+      falta = ainda;
+    }
+    if(falta.length) throw new Error('a API do ObrasGov não respondeu (' + ultima + ') depois de ' + GEDI.OBRAS_TENTATIVAS + ' tentativas');
+    return res;
+  };
+  o.json = function(caminho){ return o.varios([caminho])[0]; };
+  return o;
+}
+
 /* ---------------- código do GEDI (o mesmo do site) ---------------- */
 // endereço do site (pode ser trocado na propriedade SITE do script, se o GEDI mudar de endereço)
 function siteGEDI(){ var s = (PropertiesService.getScriptProperties().getProperty('SITE') || GEDI.SITE).trim(); return /\/$/.test(s) ? s : s + '/'; }
@@ -189,8 +298,9 @@ function carregarCodigo(){
   // os arquivos do modelo rodam isolados, como no navegador, e devolvem só o que a importação usa
   var fabrica = new Function(
     'var module = { exports: {} }, exports = module.exports;\n' + fontes[0] + '\nvar fflate = module.exports; module = undefined; exports = undefined;\n' +
-    fontes[1] + '\n' + fontes[2] + '\n' + fontes[3] + '\n' +
-    'return { fflate: fflate, TG: TG, IMPORTACAO: IMPORTACAO, loteVigenteEm: loteVigenteEm, lotesParaDescartar: lotesParaDescartar, janelaDaAgenda: janelaDaAgenda };');
+    fontes[1] + '\n' + fontes[2] + '\n' + fontes[3] + '\n' + fontes[4] + '\n' +
+    'return { fflate: fflate, TG: TG, IMPORTACAO: IMPORTACAO, loteVigenteEm: loteVigenteEm, lotesParaDescartar: lotesParaDescartar, janelaDaAgenda: janelaDaAgenda,' +
+    ' OBRAS: OBRAS, normalizarObra: normalizarObra, planoObras: planoObras, loteObrasVigente: loteObrasVigente, dataDaAtualizacao: dataDaAtualizacao };');
   var cod = fabrica();
   cod.versao = versao; cod.digitais = digitais;
   return cod;
@@ -267,6 +377,13 @@ function firestore(token, email){
       do { var d = chamar('get', '/' + colecao + '?pageSize=300&mask.fieldPaths=__name__' + (tok ? '&pageToken=' + tok : '')) || {};
         (d.documents || []).forEach(function(x){ nomes.push(x.name); }); tok = d.nextPageToken || ''; } while(tok);
       return nomes;
+    },
+    // documentos de uma coleção (id e campos)
+    listarDocs: function(colecao){
+      var docs = [], tok = '';
+      do { var d = chamar('get', '/' + colecao + '?pageSize=100' + (tok ? '&pageToken=' + tok : '')) || {};
+        (d.documents || []).forEach(function(x){ docs.push({ id: x.name.split('/').pop(), dados: deValor({ mapValue: { fields: x.fields || {} } }) }); }); tok = d.nextPageToken || ''; } while(tok);
+      return docs;
     },
     lerPartes: function(loteId){
       var docs = [], tok = '';

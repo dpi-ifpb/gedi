@@ -9,8 +9,9 @@ const PAN_TELAS = ['resumo', 'semdir', 'semdirug', 'execucao', 'outros', 'caminh
 
 
 // carrega as importações vigentes e calcula o panorama (guardado em PAN.calc enquanto nada muda).
-// el: onde mostrar "carregando" (opcional); pagina: a tela que pediu (se o usuário saiu dela, desiste). Também usado pelo Início.
-async function prepararPanorama(el, pagina){
+// el: onde mostrar "carregando" (opcional); pagina: a tela que pediu (se o usuário saiu dela, desiste).
+// O Início usa o mesmo cálculo sem o filtro de emendas (semFiltros), guardado à parte.
+async function prepararPanorama(el, pagina, semFiltros){
   const mostrar = h => { if(el) el.innerHTML = h; };
   if(!IG.lotes){
     mostrar(estadoCarregando('Carregando os dados integrados…'));
@@ -31,19 +32,20 @@ async function prepararPanorama(el, pagina){
     NOMES_ACOES_TG = nomesAcoesTG(l);
     const lp = linhasDoPanorama(l);   // sem pessoal e dívida (GND 1, 2 e 6)
     PAN.bruto = { chave: base, l: lp, emendas: emendasDoExercicio(lp) };
-    PAN.calc = null;
+    PAN.calc = null; PAN.calcInicio = null;
   }
   // emendas: só as modalidades que o IFPB teve no ano; o filtro escolhido vale para todos os números
   const emendas = PAN.bruto.emendas;
   if(!emendas.length || (PAN.emenda && PAN.emenda !== 'emendas' && !emendas.includes(PAN.emenda))) PAN.emenda = '';
-  const chave = base + '|' + PAN.emenda;
-  if(!PAN.calc || PAN.calc.chave !== chave){
-    const lf = filtrarEmendas(PAN.bruto.l, PAN.emenda);
+  const emenda = semFiltros ? '' : PAN.emenda, onde = semFiltros ? 'calcInicio' : 'calc';
+  const chave = base + '|' + emenda;
+  if(!PAN[onde] || PAN[onde].chave !== chave){
+    const lf = filtrarEmendas(PAN.bruto.l, emenda);
     const vm = montarPanorama(lf, v, ano, escopo, pecaVigente(ano));
-    vm.emendas = emendas; vm.emenda = PAN.emenda;
-    PAN.calc = { chave, l: lf, vm };
+    vm.emendas = emendas; vm.emenda = emenda;
+    PAN[onde] = { chave, l: lf, vm };
   }
-  return PAN.calc;
+  return PAN[onde];
 }
 
 async function renderPanorama(){

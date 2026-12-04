@@ -25,6 +25,7 @@ function criarSimulador(op){
     const f = {}; Object.keys(v).forEach(k => f[k] = valor(v[k])); return { mapValue: { fields: f } };
   };
   if(op.agenda) banco['tg_automatica/agenda'] = { fields: valor(op.agenda).mapValue.fields };
+  if(op.agendaObras) banco['obras_automatica/agenda'] = { fields: valor(op.agendaObras).mapValue.fields };
 
   // e-mails: um por zip
   const emails = (op.zips || []).map((z, i) => ({ id: 'msg' + (i + 1), internalDate: String(Date.parse('2026-12-03T10:0' + i + ':00Z')), arquivo: path.basename(z), bytes: fs.readFileSync(z) }));
@@ -88,8 +89,26 @@ function criarSimulador(op){
     if(url.includes('identitytoolkit.googleapis.com')) return resposta(200, { idToken: 'token-do-gedi', email: 'gedi@ifpb.edu.br' });
     if(url.startsWith('https://gmail.googleapis.com/')) return gmail(url);
     if(url.startsWith('https://firestore.googleapis.com/')) return firestore(url, o);
+    if(url.startsWith('https://api-publica.obrasgov.gestao.gov.br/obras')) return obrasgov(url);
     return resposta(404, '');
-  } };
+  }, fetchAll(pedidos){ return pedidos.map(p => UrlFetchApp.fetch(p.url, p)); } };
+  // API do ObrasGov simulada: op.obrasgov = { projetos, detalhes: { id: { execucao, contrato, empenho, geometria } }, atualizacao, falhar }
+  const chamadasObras = [];
+  function obrasgov(url){
+    const og = op.obrasgov || { projetos: [], detalhes: {} };
+    const [caminho, qs] = url.replace('https://api-publica.obrasgov.gestao.gov.br/obras', '').split('?');
+    const q = new URLSearchParams(qs || '');
+    chamadasObras.push(caminho);
+    if(og.falhar && og.falhar(caminho, chamadasObras.length)) return resposta(503, 'indisponível');
+    const pag = (lista) => { const t = Number(q.get('tamanho_da_pagina') || 10), p = Number(q.get('pagina') || 1);
+      return resposta(200, { data: lista.slice((p - 1) * t, p * t), total_pages: Math.max(1, Math.ceil(lista.length / t)), total_items: lista.length }); };
+    if(caminho === '/projeto-investimento') return q.get('cnpj_organizacao_resp') === '10783898000175' ? pag(og.projetos) : pag([]);
+    if(caminho === '/data-atualizacao') return resposta(200, og.atualizacao || { data_atualizacao: '2026-11-28T03:00:00' });
+    const d = og.detalhes[q.get('id_projeto_investimento')] || {};
+    const k = { '/execucao-fisica': 'execucao', '/contrato': 'contrato', '/empenho': 'empenho', '/geometria': 'geometria' }[caminho];
+    if(!k) return resposta(404, '');
+    return pag(d[k] || []);
+  }
   const tz = (d, fmt) => {
     const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', weekday: 'short', hourCycle: 'h23' }).formatToParts(d).map(x => [x.type, x.value]));
     const dia = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 }[p.weekday];
@@ -101,6 +120,7 @@ function criarSimulador(op){
     getUuid: () => crypto.randomUUID(),
     computeDigest: (alg, texto) => [...crypto.createHash(alg).update(texto, 'utf8').digest()].map(b => b > 127 ? b - 256 : b),
     base64DecodeWebSafe: s => [...Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base64')].map(b => b > 127 ? b - 256 : b),
+    sleep(){},
     newBlob: bytes => ({ getDataAsString: () => Buffer.from(bytes.map(b => b & 0xFF)).toString('utf8') }),
   };
   // serviço avançado Gmail API do Apps Script (mesmas respostas do REST)
@@ -119,7 +139,7 @@ function criarSimulador(op){
     Logger: { log: m => log.push(String(m)) },
   });
   vm.runInContext(fs.readFileSync(path.join(raiz, 'automacao/importacao-automatica/Codigo.js'), 'utf8'), contexto, { filename: 'Codigo.js' });
-  return { banco, chamadas, log, rodar: nome => vm.runInContext(nome + '()', contexto), contexto, valor };
+  return { banco, chamadas, chamadasObras, log, rodar: nome => vm.runInContext(nome + '()', contexto), contexto, valor };
 }
 // REST → JS (para comparar)
 function deValor(x){

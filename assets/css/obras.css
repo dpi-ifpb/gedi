@@ -45,6 +45,10 @@
 .ob-sit-concluida{background:#E3EEE8; color:#2E5A46;}
 .ob-sit-cadastrada{background:#EFE9F6; color:#4E3A78;}
 
+.ob-busca{margin:0 0 12px;} .ob-busca input{width:100%; max-width:520px;}
+.ob-mono{font-family:'JetBrains Mono', monospace; font-size:12.5px; white-space:nowrap;}
+.ob-importadas td{vertical-align:top;}
+.ini-vazio{margin-bottom:8px;}
 .ob-erro-imp{color:#8A3324; font-size:14px;}
 
 /* Início */

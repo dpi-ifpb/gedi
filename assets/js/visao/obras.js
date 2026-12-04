@@ -3,6 +3,7 @@
  * os cliques chamam funções do controle (controle/obras.js).
  */
 const obPct = v => v == null ? '—' : `${Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
+const obData = v => v ? igData(dataISO(v)) : '—';
 const obCard = (rotulo, valor, sub, cls, onclick) => onclick
   ? `<button type="button" class="kpi-card pan-card-ir ${cls || ''}" onclick="${onclick}"><div class="kpi-label">${rotulo}</div><div class="kpi-value">${valor}</div><div class="kpi-sub">${sub}</div></button>`
   : `<div class="kpi-card ${cls || ''}"><div class="kpi-label">${rotulo}</div><div class="kpi-value">${valor}</div><div class="kpi-sub">${sub}</div></div>`;
@@ -22,81 +23,80 @@ function cardsObras(c, irPara){
 
 /* ---------------- mapa da Paraíba ---------------- */
 // municípios do mapa (MAPA_PB, assets/js/dados/mapa-pb.js) + um marcador por obra, na cor da faixa de execução
-const OB_REFERENCIAS = ['João Pessoa', 'Campina Grande', 'Patos', 'Sousa', 'Cajazeiras', 'Monteiro'];
-function htmlMapaObras(lista, filtro){
+const OB_COORD_REF = { 'João Pessoa': [-7.1153, -34.861], 'Campina Grande': [-7.2306, -35.8811], 'Patos': [-7.0177, -37.2747], 'Sousa': [-6.7515, -38.2311], 'Cajazeiras': [-6.8897, -38.5577], 'Monteiro': [-7.8836, -37.1263] };
+function htmlMapaObras(lista){
   if(typeof MAPA_PB === 'undefined') return `<div class="state-box"><div class="spinner"></div><h3>Carregando o mapa…</h3></div>`;
   const M = MAPA_PB, comObra = new Set(lista.map(o => String(o.codIbge)));
   const visiveis = lista.filter(o => o.lat != null && o.lon != null);
+  const semLocal = lista.length - visiveis.length;
   const mun = M.municipios.map(([cod, nome, d]) => `<path d="${d}" class="ob-mun${comObra.has(cod) ? ' ob-mun-obra' : ''}"><title>${escapeHtml(nome)}</title></path>`).join('');
-  const refs = M.municipios.filter(m => OB_REFERENCIAS.includes(m[1])).map(([cod, nome]) => {
-    const o = lista.find(x => String(x.codIbge) === cod); const c = OB_COORD_REF[nome];
-    if(!c) return '';
-    const [x, y] = M.ponto(c[1], c[0]);
+  const refs = Object.keys(OB_COORD_REF).map(nome => {
+    const [lat, lon] = OB_COORD_REF[nome], [x, y] = M.ponto(lon, lat);
     return `<text x="${x.toFixed(1)}" y="${(y + 26).toFixed(1)}" class="ob-ref">${escapeHtml(nome)}</text>`;
   }).join('');
   // maiores primeiro, para os pequenos ficarem por cima
   const pins = visiveis.slice().sort((a, b) => (b.investimentoPrevisto || 0) - (a.investimentoPrevisto || 0)).map(o => {
     const [x, y] = M.ponto(o.lon, o.lat);
     const r = 7 + Math.min(9, Math.sqrt((o.investimentoPrevisto || 0) / 1e6) * 2.6);
-    const cls = o.faixa ? o.faixa.cls : 'of0';
-    return `<g class="ob-pin ${cls}${o.situacao === 'Paralisada' ? ' ob-pin-paralisada' : ''}" tabindex="0" role="button" aria-label="${escapeAttr(`${o.nome} · ${o.municipio} · ${obPct(o.execucaoFisica)} executada`)}"
+    const rot = `${o.nome || 'Obra'} · ${o.municipio || ''} · ${obPct(o.execucaoFisica)} executada`;
+    return `<g class="ob-pin ${o.faixa ? o.faixa.cls : 'of0'}${o.situacao === 'Paralisada' ? ' ob-pin-paralisada' : ''}" tabindex="0" role="button" aria-label="${escapeAttr(rot)}"
       onclick="obAbrirObra('${escapeAttr(o.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();obAbrirObra('${escapeAttr(o.id)}')}">
-      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}"/><title>${escapeHtml(`${o.nome} · ${o.municipio} · ${obPct(o.execucaoFisica)}`)}</title></g>`;
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}"/><title>${escapeHtml(rot)}</title></g>`;
   }).join('');
   const leg = [...OBRAS.FAIXAS.map(f => `<span class="ob-leg"><i class="ob-leg-pt ${f.cls}"></i>${f.rotulo}</span>`),
     `<span class="ob-leg"><i class="ob-leg-pt of0"></i>sem execução informada</span>`,
     `<span class="ob-leg"><i class="ob-leg-pt of3 ob-leg-paralisada"></i>paralisada (contorno)</span>`].join('');
   return `<div class="panel ob-mapa-box">
-      <div class="ob-mapa-cab"><span class="pan-graf-rot">Execução física · ${visiveis.length} ${visiveis.length === 1 ? 'obra' : 'obras'} no mapa${filtro ? '' : ''}</span>
+      <div class="ob-mapa-cab"><span class="pan-graf-rot">Execução física · ${visiveis.length} ${visiveis.length === 1 ? 'obra' : 'obras'} no mapa${semLocal ? ` · ${semLocal} sem localização no ObrasGov` : ''}</span>
         <span class="pan-graf-rot ob-mapa-dica">tamanho = investimento previsto · clique numa obra para ver os dados</span></div>
       <svg class="ob-mapa" viewBox="-12 -12 ${M.largura + 24} ${M.altura + 24}" role="group" aria-label="Mapa da Paraíba com as obras do IFPB">${mun}${refs}${pins}</svg>
       <div class="ob-legenda">${leg}</div>
     </div>`;
 }
-// coordenadas das cidades de referência (sedes municipais, IBGE)
-const OB_COORD_REF = { 'João Pessoa': [-7.1153, -34.861], 'Campina Grande': [-7.2306, -35.8811], 'Patos': [-7.0177, -37.2747], 'Sousa': [-6.7515, -38.2311], 'Cajazeiras': [-6.8897, -38.5577], 'Monteiro': [-7.8836, -37.1263] };
 
 /* ---------------- tela de Obras ---------------- */
-// vm = montarObras(...) + { filtro, fonte: { atualizadaEm, importadaEm } }
+const OB_FILTROS = [['execucao', 'Em execução', o => o.situacao === OBRAS.EM_EXECUCAO], ['paralisada', 'Paralisadas', o => o.situacao === 'Paralisada'],
+  ['concluida', 'Concluídas', o => o.situacao === 'Concluída'], ['todas', 'Todas', () => true]];
+// vm = montarObras(...) + { filtro, comFinanceiro, fonte: { atualizadaEm, importadaEm, execucao } }
 function htmlObras(vm){
   const c = vm.cenario;
-  const filtros = [['execucao', 'Em execução'], ['paralisada', 'Paralisadas'], ['concluida', 'Concluídas'], ['todas', 'Todas']];
-  const noFiltro = o => vm.filtro === 'todas' ? true : vm.filtro === 'execucao' ? o.situacao === 'Em execução' : vm.filtro === 'paralisada' ? o.situacao === 'Paralisada' : o.situacao === 'Concluída';
-  const lista = vm.lista.filter(noFiltro);
-  const atual = vm.fonte.atualizadaEm;
-  const emDia = vm.fonte.importadaEm && (Date.now() - vm.fonte.importadaEm) < 8 * 864e5;
+  const f = OB_FILTROS.find(x => x[0] === vm.filtro) || OB_FILTROS[0];
+  const lista = vm.lista.filter(f[2]);
+  const recente = vm.fonte.importadaEm && (Date.now() - vm.fonte.importadaEm) < 8 * 864e5;
+  const aviso = !vm.comFinanceiro ? '<p class="form-nota ig-nota">Empenhado e pago aparecem para quem vê os relatórios do Tesouro Gerencial.</p>'
+    : vm.faltamAnos.length ? `<div class="aviso-caixa aviso-cancelada"><strong>Faltam os relatórios de execuções de ${vm.faltamAnos.join(', ')}</strong><p>As obras em execução têm empenhos emitidos nesses anos. Sem esses relatórios no GEDI, o empenhado e o pago delas ficam menores do que são: entram só os restos a pagar dos anos importados. Importe-os em Integrações → Tesouro Gerencial.</p></div>` : '';
   return `
     <h2 class="titulo-n2 pan-n2">Integrações</h2>
     <div class="pan-fontes pan-fontes-secao" role="group" aria-label="Dados importados">
-      <span class="ig-chip ${emDia ? 'ok' : 'alerta'}">ObrasGov até ${igData(atual)}</span>
-      <span class="ig-chip ok">Execuções até 28/11/2026</span>
+      <button type="button" class="ig-chip pan-tag ${recente ? 'ok' : 'pan-tag-falta'}" onclick="switchPage('obrasgov')" title="Importado em ${escapeAttr(igDataHora(vm.fonte.importadaEm))}">ObrasGov até ${obData(vm.fonte.atualizadaEm)}</button>
+      ${vm.comFinanceiro ? `<button type="button" class="ig-chip pan-tag ${vm.fonte.execucao ? 'ok' : 'pan-tag-falta'}" onclick="switchPage('integracoes')">${vm.fonte.execucao ? `Execução até ${igData(vm.fonte.execucao)}` : 'Execução: sem importação'}</button>` : ''}
     </div>
 
     <h2 class="titulo-n2 pan-n2">Situação das obras</h2>
     <div class="kpi-row pan-kpis ob-kpis">${cardsObras(c)}
-      ${obCard('Pago nas obras em execução', fmtBRL(c.pago), `${igPct(c.pago, c.empenhado)} do empenhado (${fmtBRL(c.empenhado)})`)}
+      ${vm.comFinanceiro ? obCard('Pago nas obras em execução', fmtBRL(c.pago), `${igPct(c.pago, c.empenhado)} do empenhado (${fmtBRL(c.empenhado)})`) : ''}
     </div>
+    ${aviso}
 
     <h2 class="titulo-n2 pan-n2">Mapa das obras</h2>
-    <div class="seg ob-seg" role="group" aria-label="Situação das obras mostradas">${filtros.map(([id, rot]) => {
-      const n = vm.lista.filter(o => id === 'todas' || (id === 'execucao' ? o.situacao === 'Em execução' : id === 'paralisada' ? o.situacao === 'Paralisada' : o.situacao === 'Concluída')).length;
-      return `<button type="button" class="seg-b${vm.filtro === id ? ' ativa' : ''}" aria-pressed="${vm.filtro === id}" onclick="obFiltro('${id}')">${rot} <span class="ob-seg-n">${n}</span></button>`; }).join('')}</div>
-    ${htmlMapaObras(lista, vm.filtro)}
+    <div class="seg ob-seg" role="group" aria-label="Situação das obras mostradas">${OB_FILTROS.map(([id, rot, teste]) =>
+      `<button type="button" class="seg-b${f[0] === id ? ' ativa' : ''}" aria-pressed="${f[0] === id}" onclick="obFiltro('${id}')">${rot} <span class="ob-seg-n">${vm.lista.filter(teste).length}</span></button>`).join('')}</div>
+    ${htmlMapaObras(lista)}
 
     <h2 class="titulo-n2 pan-n2">Obras</h2>
     <div class="result-count">${lista.length} ${lista.length === 1 ? 'obra' : 'obras'} · ordenadas pelo investimento previsto</div>
     <div class="panel ob-tabela-box"><table class="ob-tabela">
-      <thead><tr><th>Obra</th><th>Município</th><th class="num th-center">Investimento previsto</th><th class="num th-center">Pago</th><th class="th-center">Execução física</th><th class="th-center">Pagamento</th></tr></thead>
+      <thead><tr><th>Obra</th><th>Município</th><th class="num th-center">Investimento previsto</th>${vm.comFinanceiro ? '<th class="num th-center">Pago</th>' : ''}<th class="th-center">Execução física</th>${vm.comFinanceiro ? '<th class="th-center">Pagamento</th>' : ''}</tr></thead>
       <tbody>${lista.slice().sort((a, b) => (b.investimentoPrevisto || 0) - (a.investimentoPrevisto || 0)).map(o => `<tr>
-        <td class="desc-cell ob-nome"><button type="button" class="link-tabela" onclick="obAbrirObra('${escapeAttr(o.id)}')">${escapeHtml(o.nome || 'Obra sem nome')}</button>${vm.filtro === 'todas' || o.situacao !== 'Em execução' ? `<div>${chipSituacaoObra(o.situacao)}</div>` : ''}</td>
+        <td class="desc-cell ob-nome"><button type="button" class="link-tabela" onclick="obAbrirObra('${escapeAttr(o.id)}')">${escapeHtml(o.nome || 'Obra sem nome')}</button>${f[0] === 'todas' || o.situacao !== OBRAS.EM_EXECUCAO ? `<div>${chipSituacaoObra(o.situacao)}</div>` : ''}</td>
         <td>${escapeHtml(o.municipio || '—')}</td>
-        <td class="num">${igCel(o.investimentoPrevisto)}</td>
-        <td class="num">${igCel(o.fin.pago)}</td>
-        <td>${obBarra(o.execucaoFisica, o.faixa ? o.faixa.cls : '')}${o.execucaoAtualizadaEm ? `<div class="ob-atualizada${o.desatualizada ? ' ob-atrasada' : ''}">em ${igData(o.execucaoAtualizadaEm)}${o.desatualizada ? ` · há ${o.dias} dias` : ''}</div>` : ''}</td>
-        <td>${obBarra(o.pctPago == null ? null : o.pctPago * 100, 'ob-pago')}${o.fin.empenhado ? `<div class="ob-atualizada ob-quebra">de ${fmtBRL(o.fin.empenhado)} empenhados</div>` : ''}</td>
+        <td class="num">${o.investimentoPrevisto == null ? '<span class="muted">—</span>' : igCel(o.investimentoPrevisto)}</td>
+        ${vm.comFinanceiro ? `<td class="num">${igCel(o.fin.pago)}</td>` : ''}
+        <td>${obBarra(o.execucaoFisica, o.faixa ? o.faixa.cls : '')}${o.execucaoAtualizadaEm ? `<div class="ob-atualizada${o.desatualizada ? ' ob-atrasada' : ''}">em ${obData(o.execucaoAtualizadaEm)}${o.desatualizada ? ` · há ${o.dias} dias` : ''}</div>` : ''}</td>
+        ${vm.comFinanceiro ? `<td>${obBarra(o.pctPago == null ? null : o.pctPago * 100, 'ob-pago')}${o.fin.empenhado ? `<div class="ob-atualizada ob-quebra">de ${fmtBRL(o.fin.empenhado)} empenhados${o.fin.faltam.length ? ` · sem ${o.fin.faltam.join(', ')}` : ''}</div>` : (o.empenhos || []).length ? '<div class="ob-atualizada ob-quebra">empenhos não encontrados no Tesouro Gerencial</div>' : ''}</td>` : ''}
       </tr>`).join('') || `<tr><td colspan="6" class="muted" style="padding:24px 26px;">Nenhuma obra nesta situação.</td></tr>`}</tbody>
     </table></div>
-    <p class="form-nota ig-nota">Investimento previsto, situação e execução física vêm do ObrasGov. Pago e empenhado vêm dos relatórios de execução do Tesouro Gerencial importados no GEDI, pelos empenhos que o ObrasGov liga a cada obra. Pagamento = pago ÷ empenhado.</p>`;
+    <p class="form-nota ig-nota">Investimento previsto, situação, execução física e localização vêm do ObrasGov. ${vm.comFinanceiro ? `Empenhado e pago vêm dos relatórios de execuções do Tesouro Gerencial importados no GEDI, pelos empenhos que o ObrasGov liga a cada obra: o empenhado no ano de emissão e o pago no ano de emissão mais os restos a pagar pagos depois. Pagamento = pago ÷ empenhado.${vm.compartilhados.size ? ` ${vm.compartilhados.size} empenho(s) aparecem em mais de uma obra: contam em cada obra, mas uma vez só nos totais.` : ''}` : ''}</p>`;
 }
 
 function htmlPopupObra(o){
@@ -108,11 +108,12 @@ function htmlPopupObra(o){
         <dl class="chave-valor">
           ${dd('Obra', escapeHtml(o.nome || '—'), true)}
           ${dd('Município', escapeHtml(o.municipio || '—'))}${dd('Situação', escapeHtml(o.situacao || '—'))}
-          ${dd('Execução física', obPct(o.execucaoFisica))}${dd('Atualizada em', o.execucaoAtualizadaEm ? `${igData(o.execucaoAtualizadaEm)}${o.dias != null ? ` (há ${o.dias} dias)` : ''}` : '—')}
+          ${dd('Execução física', obPct(o.execucaoFisica))}${dd('Atualizada em', o.execucaoAtualizadaEm ? `${obData(o.execucaoAtualizadaEm)}${o.dias != null ? ` (há ${o.dias} dias)` : ''}` : '—')}
           ${dd('Investimento previsto', o.investimentoPrevisto == null ? '—' : fmtBRL(o.investimentoPrevisto))}${dd('Empenhado', fmtBRL(o.fin.empenhado))}
-          ${dd('Pago', `${fmtBRL(o.fin.pago)}${o.pctPago != null ? ` (${obPct(o.pctPago * 100)})` : ''}`)}${dd('Previsão', `${igData(o.inicioPrevisto)} a ${igData(o.fimPrevisto)}`)}
-          ${dd('Contratos', (o.contratos || []).map(c => escapeHtml(`${c.numero || '—'}${c.fornecedor ? ' · ' + c.fornecedor : ''}`)).join('<br>') || '—', true)}
+          ${dd('Pago', `${fmtBRL(o.fin.pago)}${o.pctPago != null ? ` (${obPct(o.pctPago * 100)})` : ''}`)}${dd('Previsão', `${obData(o.inicioPrevisto)} a ${obData(o.fimPrevisto)}`)}
+          ${dd('Contratos', (o.contratos || []).map(c => escapeHtml(`${c.numero || '—'}${c.fornecedor ? ' · ' + c.fornecedor : ''}${c.vigenciaFim ? ' · vigência até ' + obData(c.vigenciaFim) : ''}`)).join('<br>') || '—', true)}
           ${dd('Empenhos', (o.empenhos || []).map(e => escapeHtml(e.nr)).join(' · ') || '—', true)}
+          ${o.fin.faltam.length ? dd('Atenção', `Faltam no GEDI os relatórios de execuções de ${o.fin.faltam.join(', ')}: empenhado e pago estão incompletos.`, true) : ''}
         </dl>
         <button type="button" class="pan-pop-fechar" onclick="obFecharObra()">Fechar</button>
       </div>
@@ -120,98 +121,136 @@ function htmlPopupObra(o){
 }
 
 /* ---------------- Integrações · ObrasGov ---------------- */
-function htmlCabObrasGov(abas, aba){
+function htmlCabObrasGov(abas, aba, erro){
   return `<div class="ig-cab"><div class="seg" role="tablist" aria-label="Seções da integração">${abas.map(([id, rot]) =>
     `<button type="button" role="tab" class="seg-b${aba === id ? ' ativa' : ''}" aria-selected="${aba === id}" onclick="obAba('${id}')">${rot}</button>`).join('')}</div></div>
+    ${erro ? `<div class="aviso-caixa aviso-ajuste"><strong>Não foi possível ler as importações</strong><p>${escapeHtml(erro)}</p></div>` : ''}
     <div id="ogCorpo"></div>`;
 }
-// vm = { lotes, vigente, agenda, proxima }
+const quemPediu = l => l.motivo === 'pedido' ? `<span class="ig-origem">Pedida por ${escapeHtml(l.pedidoPor || l.por || '—')}</span>` : `<span class="ig-origem ig-origem-auto">Importação automática</span>`;
+// vm = { lotes, vigente, agenda, proxima, falhas (consultas com erro) }
 function htmlImportacoesObras(vm){
   const v = vm.vigente, r = v ? v.resumo : {};
+  const recente = v && v.em && (Date.now() - v.em) < 8 * 864e5;
+  // importações gravadas e consultas que falharam, da mais recente para a mais antiga
+  const linhas = [...vm.lotes.map(l => ({ em: l.em, l })), ...vm.falhas.map(f => ({ em: f.em, f }))].sort((a, b) => (b.em || 0) - (a.em || 0));
   return `
     <div class="kpi-row ig-sits">
       <div class="kpi-card ig-sit"><div class="kpi-label">Obras do IFPB no ObrasGov</div><div class="ig-sit-v">${v ? `${igNum(r.obras)} obras` : 'Nenhuma importação'}</div>
         <div class="kpi-sub">${v ? `${igNum(r.contratos)} contratos · ${igNum(r.empenhos)} empenhos ligados às obras` : 'Aguardando a primeira importação.'}</div></div>
-      <div class="kpi-card ig-sit"><div class="kpi-label">Dados do ObrasGov</div><div class="ig-sit-v">${v ? `Atualizados em ${igData(v.fonteAtualizadaEm)}` : '—'}</div>
-        <div class="kpi-sub">${v ? `<span class="ig-chip ok">Em dia</span>` : ''}</div>
-        <div class="kpi-sub">${v ? `Importado em ${igDataHora(v.em)} · ${v.origem === 'automatica' ? 'importação automática' : `pedido por ${escapeHtml(v.por)}`}` : ''}</div></div>
+      <div class="kpi-card ig-sit"><div class="kpi-label">Dados do ObrasGov</div><div class="ig-sit-v">${v ? `Atualizados em ${obData(v.fonteAtualizadaEm)}` : '—'}</div>
+        ${v ? `<div class="kpi-sub"><span class="ig-chip ${recente ? 'ok' : 'alerta'}">${recente ? 'Em dia' : 'Sem importação há mais de uma semana'}</span></div>
+        <div class="kpi-sub">Importado em ${igDataHora(v.em)} · ${v.motivo === 'pedido' ? `pedido por ${escapeHtml(v.pedidoPor || '—')}` : 'importação automática'}</div>` : ''}</div>
       <div class="kpi-card ig-sit"><div class="kpi-label">Importação automática</div><div class="ig-sit-v">${vm.agenda.ativa ? 'Ativa' : 'Desativada'}</div>
         <div class="kpi-sub">${vm.agenda.ativa && vm.proxima ? `próxima consulta ${igDataHora(vm.proxima)}` : 'as obras só são atualizadas quando alguém pede'}</div></div>
     </div>
-    <p class="form-nota ig-nota">Os dados vêm da <b>API pública do ObrasGov</b>: todas as obras em que o IFPB (CNPJ 10.783.898/0001-75) é o órgão responsável, com execução física, contratos, empenhos e localização. A consulta é feita pela agenda da <b>importação automática</b> ou quando alguém pede <b>Importar agora</b>. Se a consulta falhar, os dados da importação anterior continuam valendo.</p>
-    <div class="result-count">${vm.lotes.length} importação(ões) registrada(s)</div>
+    <p class="form-nota ig-nota">Os dados vêm da <b>API pública do ObrasGov</b>: todas as obras em que o IFPB (CNPJ 10.783.898/0001-75) é o órgão responsável, com execução física, contratos, empenhos e localização. A consulta é feita pela conta do GEDI, na agenda da <b>importação automática</b> ou quando o administrador pede <b>Importar agora</b>. Se a consulta falhar, os dados da importação anterior continuam valendo.</p>
+    <div class="result-count">${vm.lotes.length} importação(ões) registrada(s)${vm.falhas.length ? ` · ${vm.falhas.length} consulta(s) com falha` : ''}</div>
     <div class="panel"><table class="tabela-cartoes ig-hist">
       <thead><tr><th>Recebido em</th><th class="num th-center">Obras</th><th class="num th-center">Contratos</th><th class="num th-center">Empenhos</th><th>Mudanças</th><th class="th-center">ObrasGov atualizado em</th><th class="th-center">Situação</th></tr></thead>
-      <tbody>${vm.lotes.map(l => {
+      <tbody>${linhas.map(({ l, f }) => {
+        if(f) return `<tr><td>${igDataHora(f.em)}<div>${quemPediu({ motivo: f.motivo, pedidoPor: f.por })}</div></td>
+          <td colspan="5" class="ob-erro-imp">${escapeHtml(f.erro)} Nada foi gravado; os dados da importação anterior continuam valendo.</td><td style="text-align:center;"><span class="ig-chip removido">Falhou</span></td></tr>`;
         const x = l.resumo || {};
         const mud = x.primeira ? 'primeira importação' : [x.novas ? `${x.novas} nova(s)` : '', x.alteradas ? `${x.alteradas} alterada(s)` : '', x.sairam ? `${x.sairam} saíram` : ''].filter(Boolean).join(' · ') || 'nenhuma';
-        const sit = l.status === 'erro' ? '<span class="ig-chip removido">Falhou</span>' : l.id === (v && v.id) ? '<span class="ig-chip ok">Vigente</span>' : l.identica ? '<span class="ig-chip">Sem mudanças</span>' : '<span class="ig-chip">Substituída</span>';
-        const quem = `<td>${igDataHora(l.em)}<div>${l.origem === 'automatica' ? `<span class="ig-origem ig-origem-auto">Importação automática</span>` : `<span class="ig-origem">Pedida por ${escapeHtml(l.por)}</span>`}</div></td>`;
-        if(l.status === 'erro') return `<tr>${quem}<td colspan="5" class="ob-erro-imp">${escapeHtml(l.erro || 'A consulta falhou.')} Nada foi gravado; os dados da importação anterior continuam valendo.</td><td style="text-align:center;">${sit}</td></tr>`;
-        return `<tr>${quem}
+        const sit = l.id === (v && v.id) ? '<span class="ig-chip ok">Vigente</span>' : '<span class="ig-chip">Substituída</span>';
+        return `<tr><td>${igDataHora(l.em)}<div>${quemPediu(l)}</div></td>
           <td class="num">${igNum(x.obras)}</td><td class="num">${igNum(x.contratos)}</td><td class="num">${igNum(x.empenhos)}</td>
-          <td>${mud}</td><td style="text-align:center;">${igData(l.fonteAtualizadaEm)}</td><td style="text-align:center;">${sit}</td></tr>`;
-      }).join('')}</tbody>
-    </table></div>`;
+          <td>${mud}</td><td style="text-align:center;">${obData(l.fonteAtualizadaEm)}</td><td style="text-align:center;">${sit}</td></tr>`;
+      }).join('') || `<tr><td colspan="7" class="muted" style="padding:24px 26px;">Nenhuma importação ainda.</td></tr>`}</tbody>
+    </table></div>
+    <p class="form-nota ig-nota">Consultas sem mudança em relação à importação vigente não criam nova versão; ficam só em Importação automática → Últimas consultas.</p>`;
 }
 function htmlAgendaObras(vm){
   const a = vm.edicao, ed = vm.podeEditar, dis = ed ? '' : ' disabled';
   const ult = vm.verificacoes[0];
+  const resultado = x => x.erro ? `<span class="ig-chip removido">falhou</span><div class="fase-pct" style="font-family:inherit;">${escapeHtml(x.erro)}</div>`
+    : x.mudou ? `<span class="ig-chip ok">nova versão</span>` : `<span class="ig-chip">sem mudanças</span>`;
   return `
     <div class="kpi-row ig-auto-cards">
       <div class="kpi-card"><div class="kpi-label">Situação</div><div class="kpi-value ig-auto-val">${vm.agenda.ativa ? 'Ativa' : 'Desativada'}</div>
         <div class="kpi-sub">${vm.agenda.ativa ? (vm.proxima ? `próxima consulta ${igDataHora(vm.proxima)}` : 'sem dia ou horário na agenda') : 'o ObrasGov não é consultado; Importar agora continua disponível'}</div></div>
       <div class="kpi-card"><div class="kpi-label">Última consulta</div><div class="kpi-value ig-auto-val">${ult ? igDataHora(ult.em) : '—'}</div>
-        <div class="kpi-sub">${ult ? `${ult.motivo === 'pedido' ? 'pedida na aplicação' : 'pela agenda'} · ${ult.chamadas} chamadas à API em ${ult.duracao}` : 'ainda não houve consulta'}</div></div>
+        <div class="kpi-sub">${ult ? `${ult.motivo === 'pedido' ? 'pedida na aplicação' : 'pela agenda'} · ${igNum(ult.chamadas || 0)} chamadas à API em ${escapeHtml(ult.duracao || '—')}` : 'ainda não houve consulta'}</div></div>
       <div class="kpi-card"><div class="kpi-label">Quem importa</div><div class="kpi-value ig-auto-val">Conta do GEDI</div>
-        <div class="kpi-sub">o mesmo script da importação do Tesouro Gerencial; registrado como “Importação automática”</div></div>
+        <div class="kpi-sub">o mesmo script da importação do Tesouro Gerencial; registrado como “${IG_AUTOMATICA_POR}”</div></div>
     </div>
 
     <h3 class="ig-h3 pan-sec">Agenda</h3>
     <div class="panel ig-agenda">
       <label class="ig-interruptor"><input type="checkbox" role="switch" ${a.ativa ? 'checked' : ''}${dis} onchange="obAutoAtivar(this.checked)"><span class="ig-interruptor-trilho" aria-hidden="true"></span>
-        <span><b>Importação automática ${a.ativa ? 'ativa' : 'desativada'}</b><small>Desativada, o ObrasGov só é consultado quando alguém pede Importar agora.</small></span></label>
+        <span><b>Importação automática ${a.ativa ? 'ativa' : 'desativada'}</b><small>Desativada, o ObrasGov só é consultado quando o administrador pede Importar agora.</small></span></label>
       <div class="ig-agenda-linha"><div class="ig-agenda-rot" id="obDiasRot">Dias da semana</div>
         <div class="ig-dias" role="group" aria-labelledby="obDiasRot">${DIAS_SEMANA.map((d, i) => `<button type="button" class="ig-dia" aria-pressed="${a.dias.includes(i)}"${dis} onclick="obAutoDia(${i})">${d}</button>`).join('')}</div></div>
       <div class="ig-agenda-linha"><div class="ig-agenda-rot" id="obHorRot">Horários</div>
-        <div class="ig-horarios" role="group" aria-labelledby="obHorRot">${a.horarios.map(h => `<span class="ig-hora">${h}${ed ? `<button type="button" aria-label="Remover o horário ${h}">×</button>` : ''}</span>`).join('') || '<span class="muted">nenhum horário</span>'}
-          ${ed && a.horarios.length < 6 ? `<span class="ig-hora-nova"><label class="sr-only" for="obNovaHora">Novo horário</label><input type="time" id="obNovaHora" step="900" value="07:00"><button type="button" class="acao-btn secundario">Adicionar horário</button></span>` : ''}</div></div>
-      <p class="form-nota">Horário de Brasília. A consulta acontece até 15 minutos depois do horário marcado e leva alguns minutos (cerca de 650 chamadas à API, com pausa entre elas). O ObrasGov atualiza os dados poucas vezes por semana: um dia por semana costuma bastar.</p>
+        <div class="ig-horarios" role="group" aria-labelledby="obHorRot">${a.horarios.map(h => `<span class="ig-hora">${h}${ed ? `<button type="button" onclick="obAutoRemoverHora('${h}')" aria-label="Remover o horário ${h}">×</button>` : ''}</span>`).join('') || '<span class="muted">nenhum horário</span>'}
+          ${ed && a.horarios.length < 6 ? `<span class="ig-hora-nova"><label class="sr-only" for="obNovaHora">Novo horário</label><input type="time" id="obNovaHora" step="900" value="07:00"><button type="button" class="acao-btn secundario" onclick="obAutoAdicionarHora()">Adicionar horário</button></span>` : ''}</div></div>
+      <p class="form-nota">Horário de Brasília. A consulta acontece até 15 minutos depois do horário marcado (se a importação do Tesouro Gerencial estiver rodando no mesmo momento, na verificação seguinte) e leva alguns minutos: são cerca de 4 chamadas à API por obra, com pausa entre elas. Um dia por semana costuma bastar.</p>
       ${ed ? `<div class="ig-agenda-acoes">
-        <button type="button" class="acao-btn" disabled>Salvar agenda</button>
-        <button type="button" class="acao-btn secundario">Importar agora</button>
-      </div>` : '<p class="form-nota">Só o administrador altera a agenda.</p>'}
+        <button type="button" class="acao-btn" onclick="obAutoSalvar()"${vm.mudou && !vm.salvando ? '' : ' disabled'}>${vm.salvando ? 'Salvando…' : 'Salvar agenda'}</button>
+        <button type="button" class="acao-btn secundario" onclick="obImportarAgora()"${vm.agenda.pedido ? ' disabled' : ''}>${vm.agenda.pedido ? `Importação pedida em ${igDataHora(vm.agenda.pedido.em)}` : 'Importar agora'}</button>
+      </div>` : '<p class="form-nota">Só o administrador altera a agenda e pede a importação.</p>'}
       ${vm.agenda.atualizadoEm ? `<p class="form-nota muted">Agenda alterada em ${igDataHora(vm.agenda.atualizadoEm)}.</p>` : ''}
     </div>
 
     <h3 class="ig-h3 pan-sec">Como a importação decide</h3>
     <ul class="ig-lista ig-regras">
       <li>Consulta as obras do CNPJ do IFPB e, para cada uma, a execução física, os contratos, os empenhos e a localização. Cada chamada que falha é repetida até 3 vezes.</li>
-      <li>Se a API não responder ou vier vazia, <b>nada é gravado</b>: a importação fica registrada como falha e os dados anteriores continuam valendo.</li>
+      <li>Se a API não responder ou vier vazia, <b>nada é gravado</b>: a consulta fica registrada como falha e os dados anteriores continuam valendo.</li>
       <li>Se nada mudou desde a importação vigente, a consulta é registrada, mas não cria uma nova versão.</li>
-      <li>Campos vazios no ObrasGov ficam vazios no GEDI: nada é estimado ou preenchido.</li>
+      <li>Campos vazios no ObrasGov ficam vazios no GEDI: nada é estimado ou preenchido. A localização vem do ponto do mapa da obra (a longitude avulsa vem malformada em algumas obras).</li>
+      <li>Empenhado e pago não vêm do ObrasGov: a tela de Obras cruza os empenhos de cada obra com os relatórios de execuções do Tesouro Gerencial.</li>
     </ul>
 
     <h3 class="ig-h3 pan-sec">Últimas consultas</h3>
     <div class="panel"><table class="ig-verif">
       <thead><tr><th>Quando</th><th>Por quê</th><th class="num th-center">Chamadas à API</th><th class="num th-center">Duração</th><th>Resultado</th></tr></thead>
-      <tbody>${vm.verificacoes.map(x => `<tr><td>${igDataHora(x.em)}</td><td>${x.motivo === 'pedido' ? `pedida por ${escapeHtml(x.por)}` : 'agenda'}</td>
-        <td class="num">${igNum(x.chamadas)}</td><td class="num">${x.duracao}</td><td>${x.erro ? `<span class="ig-chip removido">falhou</span><div class="fase-pct" style="font-family:inherit;">${escapeHtml(x.erro)}</div>` : x.mudou ? '<span class="ig-chip ok">nova versão</span>' : '<span class="ig-chip">sem mudanças</span>'}</td></tr>`).join('')}</tbody>
+      <tbody>${vm.verificacoes.map(x => `<tr><td>${igDataHora(x.em)}</td><td>${x.motivo === 'pedido' ? `pedida por ${escapeHtml(x.por || '—')}` : 'agenda'}</td>
+        <td class="num">${igNum(x.chamadas || 0)}</td><td class="num">${escapeHtml(x.duracao || '—')}</td><td>${resultado(x)}</td></tr>`).join('')
+        || `<tr><td colspan="5" class="muted" style="padding:24px 26px;">Nenhuma consulta ainda.</td></tr>`}</tbody>
     </table></div>`;
 }
+// aba "Obras importadas": os dados como vieram do ObrasGov, para conferência
+function htmlListaObrasImportadas(obras, busca){
+  const b = String(busca || '').trim().toLowerCase();
+  const lista = obras.filter(o => !b || [o.id, o.nome, o.municipio, o.situacao, ...(o.empenhos || []).map(e => e.nr), ...(o.contratos || []).map(c => c.numero)].some(x => String(x || '').toLowerCase().includes(b)));
+  return `<div id="ogObrasLista"><div class="result-count">${lista.length} de ${obras.length} obra(s)</div>
+    <div class="panel ob-tabela-box"><table class="ob-tabela ob-importadas">
+      <thead><tr><th>Obra</th><th>Município</th><th>Situação</th><th>Natureza · espécie</th><th class="num th-center">Investimento previsto</th><th class="th-center">Execução física</th><th>Contratos</th><th>Empenhos</th></tr></thead>
+      <tbody>${lista.map(o => `<tr>
+        <td class="desc-cell"><b>${escapeHtml(o.nome || '—')}</b><div class="ob-atualizada">${escapeHtml(o.id)}${o.endereco ? ' · ' + escapeHtml(o.endereco) : ''}${o.cep ? ' · CEP ' + escapeHtml(o.cep) : ''}</div></td>
+        <td>${escapeHtml(o.municipio || '—')}${o.lat == null ? '<div class="ob-atualizada ob-atrasada">sem localização</div>' : ''}</td>
+        <td>${chipSituacaoObra(o.situacao)}</td>
+        <td>${escapeHtml([o.natureza, o.especie].filter(Boolean).join(' · ') || '—')}</td>
+        <td class="num">${o.investimentoPrevisto == null ? '<span class="muted">—</span>' : igCel(o.investimentoPrevisto)}${(o.fontes || []).length > 1 ? `<div class="ob-atualizada">${o.fontes.length} fontes</div>` : ''}</td>
+        <td style="text-align:center;">${obPct(o.execucaoFisica)}<div class="ob-atualizada">${o.execucaoAtualizadaEm ? 'em ' + obData(o.execucaoAtualizadaEm) : 'sem data'}</div></td>
+        <td>${(o.contratos || []).map(c => `${escapeHtml(c.numero || '—')}${c.link ? ` <a href="${escapeAttr(c.link)}" target="_blank" rel="noopener">transparência</a>` : ''}<div class="ob-atualizada">${escapeHtml(c.fornecedor || '')}${c.vigenciaFim ? ' · até ' + obData(c.vigenciaFim) : ''}</div>`).join('') || '<span class="muted">—</span>'}</td>
+        <td class="ob-mono">${(o.empenhos || []).map(e => escapeHtml(e.nr)).join('<br>') || '<span class="muted">—</span>'}</td>
+      </tr>`).join('') || `<tr><td colspan="8" class="muted" style="padding:24px 26px;">Nenhuma obra encontrada.</td></tr>`}</tbody>
+    </table></div></div>`;
+}
+function htmlObrasImportadas(obras, vigente, busca){
+  if(!vigente) return `<div class="state-box"><h3>Nenhuma importação</h3><p>As obras aparecem aqui depois da primeira consulta ao ObrasGov.</p></div>`;
+  return `<p class="form-nota ig-nota">As ${igNum(obras.length)} obras da importação vigente (${igDataHora(vigente.em)}), como vieram do ObrasGov.</p>
+    <div class="ob-busca"><label class="sr-only" for="obBusca">Buscar obra</label><input type="search" id="obBusca" placeholder="Buscar por obra, município, situação, contrato ou empenho" value="${escapeAttr(busca || '')}" oninput="obBuscar(this.value)"></div>
+    ${htmlListaObrasImportadas(obras, busca)}`;
+}
 
-/* ---------------- Início ---------------- */
-// vm = { orcamento: { origem, ano } | null, obras: cenario | null, integracoes: [{ nome, onclick, auto, tags: [{ rot, cls, title, onclick }] }] }
+/* ---------------- Início ----------------
+ * Uma seção (título de nível 2) por módulo que o usuário acessa e, por último, as integrações.
+ * vm = { orcamento: { origem } | { vazio, ano } | null, obras: cenario | null, integracoes: [{ nome, onclick, auto, tags: [{ rot, cls, title, onclick }] }] } */
 function htmlInicio(vm){
   const o = vm.orcamento;
-  const secOrc = o ? `
-    <h2 class="titulo-n2 pan-n2">Orçamento ${o.ano}</h2>
+  const secOrc = !o ? '' : o.vazio ? `
+    <h2 class="titulo-n2 pan-n2">Orçamento</h2>
+    <div class="state-box ini-vazio"><h3>Nenhum relatório do Tesouro Gerencial de ${o.ano}</h3><p>Escolha outro exercício no alto da tela ou importe os relatórios em Integrações → Tesouro Gerencial.</p></div>` : `
+    <h2 class="titulo-n2 pan-n2">Orçamento</h2>
     <div class="kpi-row pan-kpis ini-kpis">
       ${obCard('Crédito disponível', fmtBRL(o.origem.disponivel), `${igPct(o.origem.disponivel, o.origem.credito)} do crédito previsto (${fmtBRL(o.origem.credito)})`, '', "switchPage('panorama')")}
       ${obCard('Sem direcionamento', fmtBRL(o.origem.semDir), `${igPct(o.origem.semDir, o.origem.disponivel)} do disponível · ainda sem empenho ou pré-empenho`, o.origem.semDir >= 0.005 ? 'pan-semdir' : '', "switchPage('panorama'); panIr('semdir')")}
       ${obCard('Apropriado (liquidado)', fmtBRL(o.origem.liquidado), `${igPct(o.origem.liquidado, o.origem.empenhado)} do empenhado (${fmtBRL(o.origem.empenhado)})`, '', "switchPage('panorama')")}
       ${obCard('Pago', fmtBRL(o.origem.pago), `${igPct(o.origem.pago, o.origem.empenhado)} do empenhado`, '', "switchPage('panorama')")}
-    </div>` : '';
+    </div>`;
   const secObras = vm.obras ? `
     <h2 class="titulo-n2 pan-n2">Obras</h2>
     <div class="kpi-row pan-kpis ini-kpis">${cardsObras(vm.obras, true)}</div>` : '';
@@ -223,6 +262,7 @@ function htmlInicio(vm){
           ${g.auto == null ? '' : `<span class="ini-int-auto">importação automática ${g.auto ? 'ativa' : 'desativada'}</span>`}</div>
         <div class="pan-fontes pan-fontes-secao" role="group" aria-label="${escapeAttr(g.nome)}">${g.tags.map(t => `<button type="button" class="ig-chip pan-tag ${t.cls || ''}" onclick="${t.onclick || g.onclick}"${t.title ? ` title="${escapeAttr(t.title)}"` : ''}>${escapeHtml(t.rot)}</button>`).join('')}</div>
       </div>`).join('')}</div>` : '';
+  if(!secOrc && !secObras && !secInt) return `<div class="state-box"><h3>Bem-vindo ao GEDI</h3><p>Use o menu ao lado para abrir as telas do seu perfil.</p></div>`;
   return `${secOrc}${secObras}${secInt}
-    <p class="form-nota ig-nota ini-nota">Clique num card ou numa etiqueta para abrir a tela com os detalhes. Os números respeitam as unidades do seu perfil.</p>`;
+    <p class="form-nota ig-nota ini-nota">Clique num card ou numa etiqueta para abrir a tela com os detalhes. O orçamento segue o exercício escolhido no alto da tela e as unidades do seu perfil; as obras não dependem do exercício.</p>`;
 }
