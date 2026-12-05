@@ -6,7 +6,7 @@
  */
 const OBRAS = {
   API: 'https://api-publica.obrasgov.gestao.gov.br/obras',
-  CNPJ_IFPB: '10783898000175',
+  CNPJ_IFPB: '10783898000175',           // padrão; o CNPJ consultado fica na configuração da importação (obras_automatica/agenda.cnpj)
   UG_PADRAO: '158138', GESTAO: '26417',     // chave completa do empenho = UG + gestão + nº (2024NE000392)
   DIAS_DESATUALIZADA: 45,                    // execução física sem atualização há mais que isso
   EM_EXECUCAO: 'Em execução',
@@ -21,6 +21,20 @@ const OBRAS = {
     { ate: 101, rotulo: 'concluída (100%)', cls: 'of5' },
   ],
 };
+
+/* ---------------- CNPJ do órgão responsável (configuração da importação) ---------------- */
+const soDigitos = v => String(v || '').replace(/\D/g, '');
+// confere os dígitos verificadores
+function cnpjValido(v){
+  const c = soDigitos(v);
+  if(!/^\d{14}$/.test(c) || /^(\d)\1{13}$/.test(c)) return false;
+  const dv = n => { const pesos = n === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const r = pesos.reduce((s, p, i) => s + p * Number(c[i]), 0) % 11; return r < 2 ? 0 : 11 - r; };
+  return dv(12) === Number(c[12]) && dv(13) === Number(c[13]);
+}
+const formatarCNPJ = v => { const c = soDigitos(v); return c.length === 14 ? `${c.slice(0, 2)}.${c.slice(2, 5)}.${c.slice(5, 8)}/${c.slice(8, 12)}-${c.slice(12)}` : String(v || ''); };
+// o CNPJ que a importação consulta: o da agenda, se válido; senão o do IFPB
+const cnpjDaAgenda = agenda => agenda && cnpjValido(agenda.cnpj) ? soDigitos(agenda.cnpj) : OBRAS.CNPJ_IFPB;
 
 /* ---------------- leitura dos registros da API ---------------- */
 // "POINT (-34.86 -7.11)" → { lon, lat }. A API traz longitude malformada em algumas obras; o pin é confiável.
@@ -93,11 +107,13 @@ function planoObras(obras, vigentes, info){
   const digital = digitalTexto(lista.map(texto).join('\n'));
   const partes = [];
   for(let i = 0; i < lista.length; i += OBRAS.POR_PARTE) partes.push(lista.slice(i, i + OBRAS.POR_PARTE));
+  // outro CNPJ que a vigente: é outra base, sempre nova versão
+  const mesmoOrgao = !info.cnpjVigente || !info.cnpj || info.cnpjVigente === info.cnpj;
   return {
-    identica: !!(vigentes && vigentes.length) && !novas && !alteradas && !sairam,
+    identica: mesmoOrgao && !!(vigentes && vigentes.length) && !novas && !alteradas && !sairam,
     partes,
     lote: {
-      origem: 'automatica', motivo: info.motivo, pedidoPor: info.pedidoPor || null, criadoPor: info.criadoPor, conta: info.conta,
+      origem: 'automatica', motivo: info.motivo, pedidoPor: info.pedidoPor || null, criadoPor: info.criadoPor, conta: info.conta, cnpj: info.cnpj || null,
       status: 'ativo', digital, partes: partes.length, fonteAtualizadaEm: info.fonteAtualizadaEm || null,
       resumo: { obras: lista.length, contratos: lista.reduce((s, o) => s + o.contratos.length, 0), empenhos: lista.reduce((s, o) => s + o.empenhos.length, 0),
         novas, alteradas, sairam, primeira: !(vigentes && vigentes.length) },

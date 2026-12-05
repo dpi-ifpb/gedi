@@ -6,7 +6,7 @@
  */
 const OB = { lotes: null, obras: null, vigente: null, auto: null, autoEdicao: null, autoSalvando: false, carregando: null, erro: '',
   filtro: 'execucao', aba: 'importacoes', fin: null, finChave: '', calc: null, focoAntes: null, busca: '' };
-const OBRAS_AGENDA_PADRAO = { ativa: false, dias: [0], horarios: ['07:00'] };
+const OBRAS_AGENDA_PADRAO = { ativa: false, dias: [0], horarios: ['07:00'], cnpj: OBRAS.CNPJ_IFPB };
 const podeConfigurarObras = () => temPerfil(P_ADMIN);
 
 /* ---------------- carga ---------------- */
@@ -20,7 +20,7 @@ function carregarObras(forcar){
       OB.vigente = loteObrasVigente(lotes);
       OB.obras = OB.vigente ? await Repo.obras.lerObras(OB.vigente.id) : [];
       OB.lotes = lotes; OB.auto = auto; OB.calc = null;
-      OB.autoEdicao = { ativa: auto.agenda.ativa, dias: [...auto.agenda.dias], horarios: [...auto.agenda.horarios] };
+      OB.autoEdicao = { ativa: auto.agenda.ativa, dias: [...auto.agenda.dias], horarios: [...auto.agenda.horarios], cnpj: auto.agenda.cnpj };
     } catch(e){ console.error(e); OB.erro = traduzirErro(e); OB.lotes = []; OB.obras = []; OB.auto = { agenda: { ...OBRAS_AGENDA_PADRAO }, verificacoes: [] }; OB.autoEdicao = { ...OBRAS_AGENDA_PADRAO }; }
     OB.carregando = null;
   })();
@@ -109,7 +109,7 @@ function obDesenharAba(){
   const proxima = proximaVerificacao(OB.auto.agenda);
   if(OB.aba === 'automatica'){
     const a = OB.auto.agenda, e = OB.autoEdicao;
-    const mudou = e.ativa !== a.ativa || JSON.stringify(e.dias) !== JSON.stringify(a.dias) || JSON.stringify(e.horarios) !== JSON.stringify(a.horarios);
+    const mudou = obAgendaMudou();
     corpo.innerHTML = htmlAgendaObras({ ...OB.auto, edicao: e, podeEditar: podeConfigurarObras(), proxima, mudou, salvando: OB.autoSalvando });
   } else if(OB.aba === 'obras') corpo.innerHTML = htmlObrasImportadas(OB.obras || [], OB.vigente, OB.busca);
   else corpo.innerHTML = htmlImportacoesObras({ lotes: OB.lotes, vigente: OB.vigente, agenda: OB.auto.agenda, proxima,
@@ -118,6 +118,20 @@ function obDesenharAba(){
 function obAba(a){ OB.aba = a; renderObrasGov(); }
 function obBuscar(v){ OB.busca = v; const c = document.getElementById('ogObrasLista'); if(c) c.outerHTML = htmlListaObrasImportadas(OB.obras || [], v); }
 // agenda (só o administrador altera)
+function obAgendaMudou(){
+  const a = OB.auto.agenda, e = OB.autoEdicao;
+  return e.ativa !== a.ativa || JSON.stringify(e.dias) !== JSON.stringify(a.dias) || JSON.stringify(e.horarios) !== JSON.stringify(a.horarios) || soDigitos(e.cnpj) !== soDigitos(a.cnpj);
+}
+// CNPJ: guarda o que foi digitado e só atualiza o aviso e o botão (sem redesenhar, para não perder o foco)
+function obAutoCnpj(v){
+  OB.autoEdicao.cnpj = v;
+  const valido = cnpjValido(v);
+  const aviso = document.getElementById('obCnpjAviso'), campo = document.getElementById('obCnpj'), salvar = document.getElementById('obSalvarAgenda');
+  if(campo) campo.setAttribute('aria-invalid', String(!valido));
+  if(aviso) aviso.textContent = valido ? (soDigitos(v) === OBRAS.CNPJ_IFPB ? 'CNPJ do IFPB.' : 'Outro órgão: a próxima importação troca as obras pelas desse CNPJ.') : 'CNPJ inválido: confira os 14 dígitos.';
+  if(aviso) aviso.classList.toggle('ob-cnpj-erro', !valido);
+  if(salvar) salvar.disabled = !obAgendaMudou() || OB.autoSalvando;
+}
 function obAutoAtivar(v){ OB.autoEdicao.ativa = !!v; obDesenharAba(); }
 function obAutoDia(d){
   const dias = OB.autoEdicao.dias;
@@ -135,11 +149,13 @@ async function obAutoSalvar(){
   if(!podeConfigurarObras()) return;
   const ed = OB.autoEdicao;
   if(ed.ativa && (!ed.dias.length || !ed.horarios.length)){ mostrarToast('Para ativar, escolha pelo menos um dia e um horário.', true); return; }
+  if(!cnpjValido(ed.cnpj)){ mostrarToast('Informe um CNPJ válido (14 dígitos).', true); return; }
   OB.autoSalvando = true; obDesenharAba();
   try {
-    await Repo.obras.salvarAgenda(ed, OB.auto.agenda);
-    mostrarToast('Agenda da importação das obras salva.');
+    await Repo.obras.salvarAgenda({ ...ed, cnpj: soDigitos(ed.cnpj) }, OB.auto.agenda);
+    mostrarToast('Configuração da importação das obras salva.');
     OB.auto = await Repo.obras.lerAutomatica();
+    OB.autoEdicao.cnpj = OB.auto.agenda.cnpj;
   } catch(e){ mostrarToast(`Não foi possível salvar a agenda: ${traduzirErro(e)}`, true); }
   OB.autoSalvando = false; obDesenharAba();
 }

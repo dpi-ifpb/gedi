@@ -896,7 +896,7 @@ const Repo = (() => {
       const [a, v] = await Promise.all([col.doc('agenda').get(), col.doc('estado').collection('verificacoes').orderBy('em', 'desc').limit(15).get().catch(() => ({ docs: [] }))]);
       const ag = a.exists ? a.data() : {};
       return {
-        agenda: { ativa: !!ag.ativa, dias: ag.dias || [0], horarios: ag.horarios || ['07:00'], atualizadoPor: ag.atualizadoPor || '', atualizadoEm: quando(ag.atualizadoEm),
+        agenda: { ativa: !!ag.ativa, dias: ag.dias || [0], horarios: ag.horarios || ['07:00'], cnpj: ag.cnpj || OBRAS.CNPJ_IFPB, atualizadoPor: ag.atualizadoPor || '', atualizadoEm: quando(ag.atualizadoEm),
           pedido: ag.pedido ? { por: ag.pedido.por, em: quando(ag.pedido.em) } : null },
         verificacoes: v.docs.map(d => ({ id: d.id, ...d.data(), em: quando(d.data().em) })).sort((x, y) => (y.em || 0) - (x.em || 0)),
       };
@@ -904,10 +904,10 @@ const Repo = (() => {
     async salvarAgenda(nova, antiga){
       const ref = db().collection('obras_automatica').doc('agenda');
       const b = db().batch();
-      const dados = { ativa: !!nova.ativa, dias: nova.dias, horarios: nova.horarios };
+      const dados = { ativa: !!nova.ativa, dias: nova.dias, horarios: nova.horarios, cnpj: nova.cnpj };
       b.set(ref, { ...dados, atualizadoPor: emailAtual(), atualizadoEm: agora() }, { merge: true });
       const alt = {};
-      ['ativa', 'dias', 'horarios'].forEach(k => { if(JSON.stringify(antiga[k]) !== JSON.stringify(dados[k])) alt[k] = { de: antiga[k], para: dados[k] }; });
+      ['ativa', 'dias', 'horarios', 'cnpj'].forEach(k => { if(JSON.stringify(antiga[k]) !== JSON.stringify(dados[k])) alt[k] = { de: antiga[k], para: dados[k] }; });
       b.set(db().collection('historico').doc(`obras_automatica_agenda_${Date.now()}`), { entidade: 'obras_automatica', docId: 'agenda', versao: 1, acao: 'editar', por: emailAtual(), em: agora(), alteracoes: alt });
       await b.commit();
     },
