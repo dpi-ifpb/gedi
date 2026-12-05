@@ -4,19 +4,19 @@
  * visão (visao/obras.js) e responde aos cliques. As obras não dependem do exercício escolhido no topo.
  * O mapa (assets/js/dados/mapa-pb.js, ~90 KB) só é baixado quando a tela de Obras abre.
  */
-const OB = { lotes: null, obras: null, vigente: null, auto: null, autoEdicao: null, autoSalvando: false, carregando: null, erro: '',
+const OB = { finCarregado: false, lotes: null, obras: null, vigente: null, auto: null, autoEdicao: null, autoSalvando: false, carregando: null, erro: '',
   filtro: 'execucao', aba: 'importacoes', fin: null, finChave: '', calc: null, focoAntes: null, busca: '' };
 const OBRAS_AGENDA_PADRAO = { ativa: false, dias: [0], horarios: ['07:00'], cnpj: OBRAS.CNPJ_IFPB };
 const podeConfigurarObras = () => temPerfil(P_ADMIN);
 
 /* ---------------- carga ---------------- */
 function carregarObras(forcar){
-  if(forcar){ OB.lotes = null; OB.calc = null; }
+  if(forcar){ OB.lotes = null; OB.calc = null; OB.finCarregado = false; }
   if(OB.lotes) return Promise.resolve();
   if(!OB.carregando) OB.carregando = (async () => {
     OB.erro = '';
     try {
-      const [lotes, auto] = await Promise.all([Repo.obras.listarLotes(), Repo.obras.lerAutomatica().catch(e => { console.warn('ObrasGov · agenda:', e); return { agenda: { ...OBRAS_AGENDA_PADRAO }, verificacoes: [] }; })]);
+      const [lotes, auto] = await Promise.all([Repo.obras.listarLotes(), !podeVerPagina('obrasgov') ? { agenda: { ...OBRAS_AGENDA_PADRAO }, verificacoes: [] } : Repo.obras.lerAutomatica().catch(e => { console.warn('ObrasGov · agenda:', e); return { agenda: { ...OBRAS_AGENDA_PADRAO }, verificacoes: [] }; })]);
       OB.vigente = loteObrasVigente(lotes);
       OB.obras = OB.vigente ? await Repo.obras.lerObras(OB.vigente.id) : [];
       OB.lotes = lotes; OB.auto = auto; OB.calc = null;
@@ -26,19 +26,13 @@ function carregarObras(forcar){
   })();
   return OB.carregando;
 }
-// relatórios de execuções (vigentes) do ano do empenho mais antigo das obras até o atual, para empenhado e pago
-async function carregarFinanceiroObras(){
-  if(!podeVerPagina('integracoes') || !OB.obras || !OB.obras.length) return;
-  if(!IG.lotes) await carregarLotesTG();
-  if(!IG.lotes) return;
-  const anos = anosNecessarios(OB.obras, new Date().getFullYear());
-  const lotes = anos.map(a => [a, loteVigente('execucao', Number(a))]).filter(([, l]) => l);
-  const chave = lotes.map(([a, l]) => a + ':' + l.id).join('|');
-  if(OB.fin && OB.finChave === chave) return;
-  const porAno = {};
-  for(const [a, l] of lotes) porAno[a] = await linhasDoLote(l);
-  OB.fin = { ...financeiroPorEmpenho(porAno), anos: lotes.map(([a]) => a) };
-  OB.finChave = chave; OB.calc = null;
+// empenhado e pago das obras: o resumo que a conta do GEDI calcula a partir dos relatórios de execuções
+// (obras_financeiro/atual). Todos leem o mesmo resumo, inclusive o Leitor de Obras, que não vê o Tesouro Gerencial.
+async function carregarFinanceiroObras(forcar){
+  if(OB.finCarregado && !forcar) return;
+  const r = await Repo.obras.lerFinanceiro();
+  OB.fin = r ? { ...finDoResumo(r.empenhos), anos: r.anos || [], calculadoEm: r.calculadoEm, execucaoAte: r.execucaoAte || null, loteObras: r.loteObras } : null;
+  OB.finCarregado = true; OB.calc = null;
 }
 function carregarMapaPB(){
   if(typeof MAPA_PB !== 'undefined' || document.getElementById('scriptMapaPB')) return;
@@ -51,14 +45,6 @@ function calcularObras(){
   if(!OB.calc) OB.calc = montarObras(OB.obras || [], OB.fin, OB.fin ? OB.fin.anos : []);
   return OB.calc;
 }
-// data do relatório de execuções mais recente (para a etiqueta de integração da tela de Obras)
-function execucaoMaisRecente(){
-  if(!IG.lotes) return null;
-  const anos = anosTG().map(Number).sort((a, b) => b - a);
-  for(const a of anos){ const l = loteVigente('execucao', a); if(l) return l; }
-  return null;
-}
-
 /* ---------------- tela de Obras ---------------- */
 async function renderObras(){
   const el = document.getElementById('contentObras');
@@ -67,13 +53,14 @@ async function renderObras(){
   carregarMapaPB();
   if(OB.erro){ el.innerHTML = estadoErro(OB.erro); return; }
   if(!OB.vigente){ el.innerHTML = `<div class="state-box"><h3>Nenhuma obra importada</h3><p>As obras chegam pela integração com o ObrasGov (Integrações → ObrasGov).</p></div>`; return; }
-  // empenhado e pago: refaz o cruzamento só se mudou alguma importação de execuções
-  if(!OB.fin) el.innerHTML = estadoCarregando('Cruzando as obras com os empenhos…');
-  try { await carregarFinanceiroObras(); } catch(e){ console.warn('Obras · empenhos:', e); }
-  if(paginaAtual !== 'obras') return;
-  const ex = execucaoMaisRecente();
+  if(!OB.finCarregado){
+    el.innerHTML = estadoCarregando('Lendo o empenhado e o pago das obras…');
+    try { await carregarFinanceiroObras(); } catch(e){ console.warn('Obras · empenhos:', e); }
+    if(paginaAtual !== 'obras') return;
+  }
   const vm = { ...calcularObras(), filtro: OB.filtro, comFinanceiro: !!OB.fin,
-    fonte: { atualizadaEm: OB.vigente.fonteAtualizadaEm, importadaEm: OB.vigente.em, execucao: ex ? ex.resumo.cobreAte : null } };
+    fonte: { atualizadaEm: OB.vigente.fonteAtualizadaEm, importadaEm: OB.vigente.em, execucao: OB.fin ? OB.fin.execucaoAte : null,
+      calculadoEm: OB.fin ? OB.fin.calculadoEm : null } };
   el.innerHTML = htmlObras(vm) + '<div id="obPopup"></div>';
 }
 function obFiltro(f){ OB.filtro = f; renderObras(); }
@@ -178,7 +165,7 @@ async function renderInicio(){
   const autoTG = async () => { if(!IG.auto){ try { IG.auto = await Repo.automatica.ler(); } catch(e){ console.warn(e); } } };
   const [calc] = await Promise.all([veOrc ? prepararPanorama(null, 'sobre', true) : null, veObras ? carregarObras() : null, veOrc ? autoTG() : null]);
   if(paginaAtual !== 'sobre') return;
-  if(veObras && OB.vigente){ try { await carregarFinanceiroObras(); } catch(e){ console.warn(e); } if(paginaAtual !== 'sobre') return; }
+  if(veObras && OB.vigente && !OB.finCarregado){ try { await carregarFinanceiroObras(); } catch(e){ console.warn(e); } if(paginaAtual !== 'sobre') return; }
   const ano = EXERCICIO.ano;
   // integrações: uma etiqueta por fonte de dados, agrupadas pela integração; cada uma abre a tela da integração
   const integracoes = [];
@@ -194,9 +181,9 @@ async function renderInicio(){
     tags.push({ rot: peca ? `Peça: ${peca.nome}` : 'Peça: sem versão publicada', cls: '', onclick: "switchPage('peca')", title: 'Abrir a Peça Orçamentária' });
     integracoes.push({ nome: 'Tesouro Gerencial', onclick: "switchPage('integracoes')", tags, auto: IG.auto ? IG.auto.agenda.ativa : null });
   }
-  if(veObras){
+  if(veObras){   // o Leitor de Obras vê a etiqueta, sem o clique (não acessa a tela ObrasGov)
     const v = OB.vigente, recente = v && v.em && (Date.now() - v.em) < 8 * 864e5;
-    integracoes.push({ nome: 'ObrasGov', onclick: "switchPage('obrasgov')", auto: OB.auto ? OB.auto.agenda.ativa : null,
+    integracoes.push({ nome: 'ObrasGov', onclick: podeVerPagina('obrasgov') ? "switchPage('obrasgov')" : null, auto: OB.auto ? OB.auto.agenda.ativa : null,
       tags: [v ? { rot: `Obras até ${igData(v.fonteAtualizadaEm)}`, cls: recente ? 'ok' : 'pan-tag-falta', title: `Importado em ${igDataHora(v.em)}` } : { rot: 'Obras: sem importação', cls: 'pan-tag-falta' }] });
   }
   const temOrc = calc && ['dotacao', 'nc', 'execucao'].some(t => loteVigente(t, ano));

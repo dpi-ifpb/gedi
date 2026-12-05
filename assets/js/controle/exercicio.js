@@ -21,7 +21,8 @@ function anosDoExercicio(){
 function desenharSeletorExercicio(){
   const sel = document.getElementById('faixaAno');
   if(!sel) return;
-  const usa = PAGINAS_COM_EXERCICIO.includes(paginaAtual);
+  // no Início, o ano só vale para quem vê o orçamento (o Leitor de Obras não tem nada por exercício)
+  const usa = PAGINAS_COM_EXERCICIO.includes(paginaAtual) && (paginaAtual !== 'sobre' || podeVerPagina('panorama'));
   sel.innerHTML = anosDoExercicio().map(a => `<option value="${a}"${a === EXERCICIO.ano ? ' selected' : ''}>${a}</option>`).join('');
   sel.disabled = !usa;
   sel.title = usa ? 'Exercício usado nas telas de orçamento' : 'Esta tela não depende do exercício';

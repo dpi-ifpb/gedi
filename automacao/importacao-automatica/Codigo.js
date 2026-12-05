@@ -5,7 +5,8 @@
  * Obras (desde a 6.13): na hora da agenda própria (obras_automatica/agenda) ou quando o administrador pede
  * "Importar agora", consulta a API pública do ObrasGov (sem autenticação), pelo CNPJ da configuração (6.13.1) e grava as obras normalizadas
  * pelo modelo do site (modelo/obras.js). Se a API falhar, nada é gravado e a importação anterior continua.
- * Em cada acionamento roda uma coisa só: o Tesouro Gerencial tem a vez; as obras ficam para o seguinte.
+ * Em cada acionamento roda uma coisa só: o Tesouro Gerencial tem a vez; depois as obras; sem nenhuma das duas,
+ * o resumo financeiro das obras é refeito se alguma importação mudou (6.14).
  *
  * A cada 15 minutos o script acorda, entra no GEDI como a conta do GEDI e lê a agenda
  * (tg_automatica/agenda, definida na aplicação). Se for hora de verificar — ou se alguém pediu
@@ -80,7 +81,11 @@ function verificar(){
     var local = { data: Utilities.formatDate(agora, GEDI.FUSO, 'yyyy-MM-dd'), diaSemana: Number(Utilities.formatDate(agora, GEDI.FUSO, 'u')) % 7, hhmm: Utilities.formatDate(agora, GEDI.FUSO, 'HH:mm') };
     var janela = cod.janelaDaAgenda(agenda, local);
     var motivo = agenda.pedido ? 'pedido' : (janela && janela !== estado.ultimaJanela ? 'agenda' : null);
-    if(!motivo){ verificarObras(fb, cod, local); return; }   // sem Tesouro Gerencial nesta vez: as obras podem rodar
+    // sem Tesouro Gerencial nesta vez: as obras podem rodar; sem obras, o resumo financeiro das obras, se ficou velho
+    if(!motivo){
+      if(!verificarObras(fb, cod, local)){ try { atualizarFinanceiroObras(fb, cod); } catch(e){ Logger.log('Obras · resumo financeiro: erro: ' + String(e && e.message || e).slice(0, 200)); } }
+      return;
+    }
     var res = executar(fb, cod, motivo);
     // registra a verificação e o estado; o pedido "verificar agora" é atendido
     var id = Utilities.formatDate(agora, GEDI.FUSO, 'yyyyMMddHHmmss') + '_' + Utilities.getUuid().slice(0, 4);
@@ -188,12 +193,13 @@ function descartarPartes(fb, loteId){
 }
 
 /* ---------------- obras (API pública do ObrasGov) ---------------- */
+// devolve true se consultou o ObrasGov nesta vez
 function verificarObras(fb, cod, local){
   var agenda = fb.ler('obras_automatica/agenda') || {};
   var estado = fb.ler('obras_automatica/estado') || {};
   var janela = cod.janelaDaAgenda(agenda, local);
   var motivo = agenda.pedido ? 'pedido' : (janela && janela !== estado.ultimaJanela ? 'agenda' : null);
-  if(!motivo) return;
+  if(!motivo) return false;
   var inicio = Date.now(), api = apiObras(), res = { mudou: false, erro: '' };
   var cnpj = cod.cnpjDaAgenda(agenda);
   try { res = executarObras(fb, cod, api, motivo, agenda.pedido ? agenda.pedido.por : null, inicio, cnpj); }
@@ -208,6 +214,31 @@ function verificarObras(fb, cod, local){
   if(motivo === 'pedido') escritas.push(fb.escrita('obras_automatica/agenda', { pedido: null }, [], true));
   fb.gravar(escritas);
   Logger.log('Obras (' + motivo + '): ' + api.chamadas + ' chamada(s) em ' + seg + ' s · ' + (res.erro ? 'erro: ' + res.erro : res.mudou ? (res.obras + ' obra(s), nova versão') : 'sem mudanças'));
+  return true;
+}
+// resumo financeiro das obras (obras_financeiro/atual): empenhado, liquidado e pago de cada empenho das obras, a partir
+// dos relatórios de execuções vigentes, do empenho mais antigo até o ano atual. Refeito só quando muda a importação
+// das obras ou alguma dessas importações de execuções (inclusive as enviadas à mão). Quem lê as obras lê só isto.
+function atualizarFinanceiroObras(fb, cod){
+  var lotesObras = fb.listarDocs('obras_lotes').map(function(d){ var v = d.dados; v.id = d.id; v.em = v.criadoEm || null; return v; });
+  var vig = cod.loteObrasVigente(lotesObras);
+  if(!vig) return false;
+  var obras = fb.listarDocs('obras_lotes/' + vig.id + '/partes').sort(function(a, b){ return a.id < b.id ? -1 : 1; })
+    .reduce(function(t, d){ return t.concat(d.dados.obras || []); }, []);
+  var anoAtual = Number(Utilities.formatDate(new Date(), GEDI.FUSO, 'yyyy'));
+  var lotes = fb.listarLotes();
+  var exec = cod.anosNecessarios(obras, anoAtual).map(function(a){ return [a, cod.loteVigenteEm(lotes, 'execucao', Number(a))]; }).filter(function(x){ return x[1]; });
+  var chave = cod.chaveFinanceiroObras(vig.id, exec);
+  var atual = fb.ler('obras_financeiro/atual');
+  if(atual && atual.chave === chave) return false;
+  var porAno = {};
+  exec.forEach(function(x){ porAno[x[0]] = cod.TG.expandir('execucao', fb.lerPartes(x[1].id), x[1].nomes); });
+  var empenhos = cod.resumoFinanceiroObras(obras, cod.financeiroPorEmpenho(porAno));
+  var recente = exec.length ? exec[exec.length - 1][1] : null;
+  fb.gravar([fb.escrita('obras_financeiro/atual', { chave: chave, loteObras: vig.id, anos: exec.map(function(x){ return x[0]; }),
+    execucaoAte: recente && recente.resumo ? (recente.resumo.cobreAte || null) : null, empenhos: empenhos, versao: cod.versao }, ['calculadoEm'])]);
+  Logger.log('Obras · resumo financeiro: ' + Object.keys(empenhos).length + ' empenho(s) de ' + obras.length + ' obra(s), execuções de ' + (exec.map(function(x){ return x[0]; }).join(', ') || 'nenhum ano'));
+  return true;
 }
 function executarObras(fb, cod, api, motivo, pedidoPor, inicio, cnpj){
   var tempo = function(){ if(Date.now() - inicio > GEDI.OBRAS_LIMITE_MS) throw new Error('a consulta passou de ' + (GEDI.OBRAS_LIMITE_MS / 60000) + ' minutos e foi interrompida; nada foi gravado'); };
@@ -303,7 +334,8 @@ function carregarCodigo(){
     'var module = { exports: {} }, exports = module.exports;\n' + fontes[0] + '\nvar fflate = module.exports; module = undefined; exports = undefined;\n' +
     fontes[1] + '\n' + fontes[2] + '\n' + fontes[3] + '\n' + fontes[4] + '\n' +
     'return { fflate: fflate, TG: TG, IMPORTACAO: IMPORTACAO, loteVigenteEm: loteVigenteEm, lotesParaDescartar: lotesParaDescartar, janelaDaAgenda: janelaDaAgenda,' +
-    ' OBRAS: OBRAS, cnpjDaAgenda: cnpjDaAgenda, normalizarObra: normalizarObra, planoObras: planoObras, loteObrasVigente: loteObrasVigente, dataDaAtualizacao: dataDaAtualizacao };');
+    ' OBRAS: OBRAS, cnpjDaAgenda: cnpjDaAgenda, normalizarObra: normalizarObra, anosNecessarios: anosNecessarios, financeiroPorEmpenho: financeiroPorEmpenho,' +
+    ' resumoFinanceiroObras: resumoFinanceiroObras, chaveFinanceiroObras: chaveFinanceiroObras, planoObras: planoObras, loteObrasVigente: loteObrasVigente, dataDaAtualizacao: dataDaAtualizacao };');
   var cod = fabrica();
   cod.versao = versao; cod.digitais = digitais;
   return cod;
