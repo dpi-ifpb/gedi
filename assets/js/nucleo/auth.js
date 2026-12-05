@@ -49,9 +49,20 @@ function buscarAcessoDoUsuario(email){
   return Repo.usuarios.acessoDoUsuario(email);
 }
 
+// e-mail da sessão aberta nesta página (null antes do primeiro login). Os dados e as telas de uma sessão
+// ficam na memória da página: ao sair, ou se outra conta entrar, a página é recarregada do zero, para que
+// nada do usuário anterior (tabelas, relatórios, telas já desenhadas) fique visível ao próximo.
+let SESSAO_EMAIL = null;
+function recomecarPagina(){
+  SESSAO_EMAIL = null;
+  document.getElementById('appRoot').style.display = 'none';   // esconde já, antes do recarregamento
+  location.replace(location.pathname + location.search);
+}
+
 // Dispara sempre que o estado de login muda (login, logout, retomada de sessão)
 auth.onAuthStateChanged(async (user) => {
   if(!user){
+    if(SESSAO_EMAIL){ recomecarPagina(); return; }
     if(typeof pararAssinaturas === 'function') pararAssinaturas();
     PERFIS_ATUAIS = [];
     ESCOPOS_ATUAIS = {};
@@ -63,6 +74,7 @@ auth.onAuthStateChanged(async (user) => {
   }
 
   const email = (user.email || '').toLowerCase();
+  if(SESSAO_EMAIL && SESSAO_EMAIL !== email){ recomecarPagina(); return; }   // outra conta entrou (por exemplo, em outra aba)
   const domainOk = email.endsWith('@' + ALLOWED_DOMAIN);
   if(!domainOk){
     showAuthError(`A conta ${user.email} não é do domínio @${ALLOWED_DOMAIN}.`);
@@ -102,6 +114,7 @@ auth.onAuthStateChanged(async (user) => {
 
   esconderAuthLoading();
   touchActivity();
+  SESSAO_EMAIL = email;
   showApp(user.displayName || user.email);
 });
 
@@ -137,6 +150,8 @@ function showApp(label){
   if(esc && typeof textoEscopoUsuario === 'function') esc.textContent = textoEscopoUsuario();
   iniciarAssinaturas();
   if(typeof iniciarPainelComDados === 'function') iniciarPainelComDados();
+  // toda sessão começa no Início (switchPage confere o perfil); o #auditoria do endereço, se permitido, vem depois
+  if(typeof switchPage === 'function') switchPage('sobre');
   if(typeof abrirPaginaPelaUrl === 'function') abrirPaginaPelaUrl();
   startInactivityWatch();
 }

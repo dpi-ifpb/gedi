@@ -1,3 +1,18 @@
+# Atualização v6.14.1 · Troca de usuário no mesmo navegador (05/12/2026)
+
+## 1 · Firebase
+Nada a fazer.
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## O que mudou
+- **Correção de segurança.** Ao sair e entrar com outra conta no mesmo navegador, a tela aberta pelo usuário anterior continuava à mostra para o novo usuário, com os dados que já estavam carregados. Num dos casos, a tela de Usuários do administrador apareceu para um Leitor de Obras. O servidor não entregou esses dados ao novo usuário, porque as regras do Firebase continuam negando o acesso: eles já estavam na memória da página.
+  - Agora, ao sair, a página é recarregada do zero e nada da sessão anterior fica na memória. O mesmo acontece se outra conta entrar, por exemplo em outra aba.
+  - Toda sessão começa no **Início**, que só mostra o que o perfil permite. A conferência de acesso continua a cada troca de tela: uma tela sem permissão leva ao Início.
+
+---
+
 # Atualização v6.14.0 · Perfil Leitor de Obras e Panorama das Obras (04/12/2026)
 
 ## 1 · Firebase
