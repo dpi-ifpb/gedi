@@ -7,12 +7,38 @@
  */
 const ALLOWED_DOMAIN = 'ifpb.edu.br';
 // Quem vê cada tela agora é definido por perfil em PAGINAS_PERFIS (config.js).
-// Tempo de inatividade até pedir login de novo (ms). 30 minutos por padrão.
-const INACTIVITY_LIMIT_MS = 30 * 60 * 1000;
+/* Sessão (regras de segurança):
+ *  - o login vale só enquanto o navegador estiver aberto (persistência SESSION do Firebase): fechou, entra de novo;
+ *  - 15 minutos sem uso encerram a sessão; a última atividade é a mesma em todas as abas (localStorage) e é
+ *    conferida também ao retomar a sessão, antes de qualquer tela aparecer;
+ *  - 8 horas de sessão, mesmo com uso contínuo, pedem login de novo;
+ *  - 2 minutos antes de encerrar por inatividade aparece um aviso com "Continuar". */
+const INACTIVITY_LIMIT_MS = 15 * 60 * 1000;
+const SESSAO_MAX_MS = 8 * 60 * 60 * 1000;
+const AVISO_ANTES_MS = 2 * 60 * 1000;
+const CHAVE_ATIVIDADE = 'gedi_ultima_atividade';      // localStorage: compartilhada entre as abas
+const CHAVE_INICIO = 'gedi_sessao_inicio';            // sessionStorage: quando o login desta aba foi feito
+const CHAVE_MOTIVO = 'gedi_motivo_saida';             // sessionStorage: por que a sessão terminou (mostrado no login)
 let inactivityTimer = null;
 
 firebase.initializeApp(FIREBASE_CONFIG);
 const auth = firebase.auth();
+// o login não sobrevive ao fechamento do navegador
+try { if(firebase.auth.Auth && firebase.auth.Auth.Persistence) auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(e => console.warn('persistência da sessão:', e)); } catch(e){ console.warn(e); }
+const lerNum = (st, k) => { try { return parseInt(st.getItem(k) || '0', 10) || 0; } catch(e){ return 0; } };
+const gravar = (st, k, v) => { try { if(v == null) st.removeItem(k); else st.setItem(k, String(v)); } catch(e){} };
+// por que a sessão terminaria agora (null: continua)
+function motivoFimDaSessao(agora){
+  const ult = lerNum(localStorage, CHAVE_ATIVIDADE), ini = lerNum(sessionStorage, CHAVE_INICIO);
+  if(ini && agora - ini > SESSAO_MAX_MS) return 'A sessão chegou ao limite de 8 horas. Entre de novo para continuar.';
+  if(ult && agora - ult > INACTIVITY_LIMIT_MS) return 'A sessão terminou depois de 15 minutos sem uso. Entre de novo para continuar.';
+  return null;
+}
+function encerrarSessao(motivo){
+  gravar(sessionStorage, CHAVE_MOTIVO, motivo);
+  gravar(sessionStorage, CHAVE_INICIO, null);
+  signOut();
+}
 
 function showAuthError(msg){
   const el = document.getElementById('authError');
@@ -49,13 +75,27 @@ function buscarAcessoDoUsuario(email){
   return Repo.usuarios.acessoDoUsuario(email);
 }
 
+// e-mail da sessão aberta nesta página (null antes do primeiro login). Os dados e as telas de uma sessão
+// ficam na memória da página: ao sair, ou se outra conta entrar, a página é recarregada do zero, para que
+// nada do usuário anterior (tabelas, relatórios, telas já desenhadas) fique visível ao próximo.
+let SESSAO_EMAIL = null;
+function recomecarPagina(){
+  SESSAO_EMAIL = null;
+  document.getElementById('appRoot').style.display = 'none';   // esconde já, antes do recarregamento
+  location.replace(location.pathname + location.search);
+}
+
 // Dispara sempre que o estado de login muda (login, logout, retomada de sessão)
 auth.onAuthStateChanged(async (user) => {
   if(!user){
+    if(SESSAO_EMAIL){ recomecarPagina(); return; }
     if(typeof pararAssinaturas === 'function') pararAssinaturas();
     PERFIS_ATUAIS = [];
     ESCOPOS_ATUAIS = {};
     esconderAuthLoading();
+    esconderAvisoSessao();
+    const motivo = (() => { try { return sessionStorage.getItem(CHAVE_MOTIVO); } catch(e){ return null; } })();
+    if(motivo) showAuthError(motivo);
     document.getElementById('authGate').style.display = 'flex';
     document.getElementById('appRoot').style.display = 'none';
     if(inactivityTimer) clearInterval(inactivityTimer);
@@ -63,6 +103,12 @@ auth.onAuthStateChanged(async (user) => {
   }
 
   const email = (user.email || '').toLowerCase();
+  if(SESSAO_EMAIL && SESSAO_EMAIL !== email){ recomecarPagina(); return; }   // outra conta entrou (por exemplo, em outra aba)
+  // sessão retomada (recarregar a página): confere inatividade e duração antes de mostrar qualquer tela
+  if(!SESSAO_EMAIL && lerNum(sessionStorage, CHAVE_INICIO)){
+    const motivo = motivoFimDaSessao(Date.now());
+    if(motivo){ gravar(sessionStorage, CHAVE_MOTIVO, motivo); gravar(sessionStorage, CHAVE_INICIO, null); await auth.signOut(); return; }
+  }
   const domainOk = email.endsWith('@' + ALLOWED_DOMAIN);
   if(!domainOk){
     showAuthError(`A conta ${user.email} não é do domínio @${ALLOWED_DOMAIN}.`);
@@ -101,7 +147,10 @@ auth.onAuthStateChanged(async (user) => {
   }
 
   esconderAuthLoading();
+  if(!lerNum(sessionStorage, CHAVE_INICIO)) gravar(sessionStorage, CHAVE_INICIO, Date.now());   // login novo nesta aba
+  gravar(sessionStorage, CHAVE_MOTIVO, null);
   touchActivity();
+  SESSAO_EMAIL = email;
   showApp(user.displayName || user.email);
 });
 
@@ -137,6 +186,8 @@ function showApp(label){
   if(esc && typeof textoEscopoUsuario === 'function') esc.textContent = textoEscopoUsuario();
   iniciarAssinaturas();
   if(typeof iniciarPainelComDados === 'function') iniciarPainelComDados();
+  // toda sessão começa no Início (switchPage confere o perfil); o #auditoria do endereço, se permitido, vem depois
+  if(typeof switchPage === 'function') switchPage('sobre');
   if(typeof abrirPaginaPelaUrl === 'function') abrirPaginaPelaUrl();
   startInactivityWatch();
 }
@@ -154,27 +205,68 @@ function fecharCartaoUsuarioFora(e){ const box = document.getElementById('authUs
 function teclaCartaoUsuario(e){ if(e.key === 'Escape'){ alternarCartaoUsuario(false); const bt = document.getElementById('authUserAvatar'); if(bt) bt.focus(); } }
 
 function signOut(){
+  gravar(sessionStorage, CHAVE_INICIO, null);
   alternarCartaoUsuario(false);
   if(inactivityTimer) clearInterval(inactivityTimer);
   if(typeof pararAssinaturas === 'function') pararAssinaturas();
   auth.signOut();
 }
 
-function touchActivity(){
-  sessionStorage.setItem('gedi_auth_last_active', String(Date.now()));
+let ultimaGravacao = 0;
+function touchActivity(e){
+  const agora = Date.now();
+  // clique, tecla ou toque fecham o aviso de inatividade; mexer o mouse renova o prazo sem tirar o aviso de baixo do cursor
+  if(!e || ['click', 'keydown', 'touchstart'].includes(e.type)) esconderAvisoSessao(true);
+  if(agora - ultimaGravacao < 5000) return;   // o mouse mexe muito: grava no máximo a cada 5 s
+  ultimaGravacao = agora;
+  gravar(localStorage, CHAVE_ATIVIDADE, agora);
 }
 
 function startInactivityWatch(){
-  // qualquer interação do usuário renova o prazo
-  ['click','keydown','mousemove','scroll'].forEach(evt =>
+  // qualquer interação do usuário renova o prazo (em todas as abas)
+  ['click','keydown','mousemove','scroll','touchstart'].forEach(evt =>
     document.addEventListener(evt, touchActivity, { passive: true })
   );
-  touchActivity();
+  ultimaGravacao = 0; touchActivity();
   if(inactivityTimer) clearInterval(inactivityTimer);
-  inactivityTimer = setInterval(() => {
-    const last = parseInt(sessionStorage.getItem('gedi_auth_last_active') || '0', 10);
-    if(Date.now() - last > INACTIVITY_LIMIT_MS){
-      signOut();
-    }
-  }, 30 * 1000); // confere a cada 30s
+  const conferir = () => {
+    if(!SESSAO_EMAIL) return;
+    const agora = Date.now(), motivo = motivoFimDaSessao(agora);
+    if(motivo){ encerrarSessao(motivo); return; }
+    const ult = lerNum(localStorage, CHAVE_ATIVIDADE), ini = lerNum(sessionStorage, CHAVE_INICIO);
+    const restaInatividade = INACTIVITY_LIMIT_MS - (agora - ult), restaMaximo = SESSAO_MAX_MS - (agora - ini);
+    if(restaMaximo <= 5 * 60 * 1000) mostrarAvisoSessao('maximo', restaMaximo);
+    else if(restaInatividade <= AVISO_ANTES_MS) mostrarAvisoSessao('inatividade', restaInatividade);
+    else esconderAvisoSessao();
+  };
+  inactivityTimer = setInterval(conferir, 5 * 1000);   // confere a cada 5 s (também ao voltar de uma suspensão)
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) conferir(); });
 }
+
+/* aviso antes de encerrar: 2 min antes por inatividade (com Continuar) e 5 min antes do limite de 8 h */
+function mostrarAvisoSessao(tipo, resta){
+  let el = document.getElementById('avisoSessao');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'avisoSessao'; el.className = 'aviso-sessao'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-live', 'assertive');
+    el.setAttribute('aria-labelledby', 'avisoSessaoTit');
+    document.body.appendChild(el);
+  }
+  const min = Math.max(0, Math.ceil(resta / 60000)), seg = Math.max(0, Math.round(resta / 1000));
+  const quando = seg < 60 ? `${seg} segundos` : `${min} minuto${min > 1 ? 's' : ''}`;
+  const novo = tipo + '|' + quando;
+  if(el.dataset.estado === novo) return;
+  const primeiro = el.hidden !== false || el.dataset.tipo !== tipo;
+  el.dataset.estado = novo; el.dataset.tipo = tipo; el.hidden = false;
+  el.innerHTML = tipo === 'inatividade'
+    ? `<div class="aviso-sessao-texto"><strong id="avisoSessaoTit">Sua sessão vai terminar em ${quando}</strong><span>por falta de uso. O que não foi salvo se perde.</span></div>
+       <button type="button" class="acao-btn" onclick="continuarSessao()">Continuar</button>`
+    : `<div class="aviso-sessao-texto"><strong id="avisoSessaoTit">Sua sessão chega ao limite de 8 horas em ${quando}</strong><span>Salve o que estiver fazendo; depois, é só entrar de novo.</span></div>`;
+  if(primeiro){ const b = el.querySelector('button'); if(b) b.focus(); }
+}
+function esconderAvisoSessao(soInatividade){
+  const el = document.getElementById('avisoSessao');
+  if(!el || el.hidden || (soInatividade && el.dataset.tipo !== 'inatividade')) return;
+  el.hidden = true; el.dataset.estado = '';
+}
+function continuarSessao(){ ultimaGravacao = 0; touchActivity(); esconderAvisoSessao(); }

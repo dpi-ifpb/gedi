@@ -182,6 +182,8 @@ Os perfis são **acumuláveis** (uma pessoa pode ter vários). O acesso é pela 
 
 As permissões são aplicadas **no servidor** (regras do Firestore), não só escondidas na tela.
 
+**Sessão.** O login vale só enquanto o navegador estiver aberto (cada aba nova pede login). A sessão termina após **15 minutos sem uso** — contagem comum a todas as abas, conferida também ao recarregar a página — ou **8 horas** de duração, mesmo com uso. Dois minutos antes de encerrar por inatividade aparece um aviso com **Continuar**; ao entrar de novo, a tela de login diz o motivo. Ao sair (ou se outra conta entrar), a página recomeça do zero, sem nada da sessão anterior na memória, e toda sessão abre no Início.
+
 ---
 
 ## 4. Tutorial: o ciclo completo, passo a passo

@@ -299,3 +299,14 @@ button.tm-bloco:focus-visible{outline:none;} button.tm-bloco:focus-visible .tm-i
 .tm-c7 .tm-in{background:var(--gf7); color:#203732;} .tm-c8 .tm-in{background:var(--gf8); color:#203732;}
 .treemap-vazio{padding:24px 4px;}
 @media (max-width:640px){ .treemap{aspect-ratio:auto !important; height:420px;} .tm-nome, .tm-pct{font-size:13px;} }
+
+/* aviso de fim de sessão (nucleo/auth.js): fixo no rodapé, acima de tudo */
+.aviso-sessao{position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); z-index:3000;
+  display:flex; align-items:center; gap:18px; max-width:min(640px, calc(100vw - 32px)); padding:16px 18px 16px 22px;
+  background:var(--c1); color:#FFFFFF; border-radius:14px; box-shadow:0 12px 32px rgba(28, 16, 56, .35);}
+.aviso-sessao[hidden]{display:none;}
+.aviso-sessao-texto{display:flex; flex-direction:column; gap:3px; font-size:14px; line-height:1.4;}
+.aviso-sessao-texto strong{font-size:15px;}
+.aviso-sessao-texto span{opacity:.85;}
+.aviso-sessao .acao-btn{background:#FFFFFF; color:var(--c1); border-color:#FFFFFF; flex:none;}
+@media (max-width:560px){ .aviso-sessao{flex-direction:column; align-items:stretch; text-align:left;} }

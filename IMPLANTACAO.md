@@ -1,3 +1,25 @@
+# Atualização v6.14.1 · Segurança da sessão (05/12/2026)
+
+## 1 · Firebase
+Nada a fazer.
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## O que mudou
+- **Correção de segurança.** Ao sair e entrar com outra conta no mesmo navegador, a tela aberta pelo usuário anterior continuava à mostra para o novo usuário, com os dados que já estavam carregados. Num dos casos, a tela de Usuários do administrador apareceu para um Leitor de Obras. O servidor não entregou esses dados ao novo usuário, porque as regras do Firebase continuam negando o acesso: eles já estavam na memória da página.
+  - Agora, ao sair, a página é recarregada do zero e nada da sessão anterior fica na memória. O mesmo acontece se outra conta entrar, por exemplo em outra aba.
+  - Toda sessão começa no **Início**, que só mostra o que o perfil permite. A conferência de acesso continua a cada troca de tela: uma tela sem permissão leva ao Início.
+- **Regras da sessão:**
+  - **O login vale só enquanto o navegador estiver aberto.** Antes, quem fechasse o navegador sem clicar em Sair continuava conectado, e a próxima pessoa entrava direto.
+  - **15 minutos sem uso encerram a sessão** (antes eram 30). A contagem é a mesma em todas as abas, e é conferida também ao recarregar a página, antes de qualquer tela aparecer.
+  - **8 horas de sessão pedem login de novo**, mesmo com uso contínuo.
+  - **Aviso antes de desconectar:** 2 minutos antes de encerrar por falta de uso aparece o botão **Continuar**; 5 minutos antes do limite de 8 horas aparece um aviso para salvar o trabalho.
+  - Ao entrar de novo, a tela de login diz por que a sessão terminou.
+  - Cada aba nova pede login, o que no Google costuma ser um clique.
+
+---
+
 # Atualização v6.14.0 · Perfil Leitor de Obras e Panorama das Obras (04/12/2026)
 
 ## 1 · Firebase
