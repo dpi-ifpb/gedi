@@ -911,6 +911,13 @@ const Repo = (() => {
       b.set(db().collection('historico').doc(`obras_automatica_agenda_${Date.now()}`), { entidade: 'obras_automatica', docId: 'agenda', versao: 1, acao: 'editar', por: emailAtual(), em: agora(), alteracoes: alt });
       await b.commit();
     },
+    // resumo financeiro das obras (calculado pela conta do GEDI a partir das execuções do Tesouro Gerencial)
+    async lerFinanceiro(){
+      const d = await db().collection('obras_financeiro').doc('atual').get();
+      if(!d.exists) return null;
+      const x = d.data();
+      return { ...x, calculadoEm: quando(x.calculadoEm) };
+    },
     async pedirImportacao(){
       await db().collection('obras_automatica').doc('agenda').set({ pedido: { por: emailAtual(), em: agora() } }, { merge: true });
     },

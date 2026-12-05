@@ -27,6 +27,7 @@ const PERFIS = {
   registrador_despesas: 'Demandante de Despesas',
   leitor_orcamentario_financeiro: 'Leitor Orçamentário-Financeiro',
   leitor_recursos_humanos: 'Leitor de Recursos Humanos',
+  leitor_obras: 'Leitor de Obras',
   importador_automatico: 'Importador automático (conta do GEDI)',
 };
 
@@ -41,6 +42,7 @@ const PERFIS_LEGADO = {
 const PERFIS_COM_UNIDADES = ['gestor_planejamento', 'gestor_orcamento', 'registrador_despesas', 'leitor_orcamentario_financeiro'];
 const P_ORC = ['administrador', 'gestor_planejamento', 'gestor_orcamento', 'leitor_orcamentario_financeiro'];
 const P_RH = ['administrador', 'leitor_recursos_humanos'];
+const P_OBRAS = [...P_ORC, 'leitor_obras'];   // obras: quem lê o orçamento herda; o Leitor de Obras vê só as obras (IFPB inteiro)
 const P_GESTAO = ['administrador', 'gestor_planejamento', 'gestor_orcamento']; // gestores (histórico, IDs, contadores)
 const P_REGISTRO = ['administrador', 'gestor_planejamento', 'registrador_despesas']; // registram despesas
 const P_ADMIN = ['administrador'];
@@ -72,11 +74,11 @@ const MODULOS = [
     { pagina: 'extra', nome: 'Nova Distribuição de Custeio', perfis: P_ORC, oculta: true },
   ] },
   { id: 'obras', titulo: 'Obras', telas: [
-    { pagina: 'obras', nome: 'Obras', icone: 'obras', perfis: P_ORC },
+    { pagina: 'obras', nome: 'Obras', icone: 'obras', perfis: P_OBRAS },
   ] },
   { id: 'integracoes', titulo: 'Integrações', telas: [
     { pagina: 'integracoes', nome: 'Tesouro Gerencial', icone: 'integracoes', perfis: P_ORC },
-    { pagina: 'obrasgov', nome: 'ObrasGov', icone: 'obrasgov', perfis: P_ORC },
+    { pagina: 'obrasgov', nome: 'ObrasGov', icone: 'obrasgov', perfis: P_OBRAS },
   ] },
   { id: 'pessoal', titulo: 'Organização e Pessoal', telas: [
     { pagina: 'estrutura', nome: 'Estrutura Organizacional', icone: 'estrutura', perfis: P_RH },

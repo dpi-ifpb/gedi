@@ -11,7 +11,7 @@ rules_version = '2';
 //   registrador_despesas = "Demandante de despesas" (demanda, ajusta e reenvia demandas das suas unidades),
 // Status das demandas: pendente (em análise) · ajuste (devolvida) · deferida (priorizada) · indeferida.
 // Cancelada = ativo false, só antes do 1º empenho.
-//   leitor_orcamentario_financeiro, leitor_recursos_humanos,
+//   leitor_orcamentario_financeiro, leitor_recursos_humanos, leitor_obras (obras, sistêmico),
 //   importador_automatico (só a conta do GEDI: importação automática do Tesouro Gerencial e das obras do ObrasGov)
 // Escopo por perfil: usuarios/{email}.escopos.{perfil} = { todas: bool, unidades: [...] }.
 // (Cadastro antigo do registrador: campo "unidades".)
@@ -45,6 +45,8 @@ service cloud.firestore {
     function gestao()      { return temAlgum(['administrador', 'gestor_planejamento', 'gestor_orcamento']); }
     function leitorOrc()   { return temAlgum(['administrador', 'gestor_planejamento', 'gestor_orcamento', 'leitor_orcamentario_financeiro']); }
     function leitorRH()    { return temAlgum(['administrador', 'leitor_recursos_humanos']); }
+    // obras (ObrasGov e o resumo financeiro delas): quem lê o orçamento e o Leitor de Obras (sistêmico, sem unidades)
+    function leitorObras() { return leitorOrc() || temAlgum(['leitor_obras']); }
     function registrador() { return temAlgum(['registrador_despesas']); }
     // conta do GEDI (Apps Script): grava as importações automáticas e as verificações; não lê o resto
     function importador()  { return temAlgum(['importador_automatico']); }
@@ -76,7 +78,7 @@ service cloud.firestore {
     function perfisValidos(p) {
       return p is list && p.size() > 0 && p.hasOnly([
         'administrador', 'gestor_planejamento', 'gestor_orcamento', 'registrador_despesas',
-        'leitor_orcamentario_financeiro', 'leitor_recursos_humanos', 'importador_automatico'
+        'leitor_orcamentario_financeiro', 'leitor_recursos_humanos', 'leitor_obras', 'importador_automatico'
       ]);
     }
     function escoposValidos(d) { return d.get('unidades', []) is list && d.get('escopos', {}) is map; }
@@ -449,9 +451,9 @@ service cloud.firestore {
     // ---------- obras (API pública do ObrasGov) ----------
     // obras_lotes/{id}: uma importação; partes/{pNNN}: as obras (até 40 por documento). Só a conta do GEDI grava,
     // pela agenda ou atendendo ao pedido "Importar agora"; a importação nova passa a valer e a anterior fica
-    // "substituido" (com as partes que podem ser descartadas). Os dados do ObrasGov são públicos; quem lê é quem lê o orçamento.
+    // "substituido" (com as partes que podem ser descartadas). Leem: quem lê o orçamento e o Leitor de Obras.
     match /obras_lotes/{id} {
-      allow read: if importador() || leitorOrc();
+      allow read: if importador() || leitorObras();
       allow create: if importador() && novo().origem == 'automatica' && novo().status == 'ativo'
         && novo().criadoPor == autorAutomatica() && novo().conta == emailAtual() && novo().criadoEm == request.time
         && novo().motivo in ['agenda', 'pedido'] && novo().digital is string && novo().resumo is map
@@ -461,7 +463,7 @@ service cloud.firestore {
           || (novo().diff(resource.data).affectedKeys().hasOnly(['partesDescartadas']) && novo().partesDescartadas == true));
       allow delete: if false;
       match /partes/{parte} {
-        allow read: if importador() || leitorOrc();
+        allow read: if importador() || leitorObras();
         allow create: if importador() && parte.matches('^p[0-9]{3}$')
           && request.resource.data.keys().hasOnly(['obras']) && request.resource.data.obras is list && request.resource.data.obras.size() <= 40;
         allow update: if false;
@@ -471,7 +473,7 @@ service cloud.firestore {
     // agenda: o administrador liga/desliga, escolhe dias, horários e o CNPJ consultado e pede "Importar agora"; a conta
     // do GEDI lê e, ao atender o pedido, o limpa. estado e consultas: escritos só pela conta do GEDI.
     match /obras_automatica/agenda {
-      allow read: if leitorOrc() || importador();
+      allow read: if leitorObras() || importador();
       allow create, update: if (admin()
           && request.resource.data.keys().hasOnly(['ativa', 'dias', 'horarios', 'cnpj', 'atualizadoPor', 'atualizadoEm', 'pedido'])
           && ((request.resource.data.ativa is bool && request.resource.data.dias is list && request.resource.data.dias.size() <= 7
@@ -484,14 +486,21 @@ service cloud.firestore {
       allow delete: if false;
     }
     match /obras_automatica/estado {
-      allow read: if leitorOrc() || importador();
+      allow read: if leitorObras() || importador();
       allow create, update: if importador();
       allow delete: if false;
       match /verificacoes/{v} {
-        allow read: if leitorOrc() || importador();
+        allow read: if leitorObras() || importador();
         allow create: if importador();
         allow update, delete: if false;
       }
+    }
+    // resumo financeiro das obras: empenhado, liquidado e pago só dos empenhos das obras, calculado pela conta do GEDI
+    // a partir dos relatórios de execuções. É o que permite ao Leitor de Obras ver esses valores sem ler o Tesouro Gerencial.
+    match /obras_financeiro/{doc} {
+      allow read: if leitorObras() || importador();
+      allow create, update: if importador() && doc == 'atual' && request.resource.data.empenhos is map && request.resource.data.chave is string;
+      allow delete: if false;
     }
   }
 }

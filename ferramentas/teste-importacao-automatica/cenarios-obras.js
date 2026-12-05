@@ -122,9 +122,36 @@ let sim10 = novo(og, { ativa: false, dias: [], horarios: [], cnpj: '123456780001
 sim10.rodar('verificar');
 ok(lotes(sim10).length === 1 && lotes(sim10)[0].cnpj === '10783898000175', 'CNPJ inválido na configuração: usa o do IFPB');
 
+// 7c. resumo financeiro das obras: a conta do GEDI cruza com as execuções e grava só os empenhos das obras
+const ctxTG = vm.createContext({ console });
+vm.runInContext(fs.readFileSync(path.join(RAIZ, 'assets/js/modelo/tg-leitor.js'), 'utf8') + ';this.TG = TG;', ctxTG);
+const loteTG = (sim, id, ano, linhas) => {
+  const c = ctxTG.TG.compactar('execucao', linhas);
+  sim.banco['tg_lotes/' + id] = { fields: sim.valor({ tipo: 'execucao', ano, status: 'ativo', digital: id, nomes: c.nomes, resumo: { cobreAte: ano + '-12-31' }, criadoEm: '2026-12-01T10:00:00Z' }).mapValue.fields };
+  sim.banco['tg_lotes/' + id + '/partes/p000'] = { fields: sim.valor({ linhas: c.linhas }).mapValue.fields };
+};
+const L = (ne, x) => ({ ne, ug: ne.slice(0, 6), empenhado: 0, liquidado: 0, pago: 0, rppPago: 0, rpnpPago: 0, rpnpLiquidado: 0, ...x });
+let sf = novo(og, { ativa: false, dias: [], horarios: [] });
+copiarBanco(sim, sf);                                    // obras importadas no passo 2 (empenhos 2025NE000101…)
+sf.banco['obras_automatica/agenda'] = { fields: sf.valor({ ativa: false, dias: [], horarios: [] }).mapValue.fields };
+loteTG(sf, 'ex2025', 2025, [L('158138264172025NE000101', { empenhado: 1000, pago: 200 }), L('158138264172025NE000102', { empenhado: 500 }), L('158138264172025NE999999', { empenhado: 7 })]);
+loteTG(sf, 'ex2026', 2026, [L('158138264172025NE000101', { rpnpPago: 300 })]);
+sf.rodar('verificar');
+let fd = sf.banco['obras_financeiro/atual'] ? doc(sf, 'obras_financeiro/atual') : null;
+ok(fd && fd.empenhos['158138264172025NE000101'].pago === 500 && fd.empenhos['158138264172025NE000102'].empenhado === 500, 'resumo financeiro: empenhado e pago dos empenhos das obras (2025 + restos a pagar de 2026)');
+ok(fd && !fd.empenhos['158138264172025NE999999'] && Object.keys(fd.empenhos).length === 2, 'o resumo tem só os empenhos ligados às obras (nada mais da execução)');
+ok(fd && fd.anos.join() === '2025,2026' && fd.execucaoAte === '2026-12-31' && /ex2025/.test(fd.chave), 'resumo: anos usados, data da execução e chave das importações');
+const n0 = JSON.stringify(sf.banco['obras_financeiro/atual']); sf.rodar('verificar');
+ok(JSON.stringify(sf.banco['obras_financeiro/atual']) === n0, 'nada mudou: o resumo não é refeito');
+loteTG(sf, 'ex2026b', 2026, [L('158138264172025NE000101', { rpnpPago: 400 })]);
+sf.banco['tg_lotes/ex2026'].fields.status = { stringValue: 'substituido' };
+sf.rodar('verificar');
+fd = doc(sf, 'obras_financeiro/atual');
+ok(fd.empenhos['158138264172025NE000101'].pago === 600 && /ex2026b/.test(fd.chave), 'nova importação de execuções (mesmo enviada à mão): o resumo é refeito');
+
 /* 8. modelo: cruzamento com os empenhos do Tesouro Gerencial (o que a tela de Obras usa) */
 const ctx = vm.createContext({ console });
-vm.runInContext(fs.readFileSync(path.join(RAIZ, 'assets/js/modelo/obras.js'), 'utf8') + '\nthis.M = { financeiroPorEmpenho, montarObras, chaveNoTG, anosDosEmpenhos, anosNecessarios, cnpjValido, formatarCNPJ };', ctx);
+vm.runInContext(fs.readFileSync(path.join(RAIZ, 'assets/js/modelo/obras.js'), 'utf8') + '\nthis.M = { financeiroPorEmpenho, montarObras, chaveNoTG, anosDosEmpenhos, anosNecessarios, cnpjValido, formatarCNPJ, resumoFinanceiroObras, finDoResumo };', ctx);
 const M = ctx.M;
 const lin = (ne, campos) => ({ ne, empenhado: 0, liquidado: 0, pago: 0, rppPago: 0, rpnpPago: 0, rpnpLiquidado: 0, ...campos });
 const fin = M.financeiroPorEmpenho({
@@ -157,6 +184,9 @@ const v2 = M.montarObras([{ id: 'E', situacao: 'Em execução', investimentoPrev
   fin2, ['2023', '2024', '2026'], new Date('2026-12-03T12:00:00'));
 ok(v2.lista[0].fin.empenhado === 900 && v2.lista[0].fin.pago === 450 && v2.lista[0].fin.faltam.join() === '2025', 'empenho de 2023: pago de 2023, 2024 e 2026 somados; falta 2025 avisado');
 ok(M.anosNecessarios([{ empenhos: [{ nr: '2024NE000001' }] }, { empenhos: [{ nr: '2026NE000002' }] }], 2026).join() === '2024,2025,2026', 'relatórios necessários: do empenho mais antigo até o ano atual');
+// o resumo gravado reproduz, na tela, os mesmos números do cruzamento direto
+const vR = M.montarObras(obrasM, M.finDoResumo(M.resumoFinanceiroObras(obrasM, fin)), ['2025', '2026'], new Date('2026-12-03T12:00:00'));
+ok(JSON.stringify(vR.cenario) === JSON.stringify(v.cenario) && vR.lista.every((o, i) => JSON.stringify(o.fin) === JSON.stringify(v.lista[i].fin)), 'resumo financeiro × cruzamento direto: mesmos números (obras e totais)');
 ok(M.cnpjValido('10.783.898/0001-75') && M.cnpjValido('00000000000191') && !M.cnpjValido('10783898000176') && !M.cnpjValido('11111111111111') && M.formatarCNPJ('10783898000175') === '10.783.898/0001-75', 'validação e formato do CNPJ');
 console.log(falhas ? `\n${falhas} falha(s)` : '\nTodos os cenários das obras passaram.');
 process.exit(falhas ? 1 : 0);
