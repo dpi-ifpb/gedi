@@ -124,7 +124,7 @@ ok(lotes(sim10).length === 1 && lotes(sim10)[0].cnpj === '10783898000175', 'CNPJ
 
 /* 8. modelo: cruzamento com os empenhos do Tesouro Gerencial (o que a tela de Obras usa) */
 const ctx = vm.createContext({ console });
-vm.runInContext(fs.readFileSync(path.join(RAIZ, 'assets/js/modelo/obras.js'), 'utf8') + '\nthis.M = { financeiroPorEmpenho, montarObras, chaveNoTG, anosDosEmpenhos, cnpjValido, formatarCNPJ };', ctx);
+vm.runInContext(fs.readFileSync(path.join(RAIZ, 'assets/js/modelo/obras.js'), 'utf8') + '\nthis.M = { financeiroPorEmpenho, montarObras, chaveNoTG, anosDosEmpenhos, anosNecessarios, cnpjValido, formatarCNPJ };', ctx);
 const M = ctx.M;
 const lin = (ne, campos) => ({ ne, empenhado: 0, liquidado: 0, pago: 0, rppPago: 0, rpnpPago: 0, rpnpLiquidado: 0, ...campos });
 const fin = M.financeiroPorEmpenho({
@@ -147,6 +147,16 @@ ok(v.cenario.desatualizadas.map(o => o.id).join() === 'B', 'sem atualização h�
 ok(v.cenario.empenhado === 1400 && v.cenario.pago === 700 && v.compartilhados.size === 1, 'empenho em duas obras conta uma vez nos totais');
 ok(v.faltamAnos.join() === '2024', 'anos que faltam para as obras em execução');
 
+// empenho antigo: o pago dos anos seguintes (restos a pagar) entra quando esses anos estão importados; os que faltam são avisados
+const fin2 = M.financeiroPorEmpenho({
+  2023: [lin('158138264172023NE000050', { empenhado: 900, pago: 100 })],
+  2024: [lin('158138264172023NE000050', { rpnpPago: 300 })],
+  2026: [lin('158138264172023NE000050', { rpnpPago: 50 })],
+});
+const v2 = M.montarObras([{ id: 'E', situacao: 'Em execução', investimentoPrevisto: 1000, execucaoFisica: 50, execucaoAtualizadaEm: '2026-11-20', empenhos: [{ nr: '2023NE000050', chave: '264172023NE000050' }] }],
+  fin2, ['2023', '2024', '2026'], new Date('2026-12-03T12:00:00'));
+ok(v2.lista[0].fin.empenhado === 900 && v2.lista[0].fin.pago === 450 && v2.lista[0].fin.faltam.join() === '2025', 'empenho de 2023: pago de 2023, 2024 e 2026 somados; falta 2025 avisado');
+ok(M.anosNecessarios([{ empenhos: [{ nr: '2024NE000001' }] }, { empenhos: [{ nr: '2026NE000002' }] }], 2026).join() === '2024,2025,2026', 'relatórios necessários: do empenho mais antigo até o ano atual');
 ok(M.cnpjValido('10.783.898/0001-75') && M.cnpjValido('00000000000191') && !M.cnpjValido('10783898000176') && !M.cnpjValido('11111111111111') && M.formatarCNPJ('10783898000175') === '10.783.898/0001-75', 'validação e formato do CNPJ');
 console.log(falhas ? `\n${falhas} falha(s)` : '\nTodos os cenários das obras passaram.');
 process.exit(falhas ? 1 : 0);

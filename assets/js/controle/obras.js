@@ -26,12 +26,12 @@ function carregarObras(forcar){
   })();
   return OB.carregando;
 }
-// relatórios de execuções (vigentes) dos anos em que as obras têm empenho, para empenhado e pago
+// relatórios de execuções (vigentes) do ano do empenho mais antigo das obras até o atual, para empenhado e pago
 async function carregarFinanceiroObras(){
   if(!podeVerPagina('integracoes') || !OB.obras || !OB.obras.length) return;
   if(!IG.lotes) await carregarLotesTG();
   if(!IG.lotes) return;
-  const anos = anosDosEmpenhos(OB.obras);
+  const anos = anosNecessarios(OB.obras, new Date().getFullYear());
   const lotes = anos.map(a => [a, loteVigente('execucao', Number(a))]).filter(([, l]) => l);
   const chave = lotes.map(([a, l]) => a + ':' + l.id).join('|');
   if(OB.fin && OB.finChave === chave) return;

@@ -127,7 +127,7 @@ const loteObrasVigente = lotes => (lotes || []).filter(l => l.status === 'ativo'
  * linhasPorAno: { ano: linhas do relatório de execuções daquele ano }. Para cada empenho, soma:
  *  empenhado: o empenhado no ano de emissão (o ano do número: 2024NE… → relatório de 2024);
  *  pago: o pago no ano de emissão mais os restos a pagar pagos nos anos seguintes.
- * Só entra o que foi importado; os anos que faltam ficam indicados na obra. */
+ * Só entra o que foi importado; os anos que faltam (da emissão até o ano atual) ficam indicados na obra. */
 function financeiroPorEmpenho(linhasPorAno){
   const m = new Map();
   Object.keys(linhasPorAno).forEach(ano => (linhasPorAno[ano] || []).forEach(x => {
@@ -152,12 +152,20 @@ function chaveNoTG(e, fin){
   return achadas.length === 1 ? achadas[0] : achadas.find(k => k.startsWith(OBRAS.UG_PADRAO)) || (achadas.length ? null : OBRAS.UG_PADRAO + e.chave);
 }
 const anosDosEmpenhos = obras => [...new Set(obras.flatMap(o => (o.empenhos || []).map(e => String(e.nr).slice(0, 4))).filter(a => /^\d{4}$/.test(a)))].sort();
-// valores de uma obra e os anos de emissão cujos relatórios de execução faltam no GEDI
-function financeiroDaObra(o, fin, anosImportados){
+// os relatórios de execuções de que as obras precisam: do ano de emissão do empenho mais antigo até o ano atual
+// (o pago de um empenho antigo aparece como restos a pagar nos relatórios dos anos seguintes)
+function anosNecessarios(obras, anoAtual){
+  const emissao = anosDosEmpenhos(obras).map(Number);
+  if(!emissao.length) return [];
+  const r = []; for(let a = emissao[0]; a <= anoAtual; a++) r.push(String(a));
+  return r;
+}
+// valores de uma obra e os anos (da emissão de cada empenho até o ano atual) cujos relatórios de execuções faltam no GEDI
+function financeiroDaObra(o, fin, anosImportados, anoAtual){
   let empenhado = 0, liquidado = 0, pago = 0; const chaves = [], faltam = new Set();
   (o.empenhos || []).forEach(e => {
-    const ano = String(e.nr).slice(0, 4);
-    if(!anosImportados.includes(ano)) faltam.add(ano);
+    const ano = Number(String(e.nr).slice(0, 4));
+    for(let a = ano; a <= anoAtual; a++) if(!anosImportados.includes(String(a))) faltam.add(String(a));
     const k = chaveNoTG(e, fin), f = k && fin.porNE.get(k);
     if(f){ chaves.push(k); empenhado += f.empenhado; liquidado += f.liquidado; pago += f.pago; }
   });
@@ -172,7 +180,7 @@ function montarObras(obras, fin, anosImportados, hoje){
   hoje = hoje || new Date();
   fin = fin || { porNE: new Map(), sufixo: new Map() };
   const lista = obras.map(o => {
-    const f = financeiroDaObra(o, fin, anosImportados || []);
+    const f = financeiroDaObra(o, fin, anosImportados || [], hoje.getFullYear());
     const dias = diasDesde(o.execucaoAtualizadaEm, hoje);
     return { ...o, fin: f, dias, faixa: faixaDaObra(o.execucaoFisica),
       pctPago: f.empenhado > 0 ? f.pago / f.empenhado : null,
