@@ -58,7 +58,7 @@ async function renderObras(){
     try { await carregarFinanceiroObras(); } catch(e){ console.warn('Obras · empenhos:', e); }
     if(paginaAtual !== 'obras') return;
   }
-  const vm = { ...calcularObras(), filtro: OB.filtro, comFinanceiro: !!OB.fin, veIntegracoes: podeVerPagina('obrasgov'),
+  const vm = { ...calcularObras(), filtro: OB.filtro, comFinanceiro: !!OB.fin,
     fonte: { atualizadaEm: OB.vigente.fonteAtualizadaEm, importadaEm: OB.vigente.em, execucao: OB.fin ? OB.fin.execucaoAte : null,
       calculadoEm: OB.fin ? OB.fin.calculadoEm : null } };
   el.innerHTML = htmlObras(vm) + '<div id="obPopup"></div>';
@@ -181,9 +181,9 @@ async function renderInicio(){
     tags.push({ rot: peca ? `Peça: ${peca.nome}` : 'Peça: sem versão publicada', cls: '', onclick: "switchPage('peca')", title: 'Abrir a Peça Orçamentária' });
     integracoes.push({ nome: 'Tesouro Gerencial', onclick: "switchPage('integracoes')", tags, auto: IG.auto ? IG.auto.agenda.ativa : null });
   }
-  if(veObras && podeVerPagina('obrasgov')){   // o Leitor de Obras não vê as integrações
+  if(veObras){   // o Leitor de Obras vê a etiqueta, sem o clique (não acessa a tela ObrasGov)
     const v = OB.vigente, recente = v && v.em && (Date.now() - v.em) < 8 * 864e5;
-    integracoes.push({ nome: 'ObrasGov', onclick: "switchPage('obrasgov')", auto: OB.auto ? OB.auto.agenda.ativa : null,
+    integracoes.push({ nome: 'ObrasGov', onclick: podeVerPagina('obrasgov') ? "switchPage('obrasgov')" : null, auto: OB.auto ? OB.auto.agenda.ativa : null,
       tags: [v ? { rot: `Obras até ${igData(v.fonteAtualizadaEm)}`, cls: recente ? 'ok' : 'pan-tag-falta', title: `Importado em ${igDataHora(v.em)}` } : { rot: 'Obras: sem importação', cls: 'pan-tag-falta' }] });
   }
   const temOrc = calc && ['dotacao', 'nc', 'execucao'].some(t => loteVigente(t, ano));
