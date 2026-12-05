@@ -16,7 +16,7 @@ function carregarObras(forcar){
   if(!OB.carregando) OB.carregando = (async () => {
     OB.erro = '';
     try {
-      const [lotes, auto] = await Promise.all([Repo.obras.listarLotes(), Repo.obras.lerAutomatica().catch(e => { console.warn('ObrasGov · agenda:', e); return { agenda: { ...OBRAS_AGENDA_PADRAO }, verificacoes: [] }; })]);
+      const [lotes, auto] = await Promise.all([Repo.obras.listarLotes(), !podeVerPagina('obrasgov') ? { agenda: { ...OBRAS_AGENDA_PADRAO }, verificacoes: [] } : Repo.obras.lerAutomatica().catch(e => { console.warn('ObrasGov · agenda:', e); return { agenda: { ...OBRAS_AGENDA_PADRAO }, verificacoes: [] }; })]);
       OB.vigente = loteObrasVigente(lotes);
       OB.obras = OB.vigente ? await Repo.obras.lerObras(OB.vigente.id) : [];
       OB.lotes = lotes; OB.auto = auto; OB.calc = null;
@@ -58,7 +58,7 @@ async function renderObras(){
     try { await carregarFinanceiroObras(); } catch(e){ console.warn('Obras · empenhos:', e); }
     if(paginaAtual !== 'obras') return;
   }
-  const vm = { ...calcularObras(), filtro: OB.filtro, comFinanceiro: !!OB.fin,
+  const vm = { ...calcularObras(), filtro: OB.filtro, comFinanceiro: !!OB.fin, veIntegracoes: podeVerPagina('obrasgov'),
     fonte: { atualizadaEm: OB.vigente.fonteAtualizadaEm, importadaEm: OB.vigente.em, execucao: OB.fin ? OB.fin.execucaoAte : null,
       calculadoEm: OB.fin ? OB.fin.calculadoEm : null } };
   el.innerHTML = htmlObras(vm) + '<div id="obPopup"></div>';
@@ -181,7 +181,7 @@ async function renderInicio(){
     tags.push({ rot: peca ? `Peça: ${peca.nome}` : 'Peça: sem versão publicada', cls: '', onclick: "switchPage('peca')", title: 'Abrir a Peça Orçamentária' });
     integracoes.push({ nome: 'Tesouro Gerencial', onclick: "switchPage('integracoes')", tags, auto: IG.auto ? IG.auto.agenda.ativa : null });
   }
-  if(veObras){
+  if(veObras && podeVerPagina('obrasgov')){   // o Leitor de Obras não vê as integrações
     const v = OB.vigente, recente = v && v.em && (Date.now() - v.em) < 8 * 864e5;
     integracoes.push({ nome: 'ObrasGov', onclick: "switchPage('obrasgov')", auto: OB.auto ? OB.auto.agenda.ativa : null,
       tags: [v ? { rot: `Obras até ${igData(v.fonteAtualizadaEm)}`, cls: recente ? 'ok' : 'pan-tag-falta', title: `Importado em ${igDataHora(v.em)}` } : { rot: 'Obras: sem importação', cls: 'pan-tag-falta' }] });

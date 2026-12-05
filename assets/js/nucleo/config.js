@@ -43,6 +43,8 @@ const PERFIS_COM_UNIDADES = ['gestor_planejamento', 'gestor_orcamento', 'registr
 const P_ORC = ['administrador', 'gestor_planejamento', 'gestor_orcamento', 'leitor_orcamentario_financeiro'];
 const P_RH = ['administrador', 'leitor_recursos_humanos'];
 const P_OBRAS = [...P_ORC, 'leitor_obras'];   // obras: quem lê o orçamento herda; o Leitor de Obras vê só as obras (IFPB inteiro)
+// Indicadores: todos os perfis de pessoas, menos o Leitor de Obras (que só tem o agrupador Obras)
+const P_INDICADORES = ['administrador', 'gestor_planejamento', 'gestor_orcamento', 'registrador_despesas', 'leitor_orcamentario_financeiro', 'leitor_recursos_humanos'];
 const P_GESTAO = ['administrador', 'gestor_planejamento', 'gestor_orcamento']; // gestores (histórico, IDs, contadores)
 const P_REGISTRO = ['administrador', 'gestor_planejamento', 'registrador_despesas']; // registram despesas
 const P_ADMIN = ['administrador'];
@@ -78,15 +80,15 @@ const MODULOS = [
   ] },
   { id: 'integracoes', titulo: 'Integrações', telas: [
     { pagina: 'integracoes', nome: 'Tesouro Gerencial', icone: 'integracoes', perfis: P_ORC },
-    { pagina: 'obrasgov', nome: 'ObrasGov', icone: 'obrasgov', perfis: P_OBRAS },
+    { pagina: 'obrasgov', nome: 'ObrasGov', icone: 'obrasgov', perfis: P_ORC },
   ] },
   { id: 'pessoal', titulo: 'Organização e Pessoal', telas: [
     { pagina: 'estrutura', nome: 'Estrutura Organizacional', icone: 'estrutura', perfis: P_RH },
     { pagina: 'funcoes', nome: 'Funções Gratificadas', icone: 'funcoes', perfis: P_RH },
   ] },
   { id: 'indicadores', titulo: 'Indicadores', telas: [
-    { pagina: 'indicadores', nome: 'Base', icone: 'base', perfis: null },
-    { pagina: 'historico', nome: 'Série Histórica', icone: 'serie', perfis: null },
+    { pagina: 'indicadores', nome: 'Base', icone: 'base', perfis: P_INDICADORES },
+    { pagina: 'historico', nome: 'Série Histórica', icone: 'serie', perfis: P_INDICADORES },
   ] },
   { id: 'analises', titulo: 'Análises Estratégicas', telas: [
     { pagina: 'pares', nome: 'Análise dos Pares', icone: 'pares', perfis: P_ORC, oculta: true },

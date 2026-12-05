@@ -473,7 +473,7 @@ service cloud.firestore {
     // agenda: o administrador liga/desliga, escolhe dias, horários e o CNPJ consultado e pede "Importar agora"; a conta
     // do GEDI lê e, ao atender o pedido, o limpa. estado e consultas: escritos só pela conta do GEDI.
     match /obras_automatica/agenda {
-      allow read: if leitorObras() || importador();
+      allow read: if leitorOrc() || importador();
       allow create, update: if (admin()
           && request.resource.data.keys().hasOnly(['ativa', 'dias', 'horarios', 'cnpj', 'atualizadoPor', 'atualizadoEm', 'pedido'])
           && ((request.resource.data.ativa is bool && request.resource.data.dias is list && request.resource.data.dias.size() <= 7
@@ -486,11 +486,11 @@ service cloud.firestore {
       allow delete: if false;
     }
     match /obras_automatica/estado {
-      allow read: if leitorObras() || importador();
+      allow read: if leitorOrc() || importador();
       allow create, update: if importador();
       allow delete: if false;
       match /verificacoes/{v} {
-        allow read: if leitorObras() || importador();
+        allow read: if leitorOrc() || importador();
         allow create: if importador();
         allow update, delete: if false;
       }
