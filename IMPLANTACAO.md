@@ -1,3 +1,32 @@
+# Atualização v6.14.0 · Perfil Leitor de Obras e Panorama das Obras (04/12/2026)
+
+## 1 · Firebase
+Publique o arquivo `firebase/firestore.rules` desta versão: Console do Firebase → Firestore Database → Regras → colar → **Publicar**. Ele traz o perfil novo e o resumo financeiro das obras (`obras_financeiro`).
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## 3 · Apps Script (conta do GEDI)
+Cole de novo o `automacao/importacao-automatica/Codigo.js` desta versão em `Código.gs` e salve. Não é preciso autorizar de novo. Em até 15 minutos o script grava o primeiro resumo financeiro das obras; até lá, o Panorama das Obras mostra a obra sem empenhado e pago.
+
+## 4 · Usuários
+Em Administração → Usuários, marque o perfil **Leitor de Obras** para quem deve acompanhar só as obras. Quem já lê o orçamento não precisa dele.
+
+## O que mudou
+- **Perfil Leitor de Obras**, com acesso ao IFPB inteiro:
+  - vê o Panorama das Obras completo e a seção Obras do Início, com as etiquetas das importações, que para ele não são clicáveis;
+  - no menu, só tem o agrupador Obras: não vê o orçamento, as Integrações nem os Indicadores.
+- **Empenhado e pago das obras** passam a vir de um resumo calculado pela conta do GEDI:
+  - o resumo é refeito quando muda a importação das obras ou alguma de execuções;
+  - ele só tem os empenhos das obras, e as regras do Firebase impedem o Leitor de Obras de ler os relatórios do Tesouro Gerencial;
+  - todos os perfis usam o mesmo resumo, e a tela abre mais rápido porque não baixa a execução inteira.
+- **Nomes:**
+  - no menu, os dois itens se chamam **Panorama**, e o agrupador (Orçamento ou Obras) distingue;
+  - os títulos das telas são **Panorama Orçamentário e Financeiro** e **Panorama das Obras**.
+- **Início:** para quem não vê o orçamento, o seletor de exercício fica desabilitado.
+
+---
+
 # Atualização v6.13.2 · Obras: pago de empenhos antigos (04/12/2026)
 
 ## 1 · Firebase

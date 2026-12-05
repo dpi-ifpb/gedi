@@ -1,4 +1,4 @@
-/* ================= Visão · Panorama do Orçamento =================
+/* ================= Visão · Panorama Orçamentário e Financeiro =================
  * Tela principal (resumo em cards, composição, gráfico, por ação, peça) e telas de detalhe:
  * sem direcionamento, execução por unidade, créditos de outros órgãos e o caminho do crédito numa UG.
  * Os cliques chamam o controle (panIr, panAbrirAcao, panFecharAcao, panOutrosVer, panOutrosBuscar).

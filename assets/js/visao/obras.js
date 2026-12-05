@@ -207,7 +207,7 @@ function htmlAgendaObras(vm){
       <li>Se a API não responder ou vier vazia, <b>nada é gravado</b>: a consulta fica registrada como falha e os dados anteriores continuam valendo.</li>
       <li>Se nada mudou desde a importação vigente, a consulta é registrada, mas não cria uma nova versão.</li>
       <li>Campos vazios no ObrasGov ficam vazios no GEDI: nada é estimado ou preenchido. A localização vem do ponto do mapa da obra (a longitude avulsa vem malformada em algumas obras).</li>
-      <li>Empenhado e pago não vêm do ObrasGov: a tela de Obras cruza os empenhos de cada obra com os relatórios de execuções do Tesouro Gerencial.</li>
+      <li>Empenhado e pago não vêm do ObrasGov: depois de cada importação (das obras ou de execuções), a conta do GEDI cruza os empenhos de cada obra com os relatórios de execuções do Tesouro Gerencial e grava um resumo só com os empenhos das obras, que o Panorama das Obras usa.</li>
     </ul>
 
     <h3 class="ig-h3 pan-sec">Últimas consultas</h3>

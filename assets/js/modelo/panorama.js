@@ -1,4 +1,4 @@
-/* ================= Modelo · Panorama do Orçamento =================
+/* ================= Modelo · Panorama Orçamentário e Financeiro =================
  * Junta os relatórios do Tesouro Gerencial (Integrações), as demandas priorizadas e a peça vigente:
  *   Crédito      = dotação atualizada do exercício (o que o IFPB tem para receber no ano),
  *                  dividida em indisponível (restrições externas: contingenciado e bloqueado) e disponível.

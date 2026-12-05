@@ -64,7 +64,7 @@ const MODULOS = [
     { pagina: 'ajuda', nome: 'Perguntas frequentes', icone: 'ajuda', perfis: null },
   ] },
   { id: 'orcamento', titulo: 'Orçamento', telas: [
-    { pagina: 'panorama', nome: 'Panorama', icone: 'panorama', perfis: P_ORC },
+    { pagina: 'panorama', nome: 'Panorama', icone: 'panorama', perfis: P_ORC },   // título: "Panorama Orçamentário e Financeiro"
     { pagina: 'peca', nome: 'Peça Orçamentária', icone: 'peca', perfis: P_ORC },
     { pagina: 'painelOrc', nome: 'Painel do Orçamento', icone: 'painel', perfis: P_ORC },
     { pagina: 'receitas', nome: 'Receitas', icone: 'receitas', perfis: P_ORC },
@@ -76,7 +76,7 @@ const MODULOS = [
     { pagina: 'extra', nome: 'Nova Distribuição de Custeio', perfis: P_ORC, oculta: true },
   ] },
   { id: 'obras', titulo: 'Obras', telas: [
-    { pagina: 'obras', nome: 'Obras', icone: 'obras', perfis: P_OBRAS },
+    { pagina: 'obras', nome: 'Panorama', icone: 'obras', perfis: P_OBRAS },   // no menu, o agrupador distingue; o título é "Panorama das Obras"
   ] },
   { id: 'integracoes', titulo: 'Integrações', telas: [
     { pagina: 'integracoes', nome: 'Tesouro Gerencial', icone: 'integracoes', perfis: P_ORC },

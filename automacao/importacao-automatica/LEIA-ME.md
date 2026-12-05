@@ -5,7 +5,9 @@ O script `Codigo.js` roda no **Google Apps Script** da conta institucional do GE
 - **Tesouro Gerencial** (agenda em Tesouro Gerencial → **Importação automática**): na hora marcada, ou quando alguém pede **Verificar agora**, lê as submissões novas na caixa de e-mail e importa os relatórios com o mesmo código do envio manual.
 - **Obras** (desde a versão 6.13; agenda em Integrações → ObrasGov → **Importação automática**): na hora marcada, ou quando o administrador pede **Importar agora**, consulta a API pública do ObrasGov e grava as obras do IFPB. A API não pede senha nem chave.
 
-Em cada acionamento roda uma importação só. O Tesouro Gerencial tem a vez; as obras ficam para o acionamento seguinte.
+- **Resumo financeiro das obras** (desde a 6.14): quando muda a importação das obras ou alguma importação de execuções do Tesouro Gerencial (inclusive as enviadas à mão), o script cruza os empenhos das obras com as execuções e grava um resumo só com esses empenhos. É o que o Panorama das Obras mostra como empenhado e pago, inclusive para o Leitor de Obras.
+
+Em cada acionamento roda uma coisa só: o Tesouro Gerencial tem a vez, depois as obras, depois o resumo financeiro.
 
 O script não guarda senha nem chave. Ele roda como a conta do GEDI e entra no GEDI com a identidade dela, no perfil **Importador automático**.
 
