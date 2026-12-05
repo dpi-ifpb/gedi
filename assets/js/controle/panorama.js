@@ -1,4 +1,4 @@
-/* ================= Controle · Panorama do Orçamento =================
+/* ================= Controle · Panorama Orçamentário e Financeiro =================
  * Escolhe o exercício e a tela (resumo ou um detalhe), carrega as importações vigentes (pelo
  * controle de Integrações), pede os números ao modelo (montarPanorama, caminhoDoCredito) e entrega
  * à visão. Os números ficam guardados enquanto nada muda, para ir e voltar entre as telas sem recalcular.

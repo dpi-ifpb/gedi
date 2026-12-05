@@ -63,13 +63,17 @@ function htmlObras(vm){
   const f = OB_FILTROS.find(x => x[0] === vm.filtro) || OB_FILTROS[0];
   const lista = vm.lista.filter(f[2]);
   const recente = vm.fonte.importadaEm && (Date.now() - vm.fonte.importadaEm) < 8 * 864e5;
-  const aviso = !vm.comFinanceiro ? '<p class="form-nota ig-nota">Empenhado e pago aparecem para quem vê os relatórios do Tesouro Gerencial.</p>'
-    : vm.faltamAnos.length ? `<div class="aviso-caixa aviso-cancelada"><strong>Faltam os relatórios de execuções de ${vm.faltamAnos.join(', ')}</strong><p>O empenhado de cada empenho vem do relatório do ano em que foi emitido, e o pago, desse ano e dos seguintes (restos a pagar). Sem esses relatórios no GEDI, o empenhado e o pago das obras em execução ficam menores do que são. Importe-os em Integrações → Tesouro Gerencial → Enviar arquivo: o GEDI reconhece o ano pelo próprio arquivo.</p></div>` : '';
+  const aviso = !vm.comFinanceiro ? '<p class="form-nota ig-nota">Empenhado e pago aparecem depois que a conta do GEDI cruzar as obras com os relatórios de execuções do Tesouro Gerencial (em até 15 minutos de uma importação).</p>'
+    : vm.faltamAnos.length ? `<div class="aviso-caixa aviso-cancelada"><strong>Faltam os relatórios de execuções de ${vm.faltamAnos.join(', ')}</strong><p>O empenhado de cada empenho vem do relatório do ano em que foi emitido, e o pago, desse ano e dos seguintes (restos a pagar). Sem esses relatórios no GEDI, o empenhado e o pago das obras em execução ficam menores do que são. ${podeVerPagina('integracoes') ? 'Eles são enviados em Integrações → Tesouro Gerencial → Enviar arquivo; o GEDI reconhece o ano pelo próprio arquivo.' : 'Os relatórios desses anos ainda não foram enviados ao GEDI.'}</p></div>` : '';
+  // etiquetas das integrações: todos veem a situação das importações; só quem acessa as telas de integração tem o clique
+  const tag = (cls, texto, pagina, title) => podeVerPagina(pagina)
+    ? `<button type="button" class="ig-chip pan-tag ${cls}" onclick="switchPage('${pagina}')" title="${escapeAttr(title)}">${texto}</button>`
+    : `<span class="ig-chip pan-tag ${cls}" title="${escapeAttr(title)}">${texto}</span>`;
   return `
     <h2 class="titulo-n2 pan-n2">Integrações</h2>
     <div class="pan-fontes pan-fontes-secao" role="group" aria-label="Dados importados">
-      <button type="button" class="ig-chip pan-tag ${recente ? 'ok' : 'pan-tag-falta'}" onclick="switchPage('obrasgov')" title="Importado em ${escapeAttr(igDataHora(vm.fonte.importadaEm))}">ObrasGov até ${obData(vm.fonte.atualizadaEm)}</button>
-      ${vm.comFinanceiro ? `<button type="button" class="ig-chip pan-tag ${vm.fonte.execucao ? 'ok' : 'pan-tag-falta'}" onclick="switchPage('integracoes')">${vm.fonte.execucao ? `Execução até ${igData(vm.fonte.execucao)}` : 'Execução: sem importação'}</button>` : ''}
+      ${tag(recente ? 'ok' : 'pan-tag-falta', `ObrasGov até ${obData(vm.fonte.atualizadaEm)}`, 'obrasgov', `Importado em ${igDataHora(vm.fonte.importadaEm)}`)}
+      ${vm.comFinanceiro ? tag(vm.fonte.execucao ? 'ok' : 'pan-tag-falta', vm.fonte.execucao ? `Execução até ${igData(vm.fonte.execucao)}` : 'Execução: sem importação', 'integracoes', `Empenhado e pago calculados em ${igDataHora(vm.fonte.calculadoEm)}`) : ''}
     </div>
 
     <h2 class="titulo-n2 pan-n2">Situação das obras</h2>
@@ -96,7 +100,7 @@ function htmlObras(vm){
         ${vm.comFinanceiro ? `<td>${obBarra(o.pctPago == null ? null : o.pctPago * 100, 'ob-pago')}${o.fin.empenhado ? `<div class="ob-atualizada ob-quebra">de ${fmtBRL(o.fin.empenhado)} empenhados${o.fin.faltam.length ? ` · sem ${o.fin.faltam.join(', ')}` : ''}</div>` : (o.empenhos || []).length ? '<div class="ob-atualizada ob-quebra">empenhos não encontrados no Tesouro Gerencial</div>' : ''}</td>` : ''}
       </tr>`).join('') || `<tr><td colspan="6" class="muted" style="padding:24px 26px;">Nenhuma obra nesta situação.</td></tr>`}</tbody>
     </table></div>
-    <p class="form-nota ig-nota">Investimento previsto, situação, execução física e localização vêm do ObrasGov. ${vm.comFinanceiro ? `Empenhado e pago vêm dos relatórios de execuções do Tesouro Gerencial importados no GEDI, pelos empenhos que o ObrasGov liga a cada obra: o empenhado no ano de emissão e o pago no ano de emissão mais os restos a pagar pagos depois. Pagamento = pago ÷ empenhado.${vm.compartilhados.size ? ` ${vm.compartilhados.size} empenho(s) aparecem em mais de uma obra: contam em cada obra, mas uma vez só nos totais.` : ''}` : ''}</p>`;
+    <p class="form-nota ig-nota">Investimento previsto, situação, execução física e localização vêm do ObrasGov. ${vm.comFinanceiro ? `Empenhado e pago vêm dos relatórios de execuções do Tesouro Gerencial importados no GEDI (cruzamento feito pela conta do GEDI em ${igDataHora(vm.fonte.calculadoEm)}), pelos empenhos que o ObrasGov liga a cada obra: o empenhado no ano de emissão e o pago no ano de emissão mais os restos a pagar pagos depois. Pagamento = pago ÷ empenhado.${vm.compartilhados.size ? ` ${vm.compartilhados.size} empenho(s) aparecem em mais de uma obra: contam em cada obra, mas uma vez só nos totais.` : ''}` : ''}</p>`;
 }
 
 function htmlPopupObra(o){
@@ -203,7 +207,7 @@ function htmlAgendaObras(vm){
       <li>Se a API não responder ou vier vazia, <b>nada é gravado</b>: a consulta fica registrada como falha e os dados anteriores continuam valendo.</li>
       <li>Se nada mudou desde a importação vigente, a consulta é registrada, mas não cria uma nova versão.</li>
       <li>Campos vazios no ObrasGov ficam vazios no GEDI: nada é estimado ou preenchido. A localização vem do ponto do mapa da obra (a longitude avulsa vem malformada em algumas obras).</li>
-      <li>Empenhado e pago não vêm do ObrasGov: a tela de Obras cruza os empenhos de cada obra com os relatórios de execuções do Tesouro Gerencial.</li>
+      <li>Empenhado e pago não vêm do ObrasGov: depois de cada importação (das obras ou de execuções), a conta do GEDI cruza os empenhos de cada obra com os relatórios de execuções do Tesouro Gerencial e grava um resumo só com os empenhos das obras, que o Panorama das Obras usa.</li>
     </ul>
 
     <h3 class="ig-h3 pan-sec">Últimas consultas</h3>
@@ -262,11 +266,11 @@ function htmlInicio(vm){
     <h2 class="titulo-n2 pan-n2">Integrações</h2>
     <div class="ini-integracoes">${vm.integracoes.map(g => `
       <div class="ini-int">
-        <div class="ini-int-cab"><button type="button" class="ini-int-nome" onclick="${g.onclick}">${escapeHtml(g.nome)}</button>
+        <div class="ini-int-cab">${g.onclick ? `<button type="button" class="ini-int-nome" onclick="${g.onclick}">${escapeHtml(g.nome)}</button>` : `<span class="ini-int-nome ini-int-sem-link">${escapeHtml(g.nome)}</span>`}
           ${g.auto == null ? '' : `<span class="ini-int-auto">importação automática ${g.auto ? 'ativa' : 'desativada'}</span>`}</div>
-        <div class="pan-fontes pan-fontes-secao" role="group" aria-label="${escapeAttr(g.nome)}">${g.tags.map(t => `<button type="button" class="ig-chip pan-tag ${t.cls || ''}" onclick="${t.onclick || g.onclick}"${t.title ? ` title="${escapeAttr(t.title)}"` : ''}>${escapeHtml(t.rot)}</button>`).join('')}</div>
+        <div class="pan-fontes pan-fontes-secao" role="group" aria-label="${escapeAttr(g.nome)}">${g.tags.map(t => (t.onclick || g.onclick) ? `<button type="button" class="ig-chip pan-tag ${t.cls || ''}" onclick="${t.onclick || g.onclick}"${t.title ? ` title="${escapeAttr(t.title)}"` : ''}>${escapeHtml(t.rot)}</button>` : `<span class="ig-chip pan-tag ${t.cls || ''}"${t.title ? ` title="${escapeAttr(t.title)}"` : ''}>${escapeHtml(t.rot)}</span>`).join('')}</div>
       </div>`).join('')}</div>` : '';
   if(!secOrc && !secObras && !secInt) return `<div class="state-box"><h3>Bem-vindo ao GEDI</h3><p>Use o menu ao lado para abrir as telas do seu perfil.</p></div>`;
   return `${secOrc}${secObras}${secInt}
-    <p class="form-nota ig-nota ini-nota">Clique num card ou numa etiqueta para abrir a tela com os detalhes. O orçamento segue o exercício escolhido no alto da tela e as unidades do seu perfil; as obras não dependem do exercício.</p>`;
+    <p class="form-nota ig-nota ini-nota">Clique num card${vm.integracoes.some(g => g.onclick) ? ' ou numa etiqueta' : ''} para abrir a tela com os detalhes.${secOrc ? ' O orçamento segue o exercício escolhido no alto da tela e as unidades do seu perfil.' : ''}${secObras && secOrc ? ' As obras não dependem do exercício.' : ''}</p>`;
 }

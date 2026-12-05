@@ -172,6 +172,28 @@ function financeiroDaObra(o, fin, anosImportados, anoAtual){
   return { empenhado, liquidado, pago, chaves, faltam: [...faltam].sort() };
 }
 
+/* ---------------- resumo financeiro das obras ----------------
+ * Calculado pela conta do GEDI (Apps Script) depois das importações e gravado em obras_financeiro/atual:
+ * só os empenhos das obras, com empenhado, liquidado e pago. Assim quem lê as obras (Leitor de Obras)
+ * vê esses valores sem ter acesso aos relatórios do Tesouro Gerencial. */
+function resumoFinanceiroObras(obras, fin){
+  const empenhos = {};
+  obras.forEach(o => (o.empenhos || []).forEach(e => {
+    const k = chaveNoTG(e, fin), f = k && fin.porNE.get(k);
+    if(f) empenhos[k] = { empenhado: f.empenhado, liquidado: f.liquidado, pago: f.pago };
+  }));
+  return empenhos;
+}
+// o resumo gravado → a mesma estrutura de financeiroPorEmpenho (para montarObras)
+function finDoResumo(empenhos){
+  const m = new Map(Object.keys(empenhos || {}).map(k => [k, empenhos[k]]));
+  const sufixo = new Map();
+  m.forEach((v, k) => { const s = k.slice(6); sufixo.set(s, [...(sufixo.get(s) || []), k]); });
+  return { porNE: m, sufixo };
+}
+// chave do cálculo: muda quando muda a importação das obras ou alguma importação de execuções usada
+const chaveFinanceiroObras = (loteObras, lotesExecucao) => [loteObras, ...lotesExecucao.map(([a, l]) => `${a}:${l.id}`)].join('|');
+
 /* ---------------- números das telas ---------------- */
 const diasDesde = (iso, hoje) => iso ? Math.floor((hoje - new Date(dataISO(iso) + 'T12:00:00')) / 864e5) : null;
 const faixaDaObra = pct => pct == null ? null : OBRAS.FAIXAS.find(f => pct < f.ate || (f.ate === 101 && pct >= 100));

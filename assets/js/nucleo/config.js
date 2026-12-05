@@ -27,6 +27,7 @@ const PERFIS = {
   registrador_despesas: 'Demandante de Despesas',
   leitor_orcamentario_financeiro: 'Leitor Orçamentário-Financeiro',
   leitor_recursos_humanos: 'Leitor de Recursos Humanos',
+  leitor_obras: 'Leitor de Obras',
   importador_automatico: 'Importador automático (conta do GEDI)',
 };
 
@@ -41,6 +42,9 @@ const PERFIS_LEGADO = {
 const PERFIS_COM_UNIDADES = ['gestor_planejamento', 'gestor_orcamento', 'registrador_despesas', 'leitor_orcamentario_financeiro'];
 const P_ORC = ['administrador', 'gestor_planejamento', 'gestor_orcamento', 'leitor_orcamentario_financeiro'];
 const P_RH = ['administrador', 'leitor_recursos_humanos'];
+const P_OBRAS = [...P_ORC, 'leitor_obras'];   // obras: quem lê o orçamento herda; o Leitor de Obras vê só as obras (IFPB inteiro)
+// Indicadores: todos os perfis de pessoas, menos o Leitor de Obras (que só tem o agrupador Obras)
+const P_INDICADORES = ['administrador', 'gestor_planejamento', 'gestor_orcamento', 'registrador_despesas', 'leitor_orcamentario_financeiro', 'leitor_recursos_humanos'];
 const P_GESTAO = ['administrador', 'gestor_planejamento', 'gestor_orcamento']; // gestores (histórico, IDs, contadores)
 const P_REGISTRO = ['administrador', 'gestor_planejamento', 'registrador_despesas']; // registram despesas
 const P_ADMIN = ['administrador'];
@@ -60,7 +64,7 @@ const MODULOS = [
     { pagina: 'ajuda', nome: 'Perguntas frequentes', icone: 'ajuda', perfis: null },
   ] },
   { id: 'orcamento', titulo: 'Orçamento', telas: [
-    { pagina: 'panorama', nome: 'Panorama', icone: 'panorama', perfis: P_ORC },
+    { pagina: 'panorama', nome: 'Panorama', icone: 'panorama', perfis: P_ORC },   // título: "Panorama Orçamentário e Financeiro"
     { pagina: 'peca', nome: 'Peça Orçamentária', icone: 'peca', perfis: P_ORC },
     { pagina: 'painelOrc', nome: 'Painel do Orçamento', icone: 'painel', perfis: P_ORC },
     { pagina: 'receitas', nome: 'Receitas', icone: 'receitas', perfis: P_ORC },
@@ -72,7 +76,7 @@ const MODULOS = [
     { pagina: 'extra', nome: 'Nova Distribuição de Custeio', perfis: P_ORC, oculta: true },
   ] },
   { id: 'obras', titulo: 'Obras', telas: [
-    { pagina: 'obras', nome: 'Obras', icone: 'obras', perfis: P_ORC },
+    { pagina: 'obras', nome: 'Panorama', icone: 'obras', perfis: P_OBRAS },   // no menu, o agrupador distingue; o título é "Panorama das Obras"
   ] },
   { id: 'integracoes', titulo: 'Integrações', telas: [
     { pagina: 'integracoes', nome: 'Tesouro Gerencial', icone: 'integracoes', perfis: P_ORC },
@@ -83,8 +87,8 @@ const MODULOS = [
     { pagina: 'funcoes', nome: 'Funções Gratificadas', icone: 'funcoes', perfis: P_RH },
   ] },
   { id: 'indicadores', titulo: 'Indicadores', telas: [
-    { pagina: 'indicadores', nome: 'Base', icone: 'base', perfis: null },
-    { pagina: 'historico', nome: 'Série Histórica', icone: 'serie', perfis: null },
+    { pagina: 'indicadores', nome: 'Base', icone: 'base', perfis: P_INDICADORES },
+    { pagina: 'historico', nome: 'Série Histórica', icone: 'serie', perfis: P_INDICADORES },
   ] },
   { id: 'analises', titulo: 'Análises Estratégicas', telas: [
     { pagina: 'pares', nome: 'Análise dos Pares', icone: 'pares', perfis: P_ORC, oculta: true },
