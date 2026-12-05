@@ -1,3 +1,20 @@
+# Atualização v6.13.2 · Obras: pago de empenhos antigos (04/12/2026)
+
+## 1 · Firebase
+Nada a fazer.
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## 3 · Recomendado
+Envie, pela aba Tesouro Gerencial → **Enviar arquivo**, os relatórios dos anos anteriores: dotações, créditos, execuções e execuções e eventos. Mande um arquivo por relatório e por ano; o GEDI reconhece o ano pelo próprio arquivo. Para as obras, bastam os de **execuções**, do ano do empenho mais antigo até o atual.
+
+## O que mudou
+- **Obras · pago de empenhos antigos.** O cruzamento passa a ler os relatórios de execuções de todos os anos, do empenho mais antigo das obras até o atual. Antes lia só os anos de emissão e perdia os restos a pagar pagos nos anos seguintes: um empenho de 2023 pago em 2024 e 2025 aparecia com o pago incompleto.
+- O aviso "Faltam os relatórios de execuções de…" passa a listar também os anos intermediários que faltam.
+
+---
+
 # Atualização v6.13.1 · CNPJ na configuração da importação das obras (03/12/2026)
 
 ## 1 · Firebase

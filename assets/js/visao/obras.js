@@ -64,7 +64,7 @@ function htmlObras(vm){
   const lista = vm.lista.filter(f[2]);
   const recente = vm.fonte.importadaEm && (Date.now() - vm.fonte.importadaEm) < 8 * 864e5;
   const aviso = !vm.comFinanceiro ? '<p class="form-nota ig-nota">Empenhado e pago aparecem para quem vê os relatórios do Tesouro Gerencial.</p>'
-    : vm.faltamAnos.length ? `<div class="aviso-caixa aviso-cancelada"><strong>Faltam os relatórios de execuções de ${vm.faltamAnos.join(', ')}</strong><p>As obras em execução têm empenhos emitidos nesses anos. Sem esses relatórios no GEDI, o empenhado e o pago delas ficam menores do que são: entram só os restos a pagar dos anos importados. Importe-os em Integrações → Tesouro Gerencial.</p></div>` : '';
+    : vm.faltamAnos.length ? `<div class="aviso-caixa aviso-cancelada"><strong>Faltam os relatórios de execuções de ${vm.faltamAnos.join(', ')}</strong><p>O empenhado de cada empenho vem do relatório do ano em que foi emitido, e o pago, desse ano e dos seguintes (restos a pagar). Sem esses relatórios no GEDI, o empenhado e o pago das obras em execução ficam menores do que são. Importe-os em Integrações → Tesouro Gerencial → Enviar arquivo: o GEDI reconhece o ano pelo próprio arquivo.</p></div>` : '';
   return `
     <h2 class="titulo-n2 pan-n2">Integrações</h2>
     <div class="pan-fontes pan-fontes-secao" role="group" aria-label="Dados importados">
