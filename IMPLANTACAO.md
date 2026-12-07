@@ -25,6 +25,7 @@ Faça o Merge do pull request.
   - arquivo idêntico: a data da etiqueta avança para o dia em que chegou (nada mudou até ele) e, ao passar o mouse, aparece "conferido em …, sem mudanças". Vale para a importação automática e para o envio manual de um arquivo idêntico;
   - no ObrasGov, a consulta sem mudanças também atualiza a data de atualização do ObrasGov mostrada na etiqueta.
 - **Panorama Orçamentário e Financeiro:** a seção **Integrações** passa para o fim da tela (como no Panorama das Obras), também no detalhe do crédito sem direcionamento.
+- **Verificações da importação automática:** quando todos os arquivos recebidos são idênticos aos já importados, a verificação mostra "todas idêntica(s), ignorada(s)" (com a quantidade); quando não chegou nenhum e-mail novo, mostra "nenhum e-mail novo" (antes, "nada novo").
 - **Cartão do usuário** (clique nas iniciais) no padrão dos popups: cabeçalho com o nome, E-mail, Perfis e Versão em chave/valor e o botão **Sair** à direita.
 
 ---

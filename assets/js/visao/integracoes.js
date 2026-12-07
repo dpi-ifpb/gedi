@@ -394,9 +394,11 @@ function htmlAbaAutomatica(vm){
     const p = [];
     if(x.importados) p.push(`<span class="ig-chip ok">${x.importados} importada(s)</span>`);
     if(x.revisao) p.push(`<span class="ig-chip alerta">${x.revisao} aguardando revisão</span>`);
-    if(x.identicos) p.push(`<span class="ig-chip">${x.identicos} idêntica(s), ignorada(s)</span>`);
+    const soIdenticos = x.identicos && !x.importados && !x.revisao && !(x.erros || []).length;
+    if(x.identicos) p.push(`<span class="ig-chip">${soIdenticos ? `todas idêntica(s), ignorada(s) · ${x.identicos}` : `${x.identicos} idêntica(s), ignorada(s)`}</span>`);
     if((x.erros || []).length) p.push(`<span class="ig-chip removido">${x.erros.length} erro(s)</span>`);
-    return p.join(' ') || '<span class="ig-chip">nada novo</span>';
+    // sem nenhum arquivo: nenhum e-mail novo do Tesouro Gerencial desde a verificação anterior
+    return p.join(' ') || '<span class="ig-chip">nenhum e-mail novo</span>';
   };
   return `
     <div class="kpi-row ig-auto-cards">
