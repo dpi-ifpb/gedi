@@ -29,7 +29,7 @@ async function prepararPanorama(el, pagina, semFiltros){
       for(const k of ['dot', 'nc', 'ex']) l[k] = v[k] ? await linhasDoLote(v[k]) : [];
     } catch(e){ mostrar(estadoErro(traduzirErro(e))); return null; }
     if(paginaAtual !== pagina || ano !== PAN.ano) return null;
-    NOMES_ACOES_TG = nomesAcoesTG(l);
+    juntarNomesAcoesTG(nomesAcoesTG(l));
     const lp = linhasDoPanorama(l);   // sem pessoal e dívida (GND 1, 2 e 6)
     PAN.bruto = { chave: base, l: lp, emendas: emendasDoExercicio(lp) };
     PAN.calc = null; PAN.calcInicio = null;

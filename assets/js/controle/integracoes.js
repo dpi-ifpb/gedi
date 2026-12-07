@@ -71,6 +71,24 @@ function renderTelaTG(){
   IG.ano = EXERCICIO.ano;
   if(IG.erro){ el.innerHTML = estadoErro(IG.erro); return; }
   t[1](el);
+  // nomes das ações (da dotação e dos próprios relatórios), sem depender de ter aberto o Panorama antes
+  carregarNomesAcoesTG().then(novos => { if(novos && TELAS_TG[paginaAtual] === t) t[1](el); });
+}
+// lê a dotação (e os créditos e a execução) do exercício uma vez e junta os nomes das ações; true se apareceu nome novo
+async function carregarNomesAcoesTG(){
+  const chave = ['dotacao', 'nc', 'execucao'].map(t => { const v = loteVigente(t, IG.ano); return v ? v.id : '-'; }).join('|');
+  if(IG.nomesAcoes === chave) return false;
+  IG.nomesAcoes = chave;
+  const antes = NOMES_ACOES_TG.size;
+  try {
+    const l = {};
+    for(const [k, t] of [['dot', 'dotacao'], ['nc', 'nc'], ['ex', 'execucao']]){
+      const v = loteVigente(t, IG.ano);
+      if(v && (t !== 'dotacao' || podeVerDotacao())) l[k] = await linhasDoLote(v);
+    }
+    juntarNomesAcoesTG(nomesAcoesTG(l));
+  } catch(e){ console.warn('nomes das ações:', e); }
+  return NOMES_ACOES_TG.size > antes;
 }
 function irAbaTG(aba){ IG.aba = aba; renderIntegracoes(); }
 // filtros das abas: grupo = dot | nc | ex

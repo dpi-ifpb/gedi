@@ -105,7 +105,7 @@ const TG = (() => {
       nome: 'Créditos',
       descricao: 'Provisões e destaques recebidos e concedidos pelas UGs do IFPB, por documento.',
       obrigatorios: ['NC - Dia Emissão', 'Documento Origem', 'UG Executora', 'Emitente - UG', 'Favorecido Doc.', 'Plano Orçamentário', 'Conta Contábil'],
-      opcionais: ['UG Responsável', 'Doc - Observação', 'Resultado Primário Lei', 'Natureza Despesa', 'PTRES', 'PI'],
+      opcionais: ['UG Responsável', 'Doc - Observação', 'Resultado Primário Lei', 'Natureza Despesa', 'PTRES', 'PI', 'Ação Governo'],
       chave: ['documento', 'ug', 'ugr', 'ugFavorecida', 'uo', 'acao', 'po', 'natureza', 'ptres', 'pi', 'conta'],
       substitui: true,
     },
@@ -113,7 +113,7 @@ const TG = (() => {
       nome: 'Execuções',
       descricao: 'Empenhado, liquidado, pago e restos a pagar das UGs do IFPB (órgão 26417), por dia, empenho e classificação.',
       obrigatorios: ['Dia Lançamento', 'NE CCor', 'UG Executora', 'Natureza Despesa Detalhada', 'Fonte SOF', 'Resultado Primário Lei', 'Plano Orçamentário'],
-      opcionais: ['NE CCor - Descrição', 'NE CCor - Núm. Processo', 'NE CCor - Favorecido', 'UG Responsável', 'PI'],
+      opcionais: ['NE CCor - Descrição', 'NE CCor - Núm. Processo', 'NE CCor - Favorecido', 'UG Responsável', 'PI', 'Ação Governo'],
       chave: ['dia', 'ne', 'ugr', 'natureza', 'pi', 'fonte', 'rp', 'uo', 'acao', 'po'],
       substitui: true,
     },
@@ -450,7 +450,7 @@ const TG = (() => {
           const linha = {
             dia: reg.dia, ne, ug: reg.ug || ne.slice(0, 6), ugNome: reg.ugNome || '', ugr: ugrDe({ ugr: reg.ugr, ug: reg.ug || ne.slice(0, 6) }), ugrNome: reg.ugrNome || '',
             natureza: reg.natureza || '', naturezaNome: reg.naturezaNome || '', pi: reg.pi && !/^-[89]$/.test(reg.pi) ? reg.pi : '', piNome: reg.piNome || '',
-            fonte: reg.fonte || '', rp: reg.rp || '', rpNome: reg.rpNome || '', uo: reg.uo || '', acao: reg.acao || '', po: reg.po || '', poNome: reg.poNome || '',
+            fonte: reg.fonte || '', rp: reg.rp || '', rpNome: reg.rpNome || '', uo: reg.uo || '', acao: reg.acao || reg.acao2 || '', acaoNome: reg.acaoNome || '', po: reg.po || '', poNome: reg.poNome || '',
             // privacidade: de pessoa física não se guarda CPF, nome nem o texto da descrição (só o ID do GEDI, se houver)
             descricao: pf ? idsGediDe(reg.descricao).join(' ') : (reg.descricao && !/^(nao se aplica|-[89])$/i.test(reg.descricao) ? mascararTexto(reg.descricao) : ''),
             processo: reg.processo && !/^-[89]$/.test(reg.processo) ? reg.processo : '',
@@ -490,7 +490,7 @@ const TG = (() => {
           dia: reg.dia, documento: reg.documento || '', observacao: reg.observacao || '',
           ugEmitente: reg.ugEmitente || '', ugEmitenteNome: reg.ugEmitenteNome || '',
           ug: reg.ug || '', ugNome: reg.ugNome || '', ugr: ugrDe(reg), ugrNome: reg.ugrNome || '', ugFavorecida: reg.ugFavorecida || '', ugFavorecidaNome: reg.ugFavorecidaNome || '',
-          rp: reg.rp || '', rpNome: reg.rpNome || '', uo: reg.uo || '', acao: reg.acao || '', po: reg.po || '', poNome: reg.poNome || '',
+          rp: reg.rp || '', rpNome: reg.rpNome || '', uo: reg.uo || '', acao: reg.acao || reg.acao2 || '', acaoNome: reg.acaoNome || '', po: reg.po || '', poNome: reg.poNome || '',
           natureza: reg.natureza || '', ptres: reg.ptres || '', pi: reg.pi || '', conta: reg.conta || '', contaNome: reg.contaNome || '', valor: v,
         };
         juntar(porChave, chaveDe(linha, rel.chave), linha, res, ['valor']);
@@ -564,8 +564,8 @@ const TG = (() => {
   // nomes (de UG, PO, evento…) ficam num dicionário à parte, para não repetir em cada linha
   const NOMES = {
     dotacao: [['evento', 'eventoNome'], ['ug', 'ugNome'], ['ugr', 'ugrNome'], ['rp', 'rpNome'], ['acao', 'acaoNome'], ['po', 'poNome', 'acao'], ['gnd', 'gndNome']],
-    nc: [['ugEmitente', 'ugEmitenteNome', null, 'ug'], ['ug', 'ugNome'], ['ugr', 'ugrNome'], ['ugFavorecida', 'ugFavorecidaNome', null, 'ug'], ['rp', 'rpNome'], ['po', 'poNome', 'acao'], ['conta', 'contaNome']],
-    execucao: [['ug', 'ugNome'], ['ugr', 'ugrNome'], ['natureza', 'naturezaNome'], ['pi', 'piNome'], ['rp', 'rpNome'], ['po', 'poNome', 'acao']],
+    nc: [['ugEmitente', 'ugEmitenteNome', null, 'ug'], ['ug', 'ugNome'], ['ugr', 'ugrNome'], ['ugFavorecida', 'ugFavorecidaNome', null, 'ug'], ['rp', 'rpNome'], ['acao', 'acaoNome'], ['po', 'poNome', 'acao'], ['conta', 'contaNome']],
+    execucao: [['ug', 'ugNome'], ['ugr', 'ugrNome'], ['natureza', 'naturezaNome'], ['pi', 'piNome'], ['rp', 'rpNome'], ['acao', 'acaoNome'], ['po', 'poNome', 'acao']],
     eventos: [['evento', 'eventoNome']],
   };
   function compactar(tipo, linhas){
