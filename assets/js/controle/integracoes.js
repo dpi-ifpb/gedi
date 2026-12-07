@@ -64,7 +64,7 @@ const TELAS_TG = { dotacoes: ['contentDotacoes', el => abaDotacao(el)], creditos
 // redesenha a tela aberta: uma das telas de dados ou a de Integrações
 function renderTelaTG(){
   const t = TELAS_TG[paginaAtual];
-  if(!t){ renderIntegracoes(); return; }
+  if(!t){ if(paginaAtual === 'integracoes') renderIntegracoes(); return; }   // carga pedida por outra tela (Início, Panorama): nada a desenhar aqui
   const el = document.getElementById(t[0]);
   if(!el || !podeVerPagina(paginaAtual)) return;
   if(!IG.lotes){ el.innerHTML = estadoCarregando('Carregando as importações do Tesouro Gerencial…'); carregarLotesTG(); return; }

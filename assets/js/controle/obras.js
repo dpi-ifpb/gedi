@@ -287,7 +287,13 @@ async function obImportarAgora(){
 
 /* ---------------- Início ---------------- */
 // cenários dos módulos que o usuário acessa; o orçamento segue o exercício do topo, as obras não têm exercício
+// o Início nunca fica em branco: uma falha ao montar o resumo aparece na tela (e no console)
 async function renderInicio(){
+  const el = document.getElementById('contentInicio');
+  try { await montarInicio(); }
+  catch(e){ console.error('Início:', e); if(el && paginaAtual === 'sobre') el.innerHTML = estadoErro(`Não foi possível montar o resumo: ${traduzirErro(e)}`); }
+}
+async function montarInicio(){
   const el = document.getElementById('contentInicio');
   if(!el) return;
   const veOrc = podeVerPagina('panorama'), veObras = podeVerPagina('obras');

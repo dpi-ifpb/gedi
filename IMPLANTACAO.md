@@ -1,3 +1,17 @@
+# Atualização v6.16.1 · Tela de entrada e Início (07/12/2026)
+
+## 1 · Firebase
+Nada a fazer.
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## O que mudou
+- **Tela de entrada:** sem o título GEDI e sem "DPI · Reitoria · IFPB"; a logo do IFPB e o login juntos, centralizados na vertical; o aviso de acesso restrito vem antes do botão **Entrar com o Google**; título do app num roxo mais escuro (#3D2463).
+- **Início:** se o resumo não puder ser montado, a tela mostra a mensagem do erro em vez de ficar vazia; a carga dos relatórios pedida pelo Início não redesenha mais a tela de Integrações.
+
+---
+
 # Atualização v6.16.0 · Menu Planejamento, filtros recolhíveis e filtros reiniciados ao sair (07/12/2026)
 
 ## 1 · Firebase
