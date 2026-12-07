@@ -16,7 +16,7 @@ Faça o Merge do pull request.
 - **Panorama das Obras:** os cards ficam sob o título de nível 2 **Resumo**; "Situação das obras" passa a se chamar **Situação**.
 - **Panorama Orçamentário:** "Composição e Execução Orçamentária" passa a se chamar **Composição e Execução**.
 - **Menu lateral:** a seta de rolar tem fundo branco com 50% de transparência.
-- **Tela de entrada:** título um pouco menor, na cor dos cabelos das personagens da ilustração (roxo médio), e ilustração com 900 px de largura e altura proporcional.
+- **Tela de entrada:** título um pouco menor, na cor dos cabelos das personagens da ilustração (roxo médio), e ilustração com 855 px de largura (10% menor) e altura proporcional.
 
 ---
 
