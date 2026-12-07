@@ -16,22 +16,18 @@
 .marca-nome{font-weight:800; font-size:22px; letter-spacing:.06em; color:var(--c1);}
 .marca-sub{font-family:'JetBrains Mono', ui-monospace, monospace; font-size:11.5px; letter-spacing:.14em; text-transform:uppercase; color:#6B5F69; margin-top:2px;}
 .entrada-tese{max-width:min(100%, 66rem); margin-top:0;}
-/* título na cor dos cabelos das personagens da ilustração (roxo médio) */
-.entrada-tese h1{font-size:clamp(34px, 2.8vw, 46px); line-height:1.1; font-weight:800; letter-spacing:0; color:var(--entrada-titulo, #54377A); text-wrap:balance;}
+/* título no roxo dos cabelos das personagens da ilustração, um tom mais escuro */
+.entrada-tese h1{font-size:clamp(34px, 2.8vw, 46px); line-height:1.1; font-weight:800; letter-spacing:0; color:var(--entrada-titulo, #3D2463); text-wrap:balance;}
 .entrada-tese p{margin-top:18px; font-size:18px; line-height:1.55; color:#5E5160; max-width:64ch; text-wrap:pretty;}
 /* ilustração recortada no desenho */
 .entrada-ilustracao{flex:none; display:block; margin:auto 0 0 -56px; width:min(855px, calc(100% + 56px)); height:auto;}   /* 855 px de largura (10% menor que os 950 px anteriores), altura proporcional, no pé da coluna */
 
-/* coluna branca: logo centralizada, maior e mais alta; formulário logo abaixo */
+/* coluna branca: logo e login juntos, centralizados na vertical; o aviso de acesso restrito vem antes do botão */
 .entrada-forma{flex:1 1 400px; min-width:0; box-sizing:border-box; padding:clamp(40px, 9vh, 96px) 32px clamp(32px, 9vh, 96px);
-  display:flex; flex-direction:column; align-items:center; background:#FFFFFF;}
+  display:flex; flex-direction:column; align-items:center; justify-content:center; background:#FFFFFF;}
 .forma-logo{display:block; height:108px; width:auto;}
-/* a logo fica no alto; o login desce para o pé da coluna */
-.forma-caixa{width:100%; max-width:380px; margin-top:auto; padding-top:32px;}
+.forma-caixa{width:100%; max-width:380px; margin-top:36px;}
 .forma-caixa h2{font-size:22px; font-weight:700; letter-spacing:.005em; color:var(--c1);}
-/* marca do GEDI no lugar do antigo “Entrar”, logo acima do botão */
-.forma-caixa .marca{margin-bottom:28px;}
-.forma-caixa .marca-nome{font-size:30px;}
 .auth-google-btn{
   margin-top:18px; display:flex; align-items:center; justify-content:center; gap:12px; width:100%; min-height:50px;
   background:#FFFFFF; border:1px solid var(--border); border-radius:10px; padding:12px 16px;
@@ -43,7 +39,7 @@
 .auth-loading::before{content:''; width:14px; height:14px; border-radius:50%; border:2px solid #C6B8E8; border-top-color:#5B4A8A; animation:auth-spin .7s linear infinite;}
 @keyframes auth-spin{to{transform:rotate(360deg);}}
 .auth-error{margin-top:16px; font-size:15px; color:#9B1C1C; background:#FDECEA; border-radius:10px; padding:10px 12px; line-height:1.45;}
-.aviso-acesso{margin-top:16px; display:flex; gap:10px; padding:12px 14px; border-radius:10px; background:var(--c4); color:#5A2E20; font-size:14px; line-height:1.5;}
+.aviso-acesso{margin-top:0; display:flex; gap:10px; padding:12px 14px; border-radius:10px; background:var(--c4); color:#5A2E20; font-size:14px; line-height:1.5;}
 .aviso-acesso svg{flex:none; margin-top:2px;}
 .rodape-forma{margin-top:28px; padding-top:16px; border-top:1px solid var(--border); font-size:14px; color:#6B5F69;}
 .rodape-forma a{color:var(--c2);}
