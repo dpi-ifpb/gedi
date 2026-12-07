@@ -31,7 +31,7 @@ function buildSimuladorFScreen(){
     .map(u => `<option value="${escapeAttr(u)}">${u} (RAP ${getRapAtual(u)!=null ? String(getRapAtual(u)).replace('.',',') : '—'})</option>`).join('');
 
   document.getElementById('contentSimuladorF').innerHTML = `
-    <div class="filter-bar">
+    <div class="filter-bar filtro-fixo">
       <div class="filter-field">
         <label>Unidade de referência</label>
         <select id="simFRef" onchange="onSimFRefChange()">${opts}</select>

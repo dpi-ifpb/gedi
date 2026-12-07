@@ -49,7 +49,7 @@ function buildSimuladorScreen(){
   const optsInst = outras.map(d => `<option value="${d.sigla}">${d.sigla} — ${d.nome}</option>`).join('');
 
   document.getElementById('contentSimulador').innerHTML = `
-    <div class="filter-bar">
+    <div class="filter-bar filtro-fixo">
       <div class="filter-field">
         <label>Copiar índices de</label>
         <select id="simCopiar" onchange="onSimCopiar()">

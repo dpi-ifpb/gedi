@@ -71,6 +71,24 @@ function renderTelaTG(){
   IG.ano = EXERCICIO.ano;
   if(IG.erro){ el.innerHTML = estadoErro(IG.erro); return; }
   t[1](el);
+  // nomes das ações (da dotação e dos próprios relatórios), sem depender de ter aberto o Panorama antes
+  carregarNomesAcoesTG().then(novos => { if(novos && TELAS_TG[paginaAtual] === t) t[1](el); });
+}
+// lê a dotação (e os créditos e a execução) do exercício uma vez e junta os nomes das ações; true se apareceu nome novo
+async function carregarNomesAcoesTG(){
+  const chave = ['dotacao', 'nc', 'execucao'].map(t => { const v = loteVigente(t, IG.ano); return v ? v.id : '-'; }).join('|');
+  if(IG.nomesAcoes === chave) return false;
+  IG.nomesAcoes = chave;
+  const antes = NOMES_ACOES_TG.size;
+  try {
+    const l = {};
+    for(const [k, t] of [['dot', 'dotacao'], ['nc', 'nc'], ['ex', 'execucao']]){
+      const v = loteVigente(t, IG.ano);
+      if(v && (t !== 'dotacao' || podeVerDotacao())) l[k] = await linhasDoLote(v);
+    }
+    juntarNomesAcoesTG(nomesAcoesTG(l));
+  } catch(e){ console.warn('nomes das ações:', e); }
+  return NOMES_ACOES_TG.size > antes;
 }
 function irAbaTG(aba){ IG.aba = aba; renderIntegracoes(); }
 // filtros das abas: grupo = dot | nc | ex
@@ -138,7 +156,13 @@ async function carregarAutomaticaTG(){
   IG.autoEdicao = { ativa: IG.auto.agenda.ativa, dias: [...IG.auto.agenda.dias], horarios: [...IG.auto.agenda.horarios] };
 }
 async function abaAutomatica(el){
-  if(!IG.auto){ el.innerHTML = estadoCarregando('Carregando a importação automática…'); await carregarAutomaticaTG(); if(IG.aba !== 'automatica') return; }
+  if(!IG.auto){
+    el.innerHTML = estadoCarregando('Carregando a importação automática…');
+    await carregarAutomaticaTG();
+    if(IG.aba !== 'automatica' || paginaAtual !== 'integracoes') return;
+    // a tela pode ter sido redesenhada durante a leitura: desenha no corpo atual
+    el = document.getElementById('igCorpo') || el;
+  }
   const ag = IG.auto.agenda, ed = IG.autoEdicao;
   el.innerHTML = htmlAbaAutomatica({ agenda: ag, estado: IG.auto.estado, verificacoes: IG.auto.verificacoes, edicao: ed,
     podeEditar: podeConfigurarAutomatica(), proxima: proximaVerificacao(ag), salvando: IG.autoSalvando,

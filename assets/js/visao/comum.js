@@ -62,13 +62,16 @@ function capitalizarNome(texto){
 }
 // descrição da ação (sem o código), capitalizada
 // nomes das ações lidos nos relatórios do Tesouro Gerencial (o controle do Panorama preenche): reserva da tabela de ações
+// nomes das ações vindos dos relatórios (dotação; créditos e execução quando trazem "Ação Governo"), de qualquer tela
 let NOMES_ACOES_TG = new Map();
+function juntarNomesAcoesTG(m){ m.forEach((nome, acao) => { if(nome && nome.length > (NOMES_ACOES_TG.get(acao) || '').length) NOMES_ACOES_TG.set(acao, nome); }); }
 function descricaoAcao(codigo){
   const a = TABELAS.acoes.find(x => x.codigo === codigo);
   const nome = a && a.descricao ? a.descricao : NOMES_ACOES_TG.get(codigo);
   return nome ? capitalizarNome(nome) : '';
 }
-const opcoesAcoes = (acoes, sel) => acoes.map(a => `<option value="${a}"${a === sel ? ' selected' : ''}>${a} · ${escapeHtml(descricaoAcao(a).slice(0, 70))}</option>`).join('');
+// ação sem nome no cadastro nem nos relatórios importados (em geral, crédito de outro órgão): diz isso, em vez de ficar em branco
+const opcoesAcoes = (acoes, sel) => acoes.map(a => `<option value="${a}"${a === sel ? ' selected' : ''}>${a} · ${escapeHtml(descricaoAcao(a).slice(0, 70) || 'sem nome nos relatórios importados')}</option>`).join('');
 // trilha (breadcrumb): itens = [{ rotulo, onclick? }]; o último é a tela atual
 const htmlTrilha = itens => itens.map((it, i) => {
   const ultimo = i === itens.length - 1;
