@@ -216,6 +216,7 @@ function htmlAbaDotacao(vm){
       <tbody>${linhasTab || `<tr><td colspan="10" class="muted" style="padding:24px 26px;">Nenhuma linha para os filtros.</td></tr>`}</tbody>
       <tfoot><tr><td>Total</td><td></td><td class="num">${fmtBRLCell(tot.inicial)}</td><td class="num">${fmtBRLCell(tot.suplementar)}</td><td class="num">${fmtBRLCell(tot.outros)}</td><td class="num">${fmtBRLCell(tot.cancelada)}</td><td class="num">${fmtBRLCell(tot.atualizada)}</td><td class="num">${fmtBRLCell(tot.indisponivel)}</td>${desc ? `<td class="num">${fmtBRLCell(tot.descentralizado)}</td><td class="num">${fmtBRLCell(tot.saldo)}</td>` : ''}</tr></tfoot>
     </table></div>
+    <p class="form-nota ig-nota">A dotação é do IFPB como um todo (sem divisão por unidade). O que cada unidade recebeu de crédito no ano, por resultado primário e mês a mês, está em <button type="button" class="link-tabela" onclick="switchPage('creditos')">Orçamento → Créditos</button>.</p>
     ${desc ? `<p class="form-nota ig-nota">Saldo na setorial = atualizada − indisponível − descentralizado. Inclui o que a Reitoria executa diretamente: os empenhos entram quando o relatório de execução for integrado.</p>` : ''}
     <h3 class="ig-h3 ig-sec">Linha do tempo da dotação</h3>
     <div class="filter-bar">
@@ -239,10 +240,13 @@ function htmlAbaNC(vm){
   return `
     <div class="filter-bar">
       <div class="filter-field"><label for="igNcAcao">Ação</label><select id="igNcAcao" onchange="igFiltro('nc', 'acao', this.value)"><option value="">Todas</option>${opcoesAcoes(m.acoes, f.acao)}</select></div>
+      <div class="filter-field"><label for="igNcRp">Resultado primário</label><select id="igNcRp" onchange="igFiltro('nc', 'rp', this.value)"><option value="">Todos</option>${m.rps.map(r => `<option value="${r}"${f.rp === r ? ' selected' : ''}>RP ${r} · ${escapeHtml(TG.RP_NOMES[r] || '')}</option>`).join('')}</select></div>
+      <div class="filter-field"><label for="igNcMes">Mês</label><select id="igNcMes" onchange="igFiltro('nc', 'mes', this.value)"><option value="">O ano todo</option>${MESES_NOMES.map((n, i) => { const v = String(i + 1).padStart(2, '0'); return `<option value="${v}"${f.mes === v ? ' selected' : ''}>${n}</option>`; }).join('')}</select></div>
       <div class="filter-field"><label for="igNcExt">Créditos de outros órgãos (destaques)</label><select id="igNcExt" onchange="igFiltro('nc', 'externos', this.value==='sim')"><option value="sim"${f.externos ? ' selected' : ''}>Incluir</option><option value="nao"${!f.externos ? ' selected' : ''}>Só o orçamento do IFPB (UO 26417)</option></select></div>
+      <button type="button" class="filter-clear" onclick="igLimparNC()">Limpar filtros</button>
     </div>
     ${htmlPendenciasTG(linhas, ano, 'créditos')}
-    <div class="result-count">Importação de ${igDataHora(v.em)} · dados até ${igData(v.resumo.cobreAte)} · ${igNum(v.resumo.documentos || 0)} notas de crédito · escolha uma UG para ver os documentos</div>
+    <div class="result-count">Importação de ${igDataHora(v.em)} · dados até ${igData(v.resumo.cobreAte)} · ${igNum(v.resumo.documentos || 0)} notas de crédito${f.mes ? ` · <b>${MESES_NOMES[Number(f.mes) - 1]}</b>` : ' · o ano todo'}${f.rp ? ` · <b>RP ${escapeHtml(f.rp)}</b>` : ''} · escolha uma UG para ver os documentos</div>
     <div class="panel"><table class="ig-ugs">
       <thead><tr><th>UG executora</th><th class="num th-center">Provisão recebida</th><th class="num th-center">Destaque recebido</th><th class="num th-center">Concedido</th><th class="num th-center">Crédito líquido</th><th class="num th-center">NCs</th></tr></thead>
       <tbody>${m.porUG.map(u => `<tr class="clicavel${u.chave === f.ug ? ' sel' : ''}" tabindex="0" onclick="igAlternar('nc', 'ug', '${u.chave}')" onkeydown="if(event.key==='Enter') this.click()">
@@ -251,6 +255,16 @@ function htmlAbaNC(vm){
         <td class="num">${igCel(u.provisaoConcedida + u.destaqueConcedido)}</td>
         <td class="num"><b>${fmtBRLCell(u.liquido)}</b></td><td class="num">${igNum(u.documentos)}</td></tr>`).join('')}</tbody>
       <tfoot><tr><td>Total</td><td class="num">${fmtBRLCell(tot.provisaoRecebida)}</td><td class="num">${fmtBRLCell(tot.destaqueRecebido)}</td><td class="num">${fmtBRLCell(tot.provisaoConcedida + tot.destaqueConcedido)}</td><td class="num">${fmtBRLCell(tot.liquido)}</td><td></td></tr></tfoot>
+    </table></div>
+    <h3 class="ig-h3 ig-sec">Crédito líquido por mês</h3>
+    <div class="result-count">${f.rp ? `RP ${escapeHtml(f.rp)} · ` : ''}${f.acao ? `ação ${escapeHtml(f.acao)} · ` : ''}valores em R$ · pelo dia de emissão da NC · o ano todo, mesmo com um mês escolhido</div>
+    <div class="panel ig-rolagem"><table class="ig-ugs ig-meses">
+      <thead><tr><th>UG · unidade</th>${m.meses.map(x => `<th class="num th-center">${MESES_NOMES[Number(x) - 1].slice(0, 3)}</th>`).join('')}<th class="num th-center">Total</th></tr></thead>
+      <tbody>${m.porUGAno.map(u => { const x = m.porMes.get(u.chave) || {}; return `<tr>
+        <th scope="row">${escapeHtml(u.rotulo)}</th>
+        ${m.meses.map(mm => `<td class="num${f.mes === mm ? ' ig-mes-sel' : ''}">${x[mm] ? igValor(x[mm]) : '<span class="muted">—</span>'}</td>`).join('')}
+        <td class="num"><b>${igValor(u.liquido)}</b></td></tr>`; }).join('')}</tbody>
+      <tfoot><tr><td class="ig-meses-rot">Total</td>${m.meses.map(mm => `<td class="num">${igValor(m.totMes[mm] || 0)}</td>`).join('')}<td class="num">${igValor(Object.values(m.totMes).reduce((a, b) => a + b, 0))}</td></tr></tfoot>
     </table></div>
     <p class="form-nota ig-nota">Crédito líquido = o que a UG recebeu menos o que concedeu, pela UG Executora de cada lançamento. Entre UGs do IFPB a soma se anula; o total é o que veio de outros órgãos. A Reitoria fica negativa porque a dotação dela chega pela LOA (tela Dotações), e não por nota de crédito.</p>
     ${ugSel ? `

@@ -285,3 +285,15 @@
 @media (max-width:560px){ .pan-sel-acao{flex:1 1 100%;} }
 .pan-tm-cab{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 20px; margin:28px 0 10px;}
 .pan-tm-cab .pan-graf-rot{margin:0;}
+
+/* Créditos: tabela por mês (rola na horizontal em telas estreitas) */
+.ig-rolagem{overflow-x:auto;}
+.ig-meses th, .ig-meses td{white-space:nowrap; font-size:13px; padding-left:10px; padding-right:10px;}
+.ig-meses tbody th{position:sticky; left:0; z-index:1; background:inherit; text-align:left; font-weight:600;}
+.ig-meses tfoot td{text-align:right;}
+.ig-meses tfoot td.ig-meses-rot{position:sticky; left:0; z-index:1; text-align:left;}
+.ig-meses tbody tr:nth-child(odd) th{background:#FFFFFF;}
+.ig-meses tbody tr:nth-child(even) th{background:#FAF6F2;}
+.ig-meses thead th:first-child{position:sticky; left:0; z-index:2;}
+.ig-meses td{font-variant-numeric:tabular-nums;}
+.ig-meses td.ig-mes-sel{background:#F4EFF8;}

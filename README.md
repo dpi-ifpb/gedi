@@ -311,7 +311,7 @@ A tela **Integrações → Tesouro Gerencial** recebe os relatórios, confere e 
 - **Vínculo NE → demanda:** ID do GEDI na descrição da NE; sem ele, o mesmo processo, quando o processo é de uma só demanda.
 - **Telas dos dados (desde a v6.15):** os dados importados ficam no módulo **Orçamento**, cada um numa tela, e não em Integrações (que fica só com Importações, Enviar arquivo, Importação automática e Como funciona):
   - **Dotações** (só visão sistêmica): dotação atualizada, indisponível por tipo, descentralizado pela setorial, saldo na setorial e a linha do tempo;
-  - **Créditos**: crédito líquido por UG e as notas de crédito de cada UG;
+  - **Créditos**: crédito líquido por UG e as notas de crédito de cada UG, com filtros de ação, resultado primário e mês, e a tabela do crédito líquido por UG e mês (pelo dia de emissão da NC);
   - **Execuções**: cards, conferência com os eventos e a tabela por unidade ou setor; o link leva aos empenhos com os mesmos filtros;
   - **Empenhos**: a lista com os mesmos filtros das Execuções (compartilhados); o clique num empenho abre o **detalhe em tela própria** (trilha Orçamento › Empenhos › Empenho …), com a classificação, a demanda ligada e a linha do tempo.
 - Análises: As UGs são ligadas às unidades pelo campo **UG** do cadastro de unidades.
@@ -428,6 +428,7 @@ O popup da obra é mais largo em telas grandes e lista cada empenho com o empenh
 - **Caixas de seleção:** a mesma seta, à mesma distância da borda direita (`--sel-seta-dir`), com o texto parando antes dela (`--sel-pad-dir`), em todos os selects.
 - **Menu lateral:** mais espaço antes de cada agrupador e menos entre os itens do mesmo agrupador. Dentro de cada agrupador, telas em ordem alfabética, com Panorama e painéis primeiro. A seta de rolar fica numa faixa própria, abaixo do fim do menu.
 - **Caixas de filtros** (`.filter-bar`, `nucleo/filtros.js`): recolhíveis pelo botão **Filtros** (ícone de controles deslizantes, com o número de filtros em uso); começam ocultas, a menos que já haja filtro em uso (vindo da tela anterior); ocultas, mostram o resumo dos filtros em uso. Sempre com **Limpar filtros**. Caixas que não são filtros levam `.filtro-fixo`. Filtros e exercício valem durante a sessão e voltam ao padrão ao sair.
+- **Tabelas ordenáveis** (`nucleo/ordenacao.js`): o título de cada coluna ordena a tabela pelo conteúdo (números em R$ e %, datas dd/mm/aaaa, textos sem diferenciar acentos); crescente/decrescente/original, seta só na coluna ordenada, linha de total no fim. Vale para toda tabela de lista simples; ficam de fora as com campos de edição, linhas de detalhe (colspan/rowspan), mais de um corpo ou `.sem-ordenacao`. Listas de unidades começam em ordem alfabética.
 - Links dos cards em itálico, na cor de destaque. Tabelas com cantos retos. Descrições usam toda a largura do conteúdo. Avisos que dependem das importações ficam nas tags, não em caixas de mensagem.
 
 **Arquitetura MVC (regra para todo o desenvolvimento).** Cada tela é dividida em três camadas, cada uma num arquivo e numa pasta:
