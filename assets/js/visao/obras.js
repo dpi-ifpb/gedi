@@ -27,24 +27,27 @@ function cardsObras(c, irPara, extras){
 /* ---------------- mapa da Paraíba ---------------- */
 // municípios do mapa (MAPA_PB, assets/js/dados/mapa-pb.js) + um marcador por obra, na cor da faixa de execução
 const OB_COORD_REF = { 'João Pessoa': [-7.1153, -34.861], 'Campina Grande': [-7.2306, -35.8811], 'Patos': [-7.0177, -37.2747], 'Sousa': [-6.7515, -38.2311], 'Cajazeiras': [-6.8897, -38.5577], 'Monteiro': [-7.8836, -37.1263] };
-function htmlMapaObras(lista){
+// zoom = { k, x, y } (escala e deslocamento, em unidades do viewBox). Os marcadores e os textos mantêm o tamanho na tela
+// ao aproximar (raio ÷ escala), para que obras próximas se separem.
+function htmlMapaObras(lista, zoom){
   if(typeof MAPA_PB === 'undefined') return `<div class="state-box"><div class="spinner"></div><h3>Carregando o mapa…</h3></div>`;
   const M = MAPA_PB, comObra = new Set(lista.map(o => String(o.codIbge)));
+  const z = zoom || { k: 1, x: 0, y: 0 };
   const visiveis = lista.filter(o => o.lat != null && o.lon != null);
   const semLocal = lista.length - visiveis.length;
   const mun = M.municipios.map(([cod, nome, d]) => `<path d="${d}" class="ob-mun${comObra.has(cod) ? ' ob-mun-obra' : ''}"><title>${escapeHtml(nome)}</title></path>`).join('');
   const refs = Object.keys(OB_COORD_REF).map(nome => {
     const [lat, lon] = OB_COORD_REF[nome], [x, y] = M.ponto(lon, lat);
-    return `<text x="${x.toFixed(1)}" y="${(y + 26).toFixed(1)}" class="ob-ref">${escapeHtml(nome)}</text>`;
+    return `<text x="${x.toFixed(1)}" y="${(y + 26 / z.k).toFixed(1)}" data-y="${y.toFixed(1)}" class="ob-ref" style="font-size:${(15 / z.k).toFixed(2)}px">${escapeHtml(nome)}</text>`;
   }).join('');
+  // dx, dy: afastamento na tela de obras que se sobrepõem — recalculado a cada zoom por obMapaAplicar (controle)
+  const pos = visiveis.map(o => { const [x, y] = M.ponto(o.lon, o.lat); return { o, x, y, r: 7 + Math.min(9, Math.sqrt((o.investimentoPrevisto || 0) / 1e6) * 2.6), dx: 0, dy: 0 }; });
   // maiores primeiro, para os pequenos ficarem por cima
-  const pins = visiveis.slice().sort((a, b) => (b.investimentoPrevisto || 0) - (a.investimentoPrevisto || 0)).map(o => {
-    const [x, y] = M.ponto(o.lon, o.lat);
-    const r = 7 + Math.min(9, Math.sqrt((o.investimentoPrevisto || 0) / 1e6) * 2.6);
+  const pins = pos.sort((a, b) => (b.o.investimentoPrevisto || 0) - (a.o.investimentoPrevisto || 0)).map(({ o, x, y, r, dx, dy }) => {
     const rot = `${o.nome || 'Obra'} · ${o.municipio || ''} · ${obPct(o.execucaoFisica)} executada`;
     return `<g class="ob-pin ${o.faixa ? o.faixa.cls : 'of0'}${o.situacao === 'Paralisada' ? ' ob-pin-paralisada' : ''}" tabindex="0" role="button" aria-label="${escapeAttr(rot)}"
-      onclick="obAbrirObra('${escapeAttr(o.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();obAbrirObra('${escapeAttr(o.id)}')}">
-      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}"/><title>${escapeHtml(rot)}</title></g>`;
+      onclick="obPinClique(event, '${escapeAttr(o.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();obAbrirObra('${escapeAttr(o.id)}')}">
+      <circle cx="${(x + dx / z.k).toFixed(2)}" cy="${(y + dy / z.k).toFixed(2)}" r="${(r / z.k).toFixed(2)}" data-r="${r.toFixed(2)}" data-x="${x.toFixed(2)}" data-y="${y.toFixed(2)}" data-dx="${dx.toFixed(2)}" data-dy="${dy.toFixed(2)}"/><title>${escapeHtml(rot)}</title></g>`;
   }).join('');
   const leg = [...OBRAS.FAIXAS.map(f => `<span class="ob-leg"><i class="ob-leg-pt ${f.cls}"></i>${f.rotulo}</span>`),
     `<span class="ob-leg"><i class="ob-leg-pt of0"></i>sem execução informada</span>`,
@@ -52,8 +55,17 @@ function htmlMapaObras(lista){
   return `<div class="panel ob-mapa-box">
       <div class="ob-mapa-cab"><span class="pan-graf-rot">Execução física · ${visiveis.length} ${visiveis.length === 1 ? 'obra' : 'obras'} no mapa${semLocal ? ` · ${semLocal} sem localização no ObrasGov` : ''}</span>
         <span class="pan-graf-rot ob-mapa-dica">tamanho = investimento previsto · clique numa obra para ver os dados</span></div>
-      <svg class="ob-mapa" viewBox="-12 -12 ${M.largura + 24} ${M.altura + 24}" role="group" aria-label="Mapa da Paraíba com as obras do IFPB">${mun}${refs}${pins}</svg>
-      <div class="ob-legenda">${leg}</div>
+      <div class="ob-mapa-area">
+        <svg class="ob-mapa" id="obMapa" viewBox="-12 -12 ${M.largura + 24} ${M.altura + 24}" role="group" aria-label="Mapa da Paraíba com as obras do IFPB. Use os botões de zoom para aproximar."
+          data-k="${z.k}"><g id="obMapaZoom" transform="translate(${z.x.toFixed(2)} ${z.y.toFixed(2)}) scale(${z.k})">${mun}${refs}${pins}</g></svg>
+        <div class="ob-zoom" role="group" aria-label="Zoom do mapa">
+          <button type="button" class="ob-zoom-b" onclick="obMapaZoomBotao(1.6)" aria-label="Aproximar" title="Aproximar">+</button>
+          <button type="button" class="ob-zoom-b" onclick="obMapaZoomBotao(1 / 1.6)" aria-label="Afastar" title="Afastar"${z.k <= 1 ? ' disabled' : ''}>−</button>
+          <button type="button" class="ob-zoom-b ob-zoom-rest" onclick="obMapaZoomRestaurar()" aria-label="Ver o estado inteiro" title="Ver o estado inteiro"${z.k <= 1 ? ' disabled' : ''}>⤢</button>
+        </div>
+      </div>
+      <div class="ob-mapa-rodape"><div class="ob-legenda">${leg}</div>
+        <span class="ob-mapa-ajuda">Aproxime com os botões, com duplo clique ou com <kbd>Ctrl</kbd> + rolagem (no celular, com dois dedos); arraste para mover.</span></div>
     </div>`;
 }
 
@@ -103,7 +115,7 @@ function htmlObras(vm){
     <h2 class="titulo-n2 pan-n2">Situação das obras</h2>
     <div class="seg ob-seg" role="group" aria-label="Situação das obras mostradas no mapa e na tabela">${OB_FILTROS.map(([id, rot, teste]) =>
       `<button type="button" class="seg-b${f[0] === id ? ' ativa' : ''}" aria-pressed="${f[0] === id}" onclick="obFiltro('${id}')">${rot} <span class="ob-seg-n">${vm.lista.filter(teste).length}</span></button>`).join('')}</div>
-    ${htmlMapaObras(lista)}
+    ${htmlMapaObras(lista, vm.zoom)}
     <div class="result-count ob-tab-cab">${lista.length} ${lista.length === 1 ? 'obra' : 'obras'} · ordenadas pelo investimento previsto</div>
     <div class="panel ob-tabela-box"><table class="ob-tabela">
       <thead><tr><th class="ob-col-sit"><span class="sr-only">Situação</span></th><th>Obra</th><th>Município</th><th class="num th-center">Investimento previsto</th>${fin ? '<th class="num th-center">Empenhado</th><th class="num th-center">Pago</th>' : ''}<th class="th-center">Execução física</th></tr></thead>

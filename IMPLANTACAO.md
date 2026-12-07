@@ -1,3 +1,24 @@
+# Atualização v6.14.3 · Zoom no mapa das obras (07/12/2026)
+
+## 1 · Firebase
+Nada a fazer.
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## O que mudou
+- **Zoom no mapa do Panorama das Obras** (até 16×):
+  - botões **+**, **−** e **⤢** (ver o estado inteiro) no canto do mapa;
+  - duplo clique aproxima no ponto clicado (com Shift, afasta);
+  - **Ctrl + rolagem** aproxima onde está o cursor; a rolagem sozinha continua rolando a página;
+  - no celular, com dois dedos;
+  - com o mapa aproximado, arrastar move o mapa (arrastar não abre a obra).
+- **Os círculos mantêm o tamanho na tela** ao aproximar; assim, obras próximas se afastam umas das outras.
+- **Obras sobrepostas ficam lado a lado:** quando os círculos se cobririam, as obras são postas em roda em volta do ponto comum, sem sobreposição; ao aproximar, cada uma volta ao seu lugar. Obras com as mesmas coordenadas (o mesmo campus) ficam sempre em roda.
+- O zoom é mantido ao trocar o filtro (Em execução, Paralisadas…).
+
+---
+
 # Atualização v6.14.2 · Panorama das Obras: ordem, tabela, atraso (07/12/2026)
 
 ## 1 · Firebase
