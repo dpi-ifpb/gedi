@@ -326,3 +326,12 @@ button.tm-bloco:focus-visible{outline:none;} button.tm-bloco:focus-visible .tm-i
 .filtros-n[hidden]{display:none;}
 .filtros-resumo{font-size:13px; color:#6B5F69; min-width:0; overflow-wrap:anywhere;}
 .filtros-resumo:empty{display:none;}
+
+/* ---------- tabelas ordenáveis pela coluna (nucleo/ordenacao.js) ---------- */
+.tab-ordenavel thead tr:last-child th[tabindex]{cursor:pointer; user-select:none;}
+.tab-ordenavel thead tr:last-child th[tabindex]:hover{text-decoration:underline; text-underline-offset:3px;}
+.tab-ordenavel thead tr:last-child th[tabindex]:focus-visible{outline:2px solid #FFFFFF; outline-offset:-4px;}
+/* a seta aparece só na coluna ordenada (sem alargar as demais colunas) */
+.tab-ordenavel thead th[aria-sort="ascending"]::after, .tab-ordenavel thead th[aria-sort="descending"]::after{content:''; display:inline-block; width:0; height:0;
+  margin-left:5px; vertical-align:middle; border-left:4px solid transparent; border-right:4px solid transparent; border-top:5px solid currentColor;}
+.tab-ordenavel thead th[aria-sort="ascending"]::after{border-top:0; border-bottom:5px solid currentColor;}

@@ -289,7 +289,9 @@
 /* Créditos: tabela por mês (rola na horizontal em telas estreitas) */
 .ig-rolagem{overflow-x:auto;}
 .ig-meses th, .ig-meses td{white-space:nowrap; font-size:13px; padding-left:10px; padding-right:10px;}
-.ig-meses tbody th, .ig-meses tfoot th{position:sticky; left:0; z-index:1; background:inherit; text-align:left; font-weight:600;}
+.ig-meses tbody th{position:sticky; left:0; z-index:1; background:inherit; text-align:left; font-weight:600;}
+.ig-meses tfoot td{text-align:right;}
+.ig-meses tfoot td.ig-meses-rot{position:sticky; left:0; z-index:1; text-align:left;}
 .ig-meses tbody tr:nth-child(odd) th{background:#FFFFFF;}
 .ig-meses tbody tr:nth-child(even) th{background:#FAF6F2;}
 .ig-meses thead th:first-child{position:sticky; left:0; z-index:2;}

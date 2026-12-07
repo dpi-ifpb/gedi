@@ -87,6 +87,7 @@ function switchPage(page){
     if(pg) pg.style.display = (p === page) ? 'block' : 'none';
   });
   if(typeof filtrosNovaTela === 'function') filtrosNovaTela(page);   // caixas de filtros voltam ao padrão
+  if(typeof ordenacaoNovaTela === 'function') ordenacaoNovaTela(page);   // tabelas voltam à ordem padrão
   paginaAtual = page;
   if(page === 'ajuda' && typeof renderAjuda === 'function') renderAjuda();
   if(page === 'integracoes' && typeof renderIntegracoes === 'function') renderIntegracoes();

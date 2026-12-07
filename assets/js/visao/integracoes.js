@@ -264,7 +264,7 @@ function htmlAbaNC(vm){
         <th scope="row">${escapeHtml(u.rotulo)}</th>
         ${m.meses.map(mm => `<td class="num${f.mes === mm ? ' ig-mes-sel' : ''}">${x[mm] ? igValor(x[mm]) : '<span class="muted">—</span>'}</td>`).join('')}
         <td class="num"><b>${igValor(u.liquido)}</b></td></tr>`; }).join('')}</tbody>
-      <tfoot><tr><th scope="row">Total</th>${m.meses.map(mm => `<td class="num">${igValor(m.totMes[mm] || 0)}</td>`).join('')}<td class="num">${igValor(Object.values(m.totMes).reduce((a, b) => a + b, 0))}</td></tr></tfoot>
+      <tfoot><tr><td class="ig-meses-rot">Total</td>${m.meses.map(mm => `<td class="num">${igValor(m.totMes[mm] || 0)}</td>`).join('')}<td class="num">${igValor(Object.values(m.totMes).reduce((a, b) => a + b, 0))}</td></tr></tfoot>
     </table></div>
     <p class="form-nota ig-nota">Crédito líquido = o que a UG recebeu menos o que concedeu, pela UG Executora de cada lançamento. Entre UGs do IFPB a soma se anula; o total é o que veio de outros órgãos. A Reitoria fica negativa porque a dotação dela chega pela LOA (tela Dotações), e não por nota de crédito.</p>
     ${ugSel ? `

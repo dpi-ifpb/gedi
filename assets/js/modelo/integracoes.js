@@ -252,7 +252,10 @@ function modeloNC(linhas, f, ano, vis){
     const cad = TABELAS.unidades.find(c => c.ug === u.ug);
     return x.unidade ? `${u.ug} · ${nomeUnidade(x.unidade)}` : cad ? `${u.ug} · ${cad.nome} (fora do IFPB em ${ano})` : `${u.ug} · sem unidade cadastrada`;
   };
-  const porUG = TG.creditoPorUG(linhas, { filtro }).sort((a, b) => b.liquido - a.liquido).map(u => ({ ...u, rotulo: rotulo(u) }));
+  // listas em ordem alfabética do nome da unidade
+  const nomeOrd = u => { const x = unidadeDaExecucao(u.ug, u.ugr, ano); return String((x.unidade && nomeUnidade(x.unidade)) || u.rotulo.split(' · ')[1] || u.rotulo); };
+  const alfabetica = (a, b) => nomeOrd(a).localeCompare(nomeOrd(b), 'pt-BR') || a.rotulo.localeCompare(b.rotulo, 'pt-BR');
+  const porUG = TG.creditoPorUG(linhas, { filtro }).map(u => ({ ...u, rotulo: rotulo(u) })).sort(alfabetica);
   const tot = porUG.reduce((t, u) => { ['provisaoRecebida', 'destaqueRecebido', 'provisaoConcedida', 'destaqueConcedido', 'liquido'].forEach(k => t[k] += u[k]); return t; },
     { provisaoRecebida: 0, destaqueRecebido: 0, provisaoConcedida: 0, destaqueConcedido: 0, liquido: 0 });
   const docs = f.ug ? linhas.filter(l => `${l.ug}|${l.ugr || ''}` === f.ug && filtro(l)).sort((a, b) => b.dia.localeCompare(a.dia) || a.documento.localeCompare(b.documento)) : [];
@@ -270,7 +273,7 @@ function modeloNC(linhas, f, ano, vis){
   return { porUG, tot, docs, ugSel: porUG.find(u => u.chave === f.ug) || null, acoes: [...new Set(linhas.map(l => l.acao))].sort(),
     rps: [...new Set(linhas.map(l => String(l.rp)).filter(r => r && r !== 'undefined'))].sort(), meses, porMes, totMes,
     // UGs que aparecem na tabela por mês (com algum valor no ano, mesmo fora do mês escolhido)
-    porUGAno: TG.creditoPorUG(linhas, { filtro: filtroSemMes }).sort((a, b) => b.liquido - a.liquido).map(u => ({ ...u, rotulo: rotulo(u) })) };
+    porUGAno: TG.creditoPorUG(linhas, { filtro: filtroSemMes }).map(u => ({ ...u, rotulo: rotulo(u) })).sort(alfabetica) };
 }
 
 /* ---------------- telas Execuções e Empenhos ---------------- */
