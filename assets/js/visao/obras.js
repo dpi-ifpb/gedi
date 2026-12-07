@@ -103,13 +103,14 @@ function htmlObras(vm){
   };
   const presentes = [...new Set(lista.map(o => o.situacao))];
   return `
+    <h2 class="titulo-n2 pan-n2">Resumo</h2>
     <div class="kpi-row pan-kpis ob-kpis">${cardsObras(c, false, {
       pago: fin ? obCard('Pago nas obras em execução', fmtBRL(c.pago), `${igPct(c.pago, c.empenhado)} do empenhado (${fmtBRL(c.empenhado)})`) : '',
       atraso: obCardAtraso(c) })}
     </div>
     ${aviso}
 
-    <h2 class="titulo-n2 pan-n2">Situação das obras</h2>
+    <h2 class="titulo-n2 pan-n2">Situação</h2>
     <div class="seg ob-seg" role="group" aria-label="Situação das obras mostradas no mapa e na tabela">${OB_FILTROS.map(([id, rot, teste]) =>
       `<button type="button" class="seg-b${f[0] === id ? ' ativa' : ''}" aria-pressed="${f[0] === id}" onclick="obFiltro('${id}')">${rot} <span class="ob-seg-n">${vm.lista.filter(teste).length}</span></button>`).join('')}</div>
     ${htmlMapaObras(lista, vm.zoom)}

@@ -79,6 +79,8 @@ function temPerfil(lista){
   return PERFIS_ATUAIS.some(p => lista.includes(p));
 }
 function podeVerPagina(page){
+  const t = TELA_DA_PAGINA[page];
+  if(t && t.visaoSistemica && !visaoSistemicaOrc()) return false;   // ex.: Dotações (o orçamento sem divisão por unidade)
   return temPerfil(PAGINAS_PERFIS.hasOwnProperty(page) ? PAGINAS_PERFIS[page] : null);
 }
 
