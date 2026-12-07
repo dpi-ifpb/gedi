@@ -86,6 +86,7 @@ function switchPage(page){
     const pg = document.getElementById('page-' + p);
     if(pg) pg.style.display = (p === page) ? 'block' : 'none';
   });
+  if(typeof filtrosNovaTela === 'function') filtrosNovaTela(page);   // caixas de filtros voltam ao padrão
   paginaAtual = page;
   if(page === 'ajuda' && typeof renderAjuda === 'function') renderAjuda();
   if(page === 'integracoes' && typeof renderIntegracoes === 'function') renderIntegracoes();

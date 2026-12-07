@@ -1,3 +1,21 @@
+# Atualização v6.16.0 · Menu Planejamento, filtros recolhíveis e filtros reiniciados ao sair (07/12/2026)
+
+## 1 · Firebase
+Nada a fazer.
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## O que mudou
+- **Novo agrupamento Planejamento**, antes de Orçamento: Painel do Orçamento, Demandas, Formação do Orçamento e Transferências.
+- **Ordem do menu:** dentro de cada agrupamento, em ordem alfabética; Panorama e painéis vêm primeiro.
+- **Caixas de filtros recolhíveis** em todas as telas: o botão **Filtros** (ícone de controles deslizantes) mostra ou oculta a caixa. Ela começa oculta, a menos que já tenha filtro em uso vindo da tela anterior; oculta, mostra o número e o resumo dos filtros em uso.
+- **Panorama Orçamentário** (e as telas de detalhe): os filtros na caixa padrão, com **Limpar filtros**; no crédito sem direcionamento, unidade e ação na mesma caixa.
+- **Filtros reiniciados ao sair:** o exercício e os filtros guardados valem só durante a sessão; ao sair ou trocar de usuário, voltam ao padrão (ano corrente, sem filtros).
+- **Menu lateral:** enquanto a seta de rolar aparece, o menu termina acima dela, sem que a seta cubra itens.
+
+---
+
 # Atualização v6.15.0 · Telas de Dotações, Créditos, Execuções e Empenhos no Orçamento (07/12/2026)
 
 ## 1 · Firebase

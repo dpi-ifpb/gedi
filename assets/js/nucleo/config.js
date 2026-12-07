@@ -63,19 +63,22 @@ const MODULOS = [
     { pagina: 'sobre', nome: 'Início', icone: 'inicio', perfis: null },
     { pagina: 'ajuda', nome: 'Perguntas frequentes', icone: 'ajuda', perfis: null },
   ] },
+  // Dentro de cada agrupamento, as telas em ordem alfabética; Panorama e painéis vêm primeiro.
+  { id: 'planejamento', titulo: 'Planejamento', telas: [
+    { pagina: 'painelOrc', nome: 'Painel do Orçamento', icone: 'painel', perfis: P_ORC },
+    { pagina: 'lista', nome: 'Demandas', icone: 'despesas', perfis: [...P_ORC, 'registrador_despesas'], contador: 'navListaBadge' },
+    { pagina: 'formacao', nome: 'Formação do Orçamento', icone: 'formacao', perfis: P_ORC },
+    { pagina: 'transferencias', nome: 'Transferências', icone: 'transferencias', perfis: P_ORC },
+  ] },
   { id: 'orcamento', titulo: 'Orçamento', telas: [
     { pagina: 'panorama', nome: 'Panorama', icone: 'panorama', perfis: P_ORC },   // título: "Panorama Orçamentário e Financeiro"
-    { pagina: 'peca', nome: 'Peça Orçamentária', icone: 'peca', perfis: P_ORC },
     // dados do Tesouro Gerencial (importados em Integrações → Tesouro Gerencial); a dotação só na visão sistêmica
-    { pagina: 'dotacoes', nome: 'Dotações', icone: 'dotacoes', perfis: P_ORC, visaoSistemica: true },
     { pagina: 'creditos', nome: 'Créditos', icone: 'creditos', perfis: P_ORC },
-    { pagina: 'execucoes', nome: 'Execuções', icone: 'execucoes', perfis: P_ORC },
+    { pagina: 'dotacoes', nome: 'Dotações', icone: 'dotacoes', perfis: P_ORC, visaoSistemica: true },
     { pagina: 'empenhos', nome: 'Empenhos', icone: 'empenhos', perfis: P_ORC },
-    { pagina: 'painelOrc', nome: 'Painel do Orçamento', icone: 'painel', perfis: P_ORC },
+    { pagina: 'execucoes', nome: 'Execuções', icone: 'execucoes', perfis: P_ORC },
+    { pagina: 'peca', nome: 'Peça Orçamentária', icone: 'peca', perfis: P_ORC },
     { pagina: 'receitas', nome: 'Receitas', icone: 'receitas', perfis: P_ORC },
-    { pagina: 'lista', nome: 'Demandas', icone: 'despesas', perfis: [...P_ORC, 'registrador_despesas'], contador: 'navListaBadge' },
-    { pagina: 'transferencias', nome: 'Transferências', icone: 'transferencias', perfis: P_ORC },
-    { pagina: 'formacao', nome: 'Formação do Orçamento', icone: 'formacao', perfis: P_ORC },
     { pagina: 'totais', nome: 'Totais (antigo)', perfis: P_ORC, oculta: true },
     { pagina: 'detalhe', nome: 'Detalhamento', perfis: P_ORC, oculta: true },
     { pagina: 'extra', nome: 'Nova Distribuição de Custeio', perfis: P_ORC, oculta: true },
@@ -84,8 +87,8 @@ const MODULOS = [
     { pagina: 'obras', nome: 'Panorama', icone: 'obras', perfis: P_OBRAS },   // no menu, o agrupador distingue; o título é "Panorama das Obras"
   ] },
   { id: 'integracoes', titulo: 'Integrações', telas: [
-    { pagina: 'integracoes', nome: 'Tesouro Gerencial', icone: 'integracoes', perfis: P_ORC },
     { pagina: 'obrasgov', nome: 'ObrasGov', icone: 'obrasgov', perfis: P_ORC },
+    { pagina: 'integracoes', nome: 'Tesouro Gerencial', icone: 'integracoes', perfis: P_ORC },
   ] },
   { id: 'pessoal', titulo: 'Organização e Pessoal', telas: [
     { pagina: 'estrutura', nome: 'Estrutura Organizacional', icone: 'estrutura', perfis: P_RH },

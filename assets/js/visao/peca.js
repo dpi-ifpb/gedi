@@ -53,7 +53,7 @@ function htmlVersaoPeca(m, edita, verDotacao){
 ` : ''}
 
     <h4 class="ig-h4">Distribuição por unidade</h4>
-    ${emEdicao ? `<div class="filter-bar pc-addcol">
+    ${emEdicao ? `<div class="filter-bar filtro-fixo pc-addcol">
       <div class="filter-field"><label for="pcAcao">Ação</label><select id="pcAcao">${m.acoesParaColuna.map(a => `<option value="${a}">${a} · ${escapeHtml((nomeAcao(a) || '').slice(0, 50))}</option>`).join('')}</select></div>
       <div class="filter-field"><label for="pcGnd">Grupo de despesa</label><select id="pcGnd"><option value="3">3 · custeio</option><option value="4">4 · investimento</option></select></div>
       <div class="filter-field"><label for="pcRp">Resultado primário</label><select id="pcRp">${PECA_RPS.map(r => `<option value="${r}">RP ${r} · ${TG.RP_NOMES[r]}</option>`).join('')}</select></div>

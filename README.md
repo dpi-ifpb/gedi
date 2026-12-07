@@ -200,7 +200,7 @@ Exemplo: em 2026, a Reitoria vai bancar a estruturação de um laboratório em A
 *Orçamento → Receitas → + Lançar receita*, com a caixa **Previsão orçamentária** marcada: Reitoria · ação 20RL · RP2 · Custeio · R$ 1.000.000,00. Faça o mesmo com a LOA de cada unidade.
 
 **Passo 2 · Demanda (demandante ou gestor de planejamento)**
-*Orçamento → Demandas → + Nova demanda*: Areia · "Estruturação de laboratório" · R$ 100.000,00 · Custeio · processo e link do SUAP. A demanda fica **Em análise** e aparece em **Minhas pendências** do gestor de planejamento (o contador do menu aumenta).
+*Planejamento → Demandas → + Nova demanda*: Areia · "Estruturação de laboratório" · R$ 100.000,00 · Custeio · processo e link do SUAP. A demanda fica **Em análise** e aparece em **Minhas pendências** do gestor de planejamento (o contador do menu aumenta).
 > Se faltar algo, o gestor usa **Devolver para ajuste** com o motivo; a demanda vai para **Em ajuste** e aparece nas pendências do demandante, que clica em **Editar**, faz os ajustes e usa **Reenviar para análise**.
 
 **Passo 3 · Priorização (gestor de planejamento da DPI, com todas as unidades)**
@@ -213,16 +213,16 @@ Clique em **Analisar**: escolha a origem RP2, o financiador 000, digite "20RL" (
 A equipe emite a NC da Reitoria para a UG de Areia, com **`#AR.0001.2.000` na observação**.
 
 **Passo 5 · Registro da NC no GEDI (gestor de orçamento da Reitoria)**
-*Orçamento → Transferências → NCs*. A demanda aparece em **Minhas pendências** do gestor de orçamento da fonte até a NC ser lançada. Hoje o lançamento é manual: número, data e valor. Depois virá da importação do Tesouro Gerencial.
+*Planejamento → Transferências → NCs*. A demanda aparece em **Minhas pendências** do gestor de orçamento da fonte até a NC ser lançada. Hoje o lançamento é manual: número, data e valor. Depois virá da importação do Tesouro Gerencial.
 - NC de 60 mil → **parcial**; NC de mais 40 mil → **realizada**.
 - Se uma NC for anulada, lance a **anulação**: o realizado cai, e o saldo a realizar reaparece.
 
 **Passo 6 · Execução (gestor de orçamento de Areia)**
-Com a transferência *realizada*, a demanda passa para **Minhas pendências** do gestor de orçamento da executora. *Orçamento → Demandas → Execução*: lance os empenhos (nº da NE) e os pagamentos. Em obras, informe a evolução física. Antes da NC, o empenho fica bloqueado (**empenho só com recurso**).
+Com a transferência *realizada*, a demanda passa para **Minhas pendências** do gestor de orçamento da executora. *Planejamento → Demandas → Execução*: lance os empenhos (nº da NE) e os pagamentos. Em obras, informe a evolução física. Antes da NC, o empenho fica bloqueado (**empenho só com recurso**).
 > Provisório: empenhos e pagamentos passarão a ser importados diretamente do Tesouro Gerencial.
 
 **Passo 7 · Acompanhamento**
-*Orçamento → Painel do Orçamento*, agrupado por unidade: a Reitoria mostra a previsão reduzida pela transferência; Areia mostra a receita recebida (pela NC), a despesa priorizada, a empenhada e a paga, com os saldos.
+*Planejamento → Painel do Orçamento*, agrupado por unidade: a Reitoria mostra a previsão reduzida pela transferência; Areia mostra a receita recebida (pela NC), a despesa priorizada, a empenhada e a paga, com os saldos.
 
 **Remanejamentos:**
 - Para mandar recurso a uma unidade **sem objeto definido**, use *Transferências → **+ Repasse*** (código `#TR`).
@@ -426,7 +426,8 @@ O popup da obra é mais largo em telas grandes e lista cada empenho com o empenh
 - **Etiquetas das integrações** (seção Integrações dos Panoramas e do Início, sempre a **última** seção da tela): uma regra só (`situacaoDaFonte` em `modelo/integracoes.js`, `tagFonte`/`htmlTagFonte` em `visao/comum.js`). Verde = fonte conferida hoje (importação nova, ou arquivo idêntico/consulta sem mudanças, que grava `conferidoEm` na importação vigente e leva a data da etiqueta até o dia da conferência); laranja = conferida em outro dia ou sem importação; lilás = neutro (Peça).
 - **Popups e cartões** (`.pan-pop-card`, também o cartão do usuário): cantos arredondados, cabeçalho em fundo claro com o título, corpo em chave/valor e o botão principal à direita.
 - **Caixas de seleção:** a mesma seta, à mesma distância da borda direita (`--sel-seta-dir`), com o texto parando antes dela (`--sel-pad-dir`), em todos os selects.
-- **Menu lateral:** mais espaço antes de cada agrupador e menos entre os itens do mesmo agrupador.
+- **Menu lateral:** mais espaço antes de cada agrupador e menos entre os itens do mesmo agrupador. Dentro de cada agrupador, telas em ordem alfabética, com Panorama e painéis primeiro. A seta de rolar fica numa faixa própria, abaixo do fim do menu.
+- **Caixas de filtros** (`.filter-bar`, `nucleo/filtros.js`): recolhíveis pelo botão **Filtros** (ícone de controles deslizantes, com o número de filtros em uso); começam ocultas, a menos que já haja filtro em uso (vindo da tela anterior); ocultas, mostram o resumo dos filtros em uso. Sempre com **Limpar filtros**. Caixas que não são filtros levam `.filtro-fixo`. Filtros e exercício valem durante a sessão e voltam ao padrão ao sair.
 - Links dos cards em itálico, na cor de destaque. Tabelas com cantos retos. Descrições usam toda a largura do conteúdo. Avisos que dependem das importações ficam nas tags, não em caixas de mensagem.
 
 **Arquitetura MVC (regra para todo o desenvolvimento).** Cada tela é dividida em três camadas, cada uma num arquivo e numa pasta:
