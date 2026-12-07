@@ -16,10 +16,11 @@
 .marca-nome{font-weight:800; font-size:22px; letter-spacing:.06em; color:var(--c1);}
 .marca-sub{font-family:'JetBrains Mono', ui-monospace, monospace; font-size:11.5px; letter-spacing:.14em; text-transform:uppercase; color:#6B5F69; margin-top:2px;}
 .entrada-tese{max-width:min(100%, 66rem); margin-top:0;}
-.entrada-tese h1{font-size:clamp(40px, 3.3vw, 54px); line-height:1.08; font-weight:800; letter-spacing:0; color:var(--c1); text-wrap:balance;}
+/* título na cor dos cabelos das personagens da ilustração (roxo médio) */
+.entrada-tese h1{font-size:clamp(34px, 2.8vw, 46px); line-height:1.1; font-weight:800; letter-spacing:0; color:var(--entrada-titulo, #54377A); text-wrap:balance;}
 .entrada-tese p{margin-top:18px; font-size:18px; line-height:1.55; color:#5E5160; max-width:64ch; text-wrap:pretty;}
 /* ilustração recortada no desenho: ocupa todo o espaço que sobra abaixo do texto, sem passar por cima dele */
-.entrada-ilustracao{flex:1 1 0; min-height:260px; display:block; margin:28px 0 0 -56px; width:calc(100% + 56px); max-width:950px;
+.entrada-ilustracao{flex:1 1 0; min-height:260px; display:block; margin:28px 0 0 -56px; width:calc(100% + 56px); max-width:780px;
   object-fit:contain; object-position:left bottom;}
 
 /* coluna branca: logo centralizada, maior e mais alta; formulário logo abaixo */

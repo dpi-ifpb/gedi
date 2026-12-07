@@ -15,7 +15,8 @@ Faça o Merge do pull request.
 - **Integrações → Tesouro Gerencial** fica só com a importação: Importações, Enviar arquivo, Importação automática e Como funciona.
 - **Panorama das Obras:** os cards ficam sob o título de nível 2 **Resumo**; "Situação das obras" passa a se chamar **Situação**.
 - **Panorama Orçamentário:** "Composição e Execução Orçamentária" passa a se chamar **Composição e Execução**.
-- **Menu lateral:** a seta de rolar tem fundo branco com 70% de transparência.
+- **Menu lateral:** a seta de rolar tem fundo branco com 50% de transparência.
+- **Tela de entrada:** título um pouco menor, na cor dos cabelos das personagens da ilustração (roxo médio), e ilustração menor.
 
 ---
 
