@@ -156,7 +156,13 @@ async function carregarAutomaticaTG(){
   IG.autoEdicao = { ativa: IG.auto.agenda.ativa, dias: [...IG.auto.agenda.dias], horarios: [...IG.auto.agenda.horarios] };
 }
 async function abaAutomatica(el){
-  if(!IG.auto){ el.innerHTML = estadoCarregando('Carregando a importação automática…'); await carregarAutomaticaTG(); if(IG.aba !== 'automatica') return; }
+  if(!IG.auto){
+    el.innerHTML = estadoCarregando('Carregando a importação automática…');
+    await carregarAutomaticaTG();
+    if(IG.aba !== 'automatica' || paginaAtual !== 'integracoes') return;
+    // a tela pode ter sido redesenhada durante a leitura: desenha no corpo atual
+    el = document.getElementById('igCorpo') || el;
+  }
   const ag = IG.auto.agenda, ed = IG.autoEdicao;
   el.innerHTML = htmlAbaAutomatica({ agenda: ag, estado: IG.auto.estado, verificacoes: IG.auto.verificacoes, edicao: ed,
     podeEditar: podeConfigurarAutomatica(), proxima: proximaVerificacao(ag), salvando: IG.autoSalvando,

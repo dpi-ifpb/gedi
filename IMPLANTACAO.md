@@ -1,4 +1,4 @@
-# Atualização v6.17.1 · Nomes das ações nos filtros (07/12/2026)
+# Atualização v6.17.1 · Nomes das ações nos filtros e telas que não carregam (07/12/2026)
 
 ## 1 · Firebase
 Nada a fazer.
@@ -13,6 +13,9 @@ Inclua o atributo **Ação Governo** (código e nome) nos relatórios **Crédito
 - Os filtros de ação (Créditos, Execuções, Empenhos, Dotações) mostram o nome das ações da dotação mesmo sem abrir o Panorama antes.
 - Créditos e Execuções guardam o nome da ação quando o relatório traz "Ação Governo".
 - Ação sem nome no cadastro nem nos relatórios aparece como "sem nome nos relatórios importados", em vez de ficar em branco.
+- **Nenhuma tela presa em "Carregando…":** se uma tela continua carregando depois de 20 s, ou se um erro interrompe o desenho, aparece uma mensagem com o botão **Tentar de novo** (e o detalhe do erro, quando houver).
+- **Importação automática:** a aba desenha sempre no corpo atual da tela, mesmo que a tela tenha sido redesenhada durante a leitura.
+- **Simuladores** (funcionamento e QE): os parâmetros ficam sempre visíveis (não são filtros recolhíveis).
 
 ---
 
