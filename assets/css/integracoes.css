@@ -297,3 +297,10 @@
 .ig-meses thead th:first-child{position:sticky; left:0; z-index:2;}
 .ig-meses td{font-variant-numeric:tabular-nums;}
 .ig-meses td.ig-mes-sel{background:#F4EFF8;}
+/* Receitas por Unidade */
+.ru-tabela td, .ru-tabela th{white-space:nowrap; font-size:13.5px; padding-left:12px; padding-right:12px;}
+.ru-tabela td{font-variant-numeric:tabular-nums;}
+.ru-tabela td:first-child{white-space:normal; min-width:180px; max-width:250px;}
+.ru-mais{color:#1F7A4D;}
+.ru-menos{color:#B23A2E;}
+.ig-lista{margin:0; padding-left:18px; display:flex; flex-direction:column; gap:4px;}

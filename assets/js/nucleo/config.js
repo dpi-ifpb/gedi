@@ -79,6 +79,7 @@ const MODULOS = [
     { pagina: 'execucoes', nome: 'Execuções', icone: 'execucoes', perfis: P_ORC },
     { pagina: 'peca', nome: 'Peça Orçamentária', icone: 'peca', perfis: P_ORC },
     { pagina: 'receitas', nome: 'Receitas', icone: 'receitas', perfis: P_ORC },
+    { pagina: 'receitasUnidade', nome: 'Receitas por Unidade', icone: 'creditos', perfis: P_ORC },
     { pagina: 'totais', nome: 'Totais (antigo)', perfis: P_ORC, oculta: true },
     { pagina: 'detalhe', nome: 'Detalhamento', perfis: P_ORC, oculta: true },
     { pagina: 'extra', nome: 'Nova Distribuição de Custeio', perfis: P_ORC, oculta: true },
