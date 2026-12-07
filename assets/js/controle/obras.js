@@ -69,7 +69,7 @@ function obAbrirObra(id){
   const o = calcularObras().lista.find(x => x.id === id);
   if(!caixa || !o) return;
   OB.focoAntes = document.activeElement;
-  caixa.innerHTML = htmlPopupObra(o);
+  caixa.innerHTML = htmlPopupObra(o, !!OB.fin);
   const b = caixa.querySelector('.pan-pop-fechar'); if(b) b.focus();
   document.addEventListener('keydown', obTeclaPopup);
 }
