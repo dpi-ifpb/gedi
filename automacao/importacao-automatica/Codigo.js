@@ -134,7 +134,16 @@ function executar(fb, cod, motivo){
     try {
       var lotes = fb.listarLotes();
       cod.IMPORTACAO.conferir(r, contextoDaConferencia(fb, cod, lotes, r));
-      if(r.jaImportado){ res.identicos++; info.resumo.identicos++; return; }
+      if(r.jaImportado){
+        res.identicos++; info.resumo.identicos++;
+        // idêntico ao vigente: a fonte foi conferida agora, sem mudanças (a etiqueta fica verde e com a data do dia)
+        if(r.identico && r.vigente){
+          fb.gravar([conferido(fb, 'tg_lotes/' + r.vigente.id)]);
+          // execução conferida: a etiqueta "Execução" do Panorama das Obras acompanha (se o resumo já existe)
+          if(r.tipo === 'execucao') try { fb.gravar([conferido(fb, 'obras_financeiro/atual', 'execucaoConferidoEm')]); } catch(e){ /* resumo ainda não calculado */ }
+        }
+        return;
+      }
       var plano = cod.IMPORTACAO.plano(r, { origem: 'automatica', criadoPor: GEDI.AUTOR, conta: fb.email,
         email: { id: info.id, recebidoEm: info.recebidoEm }, carimbo: Utilities.formatDate(new Date(), 'UTC', 'yyyyMMddHHmmss'), sufixo: Utilities.getUuid().slice(0, 4) });
       gravarPlano(fb, plano);
@@ -192,6 +201,13 @@ function descartarPartes(fb, loteId){
   fb.gravar(escritas);
 }
 
+// marca a importação vigente como conferida agora (só o carimbo conferidoEm; o documento precisa existir)
+function conferido(fb, caminho, campo){
+  var w = fb.escrita(caminho, {}, [campo || 'conferidoEm'], true);
+  w.currentDocument = { exists: true };
+  return w;
+}
+
 /* ---------------- obras (API pública do ObrasGov) ---------------- */
 // devolve true se consultou o ObrasGov nesta vez
 function verificarObras(fb, cod, local){
@@ -236,7 +252,8 @@ function atualizarFinanceiroObras(fb, cod){
   var empenhos = cod.resumoFinanceiroObras(obras, cod.financeiroPorEmpenho(porAno));
   var recente = exec.length ? exec[exec.length - 1][1] : null;
   fb.gravar([fb.escrita('obras_financeiro/atual', { chave: chave, loteObras: vig.id, anos: exec.map(function(x){ return x[0]; }),
-    execucaoAte: recente && recente.resumo ? (recente.resumo.cobreAte || null) : null, empenhos: empenhos, versao: cod.versao }, ['calculadoEm'])]);
+    execucaoAte: recente && recente.resumo ? (recente.resumo.cobreAte || null) : null, execucaoEm: recente ? (recente.em || null) : null,
+    execucaoConferidoEm: recente ? (recente.conferidoEm || null) : null, empenhos: empenhos, versao: cod.versao }, ['calculadoEm'])]);
   Logger.log('Obras · resumo financeiro: ' + Object.keys(empenhos).length + ' empenho(s) de ' + obras.length + ' obra(s), execuções de ' + (exec.map(function(x){ return x[0]; }).join(', ') || 'nenhum ano'));
   return true;
 }
@@ -269,7 +286,12 @@ function executarObras(fb, cod, api, motivo, pedidoPor, inicio, cnpj){
     .reduce(function(t, d){ return t.concat(d.dados.obras || []); }, []) : [];
   var plano = cod.planoObras(obras, anteriores, { motivo: motivo, pedidoPor: pedidoPor, criadoPor: GEDI.AUTOR, conta: fb.email, fonteAtualizadaEm: fonteAtualizadaEm,
     cnpj: cnpj, cnpjVigente: vigente ? (vigente.cnpj || cod.OBRAS.CNPJ_IFPB) : null });
-  if(plano.identica) return { mudou: false, obras: obras.length };
+  if(plano.identica){
+    if(vigente){ var w = conferido(fb, 'obras_lotes/' + vigente.id);
+      if(fonteAtualizadaEm){ w.update.fields.fonteAtualizadaEm = paraValor(fonteAtualizadaEm); w.updateMask.fieldPaths.push('fonteAtualizadaEm'); }
+      fb.gravar([w]); }
+    return { mudou: false, obras: obras.length };
+  }
   var loteId = Utilities.formatDate(new Date(), 'UTC', 'yyyyMMddHHmmss') + '_' + Utilities.getUuid().slice(0, 4);
   var base = 'obras_lotes/' + loteId;
   var escritas = [fb.escrita(base, plano.lote, ['criadoEm'], false, true)];
@@ -436,7 +458,7 @@ function firestore(token, email){
         (d.documents || []).forEach(function(x){
           var v = deValor({ mapValue: { fields: x.fields || {} } });
           lotes.push({ id: x.name.split('/').pop(), tipo: v.tipo, ano: v.ano, digital: v.digital || '', nomes: v.nomes || {}, resumo: v.resumo || {},
-            status: v.status || 'ativo', partesDescartadas: !!v.partesDescartadas, em: v.criadoEm || null });
+            status: v.status || 'ativo', partesDescartadas: !!v.partesDescartadas, em: v.criadoEm || null, conferidoEm: v.conferidoEm || null });
         }); tok = d.nextPageToken || ''; } while(tok);
       return lotes.sort(function(a, b){ return (b.em || 0) - (a.em || 0); });
     },

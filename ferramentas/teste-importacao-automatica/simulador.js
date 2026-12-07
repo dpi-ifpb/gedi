@@ -38,6 +38,7 @@ function criarSimulador(op){
       const { writes } = JSON.parse(o.payload);
       // confere tudo antes de aplicar (atômico)
       writes.forEach(w => { if(w.update && w.currentDocument && w.currentDocument.exists === false && banco[w.update.name.replace(RAIZ_DOC, '')]) throw new Error('documento já existe: ' + w.update.name); });
+      writes.forEach(w => { if(w.update && w.currentDocument && w.currentDocument.exists === true && !banco[w.update.name.replace(RAIZ_DOC, '')]) throw new Error('documento não existe: ' + w.update.name); });
       const agora = new Date().toISOString();
       writes.forEach(w => {
         if(w.delete){ delete banco[w.delete.replace(RAIZ_DOC, '')]; return; }

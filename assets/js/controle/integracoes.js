@@ -240,6 +240,10 @@ async function lerArquivoTG(item){
       r.arquivo = item.nome; r.tamanho = item.bytes.length; r.digital = IMPORTACAO.sha256(item.bytes);
     } else r = IMPORTACAO.ler(item.nome, item.bytes);
     if(!r.erros.length) IMPORTACAO.conferir(r, await contextoDaConferenciaTG(r));
+    // idêntico ao vigente: não há o que importar, mas a fonte foi conferida agora (etiqueta verde, com a data do dia)
+    if(r.identico && r.vigente && podeImportarTG()){
+      try { await Repo.integracoes.marcarConferido(r.vigente.id); r.vigente.conferidoEm = new Date(); } catch(e){ console.warn(e); }
+    }
     IG.previa = r;
   } catch(e){
     console.error(e);

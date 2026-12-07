@@ -403,7 +403,10 @@ service cloud.firestore {
             && (novo().status == 'ativo' || (novo().motivo is string && novo().motivo.size() >= 5 && novo().motivo.size() <= 500
                 && novo().removidoPor == emailAtual() && novo().removidoEm == request.time)))
           // descartar as linhas de importações antigas (fica o resumo)
-          || ((orcaSistemico() || importador()) && novo().diff(resource.data).affectedKeys().hasOnly(['partesDescartadas']) && novo().partesDescartadas == true);
+          || ((orcaSistemico() || importador()) && novo().diff(resource.data).affectedKeys().hasOnly(['partesDescartadas']) && novo().partesDescartadas == true)
+          // arquivo idêntico ao vigente recebido de novo: a fonte foi conferida agora, sem mudanças
+          || ((orcaSistemico() || importador()) && resource.data.status == 'ativo'
+            && novo().diff(resource.data).affectedKeys().hasOnly(['conferidoEm']) && novo().conferidoEm == request.time);
       allow delete: if false;
 
       match /partes/{parte} {
@@ -460,7 +463,9 @@ service cloud.firestore {
         && novo().partes is int && novo().partes > 0 && novo().partes <= 60;
       allow update: if importador() && (
           (resource.data.status == 'ativo' && novo().status == 'substituido' && novo().diff(resource.data).affectedKeys().hasOnly(['status']))
-          || (novo().diff(resource.data).affectedKeys().hasOnly(['partesDescartadas']) && novo().partesDescartadas == true));
+          || (novo().diff(resource.data).affectedKeys().hasOnly(['partesDescartadas']) && novo().partesDescartadas == true)
+          // consulta sem mudanças: a fonte foi conferida agora
+          || (resource.data.status == 'ativo' && novo().diff(resource.data).affectedKeys().hasOnly(['conferidoEm', 'fonteAtualizadaEm']) && novo().conferidoEm == request.time));
       allow delete: if false;
       match /partes/{parte} {
         allow read: if importador() || leitorObras();

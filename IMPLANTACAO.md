@@ -1,3 +1,35 @@
+# Atualização v6.14.3 · Zoom no mapa das obras, etiquetas das integrações e cartão do usuário (07/12/2026)
+
+## 1 · Firebase
+Publique as regras novas (`firebase/firestore.rules`) no Console do Firebase → Firestore → Regras: elas permitem marcar uma importação vigente como **conferida** (`conferidoEm`) quando chega um arquivo idêntico (Tesouro Gerencial) ou uma consulta sem mudanças (ObrasGov).
+
+## 2 · Apps Script
+Cole o `automacao/importacao-automatica/Codigo.js` novo no projeto da importação automática e salve. Sem ele, as etiquetas continuam funcionando, mas só ficam verdes no dia de uma importação nova.
+
+## 3 · GitHub
+Faça o Merge do pull request.
+
+## O que mudou
+- **Zoom no mapa do Panorama das Obras** (até 16×):
+  - botões **+**, **−** e **⤢** (ver o estado inteiro) no canto do mapa;
+  - duplo clique aproxima no ponto clicado (com Shift, afasta);
+  - **Ctrl + rolagem** aproxima onde está o cursor; a rolagem sozinha continua rolando a página;
+  - no celular, com dois dedos;
+  - com o mapa aproximado, arrastar move o mapa (arrastar não abre a obra).
+- **Os círculos mantêm o tamanho na tela** ao aproximar; assim, obras próximas se afastam umas das outras.
+- **Obras sobrepostas ficam lado a lado:** quando os círculos se cobririam, as obras são postas em roda em volta do ponto comum, sem sobreposição; ao aproximar, cada uma volta ao seu lugar. Obras com as mesmas coordenadas (o mesmo campus) ficam sempre em roda.
+- O zoom é mantido ao trocar o filtro (Em execução, Paralisadas…).
+- **Etiquetas das integrações com a mesma regra em todas as telas** (Panorama Orçamentário, Panorama das Obras e Início):
+  - **verde** = fonte conferida hoje: importação nova **ou** arquivo recebido idêntico ao vigente (consulta ao ObrasGov sem mudanças);
+  - **laranja** = conferida em outro dia, ou sem importação; **lilás** = informação neutra (a Peça);
+  - arquivo idêntico: a data da etiqueta avança para o dia em que chegou (nada mudou até ele) e, ao passar o mouse, aparece "conferido em …, sem mudanças". Vale para a importação automática e para o envio manual de um arquivo idêntico;
+  - no ObrasGov, a consulta sem mudanças também atualiza a data de atualização do ObrasGov mostrada na etiqueta.
+- **Panorama Orçamentário e Financeiro:** a seção **Integrações** passa para o fim da tela (como no Panorama das Obras), também no detalhe do crédito sem direcionamento.
+- **Verificações da importação automática:** quando todos os arquivos recebidos são idênticos aos já importados, a verificação mostra "todas idêntica(s), ignorada(s)" (com a quantidade); quando não chegou nenhum e-mail novo, mostra "nenhum e-mail novo" (antes, "nada novo").
+- **Cartão do usuário** (clique nas iniciais) no padrão dos popups: cabeçalho com o nome, E-mail, Perfis e Versão em chave/valor e o botão **Sair** à direita.
+
+---
+
 # Atualização v6.14.2 · Panorama das Obras: ordem, tabela, atraso (07/12/2026)
 
 ## 1 · Firebase

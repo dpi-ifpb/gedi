@@ -178,8 +178,13 @@ function showApp(label){
   if(av){ av.textContent = initials(label); av.setAttribute('aria-label', `${label || 'Usuário'}: ver perfis e sair`); av.title = label || ''; }
   const pf = document.getElementById('authUserPerfil');
   if(pf) pf.innerHTML = PERFIS_ATUAIS.map(p => `<li>${escapeHtml(PERFIS[p] || p)}</li>`).join('') || '<li>Sem perfil</li>';
-  const ver = document.getElementById('authUserVersao');
+  const ver = document.getElementById('authUserVersao'), verBox = document.getElementById('authUserVersaoBox');
   if(ver) ver.textContent = window.GEDI_VERSAO ? 'GEDI v' + window.GEDI_VERSAO : '';
+  if(verBox) verBox.hidden = !window.GEDI_VERSAO;
+  const mail = (typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.email) || '';
+  const mEl = document.getElementById('authUserEmail'), mBox = document.getElementById('authUserEmailBox');
+  if(mEl) mEl.textContent = mail;
+  if(mBox) mBox.hidden = !mail;
   aplicarRestricaoDePerfil();
   if(typeof atualizarFaixa === 'function') atualizarFaixa();
   const esc = document.getElementById('faixaEscopo');

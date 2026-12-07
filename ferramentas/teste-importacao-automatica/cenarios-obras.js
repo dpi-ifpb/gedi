@@ -68,6 +68,7 @@ let sim2 = novo(og, { ativa: false, dias: [], horarios: [], pedido: { por: 'admi
 copiarBanco(sim, sim2); sim2.banco['obras_automatica/agenda'] = { fields: sim2.valor({ ativa: false, dias: [], horarios: [], pedido: { por: 'admin@ifpb.edu.br' } }).mapValue.fields };
 sim2.rodar('verificar');
 ok(lotes(sim2).length === 1 && /sem mudanças/.test(ultimo(sim2)), 'sem mudança: nenhuma importação nova');
+ok(!!lotes(sim2)[0].conferidoEm, 'sem mudança: a importação vigente fica conferida agora (conferidoEm), para a etiqueta ficar verde');
 
 // 4. uma obra muda: nova versão, a anterior fica substituída
 const og2 = JSON.parse(JSON.stringify(og)); og2.detalhes['90010'].execucao[0].percentual_execucao_fisica = 77;

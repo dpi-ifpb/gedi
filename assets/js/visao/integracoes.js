@@ -169,7 +169,7 @@ function htmlPrevia(p, fila){
       ${lista('Avisos', p.avisos, 'aviso-cancelada')}
       ${htmlCruz}
       ${htmlPendenciasTG(p.linhas, p.ano, rel.nome.toLowerCase())}
-      ${p.identico ? `<div class="aviso-caixa aviso-cancelada"><strong>Este arquivo é idêntico ao da importação vigente</strong><p>Ele já foi importado em ${igDataHora(p.vigente.em)}. Não há nada a atualizar.</p></div>` : `
+      ${p.identico ? `<div class="aviso-caixa aviso-cancelada"><strong>Este arquivo é idêntico ao da importação vigente</strong><p>Ele já foi importado em ${igDataHora(p.vigente.em)}. Não há nada a atualizar${p.vigente.conferidoEm ? ': a importação vigente fica registrada como conferida agora, sem mudanças, e a etiqueta do relatório nos Panoramas fica verde, com a data de hoje' : ''}.</p></div>` : `
       <h4 class="ig-h4">Conferência com ${p.vigente ? `a importação vigente (${igDataHora(p.vigente.em)})` : 'o que já está no GEDI'}</h4>
       ${p.anoNovo ? `<p class="form-nota">Primeira importação de ${rel.nome.toLowerCase()} para ${p.ano}: todas as linhas entram como novas.</p>` : ''}
       <div class="kpi-row ig-conf">
@@ -394,9 +394,11 @@ function htmlAbaAutomatica(vm){
     const p = [];
     if(x.importados) p.push(`<span class="ig-chip ok">${x.importados} importada(s)</span>`);
     if(x.revisao) p.push(`<span class="ig-chip alerta">${x.revisao} aguardando revisão</span>`);
-    if(x.identicos) p.push(`<span class="ig-chip">${x.identicos} idêntica(s), ignorada(s)</span>`);
+    const soIdenticos = x.identicos && !x.importados && !x.revisao && !(x.erros || []).length;
+    if(x.identicos) p.push(`<span class="ig-chip">${soIdenticos ? `todas idêntica(s), ignorada(s) · ${x.identicos}` : `${x.identicos} idêntica(s), ignorada(s)`}</span>`);
     if((x.erros || []).length) p.push(`<span class="ig-chip removido">${x.erros.length} erro(s)</span>`);
-    return p.join(' ') || '<span class="ig-chip">nada novo</span>';
+    // sem nenhum arquivo: nenhum e-mail novo do Tesouro Gerencial desde a verificação anterior
+    return p.join(' ') || '<span class="ig-chip">nenhum e-mail novo</span>';
   };
   return `
     <div class="kpi-row ig-auto-cards">

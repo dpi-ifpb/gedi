@@ -351,6 +351,7 @@ Regras: até 4 chamadas por obra, juntas, com pausa de 0,3 s entre as obras e at
 - **Cards**, sem título: investido nas obras em execução, execução física em valores, pago, **obras em atraso** e obras sem atualização há mais de 45 dias. Obra em atraso é a que tem previsão de término vencida e não foi concluída; o card informa também quantas obras deveriam ser entregues no ano corrente e quantas destas já foram concluídas.
 - **Situação das obras**: o filtro (Em execução, que já vem marcado, Paralisadas, Concluídas, Todas) vale para o mapa e para a tabela.
   - O **mapa da Paraíba** mostra os 223 municípios (`assets/js/dados/mapa-pb.js`, malha do IBGE simplificada, baixada só nesta tela) e um marcador por obra: a cor indica a faixa de execução física, o tamanho indica o investimento previsto e o contorno tracejado marca obra paralisada.
+  - **Zoom** de 1× a 16×: botões +, − e ⤢ (estado inteiro), duplo clique (Shift + duplo clique afasta), Ctrl + rolagem no cursor e pinça com dois dedos; com zoom, arrastar move o mapa sem abrir a obra. O zoom é mantido ao trocar o filtro. Os marcadores mantêm o tamanho na tela (raio ÷ escala); obras cujos círculos se sobreporiam na escala atual ficam em roda, lado a lado, em volta do ponto comum (`obMapaEspalhar`, recalculado a cada zoom).
   - A **tabela** traz a situação em uma letra (E, P, C, ✓, com o nome completo ao passar o mouse), obra (e há quanto tempo está atrasada), município, investimento previsto, empenhado (soma dos empenhos, com a quantidade), pago (com o percentual do empenhado) e execução física (com a data da atualização).
 - **Integrações**, por último.
 
@@ -417,6 +418,8 @@ O popup da obra é mais largo em telas grandes e lista cada empenho com o empenh
 - **Treemap** (`htmlTreemap` em `visao/comum.js`): blocos proporcionais aos valores, clicáveis para filtrar, com tabela oculta para leitores de tela.
 - **Nomes das ações** (`capitalizarNome`): só as iniciais em maiúscula, menos preposições e artigos; siglas mantidas e acentos comuns devolvidos (o SIAFI grava sem acento).
 - **Tags** (`.ig-chip`): sem marcador, em tons suaves — verde = em dia/ok, laranja = atenção/atrasado, lilás = neutro.
+- **Etiquetas das integrações** (seção Integrações dos Panoramas e do Início, sempre a **última** seção da tela): uma regra só (`situacaoDaFonte` em `modelo/integracoes.js`, `tagFonte`/`htmlTagFonte` em `visao/comum.js`). Verde = fonte conferida hoje (importação nova, ou arquivo idêntico/consulta sem mudanças, que grava `conferidoEm` na importação vigente e leva a data da etiqueta até o dia da conferência); laranja = conferida em outro dia ou sem importação; lilás = neutro (Peça).
+- **Popups e cartões** (`.pan-pop-card`, também o cartão do usuário): cantos arredondados, cabeçalho em fundo claro com o título, corpo em chave/valor e o botão principal à direita.
 - **Caixas de seleção:** a mesma seta, à mesma distância da borda direita (`--sel-seta-dir`), com o texto parando antes dela (`--sel-pad-dir`), em todos os selects.
 - **Menu lateral:** mais espaço antes de cada agrupador e menos entre os itens do mesmo agrupador.
 - Links dos cards em itálico, na cor de destaque. Tabelas com cantos retos. Descrições usam toda a largura do conteúdo. Avisos que dependem das importações ficam nas tags, não em caixas de mensagem.

@@ -46,6 +46,11 @@ function calcularObras(){
   return OB.calc;
 }
 /* ---------------- tela de Obras ---------------- */
+// a execução usada no empenhado e no pago das obras (o resumo guarda quando ela foi importada e conferida)
+function situacaoDaFonteFinanceiro(fin){
+  if(!fin || !fin.execucaoAte) return situacaoDaFonte(null);
+  return situacaoDaFonte({ em: fin.execucaoEm || fin.calculadoEm, conferidoEm: fin.execucaoConferidoEm }, fin.execucaoAte);
+}
 async function renderObras(){
   const el = document.getElementById('contentObras');
   if(!el || !podeVerPagina('obras')) return;
@@ -58,11 +63,136 @@ async function renderObras(){
     try { await carregarFinanceiroObras(); } catch(e){ console.warn('Obras · empenhos:', e); }
     if(paginaAtual !== 'obras') return;
   }
-  const vm = { ...calcularObras(), filtro: OB.filtro, comFinanceiro: !!OB.fin,
-    fonte: { atualizadaEm: OB.vigente.fonteAtualizadaEm, importadaEm: OB.vigente.em, execucao: OB.fin ? OB.fin.execucaoAte : null,
+  const vm = { ...calcularObras(), filtro: OB.filtro, zoom: OB.zoom, comFinanceiro: !!OB.fin,
+    fonte: { atualizadaEm: OB.vigente.fonteAtualizadaEm, obras: situacaoDaFonte(OB.vigente), execucao: situacaoDaFonteFinanceiro(OB.fin),
       calculadoEm: OB.fin ? OB.fin.calculadoEm : null } };
   el.innerHTML = htmlObras(vm) + '<div id="obPopup"></div>';
+  obMapaLigar();
 }
+/* ---------------- zoom do mapa ----------------
+ * Escala de 1× a 16×, em torno de um ponto (o centro, o duplo clique, o cursor com Ctrl + rolagem ou o meio
+ * dos dois dedos). Arrastar move o mapa; um arrasto não abre a obra. O zoom é mantido ao trocar o filtro. */
+const OB_ZOOM_MAX = 16;
+OB.zoom = { k: 1, x: 0, y: 0 };
+function obMapaDim(){ return { W: MAPA_PB.largura + 24, H: MAPA_PB.altura + 24, x0: -12, y0: -12 }; }
+// mantém o mapa dentro da área (não deixa sair de vista)
+function obMapaLimitar(z){
+  const { W, H, x0, y0 } = obMapaDim();
+  z.k = Math.max(1, Math.min(OB_ZOOM_MAX, z.k));
+  // translate(x) scale(k): o mapa [x0, x0+W] vai para [x + k·x0, x + k·(x0+W)], que deve cobrir a área visível
+  const minX = (x0 + W) * (1 - z.k), maxX = x0 * (1 - z.k);
+  const minY = (y0 + H) * (1 - z.k), maxY = y0 * (1 - z.k);
+  z.x = Math.min(maxX, Math.max(minX, z.x)); z.y = Math.min(maxY, Math.max(minY, z.y));
+  if(z.k === 1){ z.x = 0; z.y = 0; }
+  return z;
+}
+// aplica o zoom sem redesenhar a tela: transformação do grupo, raio dos marcadores e tamanho dos textos
+// Obras que, na escala atual, se sobrepõem na tela formam um grupo e ficam em roda em volta do centro do grupo,
+// lado a lado (afastamento dx, dy em pixels do mapa, independente do zoom). Ao aproximar, os grupos se desfazem
+// e cada obra volta ao seu lugar.
+function obMapaEspalhar(pts, k){
+  const out = pts.map(p => ({ ...p, dx: 0, dy: 0 }));
+  const grupo = out.map((_, i) => i);
+  const raiz = i => grupo[i] === i ? i : (grupo[i] = raiz(grupo[i]));
+  for(let i = 0; i < out.length; i++) for(let j = i + 1; j < out.length; j++){
+    const a = out[i], b = out[j];
+    if(Math.hypot(a.x - b.x, a.y - b.y) * k < (a.r + b.r) + 2) grupo[raiz(i)] = raiz(j);
+  }
+  const grupos = new Map();
+  out.forEach((p, i) => { const g = raiz(i); if(!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(p); });
+  grupos.forEach(g => {
+    if(g.length < 2) return;
+    const cx = g.reduce((s, p) => s + p.x, 0) / g.length, cy = g.reduce((s, p) => s + p.y, 0) / g.length;
+    const rmax = Math.max(...g.map(p => p.r));
+    // raio da roda: os vizinhos não se sobrepõem (corda ≥ 2·rmax)
+    const roda = g.length === 2 ? rmax * 1.05 : rmax * 1.05 / Math.sin(Math.PI / g.length);
+    // ordem pelo ângulo real, para a roda lembrar a posição de cada obra
+    g.sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
+    g.forEach((p, i) => { const ang = -Math.PI / 2 + 2 * Math.PI * i / g.length;
+      p.dx = (cx - p.x) * k + Math.cos(ang) * roda; p.dy = (cy - p.y) * k + Math.sin(ang) * roda; });
+  });
+  return out;
+}
+function obMapaAplicar(){
+  const g = document.getElementById('obMapaZoom'), svg = document.getElementById('obMapa');
+  if(!g || !svg) return;
+  const z = OB.zoom;
+  g.setAttribute('transform', `translate(${z.x.toFixed(2)} ${z.y.toFixed(2)}) scale(${z.k})`);
+  const cs = [...g.querySelectorAll('circle[data-r]')];
+  obMapaEspalhar(cs.map(c => ({ x: +c.dataset.x, y: +c.dataset.y, r: +c.dataset.r })), z.k).forEach((d, i) => {
+    const c = cs[i];
+    c.setAttribute('r', (d.r / z.k).toFixed(2));
+    c.setAttribute('cx', (d.x + d.dx / z.k).toFixed(2)); c.setAttribute('cy', (d.y + d.dy / z.k).toFixed(2));
+  });
+  g.querySelectorAll('text.ob-ref').forEach(t => { t.style.fontSize = (15 / z.k).toFixed(2) + 'px'; t.setAttribute('y', (Number(t.dataset.y) + 26 / z.k).toFixed(1)); });
+  svg.dataset.k = z.k;
+  const box = svg.closest('.ob-mapa-area');
+  if(box) box.querySelectorAll('.ob-zoom-b').forEach((b, i) => { if(i > 0) b.disabled = z.k <= 1; });
+  svg.classList.toggle('ob-mapa-movel', z.k > 1);
+}
+// ponto do mapa (unidades do viewBox) sob uma posição da tela
+function obMapaPonto(clientX, clientY){
+  const svg = document.getElementById('obMapa');
+  const p = svg.createSVGPoint(); p.x = clientX; p.y = clientY;
+  return p.matrixTransform(svg.getScreenCTM().inverse());
+}
+function obMapaZoomEm(fator, px, py){
+  const z = OB.zoom, k2 = Math.max(1, Math.min(OB_ZOOM_MAX, z.k * fator));
+  if(k2 === z.k) return;
+  // o ponto (px, py) da tela continua no mesmo lugar
+  z.x = px - (px - z.x) * (k2 / z.k); z.y = py - (py - z.y) * (k2 / z.k); z.k = k2;
+  obMapaLimitar(z); obMapaAplicar();
+}
+function obMapaZoomBotao(fator){ const { W, H, x0, y0 } = obMapaDim(); obMapaZoomEm(fator, x0 + W / 2, y0 + H / 2); }
+function obMapaZoomRestaurar(){ OB.zoom = { k: 1, x: 0, y: 0 }; obMapaAplicar(); }
+let obArrasto = null;   // { id, x, y, zx, zy, moveu } ou, com dois dedos, { pinça }
+const obToques = new Map();
+function obMapaLigar(){
+  const svg = document.getElementById('obMapa');
+  if(!svg || svg.dataset.ligado) return;
+  svg.dataset.ligado = '1';
+  obMapaAplicar();
+  svg.addEventListener('wheel', e => {
+    if(!(e.ctrlKey || e.metaKey)) return;   // sem Ctrl, a rolagem continua rolando a página
+    e.preventDefault();
+    const p = obMapaPonto(e.clientX, e.clientY);
+    obMapaZoomEm(Math.exp(-e.deltaY * 0.0025), p.x, p.y);
+  }, { passive: false });
+  svg.addEventListener('dblclick', e => { e.preventDefault(); const p = obMapaPonto(e.clientX, e.clientY); obMapaZoomEm(e.shiftKey ? 1 / 2 : 2, p.x, p.y); });
+  svg.addEventListener('pointerdown', e => {
+    obToques.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if(obToques.size === 2){
+      const [a, b] = [...obToques.values()];
+      obArrasto = { pinca: Math.hypot(a.x - b.x, a.y - b.y), moveu: true };
+      return;
+    }
+    if(OB.zoom.k <= 1 && e.pointerType === 'mouse') { obArrasto = { x: e.clientX, y: e.clientY, moveu: false, parado: true }; return; }
+    obArrasto = { x: e.clientX, y: e.clientY, zx: OB.zoom.x, zy: OB.zoom.y, moveu: false };
+  });
+  svg.addEventListener('pointermove', e => {
+    if(!obArrasto) return;
+    if(obToques.has(e.pointerId)) obToques.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if(obArrasto.pinca && obToques.size === 2){
+      const [a, b] = [...obToques.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+      const p = obMapaPonto((a.x + b.x) / 2, (a.y + b.y) / 2);
+      obMapaZoomEm(d / obArrasto.pinca, p.x, p.y); obArrasto.pinca = d;
+      e.preventDefault(); return;
+    }
+    if(obArrasto.parado) return;
+    const dx = e.clientX - obArrasto.x, dy = e.clientY - obArrasto.y;
+    if(!obArrasto.moveu && Math.hypot(dx, dy) < 5) return;
+    obArrasto.moveu = true;
+    const m = svg.getScreenCTM(), s = 1 / m.a;   // pixels da tela → unidades do viewBox
+    OB.zoom.x = obArrasto.zx + dx * s; OB.zoom.y = obArrasto.zy + dy * s;
+    obMapaLimitar(OB.zoom); obMapaAplicar();
+    if(!svg.hasPointerCapture(e.pointerId)) try { svg.setPointerCapture(e.pointerId); } catch(_){}
+  });
+  const soltar = e => { obToques.delete(e.pointerId); if(!obToques.size){ const a = obArrasto; obArrasto = null; OB.arrastou = !!(a && a.moveu); setTimeout(() => { OB.arrastou = false; }, 0); } };
+  svg.addEventListener('pointerup', soltar); svg.addEventListener('pointercancel', soltar);
+}
+// clique num marcador: abre a obra, a não ser que tenha sido o fim de um arrasto
+function obPinClique(e, id){ if(OB.arrastou) return; obAbrirObra(id); }
+
 function obFiltro(f){ OB.filtro = f; renderObras(); }
 function obAbrirObra(id){
   const caixa = document.getElementById('obPopup');
@@ -170,21 +300,17 @@ async function renderInicio(){
   // integrações: uma etiqueta por fonte de dados, agrupadas pela integração; cada uma abre a tela da integração
   const integracoes = [];
   if(veOrc && IG.lotes){
-    const hoje = new Date().toDateString();
-    const quando = x => x && x.em ? (x.em.toDate ? x.em.toDate() : new Date(x.em)) : null;
     const tags = [['dotacao', 'Dotações'], ['nc', 'Créditos'], ['execucao', 'Execução'], ['eventos', 'Execução – eventos']]
       .filter(([t]) => t !== 'dotacao' || podeVerDotacao())
-      .map(([t, rot]) => { const v = loteVigente(t, ano);
-        return v ? { rot: `${rot} até ${igData(v.resumo.cobreAte)}`, cls: quando(v) && quando(v).toDateString() === hoje ? 'ok' : 'pan-tag-falta', title: `Importado em ${igDataHora(quando(v))}` }
-          : { rot: `${rot}: sem importação`, cls: 'pan-tag-falta', title: `Nenhuma importação em ${ano}` }; });
+      .map(([t, rot]) => { const v = loteVigente(t, ano); return tagFonte(situacaoDaFonte(v, v && v.resumo.cobreAte), rot); });
     const peca = pecaVigente(ano);
     tags.push({ rot: peca ? `Peça: ${peca.nome}` : 'Peça: sem versão publicada', cls: '', onclick: "switchPage('peca')", title: 'Abrir a Peça Orçamentária' });
     integracoes.push({ nome: 'Tesouro Gerencial', onclick: "switchPage('integracoes')", tags, auto: IG.auto ? IG.auto.agenda.ativa : null });
   }
   if(veObras){   // o Leitor de Obras vê a etiqueta, sem o clique (não acessa a tela ObrasGov)
-    const v = OB.vigente, recente = v && v.em && (Date.now() - v.em) < 8 * 864e5;
+    const v = OB.vigente;
     integracoes.push({ nome: 'ObrasGov', onclick: podeVerPagina('obrasgov') ? "switchPage('obrasgov')" : null, auto: OB.auto ? OB.auto.agenda.ativa : null,
-      tags: [v ? { rot: `Obras até ${igData(v.fonteAtualizadaEm)}`, cls: recente ? 'ok' : 'pan-tag-falta', title: `Importado em ${igDataHora(v.em)}` } : { rot: 'Obras: sem importação', cls: 'pan-tag-falta' }] });
+      tags: [tagFonte(situacaoDaFonte(v), 'Obras', v ? `Obras até ${igData(v.fonteAtualizadaEm)}` : '')] });
   }
   const temOrc = calc && ['dotacao', 'nc', 'execucao'].some(t => loteVigente(t, ano));
   el.innerHTML = htmlInicio({
