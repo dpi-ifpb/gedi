@@ -162,15 +162,21 @@ function anosNecessarios(obras, anoAtual){
 }
 // valores de uma obra e os anos (da emissão de cada empenho até o ano atual) cujos relatórios de execuções faltam no GEDI
 function financeiroDaObra(o, fin, anosImportados, anoAtual){
-  let empenhado = 0, liquidado = 0, pago = 0; const chaves = [], faltam = new Set();
+  let empenhado = 0, liquidado = 0, pago = 0; const chaves = [], faltam = new Set(), porEmpenho = [];
   (o.empenhos || []).forEach(e => {
     const ano = Number(String(e.nr).slice(0, 4));
     for(let a = ano; a <= anoAtual; a++) if(!anosImportados.includes(String(a))) faltam.add(String(a));
     const k = chaveNoTG(e, fin), f = k && fin.porNE.get(k);
+    porEmpenho.push({ nr: e.nr, chave: f ? k : null, empenhado: f ? f.empenhado : null, pago: f ? f.pago : null });
     if(f){ chaves.push(k); empenhado += f.empenhado; liquidado += f.liquidado; pago += f.pago; }
   });
-  return { empenhado, liquidado, pago, chaves, faltam: [...faltam].sort() };
+  return { empenhado, liquidado, pago, chaves, porEmpenho, faltam: [...faltam].sort() };
 }
+// obra em atraso: a previsão de término já passou e ela não foi concluída (nem cancelada ou inativada)
+const OBRAS_ENCERRADAS = ['Concluída', 'Cancelada', 'Inativada'];
+const diasDeAtraso = (o, hoje) => { const fim = dataISO(o.fimPrevisto);
+  if(!fim || OBRAS_ENCERRADAS.includes(o.situacao)) return null;
+  const d = Math.floor((hoje - new Date(fim + 'T23:59:59')) / 864e5); return d >= 0 ? d + 1 : null; };
 
 /* ---------------- resumo financeiro das obras ----------------
  * Calculado pela conta do GEDI (Apps Script) depois das importações e gravado em obras_financeiro/atual:
@@ -206,8 +212,12 @@ function montarObras(obras, fin, anosImportados, hoje){
     const dias = diasDesde(o.execucaoAtualizadaEm, hoje);
     return { ...o, fin: f, dias, faixa: faixaDaObra(o.execucaoFisica),
       pctPago: f.empenhado > 0 ? f.pago / f.empenhado : null,
-      desatualizada: o.situacao === OBRAS.EM_EXECUCAO && (dias == null || dias > OBRAS.DIAS_DESATUALIZADA) };
+      desatualizada: o.situacao === OBRAS.EM_EXECUCAO && (dias == null || dias > OBRAS.DIAS_DESATUALIZADA),
+      atraso: diasDeAtraso(o, hoje) };
   });
+  // entregas previstas para o ano corrente (sem as canceladas e inativadas) e as já concluídas entre elas
+  const ano = String(hoje.getFullYear());
+  const noAno = lista.filter(o => (dataISO(o.fimPrevisto) || '').startsWith(ano) && !['Cancelada', 'Inativada'].includes(o.situacao));
   const emExec = lista.filter(o => o.situacao === OBRAS.EM_EXECUCAO);
   const investido = emExec.reduce((s, o) => s + (o.investimentoPrevisto || 0), 0);
   const comPct = emExec.filter(o => o.execucaoFisica != null && o.investimentoPrevisto);
@@ -226,6 +236,8 @@ function montarObras(obras, fin, anosImportados, hoje){
       emExecucao: emExec.length, investido, execPonderada, executadoValor: basePct * (execPonderada || 0),
       desatualizadas: emExec.filter(o => o.desatualizada),
       paralisadas: lista.filter(o => o.situacao === 'Paralisada'),
+      atrasadas: lista.filter(o => o.atraso != null),
+      entregaNoAno: { ano, total: noAno.length, concluidas: noAno.filter(o => o.situacao === 'Concluída').length },
       empenhado: [...unicos.values()].reduce((s, f) => s + f.empenhado, 0), pago: [...unicos.values()].reduce((s, f) => s + f.pago, 0),
     },
   };

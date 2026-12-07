@@ -58,6 +58,8 @@
 .ob-cnpj .form-nota{margin:0;}
 .ob-cnpj-erro{color:#9A2E1E; font-weight:600;}
 
+.kpi-row.ob-kpis{grid-template-columns:repeat(auto-fit, minmax(290px, 1fr));}   /* 3 por linha: valores à esquerda, alertas depois */
+
 /* Início */
 .ini-content{padding-top:8px;}
 .ini-integracoes{display:flex; flex-direction:column;}
@@ -73,3 +75,24 @@ span.pan-tag{cursor:default;}
 .ini-kpis{grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));}
 .ini-nota{margin-top:18px;}
 @media (max-width:560px){ .ob-barra{min-width:90px;} }
+
+/* Panorama das Obras · situação em uma letra (antes do nome da obra) */
+.ob-col-sit{width:34px; padding-right:0 !important; text-align:center;}
+.ob-sit-letra{display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:7px;
+  font:700 12.5px/1 'JetBrains Mono', monospace; background:#EFE9F6; color:#4E3A78; cursor:default;}
+.ob-sit-letra.ob-sit-emexecucao{background:#E6EEEA; color:#2E5A46;}
+.ob-sit-letra.ob-sit-paralisada{background:#FBE3DD; color:#9A2E1E;}
+.ob-sit-letra.ob-sit-concluida{background:#203732; color:#FFFFFF;}
+.ob-sit-letra.ob-sit-cancelada, .ob-sit-letra.ob-sit-inativada{background:#ECE8EE; color:#6F6475;}
+.ob-legenda-sit{margin:10px 0 0;}
+.ob-legenda-sit .ob-sit-letra{width:20px; height:20px; font-size:11px; margin-right:2px;}
+.ob-tab-cab{margin-top:22px;}
+
+/* popup da obra: mais largo em telas grandes, três colunas e a tabela dos empenhos */
+.pan-pop-card.ob-pop{max-width:min(900px, 94vw);}
+@media (min-width:1100px){ .chave-valor.ob-pop-cv{grid-template-columns:repeat(3, minmax(0, 1fr));} }
+.ob-pop-emp{width:100%; border-collapse:collapse; margin-top:4px; font-size:14px;}
+.ob-pop-emp thead th{background:none; font-size:11.5px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; color:var(--ink-soft); text-align:left; padding:4px 10px 6px 0; border-bottom:1px solid var(--border);}
+.ob-pop-emp th.num, .ob-pop-emp td.num{text-align:right;}
+.ob-pop-emp tbody td{background:none; padding:6px 10px 6px 0; border-bottom:1px solid #F1ECF4; font-family:'JetBrains Mono', monospace; font-size:13px;}
+.ob-pop-emp-tot td{font-weight:700; border-bottom:0;}

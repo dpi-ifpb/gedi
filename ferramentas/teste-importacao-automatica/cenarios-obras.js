@@ -187,6 +187,17 @@ ok(M.anosNecessarios([{ empenhos: [{ nr: '2024NE000001' }] }, { empenhos: [{ nr:
 // o resumo gravado reproduz, na tela, os mesmos números do cruzamento direto
 const vR = M.montarObras(obrasM, M.finDoResumo(M.resumoFinanceiroObras(obrasM, fin)), ['2025', '2026'], new Date('2026-12-03T12:00:00'));
 ok(JSON.stringify(vR.cenario) === JSON.stringify(v.cenario) && vR.lista.every((o, i) => JSON.stringify(o.fin) === JSON.stringify(v.lista[i].fin)), 'resumo financeiro × cruzamento direto: mesmos números (obras e totais)');
+// atraso e entregas previstas para o ano
+const v3 = M.montarObras([
+  { id: 'a', situacao: 'Em execução', fimPrevisto: '2026-07-06', empenhos: [] },
+  { id: 'b', situacao: 'Paralisada', fimPrevisto: '2025-03-01T00:00:00', empenhos: [] },
+  { id: 'c', situacao: 'Concluída', fimPrevisto: '2026-02-01', empenhos: [] },
+  { id: 'd', situacao: 'Em execução', fimPrevisto: '2026-12-20', empenhos: [] },
+  { id: 'e', situacao: 'Cancelada', fimPrevisto: '2026-01-10', empenhos: [] },
+  { id: 'f', situacao: 'Cadastrada', fimPrevisto: null, empenhos: [] },
+], null, [], new Date('2026-12-07T12:00:00'));
+ok(v3.cenario.atrasadas.map(o => o.id).join() === 'a,b' && v3.lista.find(o => o.id === 'a').atraso === 154, 'atraso: término previsto vencido e não concluída (154 dias na obra a; concluída, cancelada e sem data ficam fora)');
+ok(v3.cenario.entregaNoAno.total === 3 && v3.cenario.entregaNoAno.concluidas === 1, 'entregas previstas para 2026: 3 (sem a cancelada), 1 concluída');
 ok(M.cnpjValido('10.783.898/0001-75') && M.cnpjValido('00000000000191') && !M.cnpjValido('10783898000176') && !M.cnpjValido('11111111111111') && M.formatarCNPJ('10783898000175') === '10.783.898/0001-75', 'validação e formato do CNPJ');
 console.log(falhas ? `\n${falhas} falha(s)` : '\nTodos os cenários das obras passaram.');
 process.exit(falhas ? 1 : 0);

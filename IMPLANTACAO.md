@@ -1,3 +1,28 @@
+# Atualização v6.14.2 · Panorama das Obras: ordem, tabela, atraso (07/12/2026)
+
+## 1 · Firebase
+Nada a fazer.
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## O que mudou
+- **Ordem da tela:** primeiro os cards, sem título; depois **Situação das obras**, com o filtro, o mapa e a tabela; por último **Integrações**.
+- **O filtro** (Em execução, que já vem marcado, Paralisadas, Concluídas, Todas) vale para o mapa e para a tabela.
+- **Situação na tabela:** passa a ser uma etiqueta de uma letra, numa coluna sem título antes do nome da obra:
+  - E = em execução, P = paralisada, C = cadastrada, ✓ = concluída;
+  - o nome completo aparece ao passar o mouse, e a legenda fica abaixo da tabela.
+- **Empenhado e Pago na tabela:**
+  - são a soma dos empenhos de cada obra, com a quantidade de empenhos quando há mais de um;
+  - abaixo do pago aparece o percentual do empenhado.
+- **Card "Obras em atraso":** conta as obras com previsão de término vencida que não foram concluídas e informa quantas deveriam ser entregues no ano corrente, e quantas destas já foram concluídas. Cada obra atrasada mostra há quantos dias, na tabela e no popup.
+- **Popup da obra:**
+  - mais largo em telas grandes, em três colunas;
+  - os empenhos aparecem numa tabela com o empenhado e o pago de cada um, mais o total;
+  - antes do cálculo do empenhado e do pago, mostra "ainda não calculados", em vez de R$ 0,00.
+
+---
+
 # Atualização v6.14.1 · Segurança da sessão (05/12/2026)
 
 ## 1 · Firebase
