@@ -186,7 +186,7 @@ function htmlPrevia(p, fila){
     </div>`;
 }
 
-/* ---------------- aba: dotação ---------------- */
+/* ---------------- tela Dotações ---------------- */
 // vm = { m (modeloDotacao), f (filtros), v (importação), vNc (importação de créditos ou null) }
 function htmlAbaDotacao(vm){
   const { m, f, v, vNc } = vm, tot = m.tot, desc = m.comDescentralizado;
@@ -232,7 +232,7 @@ function htmlAbaDotacao(vm){
     </table></div>`;
 }
 
-/* ---------------- aba: notas de crédito ---------------- */
+/* ---------------- tela Créditos (notas de crédito) ---------------- */
 // vm = { m (modeloNC), f, v, linhas, ano }
 function htmlAbaNC(vm){
   const { m, f, v, linhas, ano } = vm, tot = m.tot, ugSel = m.ugSel;
@@ -252,7 +252,7 @@ function htmlAbaNC(vm){
         <td class="num"><b>${fmtBRLCell(u.liquido)}</b></td><td class="num">${igNum(u.documentos)}</td></tr>`).join('')}</tbody>
       <tfoot><tr><td>Total</td><td class="num">${fmtBRLCell(tot.provisaoRecebida)}</td><td class="num">${fmtBRLCell(tot.destaqueRecebido)}</td><td class="num">${fmtBRLCell(tot.provisaoConcedida + tot.destaqueConcedido)}</td><td class="num">${fmtBRLCell(tot.liquido)}</td><td></td></tr></tfoot>
     </table></div>
-    <p class="form-nota ig-nota">Crédito líquido = o que a UG recebeu menos o que concedeu, pela UG Executora de cada lançamento. Entre UGs do IFPB a soma se anula; o total é o que veio de outros órgãos. A Reitoria fica negativa porque a dotação dela chega pela LOA (aba Dotações), e não por nota de crédito.</p>
+    <p class="form-nota ig-nota">Crédito líquido = o que a UG recebeu menos o que concedeu, pela UG Executora de cada lançamento. Entre UGs do IFPB a soma se anula; o total é o que veio de outros órgãos. A Reitoria fica negativa porque a dotação dela chega pela LOA (tela Dotações), e não por nota de crédito.</p>
     ${ugSel ? `
     <h3 class="ig-h3 ig-sec" id="igDocs">Notas de crédito de ${escapeHtml(ugSel.ugNome || ugSel.ug)}</h3>
     <div class="result-count">${igNum(m.docs.length)} lançamento(s) · <a href="#" onclick="igFiltro('nc', 'ug', ''); return false;">fechar</a></div>
@@ -268,8 +268,8 @@ function htmlAbaNC(vm){
     </table></div>` : ''}`;
 }
 
-/* ---------------- aba: execuções ---------------- */
-// vm = { m (modeloExecucao), f, ano, v, vEv, temEventos, conferencia, linhas, detalhe (detalheNE ou null) }
+/* ---------------- tela Execuções ---------------- */
+// vm = { m (modeloExecucao), f, ano, v, vEv, temEventos, conferencia, linhas }
 function htmlAbaExecucao(vm){
   const { m, f, ano, v, vEv } = vm, tot = m.tot;
   let htmlConf = '';
@@ -280,31 +280,8 @@ function htmlAbaExecucao(vm){
       <td class="num">${igCel(g.empenhado)}</td><td class="num">${igCel(g.liquidado)}</td><td class="num">${igCel(g.pago)}</td>
       <td class="num">${igPct(g.pago, g.empenhado)}</td>
       <td class="num">${igCel(g.rpPago)}</td><td class="num">${igCel(g.rpInscrito - g.rpCancelado - g.rpPago)}</td></tr>`;
-  const chipDemanda = x => {
-    if(!x) return '<span class="muted">—</span>';
-    if(x.ambiguas) return `<span class="ig-chip alerta" title="O processo é de ${x.ambiguas.length} demandas; escreva o ID do GEDI na descrição da NE">${x.ambiguas.length} demandas</span>`;
-    return `<span class="ig-chip ok" title="${escapeAttr(x.via)}">${escapeHtml(x.demanda.id || x.demanda.idBase)}</span>`;
-  };
-  const linhaEmp = e => `<tr class="clicavel${f.ne === e.ne ? ' sel' : ''}" tabindex="0" onclick="igVerNE('${e.ne}')" onkeydown="if(event.key==='Enter') this.click()">
-      <td class="mono"><b>${escapeHtml(TG.numeroCurtoNE(e.ne))}</b><div class="fase-pct">${e.exercicio ? `UG ${escapeHtml(e.ug)}` : `restos a pagar · UG ${escapeHtml(e.ug)}`}</div></td>
-      <td class="desc-cell ig-obs"><b>${escapeHtml(e.favorecidoNome || '—')}</b><div>${escapeHtml((e.descricao || '').slice(0, 140))}${(e.descricao || '').length > 140 ? '…' : ''}</div></td>
-      <td class="mono">${escapeHtml(e.acao)} · ${escapeHtml(e.natureza)}${e.naturezas.size > 1 ? ` <span class="muted">+${e.naturezas.size - 1}</span>` : ''}<div class="fase-pct" style="font-family:inherit;">${escapeHtml((e.naturezaNome || '').slice(0, 50))}</div></td>
-      <td class="num">${e.exercicio ? igCel(e.empenhado) : `${igCel(e.rpInscrito)}<div class="fase-pct">inscrito</div>`}</td>
-      <td class="num">${e.exercicio ? igCel(e.liquidado) : igCel(e.rpnpLiquidado)}</td>
-      <td class="num">${igCel(e.exercicio ? e.pago : e.rpPago)}</td>
-      <td class="num"><b>${igCel(e.saldo)}</b></td>
-      <td>${chipDemanda(e.vinculo)}</td></tr>`;
   return `
-    <div class="filter-bar">
-      <div class="filter-field"><label for="igExMostrar">Mostrar</label><select id="igExMostrar" onchange="igFiltro('ex', 'todas', this.value==='todas')">
-        <option value="acomp"${!f.todas ? ' selected' : ''}>Ações acompanhadas (sem pessoal e benefícios)</option>
-        <option value="todas"${f.todas ? ' selected' : ''}>Toda a execução, inclusive RP 0 e RP 1</option></select></div>
-      <div class="filter-field"><label for="igExUni">Unidade ou setor</label><select id="igExUni" onchange="igFiltro('ex', 'unidade', this.value)"><option value="">Todas</option>${m.grupos.map(g => `<option value="${escapeAttr(g.chave)}"${g.chave === f.unidade ? ' selected' : ''}>${escapeHtml(g.nome)}</option>`).join('')}</select></div>
-      <div class="filter-field"><label for="igExAcao">Ação</label><select id="igExAcao" onchange="igFiltro('ex', 'acao', this.value)"><option value="">Todas</option>${opcoesAcoes(m.acoes, f.acao)}</select></div>
-      <div class="filter-field"><label for="igExSit">Empenhos</label><select id="igExSit" onchange="igFiltro('ex', 'situacao', this.value)">
-        ${[['', 'Todos'], ['exercicio', `Do exercício (${ano})`], ['rp', 'Restos a pagar (anos anteriores)'], ['saldo', 'Com saldo a pagar'], ['demanda', 'Ligados a demandas do GEDI']].map(([k, r]) => `<option value="${k}"${k === (f.situacao || '') ? ' selected' : ''}>${r}</option>`).join('')}</select></div>
-      <div class="filter-field ig-busca"><label for="igExBusca">Buscar</label><input id="igExBusca" type="search" value="${escapeAttr(f.busca || '')}" placeholder="NE, processo, favorecido, descrição" onchange="igFiltro('ex', 'busca', this.value)"></div>
-    </div>
+    ${htmlFiltrosExecucao(m, f, ano, 'igEx')}
     <div class="kpi-row pan-kpis">
       <div class="kpi-card"><div class="kpi-label">Empenhado em ${ano}</div><div class="kpi-value">${fmtBRL(tot.empenhado)}</div><div class="kpi-sub">a liquidar ${fmtBRL(tot.empenhado - tot.liquidado)}</div></div>
       <div class="kpi-card"><div class="kpi-label">Liquidado</div><div class="kpi-value">${fmtBRL(tot.liquidado)}</div><div class="kpi-sub">${igPct(tot.liquidado, tot.empenhado)} do empenhado · a pagar ${fmtBRL(tot.liquidado - tot.pago)}</div></div>
@@ -320,14 +297,49 @@ function htmlAbaExecucao(vm){
     </table></div>
     <p class="form-nota ig-nota">Cada valor vai para a unidade pela UG executora e pela UGR (unidades administradas pela Reitoria, como Pedras de Fogo e Areia, aparecem pela UGR). UGRs de setor, como Projetos de Extensão e Projetos de Pesquisa, aparecem separadas e somadas em todo o IFPB.</p>
 
-    <h3 class="ig-h3 ig-sec">Empenhos</h3>
-    <div class="result-count">${igNum(m.nEmp)} empenho(s)${m.nEmp > m.empenhos.length ? `, mostrando os ${m.empenhos.length} maiores` : ''} · clique num empenho para ver a linha do tempo</div>
+    <p class="ig-ir-emp"><button type="button" class="link-tabela" onclick="igVerEmpenhos()">Ver os ${igNum(m.nEmp)} empenho(s) destes filtros →</button></p>`;
+}
+/* ---------------- filtros das Execuções e dos Empenhos (os mesmos, compartilhados) ---------------- */
+// px: prefixo dos ids (cada tela tem os seus: igEx nas Execuções, igEmp nos Empenhos)
+function htmlFiltrosExecucao(m, f, ano, px){
+  return `    <div class="filter-bar">
+      <div class="filter-field"><label for="${px}Mostrar">Mostrar</label><select id="${px}Mostrar" onchange="igFiltro('ex', 'todas', this.value==='todas')">
+        <option value="acomp"${!f.todas ? ' selected' : ''}>Ações acompanhadas (sem pessoal e benefícios)</option>
+        <option value="todas"${f.todas ? ' selected' : ''}>Toda a execução, inclusive RP 0 e RP 1</option></select></div>
+      <div class="filter-field"><label for="${px}Uni">Unidade ou setor</label><select id="${px}Uni" onchange="igFiltro('ex', 'unidade', this.value)"><option value="">Todas</option>${m.grupos.map(g => `<option value="${escapeAttr(g.chave)}"${g.chave === f.unidade ? ' selected' : ''}>${escapeHtml(g.nome)}</option>`).join('')}</select></div>
+      <div class="filter-field"><label for="${px}Acao">Ação</label><select id="${px}Acao" onchange="igFiltro('ex', 'acao', this.value)"><option value="">Todas</option>${opcoesAcoes(m.acoes, f.acao)}</select></div>
+      <div class="filter-field"><label for="${px}Sit">Empenhos</label><select id="${px}Sit" onchange="igFiltro('ex', 'situacao', this.value)">
+        ${[['', 'Todos'], ['exercicio', `Do exercício (${ano})`], ['rp', 'Restos a pagar (anos anteriores)'], ['saldo', 'Com saldo a pagar'], ['demanda', 'Ligados a demandas do GEDI']].map(([k, r]) => `<option value="${k}"${k === (f.situacao || '') ? ' selected' : ''}>${r}</option>`).join('')}</select></div>
+      <div class="filter-field ig-busca"><label for="${px}Busca">Buscar</label><input id="${px}Busca" type="search" value="${escapeAttr(f.busca || '')}" placeholder="NE, processo, favorecido, descrição" onchange="igFiltro('ex', 'busca', this.value)"></div>
+    </div>`;
+}
+
+/* ---------------- tela Empenhos ---------------- */
+// vm = { m (modeloExecucao), f, ano, v, vEv }
+function htmlEmpenhos(vm){
+  const { m, f, ano, v, vEv } = vm;
+  const chipDemanda = x => {
+    if(!x) return '<span class="muted">—</span>';
+    if(x.ambiguas) return `<span class="ig-chip alerta" title="O processo é de ${x.ambiguas.length} demandas; escreva o ID do GEDI na descrição da NE">${x.ambiguas.length} demandas</span>`;
+    return `<span class="ig-chip ok" title="${escapeAttr(x.via)}">${escapeHtml(x.demanda.id || x.demanda.idBase)}</span>`;
+  };
+  const linhaEmp = e => `<tr class="clicavel${f.ne === e.ne ? ' sel' : ''}" tabindex="0" onclick="igVerNE('${e.ne}')" onkeydown="if(event.key==='Enter') this.click()">
+      <td class="mono"><b>${escapeHtml(TG.numeroCurtoNE(e.ne))}</b><div class="fase-pct">${e.exercicio ? `UG ${escapeHtml(e.ug)}` : `restos a pagar · UG ${escapeHtml(e.ug)}`}</div></td>
+      <td class="desc-cell ig-obs"><b>${escapeHtml(e.favorecidoNome || '—')}</b><div>${escapeHtml((e.descricao || '').slice(0, 140))}${(e.descricao || '').length > 140 ? '…' : ''}</div></td>
+      <td class="mono">${escapeHtml(e.acao)} · ${escapeHtml(e.natureza)}${e.naturezas.size > 1 ? ` <span class="muted">+${e.naturezas.size - 1}</span>` : ''}<div class="fase-pct" style="font-family:inherit;">${escapeHtml((e.naturezaNome || '').slice(0, 50))}</div></td>
+      <td class="num">${e.exercicio ? igCel(e.empenhado) : `${igCel(e.rpInscrito)}<div class="fase-pct">inscrito</div>`}</td>
+      <td class="num">${e.exercicio ? igCel(e.liquidado) : igCel(e.rpnpLiquidado)}</td>
+      <td class="num">${igCel(e.exercicio ? e.pago : e.rpPago)}</td>
+      <td class="num"><b>${igCel(e.saldo)}</b></td>
+      <td>${chipDemanda(e.vinculo)}</td></tr>`;
+  return `
+    ${htmlFiltrosExecucao(m, f, ano, 'igEmp')}
+    <div class="result-count">${igNum(m.nEmp)} empenho(s)${m.nEmp > m.empenhos.length ? `, mostrando os ${m.empenhos.length} maiores` : ''} · clique num empenho para abrir o detalhe e a linha do tempo · dados até ${igData(v.resumo.cobreAte)}${vEv ? ` (eventos até ${igData(vEv.resumo.cobreAte)})` : ''}</div>
     <div class="panel"><table class="ig-docs ig-emp">
       <thead><tr><th>Empenho</th><th>Favorecido e descrição</th><th>Ação · natureza</th><th class="num th-center">Empenhado</th><th class="num th-center">Liquidado</th><th class="num th-center">Pago</th><th class="num th-center">Saldo</th><th>Demanda</th></tr></thead>
       <tbody>${m.empenhos.map(linhaEmp).join('') || `<tr><td colspan="8" class="muted" style="padding:24px 26px;">Nenhum empenho para os filtros.</td></tr>`}</tbody>
     </table></div>
-    <p class="form-nota ig-nota">Saldo: no exercício, empenhado − pago; em restos a pagar, inscrito − cancelado − pago. Uma demanda é ligada à NE pelo ID do GEDI escrito na descrição da NE (ex.: #AR.0001.2.000) ou, sem ele, pelo número do processo, quando o processo é de uma só demanda.</p>
-    ${vm.detalhe ? htmlDetalheNE(vm.detalhe) : ''}`;
+    <p class="form-nota ig-nota">Saldo: no exercício, empenhado − pago; em restos a pagar, inscrito − cancelado − pago. Uma demanda é ligada à NE pelo ID do GEDI escrito na descrição da NE (ex.: #AR.0001.2.000) ou, sem ele, pelo número do processo, quando o processo é de uma só demanda.</p>`;
 }
 // d = detalheNE(...)
 function htmlDetalheNE(d){
@@ -336,7 +348,7 @@ function htmlDetalheNE(d){
     : vinc && vinc.ambiguas ? `processo de ${vinc.ambiguas.length} demandas (${vinc.ambiguas.map(x => escapeHtml(x.id || x.idBase)).join(', ')}): escreva o ID do GEDI na descrição da NE para ligar`
     : 'nenhuma: escreva o ID do GEDI na descrição da NE (ou use o mesmo processo da demanda)';
   return `
-    <h3 class="ig-h3 ig-sec" id="igNE">Empenho ${escapeHtml(TG.numeroCurtoNE(ne))} <span class="muted" style="font-weight:400;">· UG ${escapeHtml(e.ug)}</span></h3>
+    <h2 class="titulo-n2" id="igNE">Empenho ${escapeHtml(TG.numeroCurtoNE(ne))} · UG ${escapeHtml(e.ug)}</h2>
     <div class="panel ig-res">
       <dl class="ig-dl">
         <div><dt>Unidade</dt><dd>${escapeHtml(a.nome)}${e.ugr ? ` <span class="muted">· UGR ${escapeHtml(e.ugr)} ${escapeHtml(e.ugrNome || '')}</span>` : ''}</dd></div>
@@ -347,7 +359,8 @@ function htmlDetalheNE(d){
         <div><dt>Demanda no GEDI</dt><dd>${dem}</dd></div>
       </dl>
       ${e.descricao ? `<p class="ig-obs" style="max-width:none; margin-top:12px;">${escapeHtml(e.descricao)}</p>` : ''}
-      <div class="result-count" style="margin-top:12px;">${tl.movimentos.length} movimento(s) em ${ano} · <a href="#" onclick="igFiltro('ex', 'ne', ''); return false;">fechar</a></div>
+      <h3 class="ig-h3 ig-sec">Linha do tempo</h3>
+      <div class="result-count">${tl.movimentos.length} movimento(s) em ${ano}</div>
       <div class="panel"><table class="ig-tempo">
         <thead><tr><th>Dia</th><th>Movimento</th><th class="num th-center">Valor</th>${tl.exercicio
           ? '<th class="num th-center">Empenhado</th><th class="num th-center">A liquidar</th><th class="num th-center">A pagar</th>'

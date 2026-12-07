@@ -1,3 +1,25 @@
+# Atualização v6.15.0 · Telas de Dotações, Créditos, Execuções e Empenhos no Orçamento (07/12/2026)
+
+## 1 · Firebase
+Nada a fazer.
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## O que mudou
+- **Dados do Tesouro Gerencial no módulo Orçamento**, cada um numa tela do menu:
+  - **Dotações** (só para quem tem a visão sistêmica, como antes);
+  - **Créditos**;
+  - **Execuções**: cards, conferência com os eventos e a tabela por unidade ou setor, com o link "Ver os empenhos destes filtros";
+  - **Empenhos**: a lista de empenhos, com os mesmos filtros das Execuções. O clique num empenho abre o **detalhe em tela nova** (Orçamento › Empenhos › Empenho …), como o "sem direcionamento" no Panorama; a trilha volta à lista.
+- **Integrações → Tesouro Gerencial** fica só com a importação: Importações, Enviar arquivo, Importação automática e Como funciona.
+- **Panorama das Obras:** os cards ficam sob o título de nível 2 **Resumo**; "Situação das obras" passa a se chamar **Situação**.
+- **Panorama Orçamentário:** "Composição e Execução Orçamentária" passa a se chamar **Composição e Execução**.
+- **Menu lateral:** a seta de rolar tem fundo branco com 50% de transparência.
+- **Tela de entrada:** título um pouco menor, na cor dos cabelos das personagens da ilustração (roxo médio), e ilustração com 855 px de largura (10% menor) e altura proporcional.
+
+---
+
 # Atualização v6.14.3 · Zoom no mapa das obras, etiquetas das integrações e cartão do usuário (07/12/2026)
 
 ## 1 · Firebase

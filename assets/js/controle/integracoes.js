@@ -1,5 +1,7 @@
-/* ================= Controle · Integrações (Tesouro Gerencial) =================
- * Estado da tela (aba, exercício, filtros, arquivo em conferência), carga das importações pelo
+/* ================= Controle · Tesouro Gerencial: importação e telas de dados =================
+ * Integrações → Tesouro Gerencial: importações, envio de arquivo, importação automática e como funciona.
+ * Orçamento → Dotações, Créditos, Execuções e Empenhos: os dados das importações vigentes (o detalhe de um
+ * empenho abre como tela própria, com trilha). Estado (aba, exercício, filtros, arquivo em conferência), carga das importações pelo
  * repositório, leitura dos arquivos e respostas aos cliques. Cálculos em modelo/integracoes.js e
  * modelo/tg-leitor.js; HTML em visao/integracoes.js. Gravação só por Repo.integracoes.
  */
@@ -25,7 +27,7 @@ async function carregarLotesTG(forcar){
   try { IG.lotes = await Repo.integracoes.listarLotes(podeVerDotacao()); }
   catch(e){ console.error(e); IG.erro = traduzirErro(e); IG.lotes = IG.lotes || []; }
   IG.carregando = false;
-  renderIntegracoes();
+  renderTelaTG();
 }
 const anosTG = () => anosDosLotes(IG.lotes);
 const loteVigente = (tipo, ano) => loteVigenteEm(IG.lotes, tipo, ano);
@@ -45,19 +47,30 @@ function renderIntegracoes(){
   if(!IG.lotes){ el.innerHTML = estadoCarregando('Carregando as importações…'); carregarLotesTG(); return; }
   IG.ano = EXERCICIO.ano;   // o exercício vem da faixa do topo
   if(IG.aba === 'enviar' && !podeImportarTG()) IG.aba = 'importacoes';
-  if(IG.aba === 'dotacao' && !podeVerDotacao()) IG.aba = 'importacoes';
   if(IG.aba === 'automatica' && !podeImportarTG()) IG.aba = 'importacoes';
+  if(!['importacoes', 'enviar', 'automatica', 'como'].includes(IG.aba)) IG.aba = 'importacoes';
   const abas = [
     ['importacoes', 'Importações'],
     ...(podeImportarTG() ? [['enviar', 'Enviar arquivo'], ['automatica', 'Importação automática']] : []),
-    ...(podeVerDotacao() ? [['dotacao', 'Dotações']] : []),
-    ['nc', 'Créditos'],
-    ['execucao', 'Execuções'],
     ['como', 'Como funciona'],
   ];
   el.innerHTML = htmlCabIntegracoes({ abas, aba: IG.aba, erro: IG.erro });
   const corpo = document.getElementById('igCorpo');
-  ({ importacoes: abaImportacoes, enviar: abaEnviar, automatica: abaAutomatica, dotacao: abaDotacao, nc: abaNC, execucao: abaExecucao, como: abaComo })[IG.aba](corpo);
+  ({ importacoes: abaImportacoes, enviar: abaEnviar, automatica: abaAutomatica, como: abaComo })[IG.aba](corpo);
+}
+// telas do Orçamento com os dados do Tesouro Gerencial: página → [elemento, função que desenha]
+const TELAS_TG = { dotacoes: ['contentDotacoes', el => abaDotacao(el)], creditos: ['contentCreditos', el => abaNC(el)],
+  execucoes: ['contentExecucoes', el => abaExecucao(el)], empenhos: ['contentEmpenhos', el => abaEmpenhos(el)] };
+// redesenha a tela aberta: uma das telas de dados ou a de Integrações
+function renderTelaTG(){
+  const t = TELAS_TG[paginaAtual];
+  if(!t){ renderIntegracoes(); return; }
+  const el = document.getElementById(t[0]);
+  if(!el || !podeVerPagina(paginaAtual)) return;
+  if(!IG.lotes){ el.innerHTML = estadoCarregando('Carregando as importações do Tesouro Gerencial…'); carregarLotesTG(); return; }
+  IG.ano = EXERCICIO.ano;
+  if(IG.erro){ el.innerHTML = estadoErro(IG.erro); return; }
+  t[1](el);
 }
 function irAbaTG(aba){ IG.aba = aba; renderIntegracoes(); }
 // filtros das abas: grupo = dot | nc | ex
@@ -65,14 +78,21 @@ function igFiltro(grupo, campo, valor){
   IG[grupo][campo] = valor;
   if(grupo === 'dot' && campo === 'todas') IG.dot.acao = '';
   if(grupo === 'ex' && campo === 'unidade') IG.ex.ne = '';
-  renderIntegracoes();
+  renderTelaTG();
 }
 // clicar de novo na mesma linha desmarca
 function igAlternar(grupo, campo, valor){ igFiltro(grupo, campo, IG[grupo][campo] === valor ? '' : valor); }
+// o detalhe de um empenho abre como tela própria (Orçamento › Empenhos › Empenho …), como os detalhes do Panorama
 function igVerNE(ne){
-  igAlternar('ex', 'ne', ne);
-  setTimeout(() => { const d = document.getElementById('igNE'); if(d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+  if(paginaAtual !== 'empenhos'){ IG.abrirNE = ne; switchPage('empenhos'); return; }   // vindo de outra tela (ex.: Panorama)
+  IG.ex.ne = ne;
+  renderTelaTG();
+  const main = document.querySelector('.main'); if(main) main.scrollTop = 0;
+  window.scrollTo(0, 0);
 }
+function igFecharNE(){ IG.ex.ne = ''; renderTelaTG(); }
+// das Execuções para os Empenhos, com os mesmos filtros (e a unidade escolhida)
+function igVerEmpenhos(){ switchPage('empenhos'); }
 
 /* ---------------- aba: importações ---------------- */
 function abaImportacoes(el){
@@ -298,34 +318,40 @@ async function descartarLinhasAntigasTG(tipo, ano){
 /* ---------------- abas de dados: carrega, calcula, desenha ---------------- */
 async function abaDotacao(el){
   const v = loteVigente('dotacao', IG.ano), vNc = loteVigente('nc', IG.ano);
-  if(!v){ el.innerHTML = htmlSemLoteTG(`Sem dotações importadas para ${IG.ano}`, 'Envie o relatório de dotações na aba “Enviar arquivo”.', 'Aguardando o envio do relatório de dotações.', podeImportarTG()); return; }
+  if(!v){ el.innerHTML = htmlSemLoteTG(`Sem dotações importadas para ${IG.ano}`, 'Envie o relatório de dotações em Integrações → Tesouro Gerencial → Enviar arquivo.', 'Aguardando o envio do relatório de dotações.', podeImportarTG()); return; }
   el.innerHTML = estadoCarregando('Lendo a dotação…');
   let linhas, nc;
   try { linhas = await linhasDoLote(v); nc = vNc ? await linhasDoLote(vNc) : null; }
   catch(e){ el.innerHTML = estadoErro(traduzirErro(e)); return; }
-  if(IG.aba !== 'dotacao') return;
+  if(paginaAtual !== 'dotacoes') return;
   el.innerHTML = htmlAbaDotacao({ m: modeloDotacao(linhas, nc, IG.dot), f: IG.dot, v, vNc });
 }
 async function abaNC(el){
   const v = loteVigente('nc', IG.ano);
-  if(!v){ el.innerHTML = htmlSemLoteTG(`Sem créditos importados para ${IG.ano}`, 'Envie o relatório de créditos na aba “Enviar arquivo”.', 'Aguardando o envio do relatório de créditos.', podeImportarTG()); return; }
+  if(!v){ el.innerHTML = htmlSemLoteTG(`Sem créditos importados para ${IG.ano}`, 'Envie o relatório de créditos em Integrações → Tesouro Gerencial → Enviar arquivo.', 'Aguardando o envio do relatório de créditos.', podeImportarTG()); return; }
   el.innerHTML = estadoCarregando('Lendo as notas de crédito…');
   let linhas;
   try { linhas = await linhasDoLote(v); } catch(e){ el.innerHTML = estadoErro(traduzirErro(e)); return; }
-  if(IG.aba !== 'nc') return;
+  if(paginaAtual !== 'creditos') return;
   // leitor por unidade: só as UGs das suas unidades
   el.innerHTML = htmlAbaNC({ m: modeloNC(linhas, IG.nc, IG.ano, unidadesVisiveisOrc()), f: IG.nc, v, linhas, ano: IG.ano });
 }
-async function abaExecucao(el){
+// linhas da execução (e dos eventos) do exercício; null se a tela mudou durante a leitura
+async function lerExecucaoTG(el, pagina){
+  const tok = IG.desenho = (IG.desenho || 0) + 1;
   const v = loteVigente('execucao', IG.ano), vEv = loteVigente('eventos', IG.ano);
-  if(!v){ el.innerHTML = htmlSemLoteTG(`Sem execução importada para ${IG.ano}`, 'Envie os relatórios “Execuções” e “Execuções – eventos” na aba “Enviar arquivo” (pode escolher os dois de uma vez).', 'Aguardando o envio do relatório de execuções.', podeImportarTG()); return; }
+  if(!v){ el.innerHTML = htmlSemLoteTG(`Sem execução importada para ${IG.ano}`, 'Envie os relatórios “Execuções” e “Execuções – eventos” em Integrações → Tesouro Gerencial → Enviar arquivo (pode escolher os dois de uma vez).', 'Aguardando o envio do relatório de execuções.', podeImportarTG()); return null; }
   el.innerHTML = estadoCarregando('Lendo a execução…');
   let linhas, ev = null;
   try { linhas = await linhasDoLote(v); ev = vEv ? await linhasDoLote(vEv) : null; }
-  catch(e){ el.innerHTML = estadoErro(traduzirErro(e)); return; }
-  if(IG.aba !== 'execucao') return;
-  const ano = IG.ano;
-  const m = modeloExecucao(linhas, IG.ex, ano, unidadesVisiveisOrc());
+  catch(e){ el.innerHTML = estadoErro(traduzirErro(e)); return null; }
+  if(paginaAtual !== pagina || tok !== IG.desenho) return null;   // a tela mudou (ou outro desenho começou) durante a leitura
+  return { v, vEv, linhas, ev, m: modeloExecucao(linhas, IG.ex, IG.ano, unidadesVisiveisOrc()) };
+}
+async function abaExecucao(el){
+  const x = await lerExecucaoTG(el, 'execucoes');
+  if(!x) return;
+  const { v, vEv, linhas, ev, m } = x;
   // a conferência com os eventos é pesada: recalcula só quando muda uma das importações
   let conferencia = null;
   if(ev){
@@ -333,12 +359,20 @@ async function abaExecucao(el){
     if(!IG.confEx || IG.confEx.chave !== chave) IG.confEx = { chave, r: TG.conferirEventos(linhas, ev) };
     conferencia = IG.confEx.r;
   }
-  el.innerHTML = htmlAbaExecucao({ m, f: IG.ex, ano, v, vEv, linhas, temEventos: !!ev, conferencia,
-    detalhe: IG.ex.ne ? detalheNE(IG.ex.ne, linhas, ev, ano, m) : null });
+  el.innerHTML = htmlAbaExecucao({ m, f: IG.ex, ano: IG.ano, v, vEv, linhas, temEventos: !!ev, conferencia });
+}
+async function abaEmpenhos(el){
+  const x = await lerExecucaoTG(el, 'empenhos');
+  if(!x) return;
+  const { v, vEv, linhas, ev, m } = x;
+  const detalhe = IG.ex.ne ? detalheNE(IG.ex.ne, linhas, ev, IG.ano, m) : null;
+  // detalhe de um empenho: tela própria, com a trilha Orçamento › Empenhos › Empenho …
+  definirTrilha('empenhos', 'igFecharNE()', detalhe ? [{ rotulo: `Empenho ${TG.numeroCurtoNE(IG.ex.ne)}` }] : []);
+  el.innerHTML = detalhe ? htmlDetalheNE(detalhe) : htmlEmpenhos({ m, f: IG.ex, ano: IG.ano, v, vEv });
 }
 function abaComo(el){ el.innerHTML = htmlComoFuncionaTG(); }
 
 // cadastros que mudam a atribuição: redesenha a tela, se aberta e sem formulário por cima
 aoMudarDadosRegistrar(['unidades', 'ugrs'], () => {
-  if(typeof paginaAtual !== 'undefined' && paginaAtual === 'integracoes' && IG.lotes && !(typeof formularioAberto === 'function' && formularioAberto())) renderIntegracoes();
+  if(typeof paginaAtual !== 'undefined' && (paginaAtual === 'integracoes' || TELAS_TG[paginaAtual]) && IG.lotes && !(typeof formularioAberto === 'function' && formularioAberto())) renderTelaTG();
 });

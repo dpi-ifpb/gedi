@@ -67,7 +67,7 @@ function htmlPanorama(vm, chaveOrigem){
   const rpNaoPago = origem.rpAPagar + origem.rpALiquidar;
 
   return `
-    <h2 class="titulo-n2 pan-n2">Composição e Execução Orçamentária</h2>
+    <h2 class="titulo-n2 pan-n2">Composição e Execução</h2>
     ${htmlSeletorOrigem(ch, vm)}
     <div class="kpi-row pan-kpis pan-kpis-4">
       ${panCardFixo('Crédito previsto', fmtBRL(origem.credito), subCredito)}
@@ -313,7 +313,7 @@ function htmlPanCaminho(vm, c){
       <div class="pc-cab" aria-hidden="true"><span>Dia</span><span></span><span>Movimento</span><span>Valor</span><span>Saldo na UG</span></div>
       <ol class="pc-lista">${c.movs.map(linha).join('') || '<li class="muted" style="padding:16px;">Nenhum movimento de crédito de outro órgão nesta UG.</li>'}</ol>
     </div>
-    <p class="form-nota ig-nota">As linhas “Origem” mostram de onde veio o crédito (o destaque recebido pela UG que repassou, na mesma unidade orçamentária e ação); não entram no saldo desta UG. Pagamentos de restos a pagar ficam na aba Execuções de Integrações. Pessoas físicas aparecem sem nome.</p>`;
+    <p class="form-nota ig-nota">As linhas “Origem” mostram de onde veio o crédito (o destaque recebido pela UG que repassou, na mesma unidade orçamentária e ação); não entram no saldo desta UG. Pagamentos de restos a pagar ficam em Orçamento → Execuções e Empenhos. Pessoas físicas aparecem sem nome.</p>`;
 }
 
 /* ---------------- popup: descrição da ação ---------------- */

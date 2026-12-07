@@ -205,7 +205,7 @@ function somarExecucao(t, l){
 }
 const execucaoVazia = () => ({ empenhado: 0, liquidado: 0, pago: 0, rpInscrito: 0, rpCancelado: 0, rpPago: 0, rpAPagar: 0, rpALiquidar: 0 });
 
-/* ---------------- aba Dotações ---------------- */
+/* ---------------- tela Dotações ---------------- */
 // f = { todas, acao, tipoTempo }; nc = linhas de créditos (ou null)
 function modeloDotacao(linhas, nc, f){
   const acomp = l => f.todas || TG.RP_ACOMPANHADOS.includes(l.rp);
@@ -234,7 +234,7 @@ function modeloDotacao(linhas, nc, f){
   return { grupos, tot, comDescentralizado: !!desc, linhaTempo, acoes };
 }
 
-/* ---------------- aba Créditos ---------------- */
+/* ---------------- tela Créditos ---------------- */
 // f = { acao, ug, externos }; vis = unidades visíveis (null = todas)
 function modeloNC(linhas, f, ano, vis){
   const filtro = l => (!f.acao || l.acao === f.acao) && (f.externos || !TG.ehOutroOrgao(l)) && (vis === null || vis.includes(unidadeDaExecucao(l.ug, l.ugr, ano).unidade));
@@ -255,7 +255,7 @@ function modeloNC(linhas, f, ano, vis){
   return { porUG, tot, docs, ugSel: porUG.find(u => u.chave === f.ug) || null, acoes: [...new Set(linhas.map(l => l.acao))].sort() };
 }
 
-/* ---------------- aba Execuções ---------------- */
+/* ---------------- telas Execuções e Empenhos ---------------- */
 // f = { todas, unidade, acao, busca, ne, situacao }; vis = unidades visíveis (null = todas)
 function modeloExecucao(linhas, f, ano, vis){
   const atrib = atribuicaoTG(ano);

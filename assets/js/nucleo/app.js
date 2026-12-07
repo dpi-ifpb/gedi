@@ -89,6 +89,8 @@ function switchPage(page){
   paginaAtual = page;
   if(page === 'ajuda' && typeof renderAjuda === 'function') renderAjuda();
   if(page === 'integracoes' && typeof renderIntegracoes === 'function') renderIntegracoes();
+  // telas de dados do Tesouro Gerencial; Empenhos sempre começa na lista (o detalhe de um empenho é uma tela à parte)
+  if(['dotacoes', 'creditos', 'execucoes', 'empenhos'].includes(page) && typeof renderTelaTG === 'function'){ if(page === 'empenhos' && typeof IG !== 'undefined'){ IG.ex.ne = IG.abrirNE || ''; IG.abrirNE = ''; } renderTelaTG(); }
   if(page === 'panorama' && typeof renderPanorama === 'function'){ if(typeof PAN !== 'undefined') PAN.tela = 'resumo'; renderPanorama(); }
   if(page === 'peca' && typeof renderPeca === 'function') renderPeca();
   if(page === 'obras' && typeof renderObras === 'function') renderObras();

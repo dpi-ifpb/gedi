@@ -66,6 +66,11 @@ const MODULOS = [
   { id: 'orcamento', titulo: 'Orçamento', telas: [
     { pagina: 'panorama', nome: 'Panorama', icone: 'panorama', perfis: P_ORC },   // título: "Panorama Orçamentário e Financeiro"
     { pagina: 'peca', nome: 'Peça Orçamentária', icone: 'peca', perfis: P_ORC },
+    // dados do Tesouro Gerencial (importados em Integrações → Tesouro Gerencial); a dotação só na visão sistêmica
+    { pagina: 'dotacoes', nome: 'Dotações', icone: 'dotacoes', perfis: P_ORC, visaoSistemica: true },
+    { pagina: 'creditos', nome: 'Créditos', icone: 'creditos', perfis: P_ORC },
+    { pagina: 'execucoes', nome: 'Execuções', icone: 'execucoes', perfis: P_ORC },
+    { pagina: 'empenhos', nome: 'Empenhos', icone: 'empenhos', perfis: P_ORC },
     { pagina: 'painelOrc', nome: 'Painel do Orçamento', icone: 'painel', perfis: P_ORC },
     { pagina: 'receitas', nome: 'Receitas', icone: 'receitas', perfis: P_ORC },
     { pagina: 'lista', nome: 'Demandas', icone: 'despesas', perfis: [...P_ORC, 'registrador_despesas'], contador: 'navListaBadge' },
@@ -120,6 +125,10 @@ const ICONES_MENU = {
   cadastros: 'M4 6h16M4 12h16M4 18h10M18 16a2 2 0 1 0 0 4 2 2 0 1 0 0-4',
   panorama: 'M3 12s3.5-6.5 9-6.5 9 6.5 9 6.5-3.5 6.5-9 6.5S3 12 3 12zM12 9.25a2.75 2.75 0 1 0 0 5.5 2.75 2.75 0 0 0 0-5.5z',
   peca: 'M4 5h16v14H4zM4 10h16M10 10v9M15 10v9',
+  dotacoes: 'M5 3h14v18H5zM9 7h6M9 11h6M9 15h4',
+  creditos: 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 8v8M8 12h8',
+  execucoes: 'M3 21h18M6 17v-5M11 17V7M16 17v-8M21 17V4',
+  empenhos: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5ZM14 3v5h5M9 14l2 2 4-4',
   integracoes: 'M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5',
   obras: 'M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6M9 11h.01M15 11h.01',
   obrasgov: 'M12 3v4M5 7h14l-1.5 13h-11zM9 11v5M15 11v5M12 11v5',
