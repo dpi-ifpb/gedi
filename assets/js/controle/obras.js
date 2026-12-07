@@ -46,6 +46,11 @@ function calcularObras(){
   return OB.calc;
 }
 /* ---------------- tela de Obras ---------------- */
+// a execução usada no empenhado e no pago das obras (o resumo guarda quando ela foi importada e conferida)
+function situacaoDaFonteFinanceiro(fin){
+  if(!fin || !fin.execucaoAte) return situacaoDaFonte(null);
+  return situacaoDaFonte({ em: fin.execucaoEm || fin.calculadoEm, conferidoEm: fin.execucaoConferidoEm }, fin.execucaoAte);
+}
 async function renderObras(){
   const el = document.getElementById('contentObras');
   if(!el || !podeVerPagina('obras')) return;
@@ -59,7 +64,7 @@ async function renderObras(){
     if(paginaAtual !== 'obras') return;
   }
   const vm = { ...calcularObras(), filtro: OB.filtro, zoom: OB.zoom, comFinanceiro: !!OB.fin,
-    fonte: { atualizadaEm: OB.vigente.fonteAtualizadaEm, importadaEm: OB.vigente.em, execucao: OB.fin ? OB.fin.execucaoAte : null,
+    fonte: { atualizadaEm: OB.vigente.fonteAtualizadaEm, obras: situacaoDaFonte(OB.vigente), execucao: situacaoDaFonteFinanceiro(OB.fin),
       calculadoEm: OB.fin ? OB.fin.calculadoEm : null } };
   el.innerHTML = htmlObras(vm) + '<div id="obPopup"></div>';
   obMapaLigar();
@@ -295,21 +300,17 @@ async function renderInicio(){
   // integrações: uma etiqueta por fonte de dados, agrupadas pela integração; cada uma abre a tela da integração
   const integracoes = [];
   if(veOrc && IG.lotes){
-    const hoje = new Date().toDateString();
-    const quando = x => x && x.em ? (x.em.toDate ? x.em.toDate() : new Date(x.em)) : null;
     const tags = [['dotacao', 'Dotações'], ['nc', 'Créditos'], ['execucao', 'Execução'], ['eventos', 'Execução – eventos']]
       .filter(([t]) => t !== 'dotacao' || podeVerDotacao())
-      .map(([t, rot]) => { const v = loteVigente(t, ano);
-        return v ? { rot: `${rot} até ${igData(v.resumo.cobreAte)}`, cls: quando(v) && quando(v).toDateString() === hoje ? 'ok' : 'pan-tag-falta', title: `Importado em ${igDataHora(quando(v))}` }
-          : { rot: `${rot}: sem importação`, cls: 'pan-tag-falta', title: `Nenhuma importação em ${ano}` }; });
+      .map(([t, rot]) => { const v = loteVigente(t, ano); return tagFonte(situacaoDaFonte(v, v && v.resumo.cobreAte), rot); });
     const peca = pecaVigente(ano);
     tags.push({ rot: peca ? `Peça: ${peca.nome}` : 'Peça: sem versão publicada', cls: '', onclick: "switchPage('peca')", title: 'Abrir a Peça Orçamentária' });
     integracoes.push({ nome: 'Tesouro Gerencial', onclick: "switchPage('integracoes')", tags, auto: IG.auto ? IG.auto.agenda.ativa : null });
   }
   if(veObras){   // o Leitor de Obras vê a etiqueta, sem o clique (não acessa a tela ObrasGov)
-    const v = OB.vigente, recente = v && v.em && (Date.now() - v.em) < 8 * 864e5;
+    const v = OB.vigente;
     integracoes.push({ nome: 'ObrasGov', onclick: podeVerPagina('obrasgov') ? "switchPage('obrasgov')" : null, auto: OB.auto ? OB.auto.agenda.ativa : null,
-      tags: [v ? { rot: `Obras até ${igData(v.fonteAtualizadaEm)}`, cls: recente ? 'ok' : 'pan-tag-falta', title: `Importado em ${igDataHora(v.em)}` } : { rot: 'Obras: sem importação', cls: 'pan-tag-falta' }] });
+      tags: [tagFonte(situacaoDaFonte(v), 'Obras', v ? `Obras até ${igData(v.fonteAtualizadaEm)}` : '')] });
   }
   const temOrc = calc && ['dotacao', 'nc', 'execucao'].some(t => loteVigente(t, ano));
   el.innerHTML = htmlInicio({

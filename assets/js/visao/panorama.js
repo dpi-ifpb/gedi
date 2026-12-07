@@ -17,20 +17,16 @@ function htmlCabDetalhePan(vm, titulo, texto, semData){
 }
 
 /* ---------------- seção Integrações: tags dos relatórios ----------------
- * Verde quando o relatório foi importado hoje; laranja quando não (ou quando falta). A peça em lilás. */
+ * A mesma regra de cor de todas as telas (tagFonte): verde quando conferido hoje; a peça em lilás. Fica por último. */
 function htmlFontesPanorama(vm){
   const { sistemico, vigPeca } = vm;
   const { dot: vDot, nc: vNc, ex: vEx } = vm.v;
-  const hoje = new Date().toDateString();
-  const deHoje = x => { if(!x || !x.em) return false; const d = x.em.toDate ? x.em.toDate() : new Date(x.em); return d.toDateString() === hoje; };
-  const tag = (x, nome) => {
-    if(!x) return `<button type="button" class="ig-chip pan-tag pan-tag-falta" onclick="panVerImportacoes()" title="Sem importação neste exercício. Clique para ver as importações.">${nome}: sem importação</button>`;
-    const ok = deHoje(x);
-    return `<button type="button" class="ig-chip pan-tag ${ok ? 'ok' : 'pan-tag-falta'}" onclick="panVerImportacoes()" title="Importado em ${igDataHora(x.em && x.em.toDate ? x.em.toDate() : x.em)}${ok ? '' : ' · ainda não foi importado hoje'}. Clique para ver as importações.">${nome} até ${igData(x.resumo.cobreAte)}</button>`;
-  };
+  const tag = (x, nome) => htmlTagFonte(tagFonte(situacaoDaFonte(x, x && x.resumo.cobreAte), nome), 'panVerImportacoes()');
   return `${sistemico ? tag(vDot, 'Dotações') : ''}${tag(vNc, 'Créditos')}${tag(vEx, 'Execução')}
-    <button type="button" class="ig-chip pan-tag" onclick="switchPage('peca')" title="Abrir a Peça Orçamentária">${vigPeca ? `Peça: ${escapeHtml(vigPeca.nome)}` : 'Peça: sem versão publicada'}</button>`;
+    ${htmlTagFonte({ rot: vigPeca ? `Peça: ${vigPeca.nome}` : 'Peça: sem versão publicada', title: 'Abrir a Peça Orçamentária' }, "switchPage('peca')")}`;
 }
+const htmlIntegracoesPanorama = vm => `<h2 class="titulo-n2 pan-n2">Integrações</h2>
+    <div class="pan-fontes pan-fontes-secao" role="group" aria-label="Relatórios importados">${htmlFontesPanorama(vm)}</div>`;
 
 /* ---------------- seletor da origem do crédito ----------------
  * O mesmo seletor na tela principal e nas telas de detalhe: a escolha acompanha o usuário. */
@@ -71,9 +67,6 @@ function htmlPanorama(vm, chaveOrigem){
   const rpNaoPago = origem.rpAPagar + origem.rpALiquidar;
 
   return `
-    <h2 class="titulo-n2 pan-n2">Integrações</h2>
-    <div class="pan-fontes pan-fontes-secao" role="group" aria-label="Relatórios importados">${htmlFontesPanorama(vm)}</div>
-
     <h2 class="titulo-n2 pan-n2">Composição e Execução Orçamentária</h2>
     ${htmlSeletorOrigem(ch, vm)}
     <div class="kpi-row pan-kpis pan-kpis-4">
@@ -133,7 +126,9 @@ function htmlPanorama(vm, chaveOrigem){
         ${vigPeca ? '' : '<li><b>Peça orçamentária</b>: publique a distribuição por unidade em Orçamento → Peça Orçamentária para ver o previsto, o recebido e o que falta a Reitoria repassar a cada unidade.</li>'}
         <li><b>PLOA pelo SIOP</b>: a exportação do SIOP vai servir de referência para conferir a proposta (PLOA) da peça.</li>
         <li><b>Vínculo das NEs com as demandas:</b> para que o empenho apareça na demanda certa, o ID do GEDI (ex.: #AR.0001.2.000) deve constar na descrição da NE. Sem ele, o GEDI liga pelo número do processo, quando o processo é de uma só demanda.</li>
-      </ul></div>`;
+      </ul></div>
+
+    ${htmlIntegracoesPanorama(vm)}`;
 }
 
 /* ---------------- detalhe: crédito sem direcionamento ----------------
@@ -162,9 +157,7 @@ function htmlPanSemDir(vm, acao, ch, ugSel){
     ? porAcaoDaUG.map(x => ({ rotulo: x.acao, sub: fmtBRL(x.valor), valor: x.valor, titulo: descricaoAcao(x.acao), onclick: acao ? '' : `panSemDirAcao('${escapeAttr(x.acao)}')` }))
     : porUnidade.map(x => ({ rotulo: panNomeUG(x.u), sub: fmtBRL(x.valor), valor: x.valor, onclick: `panSemDirFiltroUG('${escapeAttr(x.u.ug)}')` }));
   const titulo = uSel ? `Por ação · ${escapeHtml(panNomeUG(uSel.u))}${acao ? ` · ${escapeHtml(acao)}` : ''} · clique numa ação para filtrar` : `Por unidade${acao ? ` · ${escapeHtml(acao)}` : ''} · clique numa unidade para ver as ações dela`;
-  return `<h2 class="titulo-n2 pan-n2">Integrações</h2>
-    <div class="pan-fontes pan-fontes-secao" role="group" aria-label="Relatórios importados">${htmlFontesPanorama(vm)}</div>
-    <h2 class="titulo-n2">Crédito sem direcionamento</h2>
+  return `<h2 class="titulo-n2">Crédito sem direcionamento</h2>
     ${htmlSeletorOrigem(ch, vm)}
     <div class="pan-origem-linha">
       <div class="filter-field pan-origem"><label for="panSemDirUG">Unidade</label>
@@ -179,7 +172,8 @@ function htmlPanSemDir(vm, acao, ch, ugSel){
     <div class="pan-tm-cab"><span class="pan-graf-rot">${titulo}</span></div>
     ${htmlTreemap(itens, { rotulo: `Crédito sem direcionamento ${uSel ? 'por ação' : 'por unidade'}`, altura: uSel || acao ? 380 : 440,
       vazio: sistemico || uSel ? 'Nenhum crédito sem direcionamento nesses filtros.' : 'As suas unidades não têm UG própria: o crédito delas fica na Reitoria.' })}
-    <p class="form-nota ig-nota">Área de cada bloco = valor sem direcionamento (crédito disponível − pré-empenho − empenho)${negativos ? `. ${negativos} ${uSel ? 'ação(ões)' : 'unidade(s)'} com valor negativo (empenhou mais do que o crédito registrado: relatórios de datas diferentes ou remanejamento ainda não refletido) ficam fora do gráfico` : ''}. Na Reitoria, o disponível é a dotação menos o repassado aos campi; nos campi, as provisões recebidas menos as devoluções.</p>`;
+    <p class="form-nota ig-nota">Área de cada bloco = valor sem direcionamento (crédito disponível − pré-empenho − empenho)${negativos ? `. ${negativos} ${uSel ? 'ação(ões)' : 'unidade(s)'} com valor negativo (empenhou mais do que o crédito registrado: relatórios de datas diferentes ou remanejamento ainda não refletido) ficam fora do gráfico` : ''}. Na Reitoria, o disponível é a dotação menos o repassado aos campi; nos campi, as provisões recebidas menos as devoluções.</p>
+    ${htmlIntegracoesPanorama(vm)}`;
 }
 
 /* ---------------- detalhe: sem direcionamento de uma UG, por ação ---------------- */

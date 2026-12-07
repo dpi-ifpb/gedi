@@ -418,6 +418,8 @@ O popup da obra é mais largo em telas grandes e lista cada empenho com o empenh
 - **Treemap** (`htmlTreemap` em `visao/comum.js`): blocos proporcionais aos valores, clicáveis para filtrar, com tabela oculta para leitores de tela.
 - **Nomes das ações** (`capitalizarNome`): só as iniciais em maiúscula, menos preposições e artigos; siglas mantidas e acentos comuns devolvidos (o SIAFI grava sem acento).
 - **Tags** (`.ig-chip`): sem marcador, em tons suaves — verde = em dia/ok, laranja = atenção/atrasado, lilás = neutro.
+- **Etiquetas das integrações** (seção Integrações dos Panoramas e do Início, sempre a **última** seção da tela): uma regra só (`situacaoDaFonte` em `modelo/integracoes.js`, `tagFonte`/`htmlTagFonte` em `visao/comum.js`). Verde = fonte conferida hoje (importação nova, ou arquivo idêntico/consulta sem mudanças, que grava `conferidoEm` na importação vigente e leva a data da etiqueta até o dia da conferência); laranja = conferida em outro dia ou sem importação; lilás = neutro (Peça).
+- **Popups e cartões** (`.pan-pop-card`, também o cartão do usuário): cantos arredondados, cabeçalho em fundo claro com o título, corpo em chave/valor e o botão principal à direita.
 - **Caixas de seleção:** a mesma seta, à mesma distância da borda direita (`--sel-seta-dir`), com o texto parando antes dela (`--sel-pad-dir`), em todos os selects.
 - **Menu lateral:** mais espaço antes de cada agrupador e menos entre os itens do mesmo agrupador.
 - Links dos cards em itálico, na cor de destaque. Tabelas com cantos retos. Descrições usam toda a largura do conteúdo. Avisos que dependem das importações ficam nas tags, não em caixas de mensagem.

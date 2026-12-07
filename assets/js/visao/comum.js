@@ -3,6 +3,19 @@
  */
 const igData = iso => iso ? iso.split('-').reverse().join('/') : '—';
 const igDataHora = d => d ? d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+// etiqueta de uma fonte importada, igual em todas as telas (Integrações dos Panoramas e do Início):
+// verde = conferida hoje (importação nova ou arquivo sem mudanças); laranja = conferida em outro dia ou sem importação.
+// s = situacaoDaFonte(...) (modelo/integracoes.js); texto: substitui o "Rótulo até dd/mm/aaaa" padrão.
+function tagFonte(s, rotulo, texto){
+  if(s.situacao === 'falta') return { rot: `${rotulo}: sem importação`, cls: 'pan-tag-falta', title: 'Sem importação' };
+  const partes = [`Importado em ${igDataHora(s.importadaEm)}`];
+  if(s.conferidaEm) partes.push(`conferido em ${igDataHora(s.conferidaEm)}, sem mudanças`);
+  if(s.situacao !== 'hoje') partes.push('não conferido hoje');
+  return { rot: texto || `${rotulo} até ${igData(s.ate)}`, cls: s.situacao === 'hoje' ? 'ok' : 'pan-tag-falta', title: partes.join(' · ') };
+}
+const htmlTagFonte = (t, onclick) => onclick
+  ? `<button type="button" class="ig-chip pan-tag ${t.cls || ''}" onclick="${onclick}"${t.title ? ` title="${escapeAttr(t.title)}"` : ''}>${escapeHtml(t.rot)}</button>`
+  : `<span class="ig-chip pan-tag ${t.cls || ''}"${t.title ? ` title="${escapeAttr(t.title)}"` : ''}>${escapeHtml(t.rot)}</span>`;
 const igNum = v => (Number(v) || 0).toLocaleString('pt-BR');
 const igBRL = v => fmtBRL(Number(v) || 0);
 const igCel = v => Math.abs(Number(v) || 0) < 0.005 ? '<span class="muted">—</span>' : fmtBRLCell(v);

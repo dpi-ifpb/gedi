@@ -68,6 +68,8 @@ const sim2 = criarSimulador({ raiz: RAIZ, zips: [ZIPS[0]], remetente: 'sub@exemp
 Object.assign(sim2.banco, Object.fromEntries(Object.entries(sim.banco).filter(([k]) => !k.startsWith('tg_automatica/'))));
 sim2.rodar('verificar');
 ok(/1 idêntico/.test(ultimo(sim2)) && lotes(sim2).length === ls.length, 'arquivo idêntico a uma importação já feita: ignorado');
+{ const conf = lotes(sim2).filter(l => l.conferidoEm);
+  ok(conf.length === 1 && conf[0].status === 'ativo', 'arquivo idêntico ao vigente: a importação vigente fica conferida agora (conferidoEm), sem nova versão'); }
 ok(!sim.log.join(' ').match(/\d{2}\.\d{3}\.\d{3}|R\$/), 'o registro de execução só tem contagens (nenhum dado dos relatórios)');
 
 fs.rmSync(TMP, { recursive: true, force: true });

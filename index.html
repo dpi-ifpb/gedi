@@ -104,12 +104,17 @@ window.GEDI_VERSAO = '6.14.3';
     </div>
     <div class="auth-user" id="authUser">
       <button type="button" class="auth-user-avatar" id="authUserAvatar" aria-haspopup="dialog" aria-expanded="false" aria-controls="authUserPop" onclick="alternarCartaoUsuario()"></button>
+      <!-- cartão no padrão dos popups: cabeçalho com o nome, chave/valor e o botão principal à direita -->
       <div class="auth-user-pop" id="authUserPop" role="dialog" aria-labelledby="authUserLabel" hidden>
-        <div class="auth-user-name" id="authUserLabel"></div>
-        <div class="auth-user-rotulo">Perfis</div>
-        <ul class="auth-user-perfis" id="authUserPerfil"></ul>
-        <div class="auth-user-versao" id="authUserVersao"></div>
-        <button type="button" class="auth-signout" onclick="signOut()">Sair</button>
+        <div class="pan-pop-cab"><h3 id="authUserLabel"></h3></div>
+        <div class="pan-pop-corpo">
+          <dl class="chave-valor auth-user-cv">
+            <div class="cv-largo" id="authUserEmailBox" hidden><dt>E-mail</dt><dd id="authUserEmail"></dd></div>
+            <div class="cv-largo"><dt>Perfis</dt><dd><ul class="auth-user-perfis" id="authUserPerfil"></ul></dd></div>
+            <div class="cv-largo" id="authUserVersaoBox"><dt>Versão</dt><dd id="authUserVersao"></dd></div>
+          </dl>
+          <button type="button" class="pan-pop-fechar" onclick="signOut()">Sair</button>
+        </div>
       </div>
     </div>
   </header>

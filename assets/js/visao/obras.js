@@ -79,18 +79,15 @@ const tagSituacaoObra = s => { const n = s || 'Sem situação';
 const obCardAtraso = c => { const n = c.atrasadas.length, e = c.entregaNoAno;
   return obCard('Obras em atraso', n ? `${n} ${n === 1 ? 'obra' : 'obras'}` : 'Nenhuma',
     `previsão de término vencida, sem conclusão · ${e.total} ${e.total === 1 ? 'obra deveria' : 'obras deveriam'} ser ${e.total === 1 ? 'entregue' : 'entregues'} em ${e.ano}${e.total ? ` (${e.concluidas} ${e.concluidas === 1 ? 'concluída' : 'concluídas'})` : ''}`, n ? 'pan-alerta' : ''); };
-// vm = montarObras(...) + { filtro, comFinanceiro, fonte: { atualizadaEm, importadaEm, execucao, calculadoEm } }
+// vm = montarObras(...) + { filtro, comFinanceiro, fonte: { atualizadaEm, obras, execucao, calculadoEm } } (obras e execucao: situacaoDaFonte)
 function htmlObras(vm){
   const c = vm.cenario;
   const f = OB_FILTROS.find(x => x[0] === vm.filtro) || OB_FILTROS[0];
   const lista = vm.lista.filter(f[2]);
-  const recente = vm.fonte.importadaEm && (Date.now() - vm.fonte.importadaEm) < 8 * 864e5;
   const aviso = !vm.comFinanceiro ? '<p class="form-nota ig-nota">Empenhado e pago aparecem depois que a conta do GEDI cruzar as obras com os relatórios de execuções do Tesouro Gerencial (em até 15 minutos de uma importação).</p>'
     : vm.faltamAnos.length ? `<div class="aviso-caixa aviso-cancelada"><strong>Faltam os relatórios de execuções de ${vm.faltamAnos.join(', ')}</strong><p>O empenhado de cada empenho vem do relatório do ano em que foi emitido, e o pago, desse ano e dos seguintes (restos a pagar). Sem esses relatórios no GEDI, o empenhado e o pago das obras em execução ficam menores do que são. ${podeVerPagina('integracoes') ? 'Eles são enviados em Integrações → Tesouro Gerencial → Enviar arquivo; o GEDI reconhece o ano pelo próprio arquivo.' : 'Os relatórios desses anos ainda não foram enviados ao GEDI.'}</p></div>` : '';
   // etiquetas das integrações: todos veem a situação das importações; só quem acessa as telas de integração tem o clique
-  const tag = (cls, texto, pagina, title) => podeVerPagina(pagina)
-    ? `<button type="button" class="ig-chip pan-tag ${cls}" onclick="switchPage('${pagina}')" title="${escapeAttr(title)}">${texto}</button>`
-    : `<span class="ig-chip pan-tag ${cls}" title="${escapeAttr(title)}">${texto}</span>`;
+  const tag = (t, pagina) => htmlTagFonte(t, podeVerPagina(pagina) ? `switchPage('${pagina}')` : null);
   const fin = vm.comFinanceiro;
   const linha = o => {
     const nEmp = (o.empenhos || []).length, achados = o.fin.porEmpenho.filter(e => e.chave).length;
@@ -126,8 +123,9 @@ function htmlObras(vm){
 
     <h2 class="titulo-n2 pan-n2">Integrações</h2>
     <div class="pan-fontes pan-fontes-secao" role="group" aria-label="Dados importados">
-      ${tag(recente ? 'ok' : 'pan-tag-falta', `ObrasGov até ${obData(vm.fonte.atualizadaEm)}`, 'obrasgov', `Importado em ${igDataHora(vm.fonte.importadaEm)}`)}
-      ${fin ? tag(vm.fonte.execucao ? 'ok' : 'pan-tag-falta', vm.fonte.execucao ? `Execução até ${igData(vm.fonte.execucao)}` : 'Execução: sem importação', 'integracoes', `Empenhado e pago calculados em ${igDataHora(vm.fonte.calculadoEm)}`) : ''}
+      ${tag(tagFonte(vm.fonte.obras, 'ObrasGov', `ObrasGov até ${obData(vm.fonte.atualizadaEm)}`), 'obrasgov')}
+      ${fin ? tag(vm.fonte.execucao.situacao === 'falta' ? tagFonte(vm.fonte.execucao, 'Execução')
+        : { ...tagFonte(vm.fonte.execucao, 'Execução'), title: `${tagFonte(vm.fonte.execucao, 'Execução').title} · empenhado e pago calculados em ${igDataHora(vm.fonte.calculadoEm)}` }, 'integracoes') : ''}
     </div>`;
 }
 

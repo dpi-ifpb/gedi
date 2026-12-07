@@ -7,6 +7,22 @@ const IG_MANTER_LINHAS = 10;   // importações por relatório e exercício que 
 // execuções são grandes e chegam todo dia: guardam-se as linhas das 5 mais recentes
 const igManter = tipo => ['execucao', 'eventos'].includes(tipo) ? 5 : IG_MANTER_LINHAS;
 
+/* ---------------- situação de uma fonte importada (a mesma regra em todas as telas) ----------------
+ * A fonte está em dia quando foi conferida hoje: importação nova ou arquivo recebido idêntico ao vigente (sem
+ * mudanças, grava conferidoEm na importação vigente). cobreAte: até quando vão os dados do arquivo (AAAA-MM-DD);
+ * um arquivo idêntico recebido depois mostra que nada mudou até o dia em que chegou, e a data avança para esse dia.
+ * Devolve { situacao: 'hoje' | 'antiga' | 'falta', importadaEm, conferidaEm (só se depois da importação), ultima, ate }. */
+function situacaoDaFonte(lote, cobreAte, agora){
+  const d = x => !x ? null : x.toDate ? x.toDate() : x instanceof Date ? x : new Date(x);
+  if(!lote) return { situacao: 'falta', importadaEm: null, conferidaEm: null, ultima: null, ate: null };
+  const imp = d(lote.em), conf0 = d(lote.conferidoEm);
+  const conf = conf0 && (!imp || conf0 > imp) ? conf0 : null;
+  const ultima = conf || imp;
+  const dia = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+  const ate = conf && (!cobreAte || dia(conf) > cobreAte) ? dia(conf) : (cobreAte || null);
+  return { situacao: ultima && ultima.toDateString() === (agora || new Date()).toDateString() ? 'hoje' : 'antiga', importadaEm: imp, conferidaEm: conf, ultima, ate };
+}
+
 /* ---------------- importações ---------------- */
 const anosDosLotes = lotes => [...new Set((lotes || []).map(l => l.ano))].sort((a, b) => b - a);
 // importação em vigor: a mais recente ativa, com as linhas guardadas

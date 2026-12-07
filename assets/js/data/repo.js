@@ -772,7 +772,7 @@ const Repo = (() => {
     status: d.status || 'ativo', motivo: d.motivo || '', partesDescartadas: !!d.partesDescartadas,
     criadoPor: d.criadoPor || '', email: d.email || null, motivosRevisao: d.motivosRevisao || [],
     revisadoPor: d.revisadoPor || '', revisadoEm: paraData(d.revisadoEm),
-    em: paraData(d.criadoEm), removidoEm: paraData(d.removidoEm),
+    em: paraData(d.criadoEm), removidoEm: paraData(d.removidoEm), conferidoEm: paraData(d.conferidoEm),
   });
   const integracoes = {
     PARTES_POR_DOC,
@@ -813,6 +813,10 @@ const Repo = (() => {
         throw e;
       }
       return id;
+    },
+    // arquivo idêntico ao vigente, enviado de novo: registra que a fonte foi conferida agora, sem mudanças
+    async marcarConferido(loteId){
+      await db().collection('tg_lotes').doc(loteId).update({ conferidoEm: agora() });
     },
     async remover(loteId, motivo){
       const ref = db().collection('tg_lotes').doc(loteId);
@@ -885,7 +889,7 @@ const Repo = (() => {
   const obras = {
     async listarLotes(){
       const s = await db().collection('obras_lotes').get();
-      return s.docs.map(d => { const x = d.data(); return { id: d.id, ...x, em: quando(x.criadoEm || x.em) }; }).sort((a, b) => (b.em || 0) - (a.em || 0));
+      return s.docs.map(d => { const x = d.data(); return { id: d.id, ...x, em: quando(x.criadoEm || x.em), conferidoEm: quando(x.conferidoEm) }; }).sort((a, b) => (b.em || 0) - (a.em || 0));
     },
     async lerObras(loteId){
       const s = await db().collection('obras_lotes').doc(loteId).collection('partes').get();
@@ -916,7 +920,7 @@ const Repo = (() => {
       const d = await db().collection('obras_financeiro').doc('atual').get();
       if(!d.exists) return null;
       const x = d.data();
-      return { ...x, calculadoEm: quando(x.calculadoEm) };
+      return { ...x, calculadoEm: quando(x.calculadoEm), execucaoEm: quando(x.execucaoEm), execucaoConferidoEm: quando(x.execucaoConferidoEm) };
     },
     async pedirImportacao(){
       await db().collection('obras_automatica').doc('agenda').set({ pedido: { por: emailAtual(), em: agora() } }, { merge: true });

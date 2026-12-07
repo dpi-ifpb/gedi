@@ -83,16 +83,16 @@
 }
 .auth-user-avatar:hover, .auth-user-avatar[aria-expanded="true"]{border-color:var(--c1);}
 .auth-user-avatar:focus-visible{outline:2px solid var(--c2); outline-offset:2px;}
-.auth-user-pop{position:absolute; right:0; top:calc(100% + 10px); z-index:80; width:min(300px, calc(100vw - 28px));
-  background:var(--surface); border:1px solid var(--border); box-shadow:0 14px 34px rgba(42,20,88,.16); padding:18px 18px 16px;}
+.auth-user-pop{position:absolute; right:0; top:calc(100% + 10px); z-index:80; width:min(340px, calc(100vw - 28px)); overflow:hidden; font-family:"Plus Jakarta Sans", system-ui, sans-serif;
+  background:#FFFFFF; border-radius:18px; box-shadow:0 24px 60px rgba(42,20,88,.28);}   /* mesmo cartão dos popups (.pan-pop-card) */
 .auth-user-pop[hidden]{display:none;}
-.auth-user-name{font-size:16px; font-weight:700; color:var(--c1); line-height:1.35; overflow-wrap:anywhere;}
-.auth-user-rotulo{margin-top:14px; font-size:12px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; color:var(--c1);}   /* chave/valor dos popups */
-.auth-user-perfis{list-style:none; margin:6px 0 0; padding:0; display:flex; flex-direction:column; gap:4px; font-size:14px; color:var(--ink);}
-.auth-user-perfis li::before{content:''; display:inline-block; width:4px; height:12px; margin-right:8px; background:#E8988A; vertical-align:-1px;}
-.auth-user-versao{margin-top:12px; font-size:12px; color:#8A7E88;}
-.auth-user-versao:empty{display:none;}
-.auth-user-pop .auth-signout{margin-top:14px; width:100%;}
+.auth-user-pop .pan-pop-cab{padding:20px 22px 16px;}
+.auth-user-pop .pan-pop-cab h3{overflow-wrap:anywhere;}
+.auth-user-pop .pan-pop-corpo{padding:18px 22px 20px;}
+.auth-user-cv{grid-template-columns:minmax(0, 1fr);}
+.auth-user-cv dd{overflow-wrap:anywhere;}
+.auth-user-perfis{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px;}
+.auth-signout{margin-top:14px; width:100%;}
 .auth-signout{
   font-family:'Plus Jakarta Sans', system-ui, sans-serif; font-size:14px; font-weight:600; color:var(--c1); background:var(--surface);
   border:1px solid var(--border); border-radius:10px; min-height:38px; padding:6px 14px; cursor:pointer; flex:none;
