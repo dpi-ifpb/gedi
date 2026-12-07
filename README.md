@@ -311,7 +311,7 @@ A tela **Integrações → Tesouro Gerencial** recebe os relatórios, confere e 
 - **Vínculo NE → demanda:** ID do GEDI na descrição da NE; sem ele, o mesmo processo, quando o processo é de uma só demanda.
 - **Telas dos dados (desde a v6.15):** os dados importados ficam no módulo **Orçamento**, cada um numa tela, e não em Integrações (que fica só com Importações, Enviar arquivo, Importação automática e Como funciona):
   - **Dotações** (só visão sistêmica): dotação atualizada, indisponível por tipo, descentralizado pela setorial, saldo na setorial e a linha do tempo;
-  - **Créditos**: crédito líquido por UG e as notas de crédito de cada UG;
+  - **Créditos**: crédito líquido por UG e as notas de crédito de cada UG, com filtros de ação, resultado primário e mês, e a tabela do crédito líquido por UG e mês (pelo dia de emissão da NC);
   - **Execuções**: cards, conferência com os eventos e a tabela por unidade ou setor; o link leva aos empenhos com os mesmos filtros;
   - **Empenhos**: a lista com os mesmos filtros das Execuções (compartilhados); o clique num empenho abre o **detalhe em tela própria** (trilha Orçamento › Empenhos › Empenho …), com a classificação, a demanda ligada e a linha do tempo.
 - Análises: As UGs são ligadas às unidades pelo campo **UG** do cadastro de unidades.

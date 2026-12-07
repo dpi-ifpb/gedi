@@ -236,8 +236,12 @@ function modeloDotacao(linhas, nc, f){
 
 /* ---------------- tela Créditos ---------------- */
 // f = { acao, ug, externos }; vis = unidades visíveis (null = todas)
+// f = { acao, rp, mes ('01'…'12'), ug, externos }. Além do crédito por UG no ano, o crédito líquido de cada UG mês a mês
+// (pelo dia de emissão da NC) — com o filtro de RP, mostra o que cada unidade recebeu de RP 2, de emendas etc. e quando.
 function modeloNC(linhas, f, ano, vis){
-  const filtro = l => (!f.acao || l.acao === f.acao) && (f.externos || !TG.ehOutroOrgao(l)) && (vis === null || vis.includes(unidadeDaExecucao(l.ug, l.ugr, ano).unidade));
+  const doMes = l => String(l.dia || '').slice(5, 7);
+  const filtroSemMes = l => (!f.acao || l.acao === f.acao) && (!f.rp || String(l.rp) === f.rp) && (f.externos || !TG.ehOutroOrgao(l)) && (vis === null || vis.includes(unidadeDaExecucao(l.ug, l.ugr, ano).unidade));
+  const filtro = l => filtroSemMes(l) && (!f.mes || doMes(l) === f.mes);
   const rotulo = u => {
     const x = unidadeDaExecucao(u.ug, u.ugr, ano);
     if(u.ugr){
@@ -252,7 +256,21 @@ function modeloNC(linhas, f, ano, vis){
   const tot = porUG.reduce((t, u) => { ['provisaoRecebida', 'destaqueRecebido', 'provisaoConcedida', 'destaqueConcedido', 'liquido'].forEach(k => t[k] += u[k]); return t; },
     { provisaoRecebida: 0, destaqueRecebido: 0, provisaoConcedida: 0, destaqueConcedido: 0, liquido: 0 });
   const docs = f.ug ? linhas.filter(l => `${l.ug}|${l.ugr || ''}` === f.ug && filtro(l)).sort((a, b) => b.dia.localeCompare(a.dia) || a.documento.localeCompare(b.documento)) : [];
-  return { porUG, tot, docs, ugSel: porUG.find(u => u.chave === f.ug) || null, acoes: [...new Set(linhas.map(l => l.acao))].sort() };
+  // crédito líquido por UG e mês (recebido − concedido), sem o filtro de mês: a tabela mostra o ano todo
+  const meses = [...new Set(linhas.filter(filtroSemMes).map(doMes).filter(Boolean))].sort();
+  const porMes = new Map();
+  linhas.filter(filtroSemMes).forEach(l => {
+    const k = `${l.ug}|${l.ugr || ''}`, m = doMes(l);
+    if(!porMes.has(k)) porMes.set(k, {});
+    const x = porMes.get(k);
+    x[m] = (x[m] || 0) + (TG.ehRecebido(l.conta) ? l.valor : -l.valor);
+  });
+  const totMes = {};
+  porMes.forEach(x => Object.keys(x).forEach(m => { totMes[m] = (totMes[m] || 0) + x[m]; }));
+  return { porUG, tot, docs, ugSel: porUG.find(u => u.chave === f.ug) || null, acoes: [...new Set(linhas.map(l => l.acao))].sort(),
+    rps: [...new Set(linhas.map(l => String(l.rp)).filter(r => r && r !== 'undefined'))].sort(), meses, porMes, totMes,
+    // UGs que aparecem na tabela por mês (com algum valor no ano, mesmo fora do mês escolhido)
+    porUGAno: TG.creditoPorUG(linhas, { filtro: filtroSemMes }).sort((a, b) => b.liquido - a.liquido).map(u => ({ ...u, rotulo: rotulo(u) })) };
 }
 
 /* ---------------- telas Execuções e Empenhos ---------------- */

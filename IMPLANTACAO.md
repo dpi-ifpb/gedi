@@ -1,3 +1,19 @@
+# Atualização v6.17.0 · Créditos por unidade, resultado primário e mês (07/12/2026)
+
+## 1 · Firebase
+Nada a fazer.
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## O que mudou
+- **Orçamento → Créditos:**
+  - filtros novos: **Resultado primário** (RP 2 · Discricionário, RP 6 · Emenda individual…) e **Mês**, além de Ação e Destaques; com **Limpar filtros**;
+  - tabela nova **Crédito líquido por mês**: cada UG/unidade nas linhas e os meses nas colunas (pelo dia de emissão da NC), com o total do ano. Com o RP 2 escolhido, mostra o que cada unidade recebeu de RP 2 e quando.
+- **Orçamento → Dotações:** nota com o link para Créditos (a dotação é do IFPB como um todo, sem divisão por unidade).
+
+---
+
 # Atualização v6.16.1 · Tela de entrada e Início (07/12/2026)
 
 ## 1 · Firebase

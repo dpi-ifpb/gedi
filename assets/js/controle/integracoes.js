@@ -14,7 +14,7 @@ const IG = {
   previa: null,          // arquivo lido e conferido, aguardando confirmação
   lendo: false,
   dot: { todas: false, acao: '', tipoTempo: '' },
-  nc: { acao: '', ug: '', externos: true },
+  nc: { acao: '', rp: '', mes: '', ug: '', externos: true },
   ex: { todas: false, unidade: '', acao: '', busca: '', ne: '', situacao: '' },
   fila: [],              // arquivos escolhidos juntos, aguardando a vez
   confEx: null,          // conferência execuções × eventos já calculada
@@ -74,6 +74,7 @@ function renderTelaTG(){
 }
 function irAbaTG(aba){ IG.aba = aba; renderIntegracoes(); }
 // filtros das abas: grupo = dot | nc | ex
+function igLimparNC(){ IG.nc = { acao: '', rp: '', mes: '', ug: '', externos: true }; renderTelaTG(); }
 function igFiltro(grupo, campo, valor){
   IG[grupo][campo] = valor;
   if(grupo === 'dot' && campo === 'todas') IG.dot.acao = '';

@@ -16,6 +16,9 @@ function tagFonte(s, rotulo, texto){
 const htmlTagFonte = (t, onclick) => onclick
   ? `<button type="button" class="ig-chip pan-tag ${t.cls || ''}" onclick="${onclick}"${t.title ? ` title="${escapeAttr(t.title)}"` : ''}>${escapeHtml(t.rot)}</button>`
   : `<span class="ig-chip pan-tag ${t.cls || ''}"${t.title ? ` title="${escapeAttr(t.title)}"` : ''}>${escapeHtml(t.rot)}</span>`;
+const MESES_NOMES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+// valor sem o símbolo da moeda, para tabelas largas (ex.: meses em colunas)
+const igValor = v => (Math.abs(v) < 0.005 ? 0 : v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const igNum = v => (Number(v) || 0).toLocaleString('pt-BR');
 const igBRL = v => fmtBRL(Number(v) || 0);
 const igCel = v => Math.abs(Number(v) || 0) < 0.005 ? '<span class="muted">—</span>' : fmtBRLCell(v);
