@@ -79,8 +79,16 @@ function buscarAcessoDoUsuario(email){
 // ficam na memória da página: ao sair, ou se outra conta entrar, a página é recarregada do zero, para que
 // nada do usuário anterior (tabelas, relatórios, telas já desenhadas) fique visível ao próximo.
 let SESSAO_EMAIL = null;
+// filtros e exercício guardados durante a sessão: ao sair ou trocar de usuário, tudo volta ao padrão
+const CHAVES_DA_SESSAO = ['gedi.exercicio', 'gedi.panorama.origem', 'gedi.panorama.emenda'];
+function limparFiltrosDaSessao(){
+  CHAVES_DA_SESSAO.forEach(k => { try { sessionStorage.removeItem(k); } catch(e){} });
+}
+// versões anteriores guardavam no navegador (localStorage), além da sessão: apaga uma vez
+CHAVES_DA_SESSAO.forEach(k => { try { localStorage.removeItem(k); } catch(e){} });
 function recomecarPagina(){
   SESSAO_EMAIL = null;
+  limparFiltrosDaSessao();
   document.getElementById('appRoot').style.display = 'none';   // esconde já, antes do recarregamento
   location.replace(location.pathname + location.search);
 }

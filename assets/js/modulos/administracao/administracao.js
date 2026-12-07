@@ -203,7 +203,7 @@ function secaoPosicoes(){
           <td style="text-align:center;" class="id-cell">${[8, 4, 2, 1][i % 4]}</td><td>${escapeHtml(nomeUnidade(c))} <span class="muted">(${escapeHtml(c)})</span></td></tr>`).join('')}</tbody>
       </table></div>
       <p class="result-count" style="margin-top:8px;">${pos.length} unidade(s) · bloco de ${hex} caractere(s). Para ler um caractere, some os bits das unidades beneficiadas do grupo (ex.: 8 + 1 = 9).</p>
-      ${fora.length ? `<div class="filter-bar" style="margin-top:10px;"><div class="filter-field"><label>Acrescentar ao fim</label>
+      ${fora.length ? `<div class="filter-bar filtro-fixo" style="margin-top:10px;"><div class="filter-field"><label>Acrescentar ao fim</label>
         <select id="posNova">${opcoesSelect(fora.map(u => ({ valor: u.codigo, texto: u.nome })), '')}</select></div>
         <button class="acao-btn" onclick="acrescentarPosicao()">Acrescentar</button></div>` : ''}`
     : `<div class="aviso-box"><span>Ainda não há tabela de posições de ${posAno}. Ela será criada com as unidades ativas (sem "- Institucional -"), em ordem alfabética. Confira antes: depois de criada, a ordem não muda.</span>

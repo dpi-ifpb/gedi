@@ -2,12 +2,13 @@
  * Um só exercício para toda a ferramenta, escolhido na faixa do topo, antes do módulo.
  * As telas que dependem do ano o seguem: Panorama, Peça Orçamentária, Tesouro Gerencial,
  * Painel do Orçamento e Demandas (que mantém também a opção "Todos" no próprio filtro).
- * Nas demais, o seletor fica desabilitado. O ano escolhido fica guardado neste navegador.
+ * Nas demais, o seletor fica desabilitado. O ano escolhido vale até o fim da sessão: ao sair (ou ao trocar de
+ * usuário), volta ao ano corrente, como todos os filtros.
  */
 const EXERCICIO_CHAVE = 'gedi.exercicio';
 const PAGINAS_COM_EXERCICIO = ['sobre', 'panorama', 'peca', 'integracoes', 'dotacoes', 'creditos', 'execucoes', 'empenhos', 'painelOrc', 'lista'];
 const EXERCICIO = { ano: (() => {
-  try { const v = parseInt(localStorage.getItem(EXERCICIO_CHAVE), 10); if(v >= 2000 && v <= 2100) return v; } catch(e){}
+  try { const v = parseInt(sessionStorage.getItem(EXERCICIO_CHAVE), 10); if(v >= 2000 && v <= 2100) return v; } catch(e){}
   return new Date().getFullYear();
 })() };
 
@@ -41,7 +42,7 @@ function mudarExercicio(v){
   const ano = parseInt(v, 10);
   if(!(ano >= 2000 && ano <= 2100)) return;
   EXERCICIO.ano = ano;
-  try { localStorage.setItem(EXERCICIO_CHAVE, String(ano)); } catch(e){}
+  try { sessionStorage.setItem(EXERCICIO_CHAVE, String(ano)); } catch(e){}
   aplicarExercicio();
   if(typeof listaFiltros !== 'undefined') listaFiltros.ano = String(ano);
   const render = { sobre: 'renderInicio', panorama: 'renderPanorama', peca: 'renderPeca', integracoes: 'renderIntegracoes', dotacoes: 'renderTelaTG', creditos: 'renderTelaTG', execucoes: 'renderTelaTG', empenhos: 'renderTelaTG', painelOrc: 'renderPainelOrc', lista: 'renderLista' }[paginaAtual];

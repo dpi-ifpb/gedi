@@ -4,7 +4,7 @@
  * à visão. Os números ficam guardados enquanto nada muda, para ir e voltar entre as telas sem recalcular.
  */
 const PAN_ORIGEM_CHAVE = 'gedi.panorama.origem', PAN_EMENDA_CHAVE = 'gedi.panorama.emenda';
-const PAN = { semdirUG: '', bruto: null, emenda: (() => { try { return localStorage.getItem(PAN_EMENDA_CHAVE) || ''; } catch(e){ return ''; } })(), origem: (() => { try { const v = localStorage.getItem(PAN_ORIGEM_CHAVE); if(['todos', 'proprio', 'descentralizado'].includes(v)) return v; } catch(e){} return 'todos'; })(), ano: null, carregando: false, tela: 'resumo', ug: null, versao: 0, calc: null, focoAntes: null, outrosVer: 'ug', outrosBusca: '', semdirAcao: '' };
+const PAN = { semdirUG: '', bruto: null, emenda: (() => { try { return sessionStorage.getItem(PAN_EMENDA_CHAVE) || ''; } catch(e){ return ''; } })(), origem: (() => { try { const v = sessionStorage.getItem(PAN_ORIGEM_CHAVE); if(['todos', 'proprio', 'descentralizado'].includes(v)) return v; } catch(e){} return 'todos'; })(), ano: null, carregando: false, tela: 'resumo', ug: null, versao: 0, calc: null, focoAntes: null, outrosVer: 'ug', outrosBusca: '', semdirAcao: '' };
 const PAN_TELAS = ['resumo', 'semdir', 'semdirug', 'execucao', 'outros', 'caminho'];
 
 
@@ -95,7 +95,7 @@ function desenharTrilhaPanorama(vm){
 // origem do crédito (todos, orçamento próprio ou créditos descentralizados): reorganiza a tela principal
 function panOrigem(v){
   PAN.origem = ['proprio', 'descentralizado'].includes(v) ? v : 'todos';
-  try { localStorage.setItem(PAN_ORIGEM_CHAVE, PAN.origem); } catch(e){}
+  try { sessionStorage.setItem(PAN_ORIGEM_CHAVE, PAN.origem); } catch(e){}
   renderPanorama();
 }
 // alerta da barra de títulos → resumo dos arquivos importados (Integrações · Tesouro Gerencial)
@@ -104,9 +104,16 @@ function panVerImportacoes(){
   switchPage('integracoes');
 }
 // emendas parlamentares (camada sobre a origem): '' = todos os créditos, 'emendas' ou uma modalidade
+// Limpar filtros: origem, emendas e, no sem direcionamento, unidade e ação
+function panLimparFiltros(){
+  PAN.origem = 'todos'; PAN.emenda = ''; PAN.semdirUG = ''; PAN.semdirAcao = '';
+  try { sessionStorage.removeItem(PAN_ORIGEM_CHAVE); sessionStorage.removeItem(PAN_EMENDA_CHAVE); } catch(e){}
+  if(PAN.tela === 'semdirug') PAN.tela = 'semdir';
+  renderPanorama();
+}
 function panEmenda(v){
   PAN.emenda = v || '';
-  try { localStorage.setItem(PAN_EMENDA_CHAVE, PAN.emenda); } catch(e){}
+  try { sessionStorage.setItem(PAN_EMENDA_CHAVE, PAN.emenda); } catch(e){}
   renderPanorama();
 }
 // unidade escolhida no select ou no treemap; '' = todas

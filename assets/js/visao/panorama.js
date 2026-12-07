@@ -31,15 +31,18 @@ const htmlIntegracoesPanorama = vm => `<h2 class="titulo-n2 pan-n2">Integraçõe
 /* ---------------- seletor da origem do crédito ----------------
  * O mesmo seletor na tela principal e nas telas de detalhe: a escolha acompanha o usuário. */
 // com o filtro de emendas ao lado (desabilitado quando o IFPB não teve emendas no exercício)
-function htmlSeletorOrigem(ch, vm){
+// caixa de filtros no padrão das demais telas (.filter-bar, com Limpar filtros); extra: campos da tela de detalhe
+function htmlSeletorOrigem(ch, vm, extra){
   const em = (vm && vm.emendas) || [], sel = (vm && vm.emenda) || '';
-  return `<div class="pan-origem-linha">
+  return `<div class="filter-bar pan-filtros">
       <div class="filter-field pan-origem"><label for="panOrigem">Origem do crédito</label>
         <select id="panOrigem" onchange="panOrigem(this.value)">${Object.entries(ORIGENS).map(([k, r]) => `<option value="${k}"${k === ch ? ' selected' : ''}>${r}</option>`).join('')}</select></div>
       <div class="filter-field pan-origem"><label for="panEmenda">Emendas parlamentares</label>
         <select id="panEmenda" onchange="panEmenda(this.value)"${em.length ? '' : ' disabled title="Sem emendas parlamentares neste exercício"'}>
           <option value="">Todos os créditos</option>${em.length ? `<option value="emendas"${sel === 'emendas' ? ' selected' : ''}>Só emendas (todas)</option>${em.map(r => `<option value="${r}"${sel === r ? ' selected' : ''}>${EMENDAS[r]}</option>`).join('')}` : ''}
         </select></div>
+      ${extra || ''}
+      <button type="button" class="filter-clear" onclick="panLimparFiltros()">Limpar filtros</button>
     </div>`;
 }
 
@@ -158,13 +161,12 @@ function htmlPanSemDir(vm, acao, ch, ugSel){
     : porUnidade.map(x => ({ rotulo: panNomeUG(x.u), sub: fmtBRL(x.valor), valor: x.valor, onclick: `panSemDirFiltroUG('${escapeAttr(x.u.ug)}')` }));
   const titulo = uSel ? `Por ação · ${escapeHtml(panNomeUG(uSel.u))}${acao ? ` · ${escapeHtml(acao)}` : ''} · clique numa ação para filtrar` : `Por unidade${acao ? ` · ${escapeHtml(acao)}` : ''} · clique numa unidade para ver as ações dela`;
   return `<h2 class="titulo-n2">Crédito sem direcionamento</h2>
-    ${htmlSeletorOrigem(ch, vm)}
-    <div class="pan-origem-linha">
+    ${htmlSeletorOrigem(ch, vm, `
       <div class="filter-field pan-origem"><label for="panSemDirUG">Unidade</label>
         <select id="panSemDirUG" onchange="panSemDirFiltroUG(this.value)"><option value="">Todas as unidades</option>${[...unidades].sort((a, b) => panNomeUG(a).localeCompare(panNomeUG(b), 'pt-BR')).map(u => `<option value="${escapeAttr(u.ug)}"${uSel && uSel.u.ug === u.ug ? ' selected' : ''}>${escapeHtml(panNomeUG(u))}</option>`).join('')}</select></div>
       <div class="filter-field pan-origem pan-sel-acao"><label for="panSemDirAcao">Ação do Orçamento</label>
         <select id="panSemDirAcao" onchange="panSemDirAcao(this.value)"><option value="">Todas as ações</option>${acoes.map(a => { const d = descricaoAcao(a); return `<option value="${escapeAttr(a)}"${a === acao ? ' selected' : ''}>${escapeHtml(d ? `${a} · ${d}` : `${a} · sem descrição no cadastro de ações`)}</option>`; }).join('')}</select></div>
-    </div>
+`)}
     <div class="kpi-row pan-kpis pan-kpis-2">
       ${panCardFixo('Sem direcionamento', fmtBRL(total), `${pct(Math.max(0, total), disponivel)} do disponível${sistemico && P.setorial && !uSel ? ` · na Reitoria ${fmtBRL(naReitoria)} · nos campi ${fmtBRL(total - naReitoria)}` : ''}`, total >= 0.005 ? 'pan-semdir' : '')}
       ${idade ? panCardFixo('Parado há mais de 90 dias', fmtBRL(idade.faixas.mais90), `idade média do saldo: ${dias(idade.idadeMedia)}${ch === 'todos' ? ' · do orçamento próprio' : ''}`, idade.faixas.mais90 >= 0.005 ? 'pan-alerta' : '') : ''}
