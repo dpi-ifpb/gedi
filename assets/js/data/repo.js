@@ -465,6 +465,9 @@ const Repo = (() => {
       ajuste: d.ajuste ? { motivo: d.ajuste.motivo || '', por: d.ajuste.por || '', em: paraData(d.ajuste.em) } : null,
       cancelamento: d.cancelamento ? { motivo: d.cancelamento.motivo || '', por: d.cancelamento.por || '', em: paraData(d.cancelamento.em) } : null,
       situacaoLegado: d.situacaoLegado || '', percentual: !!d.percentual,
+      // quanto cada unidade beneficiada recebeu (R$), quando a demanda tem mais de uma beneficiada
+      detalhamentoBeneficio: d.detalhamentoBeneficio && typeof d.detalhamentoBeneficio === 'object' ? d.detalhamentoBeneficio : null,
+      detalhamentoBeneficioPor: d.detalhamentoBeneficioPor || '', detalhamentoBeneficioEm: paraData(d.detalhamentoBeneficioEm),
       empenhos: Array.isArray(d.empenhos) ? d.empenhos : [],
       pagamentos: Array.isArray(d.pagamentos) ? d.pagamentos : [],
       execucao: Array.isArray(d.execucao) ? d.execucao : [],
@@ -689,6 +692,21 @@ const Repo = (() => {
         if(antes.status === STATUS.DEFERIDA) sincronizarTransferencia(tx, docId, { ...antes, ativo: !!ativo }, transfAntes, avisos);
       });
       return avisos;
+    },
+
+    /* DETALHAMENTO DO BENEFÍCIO: valores = { unidade: R$ } (só as beneficiadas da demanda); null apaga */
+    async detalharBeneficio(docId, valores){
+      const ref = db().collection('despesas').doc(docId);
+      await db().runTransaction(async tx => {
+        const d = await ler(tx, ref);
+        if(!d || d.status !== STATUS.DEFERIDA) throw new Error('Só demandas priorizadas têm detalhamento do benefício.');
+        const bens = Array.isArray(d.beneficiarias) ? d.beneficiarias : [];
+        const limpo = {};
+        Object.entries(valores || {}).forEach(([u, v]) => { if(bens.includes(u) && Number(v) > 0) limpo[u] = Math.round(Number(v) * 100) / 100; });
+        escrever(tx, ref, d, Object.keys(limpo).length
+          ? { detalhamentoBeneficio: limpo, detalhamentoBeneficioPor: emailAtual(), detalhamentoBeneficioEm: new Date().toISOString() }
+          : { detalhamentoBeneficio: null, detalhamentoBeneficioPor: null, detalhamentoBeneficioEm: null }, 'detalhar benefício');
+      });
     },
 
     /* EXECUÇÃO: lista = empenhos | pagamentos | execucao */

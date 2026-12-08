@@ -1,3 +1,22 @@
+# Atualização v6.18.0 · Balanço por unidade e Detalhamento de Benefícios (07/12/2026)
+
+## 1 · Firebase
+Publique as regras novas (`firebase/firestore.rules`): permitem gravar o detalhamento do benefício nas demandas priorizadas (gestão de orçamento ou de planejamento da unidade executora, e administrador).
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## O que mudou
+- **Orçamento → Balanço** (nova): para cada unidade acadêmica/administrativa, inclusive as sem UG:
+  - **Previsto (LOA)**: a distribuição na Peça Orçamentária (versão "Aprovada (LOA)" mais recente);
+  - **Recebido**: notas de crédito recebidas e o que **outra unidade executou em benefício dela** (ex.: a Reitoria empenhando para Pedras de Fogo ou para um campus, pela UGR ou pela demanda); na Reitoria, também a dotação atualizada do IFPB;
+  - **Saiu**: notas de crédito concedidas e o que a unidade executou em benefício de outra;
+  - **Líquido**, **Diferença** (líquido − previsto), **Executado em benefício** (com o "sem demanda") e **% do líquido**;
+  - filtros **Tipo de receita** (orçamento do IFPB, emendas, outros órgãos) e **Ação**.
+- **Planejamento → Benefícios** (nova, "Detalhamento de Benefícios"): nas demandas priorizadas com mais de uma unidade beneficiada, quanto cada uma recebeu (R$). O Balanço divide a execução da demanda nessa proporção; sem o detalhamento, fica com quem executou e a demanda aparece como pendente (aviso no Balanço e contador no menu).
+
+---
+
 # Atualização v6.17.1 · Nomes das ações nos filtros e telas que não carregam (07/12/2026)
 
 ## 1 · Firebase

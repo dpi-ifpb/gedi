@@ -15,7 +15,7 @@ function trocarAvisoPorMensagem(titulo, detalhe){
   avisosDeCarregamento().forEach(b => {
     b.classList.add('vigia-aviso');
     b.innerHTML = `<h3>${escapeHtml(titulo)}</h3>${detalhe ? `<p>${escapeHtml(detalhe)}</p>` : ''}
-      <button type="button" class="btn btn-primary" onclick="switchPage('${pagina}')">Tentar de novo</button>`;
+      <button type="button" class="acao-btn" onclick="switchPage('${pagina}')">Tentar de novo</button>`;
   });
 }
 // chamada a cada troca de tela

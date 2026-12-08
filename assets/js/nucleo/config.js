@@ -66,12 +66,14 @@ const MODULOS = [
   // Dentro de cada agrupamento, as telas em ordem alfabética; Panorama e painéis vêm primeiro.
   { id: 'planejamento', titulo: 'Planejamento', telas: [
     { pagina: 'painelOrc', nome: 'Painel do Orçamento', icone: 'painel', perfis: P_ORC },
+    { pagina: 'beneficios', nome: 'Benefícios', icone: 'beneficios', perfis: P_ORC, contador: 'navBeneficiosBadge' },   // título: "Detalhamento de Benefícios"
     { pagina: 'lista', nome: 'Demandas', icone: 'despesas', perfis: [...P_ORC, 'registrador_despesas'], contador: 'navListaBadge' },
     { pagina: 'formacao', nome: 'Formação do Orçamento', icone: 'formacao', perfis: P_ORC },
     { pagina: 'transferencias', nome: 'Transferências', icone: 'transferencias', perfis: P_ORC },
   ] },
   { id: 'orcamento', titulo: 'Orçamento', telas: [
     { pagina: 'panorama', nome: 'Panorama', icone: 'panorama', perfis: P_ORC },   // título: "Panorama Orçamentário e Financeiro"
+    { pagina: 'balanco', nome: 'Balanço', icone: 'balanco', perfis: P_ORC },
     // dados do Tesouro Gerencial (importados em Integrações → Tesouro Gerencial); a dotação só na visão sistêmica
     { pagina: 'creditos', nome: 'Créditos', icone: 'creditos', perfis: P_ORC },
     { pagina: 'dotacoes', nome: 'Dotações', icone: 'dotacoes', perfis: P_ORC, visaoSistemica: true },
@@ -79,7 +81,6 @@ const MODULOS = [
     { pagina: 'execucoes', nome: 'Execuções', icone: 'execucoes', perfis: P_ORC },
     { pagina: 'peca', nome: 'Peça Orçamentária', icone: 'peca', perfis: P_ORC },
     { pagina: 'receitas', nome: 'Receitas', icone: 'receitas', perfis: P_ORC },
-    { pagina: 'receitasUnidade', nome: 'Receitas por Unidade', icone: 'creditos', perfis: P_ORC },
     { pagina: 'totais', nome: 'Totais (antigo)', perfis: P_ORC, oculta: true },
     { pagina: 'detalhe', nome: 'Detalhamento', perfis: P_ORC, oculta: true },
     { pagina: 'extra', nome: 'Nova Distribuição de Custeio', perfis: P_ORC, oculta: true },
@@ -130,6 +131,8 @@ const ICONES_MENU = {
   panorama: 'M3 12s3.5-6.5 9-6.5 9 6.5 9 6.5-3.5 6.5-9 6.5S3 12 3 12zM12 9.25a2.75 2.75 0 1 0 0 5.5 2.75 2.75 0 0 0 0-5.5z',
   peca: 'M4 5h16v14H4zM4 10h16M10 10v9M15 10v9',
   dotacoes: 'M5 3h14v18H5zM9 7h6M9 11h6M9 15h4',
+  balanco: 'M12 3v18M5 21h14M4 8h16M7 8l-3 7h6zM17 8l-3 7h6z',
+  beneficios: 'M12 3v6M12 9l-7 5M12 9l7 5M12 9v5M3 17h4v4H3zM10 17h4v4h-4zM17 17h4v4h-4z',
   creditos: 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 8v8M8 12h8',
   execucoes: 'M3 21h18M6 17v-5M11 17V7M16 17v-8M21 17V4',
   empenhos: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5ZM14 3v5h5M9 14l2 2 4-4',

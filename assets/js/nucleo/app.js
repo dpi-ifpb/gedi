@@ -93,12 +93,13 @@ function switchPage(page){
   if(page === 'ajuda' && typeof renderAjuda === 'function') renderAjuda();
   if(page === 'integracoes' && typeof renderIntegracoes === 'function') renderIntegracoes();
   // telas de dados do Tesouro Gerencial; Empenhos sempre começa na lista (o detalhe de um empenho é uma tela à parte)
-  if(['dotacoes', 'creditos', 'execucoes', 'empenhos', 'receitasUnidade'].includes(page) && typeof renderTelaTG === 'function'){ if(page === 'empenhos' && typeof IG !== 'undefined'){ IG.ex.ne = IG.abrirNE || ''; IG.abrirNE = ''; } renderTelaTG(); }
+  if(['dotacoes', 'creditos', 'execucoes', 'empenhos', 'balanco'].includes(page) && typeof renderTelaTG === 'function'){ if(page === 'empenhos' && typeof IG !== 'undefined'){ IG.ex.ne = IG.abrirNE || ''; IG.abrirNE = ''; } renderTelaTG(); }
   if(page === 'panorama' && typeof renderPanorama === 'function'){ if(typeof PAN !== 'undefined') PAN.tela = 'resumo'; renderPanorama(); }
   if(page === 'peca' && typeof renderPeca === 'function') renderPeca();
   if(page === 'obras' && typeof renderObras === 'function') renderObras();
   if(page === 'obrasgov' && typeof renderObrasGov === 'function') renderObrasGov();
   if(page === 'sobre' && typeof renderInicio === 'function') renderInicio();
+  if(page === 'beneficios' && typeof renderBeneficios === 'function') renderBeneficios();
   marcarMenuAtivo();
   atualizarFaixa();
   if(page !== 'auditoria' && audAberta && location.hash === '#auditoria') history.replaceState(null, '', location.pathname + location.search);

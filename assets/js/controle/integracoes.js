@@ -16,7 +16,7 @@ const IG = {
   dot: { todas: false, acao: '', tipoTempo: '' },
   nc: { acao: '', rp: '', mes: '', ug: '', externos: true },
   ex: { todas: false, unidade: '', acao: '', busca: '', ne: '', situacao: '' },
-  ru: { tipo: '', acao: '' },   // Receitas por Unidade
+  ru: { tipo: '', acao: '' },   // Balanço
   fila: [],              // arquivos escolhidos juntos, aguardando a vez
   confEx: null,          // conferência execuções × eventos já calculada
 };
@@ -62,7 +62,7 @@ function renderIntegracoes(){
 // telas do Orçamento com os dados do Tesouro Gerencial: página → [elemento, função que desenha]
 const TELAS_TG = { dotacoes: ['contentDotacoes', el => abaDotacao(el)], creditos: ['contentCreditos', el => abaNC(el)],
   execucoes: ['contentExecucoes', el => abaExecucao(el)], empenhos: ['contentEmpenhos', el => abaEmpenhos(el)],
-  receitasUnidade: ['contentReceitasUnidade', el => abaReceitasUnidade(el)] };
+  balanco: ['contentBalanco', el => abaBalanco(el)] };
 // redesenha a tela aberta: uma das telas de dados ou a de Integrações
 function renderTelaTG(){
   const t = TELAS_TG[paginaAtual];
@@ -94,18 +94,18 @@ async function carregarNomesAcoesTG(){
 }
 function irAbaTG(aba){ IG.aba = aba; renderIntegracoes(); }
 // filtros das abas: grupo = dot | nc | ex
-function igLimparRU(){ IG.ru = { tipo: '', acao: '' }; renderTelaTG(); }
-// Receitas por Unidade: dotação (quem tem a visão sistêmica), créditos e execução do exercício
-async function abaReceitasUnidade(el){
+function igLimparBalanco(){ IG.ru = { tipo: '', acao: '' }; renderTelaTG(); }
+// Balanço: dotação (quem tem a visão sistêmica), créditos e execução do exercício
+async function abaBalanco(el){
   const vNc = loteVigente('nc', IG.ano), vEx = loteVigente('execucao', IG.ano), vDot = podeVerDotacao() ? loteVigente('dotacao', IG.ano) : null;
   if(!vNc){ el.innerHTML = htmlSemLoteTG(`Sem créditos importados para ${IG.ano}`, 'Envie o relatório de créditos em Integrações → Tesouro Gerencial → Enviar arquivo.', 'Aguardando o envio do relatório de créditos.', podeImportarTG()); return; }
   const tok = IG.desenho = (IG.desenho || 0) + 1;
-  el.innerHTML = estadoCarregando('Calculando as receitas das unidades…');
+  el.innerHTML = estadoCarregando('Calculando o balanço das unidades…');
   let l;
   try { l = { dot: vDot ? await linhasDoLote(vDot) : [], nc: await linhasDoLote(vNc), ex: vEx ? await linhasDoLote(vEx) : [] }; }
   catch(e){ el.innerHTML = estadoErro(traduzirErro(e)); return; }
-  if(paginaAtual !== 'receitasUnidade' || tok !== IG.desenho) return;
-  el.innerHTML = htmlReceitasUnidade({ m: modeloReceitasUnidade(l, IG.ru, IG.ano, unidadesVisiveisOrc()), f: IG.ru, ano: IG.ano, vNc, vEx, vDot, sistemico: podeVerDotacao() });
+  if(paginaAtual !== 'balanco' || tok !== IG.desenho) return;
+  el.innerHTML = htmlBalanco({ m: modeloBalanco(l, IG.ru, IG.ano, unidadesVisiveisOrc()), f: IG.ru, ano: IG.ano, vNc, vEx, vDot, sistemico: podeVerDotacao() });
 }
 function igLimparNC(){ IG.nc = { acao: '', rp: '', mes: '', ug: '', externos: true }; renderTelaTG(); }
 function igFiltro(grupo, campo, valor){

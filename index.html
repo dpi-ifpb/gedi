@@ -391,12 +391,19 @@ window.GEDI_VERSAO = '6.18.0';
     </div></div>
     <div class="content" id="contentExecucoes"></div>
   </div>
-  <div id="page-receitasUnidade" style="display:none;">
+  <div id="page-balanco" style="display:none;">
     <div class="topbar"><div class="topbar-left">
-      <h1>Receitas por Unidade</h1>
-      <p>O crédito que cada unidade recebeu e entregou no exercício, comparado com o previsto na LOA, e o que foi executado em benefício dela.</p>
+      <h1>Balanço</h1>
+      <p>O que cada unidade recebeu e entregou no exercício — em crédito e em execução feita por outra unidade em benefício dela —, comparado com o previsto na LOA.</p>
     </div></div>
-    <div class="content" id="contentReceitasUnidade"></div>
+    <div class="content" id="contentBalanco"></div>
+  </div>
+  <div id="page-beneficios" style="display:none;">
+    <div class="topbar"><div class="topbar-left">
+      <h1>Detalhamento de Benefícios</h1>
+      <p>Quanto cada unidade beneficiada recebeu nas demandas com mais de uma beneficiada. Sem o detalhamento, a execução fica com quem executou.</p>
+    </div></div>
+    <div class="content" id="contentBeneficios"></div>
   </div>
   <div id="page-empenhos" style="display:none;">
     <div class="topbar"><div class="topbar-left">
@@ -599,7 +606,7 @@ window.GEDI_VERSAO = '6.18.0';
 <script src="assets/js/modelo/importacao.js?v=6.18.0"></script>
 <script src="assets/js/modelo/peca.js?v=6.18.0"></script>
 <script src="assets/js/modelo/panorama.js?v=6.18.0"></script>
-<script src="assets/js/modelo/receitas-unidade.js?v=6.18.0"></script>
+<script src="assets/js/modelo/balanco.js?v=6.18.0"></script>
 <script src="assets/js/modelo/obras.js?v=6.18.0"></script>
 <script src="assets/js/visao/comum.js?v=6.18.0"></script>
 <script src="assets/js/visao/integracoes.js?v=6.18.0"></script>
@@ -607,11 +614,13 @@ window.GEDI_VERSAO = '6.18.0';
 <script src="assets/js/visao/peca.js?v=6.18.0"></script>
 <script src="assets/js/visao/panorama.js?v=6.18.0"></script>
 <script src="assets/js/visao/obras.js?v=6.18.0"></script>
+<script src="assets/js/visao/beneficios.js?v=6.18.0"></script>
 <script src="assets/js/controle/exercicio.js?v=6.18.0"></script>
 <script src="assets/js/controle/integracoes.js?v=6.18.0"></script>
 <script src="assets/js/controle/peca.js?v=6.18.0"></script>
 <script src="assets/js/controle/panorama.js?v=6.18.0"></script>
 <script src="assets/js/controle/obras.js?v=6.18.0"></script>
+<script src="assets/js/controle/beneficios.js?v=6.18.0"></script>
 <script src="assets/js/modulos/ajuda/perguntas.js?v=6.18.0"></script>
 <script src="assets/js/modulos/ajuda/ajuda.js?v=6.18.0"></script>
 <script src="assets/js/nucleo/app.js?v=6.18.0"></script>

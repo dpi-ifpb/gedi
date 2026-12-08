@@ -473,21 +473,27 @@ function htmlAbaAutomatica(vm){
     </table></div>`;
 }
 
-/* ---------------- tela Receitas por Unidade ---------------- */
-// vm = { m (modeloReceitasUnidade), f, ano, vNc, vEx, vDot, sistemico }
-function htmlReceitasUnidade(vm){
+/* ---------------- tela Balanço ---------------- */
+// vm = { m (modeloBalanco), f, ano, vNc, vEx, vDot, sistemico }
+function htmlBalanco(vm){
   const { m, f, ano, vNc, vEx, vDot, sistemico } = vm, t = m.tot;
   const sinal = v => Math.abs(v) < 0.005 ? '<span class="muted">—</span>' : `<span class="${v < 0 ? 'ru-menos' : 'ru-mais'}">${v > 0 ? '+' : ''}${igValor(v)}</span>`;
+  const traco = '<span class="muted">—</span>';
   const sub = r => {
-    if(r.u.codigo === 'RE') return `UG ${escapeHtml(r.u.ug || '')} · dotação do IFPB${r.partes.reservadoAdministradas ? ` · reserva das unidades que administra: ${igValor(r.partes.reservadoAdministradas)}` : ''}`;
-    if(r.viaAdministradora) return `sem UG · no orçamento de ${escapeHtml(nomeUnidade(r.u.administradaPor || 'RE'))}`;
-    return `UG ${escapeHtml(r.u.ug || '')}${r.partes.destaques ? ` · destaques: ${igValor(r.partes.destaques)}` : ''}`;
+    const p = r.partes, partes = [];
+    if(r.u.codigo === 'RE' && p.dotacao) partes.push('dotação do IFPB');
+    if(!r.u.ug) partes.push(`sem UG · executada por ${escapeHtml(nomeUnidade(r.u.administradaPor || 'RE'))}`);
+    else partes.push(`UG ${escapeHtml(r.u.ug)}`);
+    return partes.join(' · ');
   };
+  const det = (v, rot) => Math.abs(v) >= 0.005 ? `<div class="fase-pct">${rot}: ${igValor(v)}</div>` : '';
   return `
+    ${m.pendentes.length ? `<div class="aviso-caixa ru-pendentes"><b>${m.pendentes.length} demanda(s) com mais de uma unidade beneficiada sem detalhamento do benefício.</b> A execução delas fica com quem executou até o detalhamento.
+      <button type="button" class="link-tabela" onclick="switchPage('beneficios')">Detalhar →</button></div>` : ''}
     <div class="filter-bar">
       <div class="filter-field"><label for="igRuTipo">Tipo de receita</label><select id="igRuTipo" onchange="igFiltro('ru', 'tipo', this.value)">${Object.entries(TIPOS_RECEITA).map(([k, n]) => `<option value="${k}"${f.tipo === k ? ' selected' : ''}>${escapeHtml(n)}</option>`).join('')}</select></div>
       <div class="filter-field"><label for="igRuAcao">Ação</label><select id="igRuAcao" onchange="igFiltro('ru', 'acao', this.value)"><option value="">Todas</option>${opcoesAcoes(m.acoes, f.acao)}</select></div>
-      <button type="button" class="filter-clear" onclick="igLimparRU()">Limpar filtros</button>
+      <button type="button" class="filter-clear" onclick="igLimparBalanco()">Limpar filtros</button>
     </div>
     <div class="result-count">${m.peca ? `Previsto: ${escapeHtml(m.peca.nome || PECA_TIPOS[m.peca.tipo] || 'peça')} (versão ${m.peca.numero})` : '<b>Sem peça orçamentária publicada:</b> o previsto fica em branco'} · créditos até ${igData(vNc.resumo.cobreAte)}${vEx ? ` · execução até ${igData(vEx.resumo.cobreAte)}` : ' · sem execução importada'}${vDot ? ` · dotação até ${igData(vDot.resumo.cobreAte)}` : ''} · valores em R$</div>
     ${!sistemico ? '<p class="form-nota ig-nota">A linha da Reitoria precisa da dotação, que só aparece na visão sistêmica.</p>' : ''}
@@ -496,23 +502,23 @@ function htmlReceitasUnidade(vm){
         <th class="num th-center">Líquido</th><th class="num th-center">Diferença</th><th class="num th-center">Executado em benefício</th><th class="num th-center">% do líquido</th></tr></thead>
       <tbody>${m.linhas.map(r => `<tr>
         <td><b>${escapeHtml(r.u.nome)}</b><div class="fase-pct" style="font-family:inherit;">${sub(r)}</div></td>
-        <td class="num">${r.previsto ? igValor(r.previsto) : '<span class="muted">—</span>'}</td>
-        <td class="num">${igValor(r.recebido)}</td>
-        <td class="num">${r.saiu ? igValor(r.saiu) : '<span class="muted">—</span>'}</td>
+        <td class="num">${r.previsto ? igValor(r.previsto) : traco}</td>
+        <td class="num">${igValor(r.recebido)}${det(r.partes.execPorOutras, 'executado por outras')}</td>
+        <td class="num">${r.saiu ? igValor(r.saiu) : traco}${det(r.partes.execParaOutras, 'executado para outras')}</td>
         <td class="num"><b>${igValor(r.liquido)}</b></td>
-        <td class="num">${m.peca ? sinal(r.diferenca) : '<span class="muted">—</span>'}</td>
-        <td class="num">${igValor(r.executado)}${r.semVinculo >= 0.005 ? `<div class="fase-pct">sem demanda: ${igValor(r.semVinculo)}</div>` : ''}</td>
-        <td class="num">${r.liquido >= 0.005 ? `${Math.round(r.executado / r.liquido * 100)}%` : '<span class="muted">—</span>'}</td></tr>`).join('')}</tbody>
+        <td class="num">${m.peca ? sinal(r.diferenca) : traco}</td>
+        <td class="num">${igValor(r.executado)}${det(r.semVinculo, 'sem demanda')}</td>
+        <td class="num">${r.liquido >= 0.005 ? `${Math.round(r.executado / r.liquido * 100)}%` : traco}</td></tr>`).join('')}</tbody>
       <tfoot><tr><td>Total</td><td class="num">${igValor(t.previsto)}</td><td class="num">${igValor(t.recebido)}</td><td class="num">${igValor(t.saiu)}</td>
         <td class="num">${igValor(t.liquido)}</td><td class="num">${m.peca ? igValor(t.diferenca) : '—'}</td><td class="num">${igValor(t.executado)}</td>
         <td class="num">${t.liquido >= 0.005 ? `${Math.round(t.executado / t.liquido * 100)}%` : '—'}</td></tr></tfoot>
     </table></div>
     <div class="form-nota ig-nota"><ul class="ig-lista">
       <li><b>Previsto (LOA):</b> a distribuição da LOA na Peça Orçamentária (a versão aprovada mais recente).</li>
-      <li><b>Recebido:</b> nos campi, as notas de crédito recebidas (a parte da LOA, os reforços da Reitoria e destaques de outros órgãos). Na Reitoria, o que chega ao IFPB: a dotação atualizada (LOA, suplementações e demais créditos adicionais) e os destaques recebidos por ela. Nas unidades sem UG, o previsto, que fica no orçamento de quem as administra.</li>
-      <li><b>Saiu:</b> o que a unidade mandou adiante (devoluções, repasses a outras unidades, destaques a outros órgãos). Na Reitoria, também a reserva das unidades sem UG que ela administra.</li>
+      <li><b>Recebido:</b> as notas de crédito recebidas (a parte da LOA, os reforços da Reitoria, destaques de outros órgãos) e o que outra unidade executou em benefício desta (ex.: a Reitoria empenhando para Pedras de Fogo). Na Reitoria, também o que chega ao IFPB: a dotação atualizada (LOA, suplementações e demais créditos adicionais).</li>
+      <li><b>Saiu:</b> as notas de crédito concedidas (devoluções, repasses, destaques a outros órgãos) e o que a unidade executou em benefício de outra.</li>
       <li><b>Diferença:</b> líquido − previsto. Positiva: a unidade ficou com mais do que a LOA previa.</li>
-      <li><b>Executado em benefício:</b> empenhado no exercício. Com demanda ligada à NE (ID do GEDI na descrição ou o mesmo processo), conta para a unidade beneficiada; sem demanda, para quem executou${m.semUnidade >= 0.005 ? ` (${igValor(m.semUnidade)} sem unidade cadastrada)` : ''}.</li>
+      <li><b>Executado em benefício:</b> empenhado no exercício. Com demanda ligada à NE (ID do GEDI na descrição ou o mesmo processo), conta para a beneficiada; se a demanda tem várias beneficiadas, pelo detalhamento do benefício (sem ele, fica com quem executou). Sem demanda, conta para a unidade da UGR ou, sem ela, para quem executou${m.semUnidade >= 0.005 ? ` (${igValor(m.semUnidade)} sem unidade cadastrada)` : ''}.</li>
       <li>Sem pessoal, benefícios e dívida, como no Panorama.</li>
     </ul></div>`;
 }

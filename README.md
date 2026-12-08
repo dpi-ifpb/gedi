@@ -313,6 +313,7 @@ A tela **Integrações → Tesouro Gerencial** recebe os relatórios, confere e 
   - **Dotações** (só visão sistêmica): dotação atualizada, indisponível por tipo, descentralizado pela setorial, saldo na setorial e a linha do tempo;
   - **Créditos**: crédito líquido por UG e as notas de crédito de cada UG, com filtros de ação, resultado primário e mês, e a tabela do crédito líquido por UG e mês (pelo dia de emissão da NC);
   - **Execuções**: cards, conferência com os eventos e a tabela por unidade ou setor; o link leva aos empenhos com os mesmos filtros;
+  - **Balanço** (`modelo/balanco.js`): por unidade, previsto (peça LOA), recebido (NCs + execução de outra unidade em benefício dela; na Reitoria, a dotação), saiu (NCs concedidas + execução para outras), líquido, diferença e executado em benefício (NE → demanda → beneficiadas pelo detalhamento; sem demanda, UGR; senão, executora);
   - **Empenhos**: a lista com os mesmos filtros das Execuções (compartilhados); o clique num empenho abre o **detalhe em tela própria** (trilha Orçamento › Empenhos › Empenho …), com a classificação, a demanda ligada e a linha do tempo.
 - Análises: As UGs são ligadas às unidades pelo campo **UG** do cadastro de unidades.
 
