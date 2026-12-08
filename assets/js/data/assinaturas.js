@@ -34,6 +34,9 @@ function podeEm(perfil, unidade){
 const planejaUnidade = u => podeEm('gestor_planejamento', u);   // demandar, cadastrar, priorizar, executar
 const orcaUnidade = u => podeEm('gestor_orcamento', u);         // receitas e transferências
 const demandaUnidade = u => planejaUnidade(u) || podeEm('registrador_despesas', u);
+// demandas (registrar, priorizar, alterar, distribuir por unidade beneficiada, associar a empenhos): só o administrador
+// e o gestor de planejamento sistêmico — a demanda nasce da falta de recurso da unidade e passa pela Reitoria
+const planejaDemandas = () => temPerfil(P_ADMIN) || (temPerfil(['gestor_planejamento']) && unidadesDoEscopo('gestor_planejamento') === null);
 // unidades ativas (mais a atual) em que a função vale
 function unidadesOnde(fn, atual){
   return unidadesOrdenadas(false).filter(u => (u.ativo || u.codigo === atual) && fn(u.codigo));

@@ -18,25 +18,24 @@
  */
 let listaFiltros = { aba: null, ano: 'todos', busca: '', unidade: '', status: '' };
 
-const podeAnalisar = d => d.ativo && planejaUnidade(d.unidade);       // priorizar / devolver / não priorizar
-const podeExecutar = d => d.ativo && orcaUnidade(d.unidade);          // empenhos, pagamentos, evolução
-const podeRegistrar = () => temFuncao(demandaUnidade);                // demandar
-const podeCadastrar = () => temFuncao(planejaUnidade);                // salvar e priorizar (demanda + priorização)
+// Desde a v6.18, registrar e alterar demandas é do sistêmico (administrador e gestor de planejamento sistêmico).
+const podeAnalisar = d => d.ativo && planejaDemandas();               // priorizar / devolver / não priorizar
+const podeExecutar = d => d.ativo && orcaUnidade(d.unidade);          // pagamentos e evolução física
+const podeRegistrar = () => planejaDemandas();                         // demandar
+const podeCadastrar = () => planejaDemandas();                         // salvar e priorizar (demanda + priorização)
 /* Editar: em análise ou em ajuste, só quem registrou (o demandante da unidade, ou o gestor que
  * registrou a própria demanda). Quem analisa não edita a demanda: devolve para ajuste.
  * Priorizada: o gestor de planejamento corrige a priorização (valor, fonte, beneficiárias). */
 const ehAutor = d => !!d.criadoPor && d.criadoPor.toLowerCase() === emailLogado();
-function editaDemanda(d){ return podeEm('registrador_despesas', d.unidade) || (demandaUnidade(d.unidade) && ehAutor(d)); }
+function editaDemanda(d){ return planejaDemandas(); }
 function podeEditarRegistro(d){
   if(!d.ativo) return false;
-  if(d.status === 'pendente' || d.status === 'ajuste') return editaDemanda(d);
-  return planejaUnidade(d.unidade) && planejaUnidade(d.fonte);
+  return planejaDemandas();
 }
 // cancelar: até o 1º empenho. Em análise/ajuste, o demandante também pode retirar a demanda.
 function podeCancelar(d){
-  if(!d.ativo || d.empenhos.length) return false;
-  if(d.status === 'pendente' || d.status === 'ajuste') return demandaUnidade(d.unidade);
-  return planejaUnidade(d.unidade) && planejaUnidade(d.fonte);
+  if(!d.ativo || d.empenhos.length || (d.nes || []).length) return false;
+  return planejaDemandas();
 }
 // fontes possíveis para uma executora: ela mesma e, se o escopo incluir a Reitoria, a Reitoria
 function fontesPossiveis(executora, atual){
@@ -447,6 +446,7 @@ function camposPriorizacaoHtml(d, executora, ano){
             <label for="afBenef">Unidades beneficiadas</label>
             <div id="afBenefWrap">${htmlBenef(d, executora, ano)}</div>
           </div>
+          <div class="form-field span-2" id="afDistWrap">${htmlDistribuicao(d, d && d.beneficiarias && d.beneficiarias.length ? d.beneficiarias : [executora], d && d.distribuicao)}</div>
           <div class="form-field span-2">
             <label for="afFonte">Fonte do recurso</label>
             <div id="afFonteWrap">${htmlFonte(d, executora)}</div>
@@ -468,6 +468,31 @@ function htmlBenef(d, executora, ano){
   return htmlCombo({ id: 'afBenef', opcoes, valor, multiplo: true, aoMudar: 'previewIdPriorizacao', placeholder: 'Digite para buscar e incluir unidades…' })
     + `<span class="ajuda">Por padrão, só a unidade executora. ${pos ? `A posição indica o lugar da unidade no código do ID (tabela de ${ano}).` : `<strong>Não há tabela de posições de ${ano}</strong>: para indicar outras beneficiárias, o administrador precisa criá-la em Cadastros → Posições no ID.`}</span>`;
 }
+// distribuição por unidade beneficiada: quanto da demanda é de cada uma (R$). Só com mais de uma beneficiada.
+// Antes de haver empenho associado, a soma não passa do valor da demanda; depois, a referência é o empenhado.
+function htmlDistribuicao(d, bens, valores){
+  bens = (bens || []).filter(Boolean);
+  if(bens.length <= 1) return '';
+  const v = valores || {};
+  return `<label>Distribuição por unidade beneficiada</label>
+    <div class="dist-campos">${bens.map(u => `<div class="dist-campo"><span>${escapeHtml(nomeUnidade(u))}</span>
+      <input type="text" inputmode="decimal" data-dist="${u}" placeholder="0,00" value="${v[u] ? fmtValorInput(Number(v[u])) : ''}" oninput="somarDistribuicao()"></div>`).join('')}</div>
+    <span class="ajuda" id="afDistSoma"></span>`;
+}
+function lerDistribuicao(){
+  const out = {};
+  document.querySelectorAll('#afDistWrap input[data-dist]').forEach(i => { const n = parseValorBR(i.value); if(i.value.trim()) out[i.dataset.dist] = n; });
+  return out;
+}
+function somarDistribuicao(){
+  const el = document.getElementById('afDistSoma');
+  if(!el || !priorCtx) return;
+  const d = priorCtx.d, v = lerDistribuicao(), soma = Object.values(v).reduce((s, x) => s + (isNaN(x) ? 0 : x), 0);
+  const limite = d ? d.valor : 0, temNE = d && (d.nes || []).length;
+  el.innerHTML = Object.values(v).some(x => isNaN(x) || x < 0) ? '<span style="color:#B42318;">Valor inválido: use números como 120.000,00.</span>'
+    : !soma ? 'Sem distribuição: a execução fica com a unidade executora até a distribuição ser informada.'
+    : `Soma: <strong>${fmtBRL(soma)}</strong> de ${fmtBRL(limite)} (valor da demanda)${!temNE && soma - limite >= 0.005 ? ' · <span style="color:#B42318;">acima do valor da demanda</span>' : ''}${temNE ? ' · com empenho associado, confira com o empenhado na revisão das associações' : ''}`;
+}
 function htmlFonte(d, executora){
   const fontes = fontesPossiveis(executora, d && d.status === 'deferida' ? d.fonte : null);
   // padrão: Reitoria, quando o escopo permite; senão, a própria executora
@@ -488,7 +513,18 @@ function lerPriorizacao(executora){
   marcarInvalido('afOrigem', !origem); marcarInvalido('afAcao', !acao);
   const erros = [];
   if(!origem || !acao) erros.push('Selecione a origem e a ação do orçamento para priorizar.');
-  return { a: { origem, origemCodigo: codigoOrigem(origem), ptres: '', acao, financiador, beneficiarias, observacao, fonte }, erros };
+  // distribuição: só das beneficiadas atuais; antes de empenho associado, não passa do valor da demanda
+  let distribuicao = null;
+  if(beneficiarias.length > 1){
+    const v = lerDistribuicao(), d = priorCtx && priorCtx.d;
+    if(Object.values(v).some(x => isNaN(x) || x < 0)) erros.push('Há um valor inválido na distribuição por unidade beneficiada.');
+    const limpo = {};
+    beneficiarias.forEach(u => { if(v[u] > 0) limpo[u] = Math.round(v[u] * 100) / 100; });
+    const soma = Object.values(limpo).reduce((s, x) => s + x, 0);
+    if(d && !(d.nes || []).length && soma - d.valor >= 0.005) erros.push(`A distribuição (${fmtBRL(soma)}) passa do valor da demanda (${fmtBRL(d.valor)}).`);
+    distribuicao = soma > 0 ? limpo : null;
+  }
+  return { a: { origem, origemCodigo: codigoOrigem(origem), ptres: '', acao, financiador, beneficiarias, observacao, fonte, distribuicao }, erros };
 }
 // contexto da prévia do ID: despesa em priorização ou cadastro completo
 let priorCtx = null;   // { d (ou null), executora(), ano() }
@@ -499,6 +535,14 @@ function previewIdPriorizacao(){
   const ori = codigoOrigem(document.getElementById('afOrigem').value) || '·';
   const fin = valorCombo('afFinanciador') || FINANCIADOR_NENHUM;
   const benef = (valorCombo('afBenef') || []);
+  const dw = document.getElementById('afDistWrap');
+  if(dw){
+    const bens = benef.length ? benef : [uni];
+    const atuais = dw.querySelectorAll('input[data-dist]').length ? lerDistribuicao() : ((d && d.distribuicao) || {});
+    const chave = bens.join(',');
+    if(dw.dataset.bens !== chave){ dw.dataset.bens = chave; dw.innerHTML = htmlDistribuicao(d, bens, atuais); }
+    somarDistribuicao();
+  }
   const base = (d && d.idBase) || `#${uni || '··'}.····.${ori}.${fin}`;
   try{
     el.textContent = Repo.idCompleto(base, uni, benef.length ? benef : [uni], posicoesDoAno(ano));
@@ -542,6 +586,10 @@ function dlDespesa(d, semHistorico){
         <div class="campo"><span class="rot">Origem · Ação</span><span class="val">${escapeHtml(d.origem)} · ${escapeHtml(nomeAcao(d.acao))}</span></div>
         <div class="campo"><span class="rot">Financiador</span><span class="val">${escapeHtml(d.financiador)} · ${escapeHtml(descricaoFinanciador(d.financiador))}</span></div>
         <div class="campo"><span class="rot">Unidades beneficiadas</span><span class="val">${benef ? d.beneficiarias.map(c => `<span class="chip-unid">${escapeHtml(nomeUnidade(c))}</span>`).join('') : 'Somente a unidade executora'}</span></div>
+        ${d.beneficiarias.length > 1 ? `<div class="campo"><span class="rot">Distribuição por unidade beneficiada</span><span class="val">${distribuicaoFeita(d)
+          ? d.beneficiarias.map(u => `${escapeHtml(nomeUnidade(u))}: ${fmtBRL(Number((d.distribuicao || {})[u]) || 0)}`).join(' · ')
+          : '<span class="muted">pendente — a execução fica com a unidade executora até a distribuição</span>'}</span></div>` : ''}
+        ${(d.nes || []).length ? `<div class="campo"><span class="rot">Empenhos associados</span><span class="val">${d.nes.map(n => `${escapeHtml(TG.numeroCurtoNE(n.ne))} · ${fmtBRL(n.valor)} na associação${n.via ? ` (${escapeHtml(n.via)})` : ''}`).join('<br>')}</span></div>` : ''}
         <div class="campo"><span class="rot">Descentralização (transferência)</span><span class="val">${t ? `<span class="transf-tag ${t.status}">${ROTULO_STATUS_TRANSF[t.status] || t.status}</span> ${escapeHtml(nomeUnidade(t.de.unidade))} → ${escapeHtml(nomeUnidade(t.para.unidade))} · planejado ${fmtBRL(t.valor)} · realizado ${fmtBRL(t.realizado)}${t.lancamentos.length ? ` · NC: ${t.lancamentos.map(l => escapeHtml(l.numero)).join(', ')}` : ''}` : 'Não se aplica (recurso já está na executora)'}</span></div>` : ''}
       ${d.analise.observacao ? `<div class="campo"><span class="rot">${d.status === 'indeferida' ? 'Justificativa' : 'Observação'}</span><span class="val">${escapeHtml(d.analise.observacao)}</span></div>` : ''}
       ${d.situacaoLegado ? `<div class="campo"><span class="rot">Situação (planilha de origem)</span><span class="val">${escapeHtml(d.situacaoLegado)}</span></div>` : ''}` : ''}

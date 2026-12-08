@@ -465,9 +465,10 @@ const Repo = (() => {
       ajuste: d.ajuste ? { motivo: d.ajuste.motivo || '', por: d.ajuste.por || '', em: paraData(d.ajuste.em) } : null,
       cancelamento: d.cancelamento ? { motivo: d.cancelamento.motivo || '', por: d.cancelamento.por || '', em: paraData(d.cancelamento.em) } : null,
       situacaoLegado: d.situacaoLegado || '', percentual: !!d.percentual,
-      // quanto cada unidade beneficiada recebeu (R$), quando a demanda tem mais de uma beneficiada
-      detalhamentoBeneficio: d.detalhamentoBeneficio && typeof d.detalhamentoBeneficio === 'object' ? d.detalhamentoBeneficio : null,
-      detalhamentoBeneficioPor: d.detalhamentoBeneficioPor || '', detalhamentoBeneficioEm: paraData(d.detalhamentoBeneficioEm),
+      // distribuição por unidade beneficiada (R$), quando a demanda tem mais de uma beneficiada
+      distribuicao: d.distribuicao && typeof d.distribuicao === 'object' ? d.distribuicao : null,
+      // associação com empenhos do Tesouro Gerencial: [{ ne, ug, valor (empenhado na associação), via, por, em }]; rejeitadas: [ne]
+      nes: Array.isArray(d.nes) ? d.nes : [], nesRejeitadas: Array.isArray(d.nesRejeitadas) ? d.nesRejeitadas : [],
       empenhos: Array.isArray(d.empenhos) ? d.empenhos : [],
       pagamentos: Array.isArray(d.pagamentos) ? d.pagamentos : [],
       execucao: Array.isArray(d.execucao) ? d.execucao : [],
@@ -609,6 +610,7 @@ const Repo = (() => {
           status: STATUS.DEFERIDA, idBase: r.idBase, id, origem: a.origem, ptres: a.ptres || '', acao: a.acao, financiador,
           ...(a.fonte ? { fonte: a.fonte } : {}),
           beneficiarias: a.beneficiarias && a.beneficiarias.length ? a.beneficiarias : [antes.unidade],
+          distribuicao: a.distribuicao || null,
           analise: { resultado: STATUS.DEFERIDA, observacao: String(a.observacao || '').trim(), por: emailAtual(), em: agora() },
         };
         const depois = { ...antes, ...mud };
@@ -671,6 +673,7 @@ const Repo = (() => {
         const beneficiarias = a.beneficiarias && a.beneficiarias.length ? a.beneficiarias : [antes.unidade];
         const mud = {
           origem: a.origem, ptres: a.ptres || '', acao: a.acao, financiador: a.financiador || FINANCIADOR_NENHUM, beneficiarias,
+          distribuicao: a.distribuicao || null,
           ...(a.fonte ? { fonte: a.fonte } : {}),
           id: idCompleto(antes.idBase || antes.id, antes.unidade, beneficiarias, pos),
           analise: { resultado: STATUS.DEFERIDA, observacao: String(a.observacao || '').trim(), por: emailAtual(), em: agora() },
@@ -694,18 +697,39 @@ const Repo = (() => {
       return avisos;
     },
 
-    /* DETALHAMENTO DO BENEFÍCIO: valores = { unidade: R$ } (só as beneficiadas da demanda); null apaga */
-    async detalharBeneficio(docId, valores){
+    /* ASSOCIAÇÃO DEMANDA ↔ EMPENHO (revisão do sistêmico). itens = [{ docId, ne, ug, valor, via }] */
+    async associarEmpenhos(itens){
+      const porDemanda = new Map();
+      itens.forEach(i => { if(!porDemanda.has(i.docId)) porDemanda.set(i.docId, []); porDemanda.get(i.docId).push(i); });
+      for(const [docId, lista] of porDemanda){
+        const ref = db().collection('despesas').doc(docId);
+        await db().runTransaction(async tx => {
+          const d = await ler(tx, ref);
+          if(!d || d.status !== STATUS.DEFERIDA) throw new Error('Só demandas priorizadas são associadas a empenhos.');
+          const nes = (Array.isArray(d.nes) ? d.nes : []).filter(n => !lista.some(i => i.ne === n.ne));
+          lista.forEach(i => nes.push({ ne: i.ne, ug: i.ug || '', valor: Math.round(Number(i.valor || 0) * 100) / 100, via: i.via || 'manual', por: emailAtual(), em: new Date().toISOString() }));
+          const rej = (Array.isArray(d.nesRejeitadas) ? d.nesRejeitadas : []).filter(ne => !lista.some(i => i.ne === ne));
+          escrever(tx, ref, d, { nes, nesRejeitadas: rej }, 'associar empenho');
+        });
+      }
+    },
+    // não é desta demanda: some da associação e não volta a ser sugerida
+    async rejeitarAssociacao(docId, ne){
       const ref = db().collection('despesas').doc(docId);
       await db().runTransaction(async tx => {
         const d = await ler(tx, ref);
-        if(!d || d.status !== STATUS.DEFERIDA) throw new Error('Só demandas priorizadas têm detalhamento do benefício.');
-        const bens = Array.isArray(d.beneficiarias) ? d.beneficiarias : [];
-        const limpo = {};
-        Object.entries(valores || {}).forEach(([u, v]) => { if(bens.includes(u) && Number(v) > 0) limpo[u] = Math.round(Number(v) * 100) / 100; });
-        escrever(tx, ref, d, Object.keys(limpo).length
-          ? { detalhamentoBeneficio: limpo, detalhamentoBeneficioPor: emailAtual(), detalhamentoBeneficioEm: new Date().toISOString() }
-          : { detalhamentoBeneficio: null, detalhamentoBeneficioPor: null, detalhamentoBeneficioEm: null }, 'detalhar benefício');
+        const rej = Array.isArray(d.nesRejeitadas) ? d.nesRejeitadas.slice() : [];
+        if(!rej.includes(ne)) rej.push(ne);
+        escrever(tx, ref, d, { nes: (Array.isArray(d.nes) ? d.nes : []).filter(n => n.ne !== ne), nesRejeitadas: rej }, 'rejeitar associação');
+      });
+    },
+    // o empenho mudou de valor e a mudança foi conferida: a associação passa a guardar o valor atual
+    async conferirAssociacao(docId, ne, valor){
+      const ref = db().collection('despesas').doc(docId);
+      await db().runTransaction(async tx => {
+        const d = await ler(tx, ref);
+        const nes = (Array.isArray(d.nes) ? d.nes : []).map(n => n.ne === ne ? { ...n, valor: Math.round(Number(valor) * 100) / 100, conferidoPor: emailAtual(), conferidoEm: new Date().toISOString() } : n);
+        escrever(tx, ref, d, { nes }, 'conferir associação');
       });
     },
 

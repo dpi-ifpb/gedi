@@ -10,8 +10,8 @@
  *   executou em benefício de outra.
  * Executado em benefício: empenhado no exercício, NE a NE. Quem se beneficia:
  *   - NE ligada a uma demanda (ID do GEDI na descrição ou o mesmo processo) com uma beneficiada: ela;
- *   - com várias beneficiadas: pelo detalhamento do benefício (valores por unidade, em proporção); sem o
- *     detalhamento, fica com quem executou e a demanda aparece como pendente de detalhamento;
+ *   - com várias beneficiadas: pela distribuição por unidade beneficiada (valores, em proporção); sem ela,
+ *     fica com quem executou e a demanda aparece como pendente de distribuição;
  *   - sem demanda: a unidade da UGR (do tipo "unidade") ou, sem ela, quem executou.
  * Tipo de receita: orçamento do IFPB (RP 2 e 3), emendas parlamentares (RP 6 a 9) e créditos de outros órgãos
  * (destaques e TED). Ficam fora pessoal, benefícios e dívida, como no Panorama.
@@ -29,17 +29,18 @@ function pecaDaPrevisao(ano){
   return loa || pecaVigente(ano);
 }
 
-// demanda com várias beneficiadas: a parte de cada uma (proporção do detalhamento) ou null se falta detalhar
-function partesDoBeneficio(d){
+// Distribuição por unidade beneficiada (d.distribuicao = { unidade: R$ }): quanto da demanda é de cada beneficiada.
+// Uma beneficiada: tudo dela, sem distribuir. Várias: a proporção da distribuição; sem ela, null (fica com quem executou).
+const precisaDistribuir = d => (d.beneficiarias || []).length > 1;
+const somaDistribuicao = d => (d.beneficiarias || []).reduce((s, u) => s + (Number((d.distribuicao || {})[u]) || 0), 0);
+const distribuicaoFeita = d => precisaDistribuir(d) && somaDistribuicao(d) > 0;
+function partesDaDistribuicao(d){
   const bens = (d.beneficiarias && d.beneficiarias.length ? d.beneficiarias : [d.unidade]).filter(Boolean);
   if(bens.length <= 1) return bens.length ? [{ unidade: bens[0], fracao: 1 }] : null;
-  const det = d.detalhamentoBeneficio || {};
-  const tot = bens.reduce((s, u) => s + (Number(det[u]) || 0), 0);
+  const tot = somaDistribuicao(d);
   if(tot <= 0) return null;
-  return bens.map(u => ({ unidade: u, fracao: (Number(det[u]) || 0) / tot })).filter(x => x.fracao > 0);
+  return bens.map(u => ({ unidade: u, fracao: (Number(d.distribuicao[u]) || 0) / tot })).filter(x => x.fracao > 0);
 }
-const precisaDetalharBeneficio = d => (d.beneficiarias || []).length > 1;
-const beneficioDetalhado = d => !!partesDoBeneficio(d) && precisaDetalharBeneficio(d);
 
 // l = { dot, nc, ex } (linhas do exercício); f = { tipo, acao }; vis = unidades visíveis (null = todas)
 function modeloBalanco(l, f, ano, vis){
@@ -77,7 +78,7 @@ function modeloBalanco(l, f, ano, vis){
   const emp = TG.resumoEmpenhos(lp.ex.filter(noFiltro), ano);
   const vinc = vinculosDemandasTG([...emp.values()]);
   let semUnidade = 0;
-  const pendentes = new Map();   // demandas com várias beneficiadas, sem detalhamento, com empenho no exercício
+  const pendentes = new Map();   // demandas com várias beneficiadas, sem distribuição, com empenho no exercício
   emp.forEach(e => {
     if(!e.exercicio || Math.abs(e.empenhado) < 0.005) return;
     const executora = unidadeDaExecucao(e.ug, '', ano).unidade;
@@ -85,8 +86,8 @@ function modeloBalanco(l, f, ano, vis){
     const v = vinc.neParaDemanda.get(e.ne), d = v && v.demanda;
     let partes;
     if(d){
-      partes = partesDoBeneficio(d);
-      if(!partes){ if(precisaDetalharBeneficio(d)) pendentes.set(d.docId, d); partes = [{ unidade: pelaUgr, fracao: 1 }]; }
+      partes = partesDaDistribuicao(d);
+      if(!partes){ if(precisaDistribuir(d)) pendentes.set(d.docId, d); partes = [{ unidade: pelaUgr, fracao: 1 }]; }
     } else partes = [{ unidade: pelaUgr, fracao: 1, semDemanda: true }];
     partes.forEach(pt => {
       const val = e.empenhado * pt.fracao, b = porUn.get(pt.unidade);

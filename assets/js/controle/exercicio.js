@@ -6,7 +6,7 @@
  * usuário), volta ao ano corrente, como todos os filtros.
  */
 const EXERCICIO_CHAVE = 'gedi.exercicio';
-const PAGINAS_COM_EXERCICIO = ['sobre', 'panorama', 'peca', 'integracoes', 'dotacoes', 'creditos', 'execucoes', 'empenhos', 'balanco', 'beneficios', 'painelOrc', 'lista'];
+const PAGINAS_COM_EXERCICIO = ['sobre', 'panorama', 'peca', 'integracoes', 'dotacoes', 'creditos', 'execucoes', 'empenhos', 'balanco', 'painelOrc', 'lista'];
 const EXERCICIO = { ano: (() => {
   try { const v = parseInt(sessionStorage.getItem(EXERCICIO_CHAVE), 10); if(v >= 2000 && v <= 2100) return v; } catch(e){}
   return new Date().getFullYear();
@@ -45,7 +45,7 @@ function mudarExercicio(v){
   try { sessionStorage.setItem(EXERCICIO_CHAVE, String(ano)); } catch(e){}
   aplicarExercicio();
   if(typeof listaFiltros !== 'undefined') listaFiltros.ano = String(ano);
-  const render = { sobre: 'renderInicio', panorama: 'renderPanorama', peca: 'renderPeca', integracoes: 'renderIntegracoes', dotacoes: 'renderTelaTG', creditos: 'renderTelaTG', execucoes: 'renderTelaTG', empenhos: 'renderTelaTG', balanco: 'renderTelaTG', beneficios: 'renderBeneficios', painelOrc: 'renderPainelOrc', lista: 'renderLista' }[paginaAtual];
+  const render = { sobre: 'renderInicio', panorama: 'renderPanorama', peca: 'renderPeca', integracoes: 'renderIntegracoes', dotacoes: 'renderTelaTG', creditos: 'renderTelaTG', execucoes: 'renderTelaTG', empenhos: 'renderTelaTG', balanco: 'renderTelaTG', painelOrc: 'renderPainelOrc', lista: 'renderLista' }[paginaAtual];
   if(render && typeof window[render] === 'function') window[render]();
   desenharSeletorExercicio();
 }

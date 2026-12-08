@@ -99,7 +99,6 @@ function switchPage(page){
   if(page === 'obras' && typeof renderObras === 'function') renderObras();
   if(page === 'obrasgov' && typeof renderObrasGov === 'function') renderObrasGov();
   if(page === 'sobre' && typeof renderInicio === 'function') renderInicio();
-  if(page === 'beneficios' && typeof renderBeneficios === 'function') renderBeneficios();
   marcarMenuAtivo();
   atualizarFaixa();
   if(page !== 'auditoria' && audAberta && location.hash === '#auditoria') history.replaceState(null, '', location.pathname + location.search);

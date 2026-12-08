@@ -312,3 +312,8 @@
 .bf-rodape{display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin-top:12px;}
 .bf-rodape .acao-btn{margin-left:auto;}
 .ru-pendentes{margin-bottom:14px;}
+/* Demandas × empenhos; distribuição na demanda */
+.as-tabela td{vertical-align:top;}
+.as-acoes{white-space:nowrap; text-align:right;}
+.as-tabela td:first-child{max-width:520px; white-space:normal;}
+.as-tabela td:nth-child(3){min-width:220px; white-space:normal;}

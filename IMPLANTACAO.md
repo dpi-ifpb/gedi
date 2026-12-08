@@ -1,21 +1,25 @@
-# Atualização v6.18.0 · Balanço por unidade e Detalhamento de Benefícios (07/12/2026)
+# Atualização v6.18.0 · Balanço, distribuição por unidade beneficiada e Demandas × empenhos (08/12/2026)
 
 ## 1 · Firebase
-Publique as regras novas (`firebase/firestore.rules`): permitem gravar o detalhamento do benefício nas demandas priorizadas (gestão de orçamento ou de planejamento da unidade executora, e administrador).
+Publique as regras novas (`firebase/firestore.rules`):
+- demandas: registrar, priorizar, alterar e cancelar só o **administrador** e o **gestor de planejamento sistêmico**;
+- campos novos da demanda: `distribuicao` (por unidade beneficiada), `nes` (empenhos associados) e `nesRejeitadas`;
+- cancelar só sem empenho lançado e sem empenho associado.
 
 ## 2 · GitHub
 Faça o Merge do pull request.
 
 ## O que mudou
-- **Orçamento → Balanço** (nova): para cada unidade acadêmica/administrativa, inclusive as sem UG:
-  - **Previsto (LOA)**: a distribuição na Peça Orçamentária (versão "Aprovada (LOA)" mais recente);
-  - **Recebido**: notas de crédito recebidas e o que **outra unidade executou em benefício dela** (ex.: a Reitoria empenhando para Pedras de Fogo ou para um campus, pela UGR ou pela demanda); na Reitoria, também a dotação atualizada do IFPB;
-  - **Saiu**: notas de crédito concedidas e o que a unidade executou em benefício de outra;
-  - **Líquido**, **Diferença** (líquido − previsto), **Executado em benefício** (com o "sem demanda") e **% do líquido**;
-  - filtros **Tipo de receita** (orçamento do IFPB, emendas, outros órgãos) e **Ação**.
-- **Planejamento → Benefícios** (nova, "Detalhamento de Benefícios"): nas demandas priorizadas com mais de uma unidade beneficiada, quanto cada uma recebeu (R$). O Balanço divide a execução da demanda nessa proporção; sem o detalhamento, fica com quem executou e a demanda aparece como pendente (aviso no Balanço e contador no menu).
+- **Demandas só no sistêmico:** demandante e gestor de planejamento de unidade passam a consultar; o gestor de orçamento da unidade continua com a execução.
+- **Distribuição por unidade beneficiada** (na priorização da demanda): com mais de uma beneficiada, quanto é de cada uma, em R$. Antes de empenho associado, a soma não passa do valor da demanda.
+- **Integrações → Tesouro Gerencial → Demandas × empenhos** (nova aba, só sistêmico):
+  - **Associações encontradas para revisar**: empenhos encontrados para as demandas priorizadas (ID na descrição da NE ou mesmo processo) — **Confirmar** (guarda o valor do empenho) ou **Rejeitar** (não volta a ser sugerido);
+  - **Demandas que precisam de ajuste**: empenho que mudou de valor desde a associação (com "conferido: aceitar o valor atual"), distribuição pendente ou diferente do empenhado, empenhado acima do valor da demanda — nada é bloqueado;
+  - depois de importar a execução (manual), o GEDI abre a revisão se houver associações novas; com a importação automática, o aviso aparece em Importações.
+- **Orçamento → Balanço** (nova): por unidade, previsto (LOA), recebido (notas de crédito e execução feita por outra unidade em benefício dela; na Reitoria, a dotação), saiu, líquido, diferença e executado em benefício; filtros de tipo de receita e ação. A execução segue a associação confirmada, a distribuição por unidade beneficiada e, sem demanda, a UGR.
 
 ---
+
 
 # Atualização v6.17.1 · Nomes das ações nos filtros e telas que não carregam (07/12/2026)
 

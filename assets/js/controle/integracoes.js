@@ -49,15 +49,17 @@ function renderIntegracoes(){
   IG.ano = EXERCICIO.ano;   // o exercício vem da faixa do topo
   if(IG.aba === 'enviar' && !podeImportarTG()) IG.aba = 'importacoes';
   if(IG.aba === 'automatica' && !podeImportarTG()) IG.aba = 'importacoes';
-  if(!['importacoes', 'enviar', 'automatica', 'como'].includes(IG.aba)) IG.aba = 'importacoes';
+  if(IG.aba === 'associacoes' && !planejaDemandas()) IG.aba = 'importacoes';
+  if(!['importacoes', 'enviar', 'automatica', 'associacoes', 'como'].includes(IG.aba)) IG.aba = 'importacoes';
   const abas = [
     ['importacoes', 'Importações'],
     ...(podeImportarTG() ? [['enviar', 'Enviar arquivo'], ['automatica', 'Importação automática']] : []),
+    ...(planejaDemandas() ? [['associacoes', 'Demandas × empenhos']] : []),
     ['como', 'Como funciona'],
   ];
   el.innerHTML = htmlCabIntegracoes({ abas, aba: IG.aba, erro: IG.erro });
   const corpo = document.getElementById('igCorpo');
-  ({ importacoes: abaImportacoes, enviar: abaEnviar, automatica: abaAutomatica, como: abaComo })[IG.aba](corpo);
+  ({ importacoes: abaImportacoes, enviar: abaEnviar, automatica: abaAutomatica, associacoes: abaAssociacoes, como: abaComo })[IG.aba](corpo);
 }
 // telas do Orçamento com os dados do Tesouro Gerencial: página → [elemento, função que desenha]
 const TELAS_TG = { dotacoes: ['contentDotacoes', el => abaDotacao(el)], creditos: ['contentCreditos', el => abaNC(el)],
@@ -94,6 +96,49 @@ async function carregarNomesAcoesTG(){
 }
 function irAbaTG(aba){ IG.aba = aba; renderIntegracoes(); }
 // filtros das abas: grupo = dot | nc | ex
+/* ---------------- Demandas × empenhos: revisão das associações e ajustes ---------------- */
+// empenhos do exercício (da execução vigente), para associar e conferir
+async function empenhosDoExercicioTG(){
+  const v = loteVigente('execucao', IG.ano);
+  if(!v) return null;
+  if(IG.assocCache && IG.assocCache.id === v.id) return IG.assocCache;
+  const emp = TG.resumoEmpenhos(await linhasDoLote(v), IG.ano);
+  const lista = [...emp.values()].filter(e => e.exercicio);
+  IG.assocCache = { id: v.id, v, lista, porNE: new Map(lista.map(e => [e.ne, e])) };
+  return IG.assocCache;
+}
+async function abaAssociacoes(el){
+  el.innerHTML = estadoCarregando('Procurando associações entre demandas e empenhos…');
+  let x;
+  try { x = await empenhosDoExercicioTG(); } catch(e){ el.innerHTML = estadoErro(traduzirErro(e)); return; }
+  if(IG.aba !== 'associacoes' || paginaAtual !== 'integracoes') return;
+  el = document.getElementById('igCorpo') || el;
+  if(!x){ el.innerHTML = htmlSemLoteTG(`Sem execução importada para ${IG.ano}`, 'As associações aparecem depois da importação do relatório de execuções.', '', podeImportarTG()); return; }
+  const pend = associacoesParaRevisar(x.lista);
+  const demandas = TABELAS.despesas.filter(d => d.ativo !== false && d.status === 'deferida' && Number(d.ano) === IG.ano);
+  const ajustes = demandas.map(d => ({ d, a: ajustesDaDemanda(d, x.porNE) })).filter(r => r.a.length)
+    .sort((a, b) => String(a.d.id).localeCompare(String(b.d.id)));
+  IG.assocPend = pend;
+  el.innerHTML = htmlAssociacoes({ pend, ajustes, ano: IG.ano, v: x.v, porNE: x.porNE });
+}
+async function igAssociar(indices){
+  const itens = indices.map(i => IG.assocPend[i]).filter(Boolean).map(p => ({ docId: p.d.docId, ne: p.e.ne, ug: p.e.ug, valor: p.e.empenhado, via: p.via }));
+  if(!itens.length) return;
+  try { await Repo.despesas.associarEmpenhos(itens); mostrarToast(itens.length === 1 ? 'Associação confirmada.' : `${itens.length} associações confirmadas.`); }
+  catch(e){ mostrarToast(traduzirErro(e), true); }
+}
+const igConfirmarAssoc = i => igAssociar([i]);
+const igConfirmarTodasAssoc = () => igAssociar(IG.assocPend.map((_, i) => i));
+async function igRejeitarAssoc(i){
+  const p = IG.assocPend[i]; if(!p) return;
+  try { await Repo.despesas.rejeitarAssociacao(p.d.docId, p.e.ne); mostrarToast('Associação rejeitada: não será sugerida de novo.'); }
+  catch(e){ mostrarToast(traduzirErro(e), true); }
+}
+async function igConferirAssoc(docId, ne){
+  const e = IG.assocCache && IG.assocCache.porNE.get(ne); if(!e) return;
+  try { await Repo.despesas.conferirAssociacao(docId, ne, e.empenhado); mostrarToast('Valor do empenho conferido.'); }
+  catch(err){ mostrarToast(traduzirErro(err), true); }
+}
 function igLimparBalanco(){ IG.ru = { tipo: '', acao: '' }; renderTelaTG(); }
 // Balanço: dotação (quem tem a visão sistêmica), créditos e execução do exercício
 async function abaBalanco(el){
@@ -129,10 +174,21 @@ function igFecharNE(){ IG.ex.ne = ''; renderTelaTG(); }
 function igVerEmpenhos(){ switchPage('empenhos'); }
 
 /* ---------------- aba: importações ---------------- */
+// importação automática (ou outra pessoa) trouxe execução com associações a revisar: aviso no alto das Importações
+async function avisoAssociacoesTG(){
+  if(!planejaDemandas() || !IG.ano || !loteVigente('execucao', IG.ano)) return;
+  try {
+    const x = await empenhosDoExercicioTG(), n = x ? associacoesParaRevisar(x.lista).length : 0;
+    const el = document.getElementById('igAvisoAssoc');
+    if(el && n) el.innerHTML = `<div class="aviso-caixa ru-pendentes"><b>${n} associação(ões) entre demandas e empenhos encontrada(s) na execução importada.</b>
+      <button type="button" class="link-tabela" onclick="irAbaTG('associacoes')">Revisar →</button></div>`;
+  } catch(e){ console.warn('associações:', e); }
+}
 function abaImportacoes(el){
   const lotes = IG.lotes || [], ano = IG.ano;
   const tipos = [...(podeVerDotacao() ? ['dotacao'] : []), 'nc', 'execucao', 'eventos'];
-  el.innerHTML = htmlImportacoes({
+  setTimeout(avisoAssociacoesTG, 0);
+  el.innerHTML = '<div id="igAvisoAssoc"></div>' + htmlImportacoes({
     lotes, ano, podeEnviar: podeImportarTG(),
     situacoes: new Map(lotes.map(l => [l.id, situacaoDoLote(lotes, l)])),
     cartoes: tipos.map(t => [t, ano ? loteVigente(t, ano) : null]),
@@ -340,6 +396,14 @@ async function confirmarImportacaoTG(){
     descartarLinhasAntigasTG(p.tipo, p.ano);
     if(p.ano !== EXERCICIO.ano) mudarExercicio(p.ano);
     if(proximoDaFilaTG()) return;
+    // execução nova: se apareceram associações entre demandas e empenhos, vai direto para a revisão
+    if(p.tipo === 'execucao' && planejaDemandas()){
+      try {
+        IG.assocCache = null;
+        const x = await empenhosDoExercicioTG(), n = x ? associacoesParaRevisar(x.lista).length : 0;
+        if(n){ mostrarToast(`${n} associação(ões) entre demandas e empenhos encontrada(s): revise antes de seguir.`); IG.aba = 'associacoes'; renderIntegracoes(); return; }
+      } catch(e){ console.warn('associações:', e); }
+    }
     IG.aba = 'importacoes'; renderIntegracoes();
   } catch(e){
     console.error(e);
@@ -415,4 +479,10 @@ function abaComo(el){ el.innerHTML = htmlComoFuncionaTG(); }
 // cadastros que mudam a atribuição: redesenha a tela, se aberta e sem formulário por cima
 aoMudarDadosRegistrar(['unidades', 'ugrs'], () => {
   if(typeof paginaAtual !== 'undefined' && (paginaAtual === 'integracoes' || TELAS_TG[paginaAtual]) && IG.lotes && !(typeof formularioAberto === 'function' && formularioAberto())) renderTelaTG();
+});
+// demandas alteradas (associação confirmada, distribuição salva): a revisão e o Balanço acompanham
+aoMudarDadosRegistrar(['despesas'], () => {
+  if(typeof formularioAberto === 'function' && formularioAberto()) return;
+  if(paginaAtual === 'integracoes' && IG.aba === 'associacoes') renderIntegracoes();
+  if(paginaAtual === 'balanco' && IG.lotes) renderTelaTG();
 });

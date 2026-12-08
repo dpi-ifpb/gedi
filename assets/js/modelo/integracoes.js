@@ -165,31 +165,69 @@ function atribuicaoTG(ano){
   };
 }
 // NE → demanda: pelo ID do GEDI escrito na descrição da NE ou, sem ele, pelo número do processo
+// Demanda ↔ NE. Associação confirmada (d.nes, revista pelo sistêmico) vale primeiro; depois, a automática:
+// o ID do GEDI na descrição da NE ou o mesmo processo (de uma só demanda). Associações rejeitadas (d.nesRejeitadas)
+// não voltam. Cada ligação diz se está confirmada ou se aguarda revisão.
 function vinculosDemandasTG(empenhos){
   const demandas = TABELAS.despesas.filter(d => d.ativo !== false && (d.id || d.idBase));
   const porId = new Map();
   demandas.forEach(d => [d.id, d.idBase].filter(Boolean).forEach(i => porId.set(String(i).toUpperCase(), d)));
   const porProc = new Map();
   demandas.forEach(d => { const k = TG.digitos(d.processo); if(k.length >= 10){ if(!porProc.has(k)) porProc.set(k, []); porProc.get(k).push(d); } });
+  const confirmadas = new Map();
+  demandas.forEach(d => (d.nes || []).forEach(n => confirmadas.set(n.ne, { demanda: d, n })));
+  const rejeitada = (d, ne) => (d.nesRejeitadas || []).includes(ne);
   const neParaDemanda = new Map(), demandaParaNEs = new Map();
   empenhos.forEach(e => {
-    let d = null, via = '';
-    for(const id of TG.idsGediDe(e.descricao)){
-      d = porId.get(id) || porId.get(id.split('.').slice(0, 4).join('.'));
-      if(d){ via = 'ID na descrição da NE'; break; }
+    let d = null, via = '', confirmada = false;
+    const c = confirmadas.get(e.ne);
+    if(c){ d = c.demanda; via = 'associação confirmada'; confirmada = true; }
+    if(!d) for(const id of TG.idsGediDe(e.descricao)){
+      const x = porId.get(id) || porId.get(id.split('.').slice(0, 4).join('.'));
+      if(x && !rejeitada(x, e.ne)){ d = x; via = 'ID na descrição da NE'; break; }
     }
     if(!d){
-      const lista = porProc.get(TG.digitos(e.processo)) || [];
+      const lista = (porProc.get(TG.digitos(e.processo)) || []).filter(x => !rejeitada(x, e.ne));
       if(lista.length === 1){ d = lista[0]; via = 'mesmo processo'; }
       else if(lista.length > 1){ neParaDemanda.set(e.ne, { ambiguas: lista }); return; }
     }
     if(d){
-      neParaDemanda.set(e.ne, { demanda: d, via });
+      neParaDemanda.set(e.ne, { demanda: d, via, confirmada });
       if(!demandaParaNEs.has(d.docId)) demandaParaNEs.set(d.docId, []);
       demandaParaNEs.get(d.docId).push(e);
     }
   });
   return { neParaDemanda, demandaParaNEs };
+}
+
+/* ---------------- revisão das associações demanda ↔ empenho ---------------- */
+// associações encontradas automaticamente que ainda não foram revistas: [{ e, d, via }] (só demandas priorizadas)
+function associacoesParaRevisar(empenhos){
+  const { neParaDemanda } = vinculosDemandasTG(empenhos);
+  const porNE = new Map(empenhos.map(e => [e.ne, e]));
+  const lista = [];
+  neParaDemanda.forEach((v, ne) => { if(v.demanda && !v.confirmada && v.demanda.status === 'deferida') lista.push({ e: porNE.get(ne), d: v.demanda, via: v.via }); });
+  return lista.sort((a, b) => String(a.d.id).localeCompare(String(b.d.id)) || a.e.ne.localeCompare(b.e.ne));
+}
+// o que precisa de ajuste no fluxo demanda ↔ execução de uma demanda priorizada: [{ tipo, texto }]
+// porNE = Map(ne → empenho do exercício, com o empenhado atual)
+function ajustesDaDemanda(d, porNE){
+  const out = [];
+  const nes = d.nes || [];
+  let associado = 0;
+  nes.forEach(n => {
+    const e = porNE.get(n.ne);
+    if(!e){ out.push({ tipo: 'ne', texto: `${TG.numeroCurtoNE(n.ne)} não está na execução importada` }); return; }
+    associado += e.empenhado;
+    if(Math.abs(e.empenhado - n.valor) >= 0.005) out.push({ tipo: 'ne', ne: n.ne, texto: `${TG.numeroCurtoNE(n.ne)} era ${fmtBRL(n.valor)} na associação, agora ${fmtBRL(e.empenhado)}` });
+  });
+  if(nes.length && associado - d.valor >= 0.005) out.push({ tipo: 'valor', texto: `empenhado associado (${fmtBRL(associado)}) acima do valor da demanda (${fmtBRL(d.valor)})` });
+  if(precisaDistribuir(d)){
+    const soma = somaDistribuicao(d);
+    if(!soma) out.push({ tipo: 'distribuicao', texto: 'distribuição por unidade beneficiada pendente' });
+    else if(nes.length && Math.abs(soma - associado) >= 0.005) out.push({ tipo: 'distribuicao', texto: `distribuição (${fmtBRL(soma)}) diferente do empenhado associado (${fmtBRL(associado)})` });
+  }
+  return out;
 }
 // valores de execução por linha (exercício e restos a pagar)
 const EXEC_SOMAS = ['empenhado', 'liquidado', 'pago', 'rpInscrito', 'rpCancelado', 'rpPago'];

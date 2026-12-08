@@ -335,3 +335,8 @@ button.tm-bloco:focus-visible{outline:none;} button.tm-bloco:focus-visible .tm-i
 .tab-ordenavel thead th[aria-sort="ascending"]::after, .tab-ordenavel thead th[aria-sort="descending"]::after{content:''; display:inline-block; width:0; height:0;
   margin-left:5px; vertical-align:middle; border-left:4px solid transparent; border-right:4px solid transparent; border-top:5px solid currentColor;}
 .tab-ordenavel thead th[aria-sort="ascending"]::after{border-top:0; border-bottom:5px solid currentColor;}
+
+/* distribuição por unidade beneficiada (formulário da demanda) */
+.dist-campos{display:flex; flex-wrap:wrap; gap:10px 16px; margin:6px 0;}
+.dist-campo{display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--c1); font-weight:600;}
+.dist-campo input{width:170px; text-align:right; font-variant-numeric:tabular-nums;}
