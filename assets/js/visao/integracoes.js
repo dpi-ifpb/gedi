@@ -489,14 +489,14 @@ function htmlBalanco(vm){
   const sinal = v => Math.abs(v) < 0.005 ? '<span class="muted">—</span>' : `<span class="${v < 0 ? 'ru-menos' : 'ru-mais'}">${v > 0 ? '+' : ''}${igValor(v)}</span>`;
   const traco = '<span class="muted">—</span>';
   const fonte = `${m.peca ? `Previsto: ${escapeHtml(m.peca.nome || PECA_TIPOS[m.peca.tipo] || 'peça')} (versão ${m.peca.numero})` : '<b>Sem peça orçamentária publicada:</b> o previsto fica em branco'} · créditos até ${igData(vNc.resumo.cobreAte)}${vEx ? ` · execução até ${igData(vEx.resumo.cobreAte)}` : ' · sem execução importada'}${vDot ? ` · dotação até ${igData(vDot.resumo.cobreAte)}` : ''} · valores em R$`;
-  const opAcoes = m.acoes.map(a => ({ value: a, label: `${escapeHtml(a)} · ${escapeHtml(descricaoAcao(a).slice(0, 60) || 'sem nome nos relatórios importados')}` }));
+  const opAcoes = m.acoes.map(a => ({ valor: a, texto: `${a} · ${descricaoAcao(a).slice(0, 70) || 'sem nome nos relatórios importados'}` }));
   return `
     <div class="aviso-box${m.peca ? ' discreto' : ''}"><span>${fonte}${!sistemico ? '<br>A linha da Reitoria precisa da dotação, que só aparece na visão sistêmica.' : ''}</span></div>
     ${m.pendentes.length ? `<div class="aviso-box ru-pendentes"><span><b>${m.pendentes.length} demanda(s) com mais de uma unidade beneficiada sem a distribuição por unidade beneficiada.</b> A execução delas fica com quem executou até a distribuição ser informada.
       ${planejaDemandas() ? `<button type="button" class="link-tabela" onclick="IG.aba = 'associacoes'; switchPage('integracoes')">Revisar em Demandas × empenhos →</button>` : ''}</span></div>` : ''}
     <div class="filter-bar">
       <div class="filter-field"><label for="igRuTipo">Tipo de receita</label><select id="igRuTipo" onchange="igFiltro('ru', 'tipo', this.value)">${Object.entries(TIPOS_RECEITA).map(([k, n]) => `<option value="${k}"${f.tipo === k ? ' selected' : ''}>${escapeHtml(n)}</option>`).join('')}</select></div>
-      <div class="filter-field"><label>Ações</label>${renderMultiSelect('igRuAcao', opAcoes, f.acoes, 'igRuAcao')}</div>
+      <div class="filter-field filter-field-largo"><label for="igRuAcoes">Ações do orçamento</label>${htmlCombo({ id: 'igRuAcoes', opcoes: opAcoes, valor: f.acoes, multiplo: true, aoMudar: 'igRuAcoes', placeholder: 'Digite o código ou parte do nome para incluir ações…' })}</div>
       <button type="button" class="filter-clear" onclick="igLimparBalanco()">Limpar filtros</button>
     </div>
     <div class="panel ig-rolagem"><table class="ig-ugs ru-tabela">

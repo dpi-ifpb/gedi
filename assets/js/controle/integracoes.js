@@ -140,11 +140,11 @@ async function igConferirAssoc(docId, ne){
   catch(err){ mostrarToast(traduzirErro(err), true); }
 }
 function igLimparBalanco(){ IG.ru = { tipo: '', acoes: [] }; renderTelaTG(); }
-// Balanço: marcar/desmarcar uma ação; a lista continua aberta para marcar outras
-function igRuAcao(cb){
-  const s = new Set(IG.ru.acoes); cb.checked ? s.add(cb.value) : s.delete(cb.value);
-  IG.ru.acoes = [...s].sort();
-  IG.ruAcoesAberta = true;   // reaberta depois do desenho (abaBalanco)
+// Balanço: ações incluídas/removidas na caixa de busca (como as unidades beneficiadas); depois do desenho,
+// o cursor volta à caixa para incluir outras
+function igRuAcoes(id){
+  IG.ru.acoes = (valorCombo(id) || []).slice().sort();
+  IG.ruAcoesAberta = true;
   renderTelaTG();
 }
 // Balanço: dotação (quem tem a visão sistêmica), créditos e execução do exercício
@@ -158,7 +158,8 @@ async function abaBalanco(el){
   catch(e){ el.innerHTML = estadoErro(traduzirErro(e)); return; }
   if(paginaAtual !== 'balanco' || tok !== IG.desenho) return;
   el.innerHTML = htmlBalanco({ m: modeloBalanco(l, IG.ru, IG.ano, unidadesVisiveisOrc()), f: IG.ru, ano: IG.ano, vNc, vEx, vDot, sistemico: podeVerDotacao() });
-  if(IG.ruAcoesAberta){ IG.ruAcoesAberta = false; const w = document.getElementById('igRuAcaoWrap'); if(w) w.classList.add('open'); }
+  iniciarCombos(el);
+  if(IG.ruAcoesAberta){ IG.ruAcoesAberta = false; const i = el.querySelector('#igRuAcoes .combo-input'); if(i) i.focus(); }
 }
 function igLimparNC(){ IG.nc = { acao: '', rp: '', mes: '', ug: '', externos: true }; renderTelaTG(); }
 function igFiltro(grupo, campo, valor){
