@@ -356,6 +356,15 @@ function htmlEmpenhos(vm){
     <p class="form-nota ig-nota">Saldo: no exercício, empenhado − pago; em restos a pagar, inscrito − cancelado − pago. Uma demanda é ligada à NE pelo ID do GEDI escrito na descrição da NE (ex.: #AR.0001.2.000) ou, sem ele, pelo número do processo, quando o processo é de uma só demanda.</p>`;
 }
 // d = detalheNE(...)
+// empenho importado sem demanda: associar a uma demanda priorizada (sem empenho) ou cadastrar a demanda a partir dele
+function htmlAssociarNE(d){
+  const ops = d.demandasLivres.map(x => `<option value="${x.docId}">${escapeHtml(x.id)} · ${escapeHtml((x.descricao || '').slice(0, 70))} · ${fmtBRL(x.valor)}</option>`).join('');
+  return `<div class="as-acoes-ne">
+    ${ops ? `<select id="igNEDemanda" class="as-sel-ne"><option value="">Associar a uma demanda priorizada…</option>${ops}</select>
+      <button class="linha-btn destaque" onclick="igAssociarNE('${escapeHtml(d.ne)}')">Associar</button>` : ''}
+    <button class="linha-btn" onclick="igCadastrarDemandaDaNE('${escapeHtml(d.ne)}')">Cadastrar demanda a partir deste empenho</button>
+  </div>`;
+}
 function htmlDetalheNE(d){
   const { ne, e, tl, ano, unidade: a, vinculo: vinc } = d;
   const dem = vinc && vinc.demanda ? `<span class="ig-chip ok">${escapeHtml(vinc.demanda.id || vinc.demanda.idBase)}</span> ${escapeHtml((vinc.demanda.descricao || '').slice(0, 120))} <span class="muted">(${escapeHtml(vinc.via)})</span>`
@@ -370,7 +379,7 @@ function htmlDetalheNE(d){
         <div><dt>Processo</dt><dd class="mono">${escapeHtml(e.processo || '—')}</dd></div>
         <div><dt>Classificação</dt><dd class="mono">${escapeHtml(`${e.acao} · ${e.po} · RP ${e.rp} · fonte ${e.fonte}`)}${e.pi ? ` · PI ${escapeHtml(e.pi)}` : ''}</dd></div>
         <div><dt>Natureza</dt><dd>${[...e.naturezas].map(n => escapeHtml(n)).join(', ')}</dd></div>
-        <div><dt>Demanda no GEDI</dt><dd>${dem}</dd></div>
+        <div><dt>Demanda no GEDI</dt><dd>${dem}${d.podeAssociar && !(vinc && vinc.demanda) ? htmlAssociarNE(d) : ''}</dd></div>
       </dl>
       ${e.descricao ? `<p class="ig-obs" style="max-width:none; margin-top:12px;">${escapeHtml(e.descricao)}</p>` : ''}
       <h3 class="ig-h3 ig-sec">Linha do tempo</h3>

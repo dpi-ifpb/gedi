@@ -232,6 +232,7 @@
   .tipo-receita.chegada{background:rgba(30,142,90,.14); color:#1E8E5A;}
   .ponta{font-size:13px; line-height:1.45;}
   .ponta small{color:var(--ink-soft); white-space:nowrap;}
+  .tabela-demandas .linha-acoes{flex-wrap:wrap; justify-content:flex-end; max-width:200px; margin-left:auto;}
   #trBody .linha-acoes{flex-wrap:wrap; justify-content:flex-end; max-width:230px; margin-left:auto;}
 
   /* ================= Celular ================= */

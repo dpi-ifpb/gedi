@@ -317,3 +317,7 @@
 .as-acoes{white-space:nowrap; text-align:right;}
 .as-tabela td:first-child{max-width:520px; white-space:normal;}
 .as-tabela td:nth-child(3){min-width:220px; white-space:normal;}
+/* detalhe do empenho: associar a uma demanda ou cadastrar a partir dele */
+.as-acoes-ne{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px;}
+.as-sel-ne{max-width:420px; min-width:0; flex:1 1 260px; padding:6px 8px; border:1px solid var(--border); border-radius:8px; font:inherit; font-size:13.5px; background:var(--surface);}
+.prox-passo.aguardando strong{font-weight:500; color:#6B5F69;}

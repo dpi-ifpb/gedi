@@ -196,12 +196,13 @@ function descricaoFinanciador(codigo){
   return f ? f.descricao : `Financiador ${codigo}`;
 }
 
-/* ---------- execução da despesa (valores calculados) ---------- */
+/* ---------- execução da despesa (valores calculados) ----------
+ * Só do Tesouro Gerencial: os empenhos ligados à demanda (execucaoDaDemandaTG, em controle/integracoes.js).
+ * Os antigos lançamentos manuais (empenhos, pagamentos, evolução física) não contam mais. */
 function resumoExecucao(d){
-  const empenhado = d.empenhos.reduce((s, e) => s + (e.tipo === 'anulacao' ? -1 : 1) * (Number(e.valor) || 0), 0);
-  const pago = d.pagamentos.reduce((s, p) => s + (Number(p.valor) || 0), 0);
-  const ultimaExec = d.execucao.slice().sort((a, b) => (a.data + a.registradoEm).localeCompare(b.data + b.registradoEm)).pop();
-  const fisico = ultimaExec ? Number(ultimaExec.percentual) : 0;
+  const x = typeof execucaoDaDemandaTG === 'function' ? execucaoDaDemandaTG(d) : null;
+  const empenhado = x ? x.empenhado : 0, pago = x ? x.pago : 0;
+  const fisico = 0;
   let fase = 'Deferida';
   if(empenhado > 0.004) fase = 'Empenhada';
   if(pago > 0.004) fase = 'Em pagamento';
@@ -212,7 +213,7 @@ function resumoExecucao(d){
     aPagar: Math.round((empenhado - pago) * 100) / 100,
     fisico,
     pctPago: d.valor > 0 ? pago / d.valor * 100 : 0,
-    fase,
+    fase, nes: x ? x.nes : [],
   };
 }
 

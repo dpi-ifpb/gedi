@@ -96,6 +96,7 @@ function renderPainelOrc(){
   if(erro){ el.innerHTML = estadoErro(erro); return; }
   if(!['receitas', 'transferencias', 'despesas', 'unidades', 'origens', 'acoes'].every(t => TABELAS_CARREGADAS[t])){ el.innerHTML = estadoCarregando(); return; }
   poFiltros.ano = EXERCICIO.ano;   // o exercício vem da faixa do topo
+  if(typeof garantirExecucaoDasDemandas === 'function') garantirExecucaoDasDemandas(poFiltros.ano);   // empenhado e pago do Tesouro Gerencial
 
   const { grupos, registradaTotal, aConfirmar } = calcularPainel();
   const mostraReg = poFiltros.agrupar === 'unidade' || poFiltros.agrupar === 'natureza';

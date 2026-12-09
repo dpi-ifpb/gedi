@@ -82,7 +82,9 @@ const FAQ_SECOES = [
     { p: 'Quando a demanda fica concluída?',
       r: 'Quando tudo o que foi empenhado estiver pago.' },
     { p: 'O que é o acompanhamento em percentual?',
-      r: 'Para obras e serviços de engenharia, a demanda pode ser acompanhada pela <b>evolução física</b> (0 a 100%), lançada na tela Execução junto com empenhos e pagamentos.' },
+      r: 'Para obras e serviços de engenharia, a demanda mostra o <b>percentual pago</b>, calculado dos empenhos associados no Tesouro Gerencial. A evolução física das obras vem do ObrasGov (tela Obras).' },
+    { p: 'Onde lanço empenhos e pagamentos de uma demanda?',
+      r: 'Em lugar nenhum: a execução vem <b>só do Tesouro Gerencial</b>. À mão, só o registro da demanda, a <b>associação</b> de um empenho importado a ela (revisão em Integrações → Tesouro Gerencial → Demandas × empenhos, ou no detalhe do empenho) e a importação dos relatórios.' },
   ] },
 
   { id: 'peca', titulo: 'Peça Orçamentária', pagina: 'peca', perguntas: [

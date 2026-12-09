@@ -1,4 +1,4 @@
-# Atualização v6.18.0 · Balanço, distribuição por unidade beneficiada e Demandas × empenhos (08/12/2026)
+# Atualização v6.18.0 · Balanço, distribuição por unidade beneficiada, Demandas × empenhos e execução só do Tesouro Gerencial (09/12/2026)
 
 ## 1 · Firebase
 Publique as regras novas (`firebase/firestore.rules`):
@@ -10,7 +10,10 @@ Publique as regras novas (`firebase/firestore.rules`):
 Faça o Merge do pull request.
 
 ## O que mudou
-- **Demandas só no sistêmico:** demandante e gestor de planejamento de unidade passam a consultar; o gestor de orçamento da unidade continua com a execução.
+- **Demandas só no sistêmico:** demandante e gestor de planejamento de unidade passam a consultar.
+- **Execução só do Tesouro Gerencial:** sai a tela manual de Execução da demanda (empenhos, pagamentos e evolução física). À mão, só o registro da demanda, a associação de um empenho importado a uma demanda (já cadastrada ou a cadastrar) e a importação dos relatórios. A situação, o empenhado e o pago da demanda vêm dos empenhos ligados a ela; o próximo passo deixa de ser "Empenhar"/"Pagar" e passa a "Aguardando empenho/pagamento · Tesouro Gerencial" (ou "Revisar a associação com o empenho", com o sistêmico). Os lançamentos manuais antigos ficam no histórico, mas não contam mais.
+- **Detalhe do empenho sem demanda** (Orçamento → Empenhos): **Associar** a uma demanda priorizada ainda sem empenho, ou **Cadastrar demanda a partir deste empenho** (formulário preenchido; ao priorizar, o empenho fica associado).
+- **Detalhe da demanda:** sem a caixa interna — o conteúdo fica direto na caixa branca; mostra a execução no Tesouro Gerencial (empenhado, pago e cada empenho, confirmado ou aguardando revisão).
 - **Distribuição por unidade beneficiada** (na priorização da demanda): com mais de uma beneficiada, quanto é de cada uma, em R$. Antes de empenho associado, a soma não passa do valor da demanda.
 - **Integrações → Tesouro Gerencial → Demandas × empenhos** (nova aba, só sistêmico):
   - **Associações encontradas para revisar**: empenhos encontrados para as demandas priorizadas (ID na descrição da NE ou mesmo processo) — **Confirmar** (guarda o valor do empenho) ou **Rejeitar** (não volta a ser sugerido);

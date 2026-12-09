@@ -10,8 +10,8 @@
  *   - Demandante de despesas (registrador_despesas): demanda, ajusta e reenvia nas unidades do seu escopo;
  *   - Gestor de planejamento: demanda, prioriza, devolve, não prioriza e cancela nas unidades do seu escopo.
  *     A fonte do recurso é a própria unidade executora ou, se o escopo incluir a Reitoria, a Reitoria;
- *   - Gestor de orçamento: lança a NC da transferência (unidade fonte) e a execução — empenhos, pagamentos
- *     e evolução física (unidade executora). Empenhos e pagamentos passarão a vir do Tesouro Gerencial;
+ *   - Execução (empenhos, liquidações, pagamentos): só do Tesouro Gerencial, ligada à demanda pela associação
+ *     (revisão em Integrações ou no detalhe do empenho). Não há lançamento manual;
  *   - leitores: consultam.
  * ID: #UU.NNNN.O.FFF[.HEX], gerado na PRIORIZAÇÃO. Depois de gerado, a base nunca muda.
  * (Internamente: status pendente / ajuste / deferida / indeferida; cancelada = ativo false.)
@@ -20,7 +20,6 @@ let listaFiltros = { aba: null, ano: 'todos', busca: '', unidade: '', status: ''
 
 // Desde a v6.18, registrar e alterar demandas é do sistêmico (administrador e gestor de planejamento sistêmico).
 const podeAnalisar = d => d.ativo && planejaDemandas();               // priorizar / devolver / não priorizar
-const podeExecutar = d => d.ativo && orcaUnidade(d.unidade);          // pagamentos e evolução física
 const podeRegistrar = () => planejaDemandas();                         // demandar
 const podeCadastrar = () => planejaDemandas();                         // salvar e priorizar (demanda + priorização)
 /* Editar: em análise ou em ajuste, só quem registrou (o demandante da unidade, ou o gestor que
@@ -32,9 +31,9 @@ function podeEditarRegistro(d){
   if(!d.ativo) return false;
   return planejaDemandas();
 }
-// cancelar: até o 1º empenho. Em análise/ajuste, o demandante também pode retirar a demanda.
+// cancelar: até o 1º empenho (associado ou encontrado no Tesouro Gerencial; os lançamentos manuais antigos também contam)
 function podeCancelar(d){
-  if(!d.ativo || d.empenhos.length || (d.nes || []).length) return false;
+  if(!d.ativo || (d.empenhos || []).length || (d.nes || []).length || resumoExecucao(d).nes.length) return false;
   return planejaDemandas();
 }
 // fontes possíveis para uma executora: ela mesma e, se o escopo incluir a Reitoria, a Reitoria
@@ -77,7 +76,7 @@ function resultadoTag(status){
 }
 function faseTag(d){
   if(d.status !== 'deferida' || !d.ativo) return statusDemandaTag(d);
-  const pct = d.percentual ? (() => { const r = resumoExecucao(d); return `<div class="fase-pct">${fmtPct(r.fisico)} executado · ${fmtPct(r.pctPago)} pago</div>`; })() : '';
+  const pct = d.percentual ? (() => { const r = resumoExecucao(d); return `<div class="fase-pct">${fmtPct(r.pctPago)} pago</div>`; })() : '';
   return `${statusDemandaTag(d)}${pct}`;
 }
 function fmtPct(v){ return `${(Number(v) || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`; }
@@ -97,18 +96,18 @@ function recursoNaUnidade(d){
   return !Repo.precisaTransferencia(d);
 }
 function emailLogado(){ return ((firebase.auth().currentUser || {}).email || '').toLowerCase(); }
-/* { acao, quem, minha } — o que falta e de quem é a vez */
+/* { acao, quem, minha, aguardando } — o que falta e de quem é a vez.
+ * Ações (minha) só nas etapas manuais: analisar, ajustar e revisar a associação com o empenho (sistêmico).
+ * Empenho, liquidação, pagamento e a NC da transferência vêm do Tesouro Gerencial: a demanda só aguarda. */
 function proximoPasso(d){
   const e = estadoDemanda(d);
-  const go = u => `Gestor de orçamento · ${nomeUnidade(u)}`;
-  if(e === 'em_analise') return { acao: 'Analisar', quem: 'Gestor de planejamento', minha: planejaUnidade(d.unidade) };
-  if(e === 'em_ajuste'){
-    // de quem demandou (ou de qualquer demandante da unidade, se quem demandou não é gestor dela)
-    return { acao: 'Editar e reenviar', quem: 'Quem registrou a demanda', minha: editaDemanda(d) };
-  }
+  if(e === 'em_analise') return { acao: 'Analisar', quem: 'Planejamento sistêmico', minha: planejaDemandas() };
+  if(e === 'em_ajuste') return { acao: 'Editar e reenviar', quem: 'Planejamento sistêmico', minha: planejaDemandas() };
   if(e === 'priorizada' || e === 'em_execucao'){
-    if(!recursoNaUnidade(d)) return { acao: 'Lançar a NC da transferência', quem: go(d.fonte), minha: orcaUnidade(d.fonte) };
-    return { acao: e === 'priorizada' ? 'Empenhar' : 'Pagar', quem: go(d.unidade), minha: orcaUnidade(d.unidade) };
+    const r = resumoExecucao(d);
+    if(r.nes.some(n => !n.confirmada)) return { acao: 'Revisar a associação com o empenho', quem: 'Planejamento sistêmico', minha: planejaDemandas() };
+    if(!recursoNaUnidade(d)) return { acao: 'Aguardando a NC da transferência', quem: 'Tesouro Gerencial', aguardando: true };
+    return { acao: e === 'priorizada' ? 'Aguardando empenho' : 'Aguardando pagamento', quem: 'Tesouro Gerencial', aguardando: true };
   }
   return null;
 }
@@ -117,7 +116,7 @@ function minhasPendencias(){ return TABELAS.despesas.filter(ehMinha); }
 function proximoPassoCell(d){
   const p = proximoPasso(d);
   if(!p) return '<span class="muted">—</span>';
-  return `<div class="prox-passo${p.minha ? ' minha' : ''}"><strong>${escapeHtml(p.acao)}</strong><span>${p.minha ? 'Com você' : escapeHtml(p.quem)}</span></div>`;
+  return `<div class="prox-passo${p.minha ? ' minha' : ''}${p.aguardando ? ' aguardando' : ''}"><strong>${escapeHtml(p.acao)}</strong><span>${p.minha ? 'Com você' : escapeHtml(p.quem)}</span></div>`;
 }
 
 /* ---------- contador de pendências (aba e menu) ---------- */
@@ -148,6 +147,8 @@ function renderLista(){
   // primeira abertura: Minhas pendências, se houver; senão, Todas
   if(!listaFiltros.aba) listaFiltros.aba = minhasPendencias().length ? 'minhas' : 'todas';
   const anos = [...new Set(TABELAS.despesas.map(d => d.ano))].sort((a, b) => b - a);
+  // a execução das demandas vem do Tesouro Gerencial: carrega a dos anos em tela e redesenha quando chegar
+  if(typeof garantirExecucaoDasDemandas === 'function') (listaFiltros.ano === 'todos' ? anos.slice(0, 2) : [Number(listaFiltros.ano)]).forEach(garantirExecucaoDasDemandas);
   if(listaFiltros.ano !== 'todos' && !anos.includes(Number(listaFiltros.ano))) listaFiltros.ano = 'todos';
   const unidades = unidadesOrdenadas(false).filter(u => !soRegistrador() || demandaUnidade(u.codigo))
     .map(u => ({ valor: u.codigo, texto: u.nome }));
@@ -243,9 +244,10 @@ function botoesLinha(d){
   if(e === 'em_analise' && podeAnalisar(d)) b.push(`<button class="linha-btn destaque" onclick="abrirAnalise('${id}')">Analisar</button>`);
   if(e === 'em_ajuste' && podeEditarRegistro(d)) b.push(`<button class="linha-btn${ehMinha(d) ? ' destaque' : ''}" onclick="abrirFormRegistro('${id}')">Editar</button>`);
   b.push(`<button class="linha-btn" onclick="verDespesa('${id}')">Ver</button>`);
-  if(d.status === 'deferida') b.push(`<button class="linha-btn${podeExecutar(d) && ehMinha(d) ? ' destaque' : ''}" onclick="abrirExecucao('${id}')">Execução</button>`);
   if((e === 'em_analise' || d.status === 'deferida') && podeEditarRegistro(d)) b.push(`<button class="linha-btn" onclick="abrirFormRegistro('${id}')">Editar</button>`);
   if(e === 'nao_priorizada' && podeAnalisar(d)) b.push(`<button class="linha-btn" onclick="abrirAnalise('${id}')">Reavaliar</button>`);
+  const p = proximoPasso(d);
+  if(p && p.minha && /^Revisar a associação/.test(p.acao)) b.unshift(`<button class="linha-btn destaque" onclick="revisarAssociacoes()">Revisar</button>`);
   if(podeCancelar(d)) b.push(`<button class="linha-btn perigo" onclick="abrirCancelamento('${id}')">Cancelar</button>`);
   if(!d.ativo && temPerfil(P_ADMIN)) b.push(`<button class="linha-btn" onclick="reativarDemanda('${id}')">Reativar</button>`);
   return `<div class="linha-acoes">${b.join('')}</div>`;
@@ -304,7 +306,7 @@ function camposDemandaHtml(d, unidades, deferida, aoMudarUnidade){
         </div>
         <div class="form-field span-2">
           <label class="check-linha"><input type="checkbox" id="rfPercentual" ${d && d.percentual ? 'checked' : ''}>
-            <span>Acompanhar em percentual<small>Para obras e serviços de engenharia: registra a evolução física (0 a 100%) e o percentual pago.</small></span></label>
+            <span>Acompanhar em percentual<small>Para obras e serviços de engenharia: mostra o percentual pago, vindo do Tesouro Gerencial.</small></span></label>
         </div>
         <div class="form-field">
           <label for="rfProcesso">Nº do processo eletrônico</label>
@@ -344,6 +346,7 @@ function lerCamposDemanda(d){
 
 /* ---------- demandar / editar ---------- */
 function abrirFormRegistro(docId){
+  NE_PARA_ASSOCIAR = null;
   const d = docId ? TABELAS.despesas.find(x => x.docId === docId) : null;
   if(docId && !d){ mostrarToast('Demanda não encontrada.', true); return; }
   const deferida = d && d.status === 'deferida';
@@ -562,6 +565,14 @@ function previewIdPriorizacao(){
 function transferenciaDaDespesa(d){
   return d.transferencia ? TABELAS.transferencias.find(t => t.docId === d.transferencia) : null;
 }
+// execução da demanda no Tesouro Gerencial: os empenhos ligados (confirmados ou aguardando a revisão)
+function htmlExecucaoDaDemanda(d){
+  const x = EXEC_DEMANDAS[Number(d.ano)], r = resumoExecucao(d);
+  if(!x) return `<div class="campo"><span class="rot">Execução (Tesouro Gerencial)</span><span class="val"><span class="muted">carregando…</span></span></div>`;
+  if(!r.nes.length) return `<div class="campo"><span class="rot">Execução (Tesouro Gerencial)</span><span class="val"><span class="muted">nenhum empenho ligado${x.ate ? ` (execução até ${fmtDataISO(x.ate)})` : ''}</span></span></div>`;
+  return `<div class="campo"><span class="rot">Execução (Tesouro Gerencial)</span><span class="val">empenhado ${fmtBRL(r.empenhado)} · pago ${fmtBRL(r.pago)}${x.ate ? ` · até ${fmtDataISO(x.ate)}` : ''}
+    ${r.nes.map(n => `<br>${escapeHtml(TG.numeroCurtoNE(n.ne))} · empenhado ${fmtBRL(n.empenhado)} · pago ${fmtBRL(n.pago)} · <span class="${n.confirmada ? '' : 'muted'}">${n.confirmada ? 'associação confirmada' : `encontrada (${escapeHtml(n.via)}), aguardando revisão`}</span>`).join('')}</span></div>`;
+}
 function dlDespesa(d, semHistorico){
   const t = transferenciaDaDespesa(d);
   const benef = d.beneficiarias.length > 1 || (d.beneficiarias[0] && d.beneficiarias[0] !== d.unidade);
@@ -570,14 +581,14 @@ function dlDespesa(d, semHistorico){
     ${d.status === 'ajuste' && d.ativo && d.ajuste ? `<div class="aviso-caixa aviso-ajuste"><strong>Devolvida para ajuste</strong><p>${escapeHtml(d.ajuste.motivo)}</p>${d.ajuste.em ? `<small>em ${fmtDataHora(d.ajuste.em)}</small>` : ''}</div>` : ''}
     ${!d.ativo && d.cancelamento ? `<div class="aviso-caixa aviso-cancelada"><strong>Demanda cancelada</strong><p>${escapeHtml(d.cancelamento.motivo)}</p>${d.cancelamento.em ? `<small>em ${fmtDataHora(d.cancelamento.em)}</small>` : ''}</div>` : ''}
     <dl class="modal-dl">
-      <div class="campo"><span class="rot">Situação</span><span class="val">${statusDemandaTag(d)}${p ? ` · próximo passo: <strong>${escapeHtml(p.acao)}</strong> (${p.minha ? 'com você' : escapeHtml(p.quem)})` : ''}</span></div>
+      <div class="campo"><span class="rot">Situação</span><span class="val">${statusDemandaTag(d)}${p ? (p.aguardando ? ` · <strong>${escapeHtml(p.acao)}</strong> (${escapeHtml(p.quem)})` : ` · próximo passo: <strong>${escapeHtml(p.acao)}</strong> (${p.minha ? 'com você' : escapeHtml(p.quem)})`) : ''}</span></div>
       ${d.id ? `<div class="campo"><span class="rot">ID</span><span class="val" class="id-cell" style="font-size:15.5px;">${escapeHtml(d.id)}</span></div>` : ''}
       <div class="campo"><span class="rot">Ano · Unidade executora</span><span class="val">${d.ano} · ${escapeHtml(nomeUnidade(d.unidade))}</span></div>
       ${d.status === 'deferida' ? `<div class="campo"><span class="rot">Fonte do recurso</span><span class="val">${escapeHtml(nomeUnidade(d.fonte))}</span></div>` : ''}
       <div class="campo"><span class="rot">Descrição</span><span class="val">${escapeHtml(d.descricao)}</span></div>
       <div class="campo"><span class="rot">Valor · Natureza</span><span class="val">${fmtBRL(d.valor)} · ${escapeHtml(d.natureza)}</span></div>
       <div class="campo"><span class="rot">Processo eletrônico</span><span class="val">${processoCell(d)}</span></div>
-      ${d.percentual ? '<div class="campo"><span class="rot">Acompanhamento</span><span class="val">Em percentual (evolução física e pagamento)</span></div>' : ''}
+      ${d.percentual ? '<div class="campo"><span class="rot">Acompanhamento</span><span class="val">Em percentual do pagamento</span></div>' : ''}
       <div class="campo"><span class="rot">Demandada em</span><span class="val">${fmtDataHora(d.criadoEm)}</span></div>
       ${d.status === 'pendente' && d.ajuste ? `<div class="campo"><span class="rot">Ajuste anterior</span><span class="val">${escapeHtml(d.ajuste.motivo)}</span></div>` : ''}
       ${d.status === 'deferida' || d.status === 'indeferida' ? `
@@ -589,13 +600,15 @@ function dlDespesa(d, semHistorico){
         ${d.beneficiarias.length > 1 ? `<div class="campo"><span class="rot">Distribuição por unidade beneficiada</span><span class="val">${distribuicaoFeita(d)
           ? d.beneficiarias.map(u => `${escapeHtml(nomeUnidade(u))}: ${fmtBRL(Number((d.distribuicao || {})[u]) || 0)}`).join(' · ')
           : '<span class="muted">pendente — a execução fica com a unidade executora até a distribuição</span>'}</span></div>` : ''}
-        ${(d.nes || []).length ? `<div class="campo"><span class="rot">Empenhos associados</span><span class="val">${d.nes.map(n => `${escapeHtml(TG.numeroCurtoNE(n.ne))} · ${fmtBRL(n.valor)} na associação${n.via ? ` (${escapeHtml(n.via)})` : ''}`).join('<br>')}</span></div>` : ''}
+        ${htmlExecucaoDaDemanda(d)}
         <div class="campo"><span class="rot">Descentralização (transferência)</span><span class="val">${t ? `<span class="transf-tag ${t.status}">${ROTULO_STATUS_TRANSF[t.status] || t.status}</span> ${escapeHtml(nomeUnidade(t.de.unidade))} → ${escapeHtml(nomeUnidade(t.para.unidade))} · planejado ${fmtBRL(t.valor)} · realizado ${fmtBRL(t.realizado)}${t.lancamentos.length ? ` · NC: ${t.lancamentos.map(l => escapeHtml(l.numero)).join(', ')}` : ''}` : 'Não se aplica (recurso já está na executora)'}</span></div>` : ''}
       ${d.analise.observacao ? `<div class="campo"><span class="rot">${d.status === 'indeferida' ? 'Justificativa' : 'Observação'}</span><span class="val">${escapeHtml(d.analise.observacao)}</span></div>` : ''}
       ${d.situacaoLegado ? `<div class="campo"><span class="rot">Situação (planilha de origem)</span><span class="val">${escapeHtml(d.situacaoLegado)}</span></div>` : ''}` : ''}
     </dl>
     ${semHistorico ? '' : blocoHistorico('despesas', d.docId)}`;
 }
+// revisão das associações demanda × empenho (Integrações → Tesouro Gerencial)
+function revisarAssociacoes(){ if(formularioAberto()) fecharFormModal(); IG.aba = 'associacoes'; switchPage('integracoes'); }
 function verDespesa(docId){
   const d = TABELAS.despesas.find(x => x.docId === docId);
   if(!d) return;
@@ -603,10 +616,19 @@ function verDespesa(docId){
   const e = estadoDemanda(d);
   if(e === 'em_analise' && podeAnalisar(d)) sec.push({ texto: 'Analisar', fn: async () => abrirAnalise(d.docId) });
   if((e === 'em_ajuste' || e === 'em_analise' || d.status === 'deferida') && podeEditarRegistro(d)) sec.push({ texto: 'Editar', fn: async () => abrirFormRegistro(d.docId) });
-  if(d.status === 'deferida') sec.push({ texto: 'Execução', fn: async () => abrirExecucao(d.docId) });
+  const pp = proximoPasso(d);
+  if(pp && pp.minha && /^Revisar a associação/.test(pp.acao)) sec.unshift({ texto: 'Revisar associação', fn: async () => revisarAssociacoes() });
   abrirFormModal({ titulo: d.id ? `Demanda ${d.id}` : 'Demanda', corpo: dlDespesa(d), secundarios: sec, textoCancelar: 'Voltar',
     acaoExtra: podeCancelar(d) ? { texto: 'Cancelar', perigo: true, fn: async () => abrirCancelamento(d.docId) } : null });
   carregarHistorico('despesas', d.docId);
+  // execução do Tesouro Gerencial ainda não carregada: completa o detalhe quando chegar
+  if(d.status === 'deferida' && typeof carregarExecucaoDasDemandas === 'function' && !EXEC_DEMANDAS[Number(d.ano)]){
+    const titulo = document.getElementById('formModalTitle').textContent;
+    carregarExecucaoDasDemandas(Number(d.ano)).then(() => {
+      if(document.getElementById('formModalTitle').textContent !== titulo || document.getElementById('formModal').classList.contains('hidden')) return;
+      document.getElementById('formModalBody').innerHTML = dlDespesa(d); carregarHistorico('despesas', d.docId);
+    });
+  }
 }
 
 /* ---------- priorização: priorizar (gera o ID) ou não priorizar ---------- */
@@ -634,6 +656,10 @@ function abrirAnalise(docId, etapa2){
       } else {
         if(!a.origemCodigo) throw new Error('A origem selecionada não tem código cadastrado.');
         const id = await Repo.despesas.deferir(d.docId, a);
+        // demanda cadastrada a partir de um empenho importado: associa já na priorização
+        if(NE_PARA_ASSOCIAR){ const n = NE_PARA_ASSOCIAR; NE_PARA_ASSOCIAR = null;
+          try { await esperarDespesa(d.docId); await Repo.despesas.associarEmpenhos([{ docId: d.docId, ne: n.ne, ug: n.ug, valor: n.valor, via: 'manual' }]); }
+          catch(err){ mostrarToast(`Demanda priorizada (${id}), mas a associação com o empenho falhou: ${traduzirErro(err)}`, true); fecharFormModal(); return; } }
         const vai = Repo.precisaTransferencia({ status: 'deferida', ativo: true, unidade: d.unidade, fonte: a.fonte });
         fecharFormModal(); mostrarToast(`Demanda priorizada com o ID ${id}.${vai ? ' Transferência prevista gerada.' : ''}`);
       }
@@ -876,151 +902,10 @@ async function executarImportacao(){
   mostrarToast(`Importação concluída: ${res.gravadas} despesa(s).`);
 }
 
+let NE_PARA_ASSOCIAR = null;   // empenho a associar quando a demanda cadastrada a partir dele for priorizada
+
 /* ================= Execução da demanda priorizada =================
- * Empenhos (empenho, reforço, anulação), pagamentos (parciais) e, se a demanda é
- * acompanhada em percentual, a evolução física (0 a 100%).
- * Lançamento: gestor de orçamento da unidade executora e administrador. Os demais consultam.
- * Empenho só com o recurso na unidade (transferência automática realizada).
- * Empenhos e pagamentos passarão a ser importados do Tesouro Gerencial; o lançamento manual é provisório.
+ * Só do Tesouro Gerencial: empenhos, liquidações e pagamentos vêm da execução importada e chegam à demanda pela
+ * associação (revista em Integrações → Tesouro Gerencial → Demandas × empenhos). Não há lançamento manual.
+ * À mão, só: registrar a demanda, associar um empenho importado a uma demanda e importar os relatórios.
  */
-let execDocId = null;
-
-function abrirExecucao(docId){
-  execDocId = docId;
-  abrirFormModal({ titulo: 'Execução da demanda', largo: true, corpo: '<div id="execCorpo"></div>' });
-  renderExecucao();
-}
-aoMudarDadosRegistrar(['despesas'], () => {
-  if(execDocId && !document.getElementById('formModal').classList.contains('hidden') && document.getElementById('execCorpo')) renderExecucao();
-  else execDocId = null;
-});
-
-function renderExecucao(){
-  const el = document.getElementById('execCorpo');
-  const d = TABELAS.despesas.find(x => x.docId === execDocId);
-  if(!el || !d) return;
-  document.getElementById('formModalTitle').textContent = `Execução · ${d.id}`;
-  const r = resumoExecucao(d);
-  const editar = podeExecutar(d) && d.ativo;
-  const recurso = recursoNaUnidade(d);
-  const tAuto = TABELAS.transferencias.find(x => x.docId === `auto_${d.docId}`) || transferenciaDaDespesa(d);
-  const id = escapeAttr(d.docId);
-  const remover = (lista, item) => editar ? `<button class="linha-btn perigo" onclick="removerMovimentoExec('${lista}','${escapeAttr(item.id)}')">Excluir</button>` : '';
-  const ordenar = arr => arr.slice().sort((a, b) => (a.data + (a.registradoEm || '')).localeCompare(b.data + (b.registradoEm || '')));
-  const tipoEmp = { empenho: 'Empenho', reforco: 'Reforço', anulacao: 'Anulação' };
-  const card = (rot, val, sub) => `<div class="exec-card"><div class="kpi-label">${rot}</div><div class="exec-valor">${val}</div>${sub ? `<div class="kpi-sub">${sub}</div>` : ''}</div>`;
-
-  el.innerHTML = `
-    <div class="exec-cab">
-      <div><strong>${escapeHtml(d.descricao)}</strong><br><span class="muted">${escapeHtml(nomeUnidade(d.unidade))} · ${escapeHtml(d.origem)} · ${escapeHtml(d.natureza)} · ${d.ano}</span></div>
-      <div>${faseTag(d)}</div>
-    </div>
-    <div class="aviso-caixa aviso-info"><strong>Lançamento provisório</strong>
-      <p>Empenhos e pagamentos passarão a ser importados diretamente do Tesouro Gerencial. Até lá, o gestor de orçamento da unidade executora os lança aqui.</p></div>
-    ${!recurso ? `<div class="aviso-caixa aviso-ajuste"><strong>Aguardando o recurso</strong>
-      <p>O empenho fica liberado quando a transferência ${tAuto ? `${escapeHtml(nomeUnidade(tAuto.de.unidade))} → ${escapeHtml(nomeUnidade(tAuto.para.unidade))} ` : ''}estiver realizada (NC lançada pelo gestor de orçamento de ${escapeHtml(nomeUnidade(d.fonte))}).</p></div>` : ''}
-    <div class="exec-cards">
-      ${card('Valor priorizado', fmtBRL(d.valor))}
-      ${card('Empenhado', fmtBRL(r.empenhado), d.valor ? `${fmtPct(r.empenhado / d.valor * 100)} do priorizado` : '')}
-      ${card('Pago', fmtBRL(r.pago), r.empenhado ? `${fmtPct(r.pago / r.empenhado * 100)} do empenhado` : '')}
-      ${card('A pagar', fmtBRL(r.aPagar))}
-      ${d.percentual ? card('Evolução física', fmtPct(r.fisico), `pagamento: ${fmtPct(r.pctPago)} do priorizado`) : ''}
-    </div>
-    ${d.percentual ? `<div class="exec-barras">
-      <div class="exec-barra-rot">Execução física</div><div class="exec-barra"><div style="width:${Math.min(100, r.fisico)}%"></div></div><div class="exec-barra-num">${fmtPct(r.fisico)}</div>
-      <div class="exec-barra-rot">Pagamento</div><div class="exec-barra pag"><div style="width:${Math.min(100, r.pctPago)}%"></div></div><div class="exec-barra-num">${fmtPct(r.pctPago)}</div>
-    </div>` : ''}
-
-    <h3 class="exec-tit">Empenhos</h3>
-    <div class="panel"><table class="exec-tab">
-      <thead><tr><th>Data</th><th>Tipo</th><th>Nº do empenho</th><th class="num th-center">Valor</th><th>Lançado por</th><th></th></tr></thead>
-      <tbody>${ordenar(d.empenhos).map(e => `<tr><td>${fmtDataISO(e.data)}</td><td>${tipoEmp[e.tipo] || e.tipo}</td><td class="id-cell">${escapeHtml(e.numero)}</td>
-        <td class="num">${fmtBRLCell((e.tipo === 'anulacao' ? -1 : 1) * e.valor)}</td><td class="muted" style="font-size:12.5px;">${escapeHtml(e.por || '')}</td><td>${remover('empenhos', e)}</td></tr>`).join('')
-        || '<tr><td colspan="6" class="muted">Nenhum empenho lançado.</td></tr>'}</tbody>
-    </table></div>
-    ${editar && recurso ? `<div class="exec-form">
-      <div class="form-field"><label>Data</label><input type="date" id="exEmpData" value="${hojeISO()}"></div>
-      <div class="form-field"><label>Tipo</label><select id="exEmpTipo">${opcoesSelect([{ valor: 'empenho', texto: 'Empenho' }, { valor: 'reforco', texto: 'Reforço' }, { valor: 'anulacao', texto: 'Anulação' }], 'empenho')}</select></div>
-      <div class="form-field"><label>Nº do empenho</label><input type="text" id="exEmpNum" maxlength="30" placeholder="2026NE000123"></div>
-      <div class="form-field"><label>Valor (R$)</label><input type="text" id="exEmpValor" inputmode="decimal" placeholder="0,00"></div>
-      <button class="acao-btn" onclick="lancarEmpenho()">Lançar</button>
-    </div>` : ''}
-
-    <h3 class="exec-tit">Pagamentos</h3>
-    <div class="panel"><table class="exec-tab">
-      <thead><tr><th>Data</th><th>Documento</th><th class="num th-center">Valor</th>${d.percentual ? '<th class="num th-center">% do priorizado</th>' : ''}<th>Lançado por</th><th></th></tr></thead>
-      <tbody>${ordenar(d.pagamentos).map(pg => `<tr><td>${fmtDataISO(pg.data)}</td><td>${escapeHtml(pg.documento) || '<span class="muted">—</span>'}</td>
-        <td class="num">${fmtBRLCell(pg.valor)}</td>${d.percentual ? `<td class="num">${d.valor ? fmtPct(pg.valor / d.valor * 100) : '—'}</td>` : ''}
-        <td class="muted" style="font-size:12.5px;">${escapeHtml(pg.por || '')}</td><td>${remover('pagamentos', pg)}</td></tr>`).join('')
-        || `<tr><td colspan="${d.percentual ? 6 : 5}" class="muted">Nenhum pagamento lançado.</td></tr>`}</tbody>
-    </table></div>
-    ${editar ? `<div class="exec-form">
-      <div class="form-field"><label>Data</label><input type="date" id="exPagData" value="${hojeISO()}"></div>
-      <div class="form-field"><label>Documento</label><input type="text" id="exPagDoc" maxlength="60" placeholder="Ex.: 2026OB000456"></div>
-      ${d.percentual ? `<div class="form-field"><label>Informar em</label><select id="exPagModo" onchange="document.getElementById('exPagValorRot').textContent=this.value==='pct'?'Percentual do priorizado (%)':'Valor (R$)'">${opcoesSelect([{ valor: 'rs', texto: 'R$' }, { valor: 'pct', texto: '% do priorizado' }], 'rs')}</select></div>` : ''}
-      <div class="form-field"><label id="exPagValorRot">Valor (R$)</label><input type="text" id="exPagValor" inputmode="decimal" placeholder="0,00"></div>
-      <button class="acao-btn" onclick="lancarPagamento()">Lançar</button>
-    </div>` : ''}
-
-    ${d.percentual ? `
-    <h3 class="exec-tit">Evolução física</h3>
-    <div class="panel"><table class="exec-tab">
-      <thead><tr><th>Data</th><th class="num th-center">% executado (acumulado)</th><th>Observação</th><th>Lançado por</th><th></th></tr></thead>
-      <tbody>${ordenar(d.execucao).map(x => `<tr><td>${fmtDataISO(x.data)}</td><td class="num">${fmtPct(x.percentual)}</td><td>${escapeHtml(x.observacao || '')}</td>
-        <td class="muted" style="font-size:12.5px;">${escapeHtml(x.por || '')}</td><td>${remover('execucao', x)}</td></tr>`).join('')
-        || '<tr><td colspan="5" class="muted">Nenhuma medição lançada.</td></tr>'}</tbody>
-    </table></div>
-    ${editar ? `<div class="exec-form">
-      <div class="form-field"><label>Data</label><input type="date" id="exFisData" value="${hojeISO()}"></div>
-      <div class="form-field"><label>% executado (acumulado)</label><input type="text" id="exFisPct" inputmode="decimal" placeholder="Ex.: 35"></div>
-      <div class="form-field" style="flex:1; min-width:200px;"><label>Observação</label><input type="text" id="exFisObs" maxlength="200" placeholder="Ex.: 3ª medição"></div>
-      <button class="acao-btn" onclick="lancarEvolucao()">Lançar</button>
-    </div>` : ''}` : ''}
-    ${!editar ? `<p class="form-nota" style="margin-top:14px;">Empenhos, pagamentos e evolução são lançados pelo gestor de orçamento de ${escapeHtml(nomeUnidade(d.unidade))} ou pelo administrador.</p>` : ''}`;
-}
-
-async function execAcao(fn, msg){
-  esconderErroForm();
-  try{ await fn(); mostrarToast(msg); }
-  catch(e){ console.error(e); mostrarErroForm(traduzirErro(e)); }
-}
-function lancarEmpenho(){
-  const d = TABELAS.despesas.find(x => x.docId === execDocId);
-  const item = { data: document.getElementById('exEmpData').value, tipo: document.getElementById('exEmpTipo').value,
-    numero: document.getElementById('exEmpNum').value.trim(), valor: parseValorBR(document.getElementById('exEmpValor').value) };
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(item.data)) return mostrarErroForm('Informe a data do empenho.');
-  if(!item.numero) return mostrarErroForm('Informe o número do empenho.');
-  if(isNaN(item.valor) || item.valor <= 0) return mostrarErroForm('Informe um valor maior que zero.');
-  if(!recursoNaUnidade(d)) return mostrarErroForm('O recurso ainda não está na unidade executora: a NC da transferência precisa ser lançada antes do empenho.');
-  const r = resumoExecucao(d);
-  if(item.tipo === 'anulacao' && item.valor > r.empenhado - r.pago + 0.004) return mostrarErroForm(`A anulação não pode passar do saldo empenhado ainda não pago (${fmtBRL(r.empenhado - r.pago)}).`);
-  if(item.tipo !== 'anulacao' && r.empenhado + item.valor > d.valor + 0.004 &&
-     !confirm(`O total empenhado (${fmtBRL(r.empenhado + item.valor)}) passará do valor priorizado (${fmtBRL(d.valor)}). Lançar mesmo assim?`)) return;
-  execAcao(() => Repo.despesas.adicionarMovimento(execDocId, 'empenhos', item), 'Empenho lançado.');
-}
-function lancarPagamento(){
-  const d = TABELAS.despesas.find(x => x.docId === execDocId);
-  const modo = (document.getElementById('exPagModo') || {}).value || 'rs';
-  const bruto = parseValorBR(document.getElementById('exPagValor').value);
-  const valor = modo === 'pct' ? Math.round(d.valor * bruto) / 100 : bruto;
-  const item = { data: document.getElementById('exPagData').value, documento: document.getElementById('exPagDoc').value.trim(), valor };
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(item.data)) return mostrarErroForm('Informe a data do pagamento.');
-  if(isNaN(valor) || valor <= 0) return mostrarErroForm('Informe um valor maior que zero.');
-  const r = resumoExecucao(d);
-  if(r.pago + valor > r.empenhado + 0.004) return mostrarErroForm(`O pagamento passa do saldo empenhado a pagar (${fmtBRL(r.aPagar)}). Lance o empenho antes.`);
-  execAcao(() => Repo.despesas.adicionarMovimento(execDocId, 'pagamentos', item), `Pagamento de ${fmtBRL(valor)} lançado.`);
-}
-function lancarEvolucao(){
-  const d = TABELAS.despesas.find(x => x.docId === execDocId);
-  const item = { data: document.getElementById('exFisData').value, percentual: parseValorBR(document.getElementById('exFisPct').value),
-    observacao: document.getElementById('exFisObs').value.trim() };
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(item.data)) return mostrarErroForm('Informe a data da medição.');
-  if(isNaN(item.percentual) || item.percentual < 0 || item.percentual > 100) return mostrarErroForm('O percentual deve estar entre 0 e 100.');
-  const r = resumoExecucao(d);
-  if(item.percentual < r.fisico && !confirm(`O percentual informado (${fmtPct(item.percentual)}) é menor que o último lançado (${fmtPct(r.fisico)}). Lançar mesmo assim?`)) return;
-  execAcao(() => Repo.despesas.adicionarMovimento(execDocId, 'execucao', item), 'Evolução lançada.');
-}
-function removerMovimentoExec(lista, itemId){
-  if(!confirm('Excluir este lançamento?')) return;
-  execAcao(() => Repo.despesas.removerMovimento(execDocId, lista, itemId), 'Lançamento excluído.');
-}
