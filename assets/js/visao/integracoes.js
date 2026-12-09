@@ -488,11 +488,11 @@ function htmlBalanco(vm){
   const { m, f, ano, vNc, vEx, vDot, sistemico } = vm, t = m.tot;
   const sinal = v => Math.abs(v) < 0.005 ? '<span class="muted">—</span>' : `<span class="${v < 0 ? 'ru-menos' : 'ru-mais'}">${v > 0 ? '+' : ''}${igValor(v)}</span>`;
   const traco = '<span class="muted">—</span>';
-  const fonte = `${m.peca ? `Previsto: ${escapeHtml(m.peca.nome || PECA_TIPOS[m.peca.tipo] || 'peça')} (versão ${m.peca.numero})` : '<b>Sem peça orçamentária publicada:</b> o previsto fica em branco'} · créditos até ${igData(vNc.resumo.cobreAte)}${vEx ? ` · execução até ${igData(vEx.resumo.cobreAte)}` : ' · sem execução importada'}${vDot ? ` · dotação até ${igData(vDot.resumo.cobreAte)}` : ''} · valores em R$`;
+  const fonte = `${m.peca ? `Previsto: ${escapeHtml(m.peca.nome || PECA_TIPOS[m.peca.tipo] || 'peça')} (versão ${m.peca.numero})` : 'Sem peça orçamentária publicada: o previsto fica em branco'} · créditos até ${igData(vNc.resumo.cobreAte)}${vEx ? ` · execução até ${igData(vEx.resumo.cobreAte)}` : ' · sem execução importada'}${vDot ? ` · dotação até ${igData(vDot.resumo.cobreAte)}` : ''} · valores em R$`;
   const opAcoes = m.acoes.map(a => ({ valor: a, texto: `${a} · ${descricaoAcao(a).slice(0, 70) || 'sem nome nos relatórios importados'}` }));
   return `
     <div class="aviso-box${m.peca ? ' discreto' : ''}"><span>${fonte}${!sistemico ? '<br>A linha da Reitoria precisa da dotação, que só aparece na visão sistêmica.' : ''}</span></div>
-    ${m.pendentes.length ? `<div class="aviso-box ru-pendentes"><span><b>${m.pendentes.length} demanda(s) com mais de uma unidade beneficiada sem a distribuição por unidade beneficiada.</b> A execução delas fica com quem executou até a distribuição ser informada.
+    ${m.pendentes.length ? `<div class="aviso-box ru-pendentes"><span>${m.pendentes.length} demanda(s) com mais de uma unidade beneficiada sem a distribuição por unidade beneficiada. A execução delas fica com quem executou até a distribuição ser informada.
       ${planejaDemandas() ? `<button type="button" class="link-tabela" onclick="IG.aba = 'associacoes'; switchPage('integracoes')">Revisar em Demandas × empenhos →</button>` : ''}</span></div>` : ''}
     <div class="filter-bar">
       <div class="filter-field"><label for="igRuTipo">Tipo de receita</label><select id="igRuTipo" onchange="igFiltro('ru', 'tipo', this.value)">${Object.entries(TIPOS_RECEITA).map(([k, n]) => `<option value="${k}"${f.tipo === k ? ' selected' : ''}>${escapeHtml(n)}</option>`).join('')}</select></div>
