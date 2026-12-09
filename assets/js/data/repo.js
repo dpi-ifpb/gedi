@@ -733,30 +733,7 @@ const Repo = (() => {
       });
     },
 
-    /* EXECUÇÃO: lista = empenhos | pagamentos | execucao */
-    async adicionarMovimento(docId, lista, item){
-      const ref = db().collection('despesas').doc(docId);
-      await db().runTransaction(async tx => {
-        const d = await ler(tx, ref);
-        if(!d || d.status !== STATUS.DEFERIDA) throw new Error('Só demandas priorizadas recebem empenho, pagamento ou evolução.');
-        if(d.ativo === false) throw new Error('A demanda está cancelada.');
-        if(lista === 'empenhos'){
-          const t = await ler(tx, db().collection('transferencias').doc(`auto_${docId}`));
-          if(t && !['realizada', 'cancelada'].includes(t.status))
-            throw new Error('O recurso ainda não está na unidade executora: a transferência precisa estar realizada (NC lançada) antes do empenho.');
-        }
-        const itens = Array.isArray(d[lista]) ? d[lista].slice() : [];
-        itens.push({ ...item, id: Math.random().toString(36).slice(2, 10), por: emailAtual(), registradoEm: new Date().toISOString() });
-        escrever(tx, ref, d, { [lista]: itens }, `lançar ${lista}`);
-      });
-    },
-    async removerMovimento(docId, lista, itemId){
-      const ref = db().collection('despesas').doc(docId);
-      await db().runTransaction(async tx => {
-        const d = await ler(tx, ref);
-        escrever(tx, ref, d, { [lista]: (Array.isArray(d[lista]) ? d[lista] : []).filter(x => x.id !== itemId) }, `excluir ${lista}`);
-      });
-    },
+    /* EXECUÇÃO: não há lançamento manual — vem do Tesouro Gerencial, pela associação (nes) */
 
     /* Importação (administrador) de despesas JÁ ANALISADAS (deferidas), uma por transação.
      * l = { id|null, ano, unidade, descricao, valor, origem, origemCodigo, acao, natureza, financiador, situacaoLegado } */

@@ -197,8 +197,7 @@ function descricaoFinanciador(codigo){
 }
 
 /* ---------- execução da despesa (valores calculados) ----------
- * Só do Tesouro Gerencial: os empenhos ligados à demanda (execucaoDaDemandaTG, em controle/integracoes.js).
- * Os antigos lançamentos manuais (empenhos, pagamentos, evolução física) não contam mais. */
+ * Só do Tesouro Gerencial: os empenhos ligados à demanda (execucaoDaDemandaTG, em controle/integracoes.js). */
 function resumoExecucao(d){
   const x = typeof execucaoDaDemandaTG === 'function' ? execucaoDaDemandaTG(d) : null;
   const empenhado = x ? x.empenhado : 0, pago = x ? x.pago : 0;

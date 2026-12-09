@@ -4,14 +4,17 @@
 Publique as regras novas (`firebase/firestore.rules`):
 - demandas: registrar, priorizar, alterar e cancelar só o **administrador** e o **gestor de planejamento sistêmico**;
 - campos novos da demanda: `distribuicao` (por unidade beneficiada), `nes` (empenhos associados) e `nesRejeitadas`;
-- cancelar só sem empenho lançado e sem empenho associado.
+- cancelar só sem empenho associado;
+- sai a permissão do gestor de orçamento de lançar empenhos, pagamentos e evolução física na demanda (a execução vem só do Tesouro Gerencial).
+
+Não há índices novos, nem mudança no Apps Script ou na importação automática, nem migração de dados.
 
 ## 2 · GitHub
 Faça o Merge do pull request.
 
 ## O que mudou
 - **Demandas só no sistêmico:** demandante e gestor de planejamento de unidade passam a consultar.
-- **Execução só do Tesouro Gerencial:** sai a tela manual de Execução da demanda (empenhos, pagamentos e evolução física). À mão, só o registro da demanda, a associação de um empenho importado a uma demanda (já cadastrada ou a cadastrar) e a importação dos relatórios. A situação, o empenhado e o pago da demanda vêm dos empenhos ligados a ela; o próximo passo deixa de ser "Empenhar"/"Pagar" e passa a "Aguardando empenho/pagamento · Tesouro Gerencial" (ou "Revisar a associação com o empenho", com o sistêmico). Os lançamentos manuais antigos ficam no histórico, mas não contam mais.
+- **Execução só do Tesouro Gerencial:** sai a tela manual de Execução da demanda (empenhos, pagamentos e evolução física). À mão, só o registro da demanda, a associação de um empenho importado a uma demanda (já cadastrada ou a cadastrar) e a importação dos relatórios. A situação, o empenhado e o pago da demanda vêm dos empenhos ligados a ela; o próximo passo deixa de ser "Empenhar"/"Pagar" e passa a "Aguardando empenho/pagamento · Tesouro Gerencial" (ou "Revisar a associação com o empenho", com o sistêmico).
 - **Detalhe do empenho sem demanda** (Orçamento → Empenhos): **Associar** a uma demanda priorizada ainda sem empenho, ou **Cadastrar demanda a partir deste empenho** (formulário preenchido; ao priorizar, o empenho fica associado).
 - **Detalhe da demanda:** sem a caixa interna — o conteúdo fica direto na caixa branca; mostra a execução no Tesouro Gerencial (empenhado, pago e cada empenho, confirmado ou aguardando revisão).
 - **Distribuição por unidade beneficiada** (na priorização da demanda): com mais de uma beneficiada, quanto é de cada uma, em R$. Antes de empenho associado, a soma não passa do valor da demanda.

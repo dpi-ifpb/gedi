@@ -31,7 +31,7 @@ function podeEditarRegistro(d){
   if(!d.ativo) return false;
   return planejaDemandas();
 }
-// cancelar: até o 1º empenho (associado ou encontrado no Tesouro Gerencial; os lançamentos manuais antigos também contam)
+// cancelar: até o 1º empenho (associado ou encontrado no Tesouro Gerencial)
 function podeCancelar(d){
   if(!d.ativo || (d.empenhos || []).length || (d.nes || []).length || resumoExecucao(d).nes.length) return false;
   return planejaDemandas();
