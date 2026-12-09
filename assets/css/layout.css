@@ -316,12 +316,21 @@ button.tm-bloco:focus-visible{outline:none;} button.tm-bloco:focus-visible .tm-i
 
 /* ---------- caixas de filtros recolhíveis (nucleo/filtros.js) ---------- */
 .filter-bar[hidden]{display:none !important;}
-.filtros-cab{display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; margin:0 0 12px;}
-.filtros-botao{display:inline-flex; align-items:center; gap:8px; min-height:38px; padding:6px 14px; border-radius:10px; cursor:pointer;
-  font:600 14px/1 'Plus Jakarta Sans', system-ui, sans-serif; color:var(--c1); background:#FFFFFF; border:1px solid var(--border);}
-.filtros-botao:hover{background:#F4EFF8; border-color:var(--c1);}
-.filtros-botao[aria-expanded="true"]{background:var(--c1); color:#FFFFFF; border-color:var(--c1);}
-.filtros-botao:focus-visible{outline:2px solid var(--c2); outline-offset:2px;}
+.filter-bar .filter-clear, .filter-clear{align-self:center; margin-left:auto; padding:2px 0; border:0; border-radius:0; background:none; color:var(--c1);
+  font:700 14.5px/1.2 'Plus Jakarta Sans', system-ui, sans-serif; text-decoration:underline; text-underline-offset:3px; cursor:pointer;}
+.filter-bar .filter-clear:hover, .filter-clear:hover{background:none; color:var(--c2);}
+/* filtros de tabela (projeto gráfico): link "Filtros" com o ícone antes do nome, à direita, logo antes da tabela;
+   à esquerda, a contagem/fonte dos dados e, com a caixa oculta, o resumo dos filtros em uso. "Limpar filtros" é link. */
+.filtros-cab{display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px 18px; margin:0 0 12px;}
+.filtros-cab > .result-count{margin:0 auto 0 0; flex:1 1 320px;}
+.filtros-cab > .filtros-resumo{margin-left:auto; text-align:right;}
+.filtros-cab > .result-count + .filtros-resumo{margin-left:0;}
+.filtros-botao{display:inline-flex; align-items:center; gap:7px; padding:2px 0; border:0; background:none; cursor:pointer;
+  font:700 14.5px/1.2 'Plus Jakarta Sans', system-ui, sans-serif; color:var(--c1); text-decoration:underline; text-underline-offset:3px;}
+.filtros-botao svg{flex:none;}
+.filtros-botao:hover{color:var(--c2);}
+.filtros-botao[aria-expanded="true"]{color:var(--c2);}
+.filtros-botao:focus-visible{outline:2px solid var(--c2); outline-offset:2px; border-radius:2px;}
 .filtros-n{display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:20px; padding:0 6px; border-radius:999px;
   font-size:12px; font-weight:700; background:var(--c2); color:#FFFFFF;}
 .filtros-n[hidden]{display:none;}

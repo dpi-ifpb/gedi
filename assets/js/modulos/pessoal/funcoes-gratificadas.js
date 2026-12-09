@@ -14,9 +14,6 @@ function uoRaizDoSetor(sigla){
   return atual || null;
 }
 
-function nomeUnidadeCurto(nome){
-  return nome.replace(/^Campus\s+/i, '');
-}
 
 function listaUOsComTipologia(){
   return SETORES_DATA
@@ -377,7 +374,7 @@ function renderFuncoesRanking(el){
     return { ...l, peso };
   }).filter(l => l.peso > 0).sort((a,b) => b.peso - a.peso);
 
-  const labels = linhas.map(l => l.setor.eh_uo ? l.setor.nome.replace('Campus ', '') : l.setor.sigla);
+  const labels = linhas.map(l => l.setor.eh_uo ? nomeUnidadeCurto(l.setor.nome) : l.setor.sigla);
   const datasets = categorias.map(c => ({
     label: c,
     data: linhas.map(l => l.contagem[c] || 0),
@@ -468,7 +465,7 @@ function renderFuncoesGrafico(el){
       const totalOcupado = dados ? categorias.reduce((s,c) => s + (dados.contagem[c]||0), 0) : 0;
       const totalPermitido = tip ? categorias.reduce((s,c) => s + (tip[c.toLowerCase()]||0), 0) : null;
       if(!dados && totalPermitido === null) return;
-      labels.push(u.nome.replace('Campus ', ''));
+      labels.push(nomeUnidadeCurto(u.nome));
       ocupadas.push(totalOcupado);
       permitidas.push(totalPermitido || 0);
     });

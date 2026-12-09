@@ -169,8 +169,8 @@
   .multiselect{position:relative; min-width:200px;}
   .multiselect-trigger{
     width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px;
-    font-family:'Plus Jakarta Sans'; font-size:14.5px; color:var(--ink); background:var(--surface);
-    border:1px solid var(--border); border-radius:8px; padding:9px 12px; cursor:pointer; text-align:left;
+    font-family:'Plus Jakarta Sans', system-ui, sans-serif; font-size:14px; color:var(--ink); background:var(--surface);
+    border:1px solid var(--border); border-radius:9px; padding:8px 10px; min-height:38px; cursor:pointer; text-align:left;
   }
   .multiselect-trigger:hover{border-color:var(--c1);}
   .multiselect-arrow{color:var(--ink-soft); font-size:12px; transition:transform .15s ease;}

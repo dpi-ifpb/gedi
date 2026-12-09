@@ -3,7 +3,7 @@ function renderExtraTable(){
   const cols = ['v2624','distJan','p4Recomp','p4Todos'];
   const rows = EXTRA_ORC_DATA.map(u => `
     <tr>
-      <td>${u.unidade}</td>
+      <td>${nomeUnidadeCurto(u.unidade)}</td>
       ${cols.map(c => `<td class="num">${u[c] ? fmtBRLCell(u[c]) : '—'}</td>`).join('')}
     </tr>`).join('');
   const totals = cols.map(c => EXTRA_ORC_DATA.reduce((s,u)=>s+u[c],0));

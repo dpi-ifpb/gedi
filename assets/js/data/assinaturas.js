@@ -183,6 +183,16 @@ function nomeUnidade(codigo){
   const u = TABELAS.unidades.find(x => x.codigo === codigo);
   return u ? u.nome : codigo;
 }
+// nomes de UG/UGR do Tesouro Gerencial nas tabelas: o nome curto da unidade do cadastro, quando há; senão o do relatório
+function nomeDaUG(ug, nomeTG){
+  const u = ug && TABELAS.unidades.find(x => x.ug === ug);
+  return u ? u.nome : (nomeTG || ug || '');
+}
+function nomeDaUGR(ugr, nomeTG){
+  const r = ugr && TABELAS.ugrs.find(x => x.codigo === ugr);
+  if(r && r.tipo === 'unidade' && r.unidade) return nomeUnidade(r.unidade);
+  return nomeTG || ugr || '';
+}
 function codigoOrigem(sigla){
   const o = TABELAS.origens.find(x => x.sigla === sigla);
   return o ? o.codigo : null;

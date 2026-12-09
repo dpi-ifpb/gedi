@@ -16,7 +16,11 @@
   .panel-pad{padding:24px 26px;}
 
   /* Table */
-  table{width:100%; border-collapse:separate; border-spacing:0; font-size:14.5px;}
+  /* tabelas (projeto gráfico): células em 15,5px em todas as tabelas; sem bordas; o cabeçalho pinta a linha inteira
+     (sem frestas claras entre as colunas) */
+  table{width:100%; border-collapse:separate; border-spacing:0; font-size:15.5px;}
+  table td, table th{border:0;}
+  thead tr{background:var(--c1);}
   thead th{
     text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.4px;
     color:#EDE6F5; font-weight:600; padding:12px 26px;
@@ -67,7 +71,7 @@
 
   /* Tabela pivô (Totais) */
   .pivot-wrap{overflow-x:auto; overflow-y:clip;}
-  .pivot-table{border-collapse:separate; border-spacing:0; font-size:14px; white-space:nowrap;}
+  .pivot-table{border-collapse:separate; border-spacing:0; font-size:15.5px; white-space:nowrap;}
   .pivot-table th, .pivot-table td{border:none; padding:9px 14px;}
   .pivot-th{text-align:center; font-size:11.5px; text-transform:uppercase; letter-spacing:.4px; font-weight:600; color:#EDE6F5; background:var(--c1); position:sticky; z-index:5; height:36px; box-sizing:border-box; vertical-align:middle;}
   .pivot-th.group-origem{background:#5B3B99; font-size:12.5px;}
@@ -96,7 +100,7 @@
   }
 
   /* Tabela de indicadores RFEPCT / PNP */
-  .rfepct-table{border-collapse:separate; border-spacing:0; font-size:14.5px; width:100%;}
+  .rfepct-table{border-collapse:separate; border-spacing:0; font-size:15.5px; width:100%;}
   .rfepct-table th, .rfepct-table td{padding:10px 18px;}
   .rfepct-table thead th{height:38px; box-sizing:border-box; vertical-align:middle;}
   .rfepct-table tbody td.num{text-align:center;}

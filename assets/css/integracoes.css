@@ -41,7 +41,7 @@
 .ig-det{margin-top:10px; border:1px solid var(--border); border-radius:12px; overflow:hidden;}
 .ig-det summary{padding:12px 16px; cursor:pointer; font-weight:600; background:#FBF7F4;}
 .ig-det .panel{border-radius:0;}
-.ig-amostra table{font-size:13.5px;}
+.ig-amostra table{font-size:15.5px;}
 .ig-antes td{color:#6B5F69;}
 .ig-botoes{display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top:18px;}
 
@@ -103,7 +103,7 @@
 .pan-barra{height:8px; min-width:90px; border-radius:999px; background:var(--gf-trilho); overflow:hidden;}
 .pan-barra i{display:block; height:100%; background:var(--gf-ok);}
 .pan-barra i.alerta{background:#C27A2C;} .pan-barra i.ruim{background:#9A2E1E;}
-.pan-setor td{color:#5E5160; font-size:13.5px;}
+.pan-setor td{color:#5E5160;}
 .pan-falta{margin-top:26px;}
 
 /* execuções */
@@ -175,7 +175,7 @@
 .pan-cod{font-family:'JetBrains Mono', ui-monospace, monospace; font-size:14px; font-weight:600; color:var(--c1); background:var(--surface);
   border:1px solid var(--border); border-radius:8px; padding:6px 10px; min-height:36px; cursor:pointer;}
 .pan-cod:hover, .pan-cod:focus-visible{border-color:var(--c2); color:var(--c2);}
-.pan-unidades th.pan-th-grupo{border-bottom:1px solid rgba(255,255,255,.25);}
+
 .pan-dest td:first-child{min-width:200px;}
 
 /* popup da ação: mesmo desenho da tela de entrada (faixa creme, rótulo em monoespaçada, título forte) */
@@ -214,7 +214,7 @@
 .pan-outros-filtro{align-items:flex-end;}
 .pan-outros-filtro .result-count{margin:0 0 10px auto;}
 #panOutrosTabela tbody tr[hidden]{display:none;}
-.pan-unidades th.pan-col-fim, .pan-unidades td.pan-col-fim{border-right:1px solid var(--border);}
+
 .pan-ua tr.pan-ok td{color:#6B5F69;}
 
 
@@ -288,7 +288,8 @@
 
 /* Créditos: tabela por mês (rola na horizontal em telas estreitas) */
 .ig-rolagem{overflow-x:auto;}
-.ig-meses th, .ig-meses td{white-space:nowrap; font-size:13px; padding-left:10px; padding-right:10px;}
+.ig-meses th, .ig-meses td{white-space:nowrap; padding-left:10px; padding-right:10px;}
+.ig-meses thead th{font-size:12px;}
 .ig-meses tbody th{position:sticky; left:0; z-index:1; background:inherit; text-align:left; font-weight:600;}
 .ig-meses tfoot td{text-align:right;}
 .ig-meses tfoot td.ig-meses-rot{position:sticky; left:0; z-index:1; text-align:left;}
@@ -298,7 +299,7 @@
 .ig-meses td{font-variant-numeric:tabular-nums;}
 .ig-meses td.ig-mes-sel{background:#F4EFF8;}
 /* Receitas por Unidade */
-.ru-tabela td, .ru-tabela th{white-space:nowrap; font-size:13.5px; padding-left:12px; padding-right:12px;}
+.ru-tabela td, .ru-tabela th{white-space:nowrap; padding-left:12px; padding-right:12px;}
 .ru-tabela td{font-variant-numeric:tabular-nums;}
 .ru-tabela td:first-child{white-space:normal; min-width:180px; max-width:250px;}
 .ru-mais{color:#1F7A4D;}

@@ -12,7 +12,7 @@
 <script>
 /* Versão desta publicação. Se o navegador estiver com arquivos antigos guardados (cache),
    o GEDI compara com versao.json (sempre buscado sem cache) e recarrega a página uma vez. */
-window.GEDI_VERSAO = '6.18.1';
+window.GEDI_VERSAO = '6.19.0';
 (function(){
   const hashInicial = location.hash;
   try{
@@ -26,14 +26,14 @@ window.GEDI_VERSAO = '6.18.1';
   } catch(e){}
 })();
 </script>
-<link rel="stylesheet" href="assets/css/base.css?v=6.18.1">
-<link rel="stylesheet" href="assets/css/tables.css?v=6.18.1">
-<link rel="stylesheet" href="assets/css/modal.css?v=6.18.1">
-<link rel="stylesheet" href="assets/css/auth.css?v=6.18.1">
-<link rel="stylesheet" href="assets/css/cadastros.css?v=6.18.1">
-<link rel="stylesheet" href="assets/css/layout.css?v=6.18.1">
-<link rel="stylesheet" href="assets/css/integracoes.css?v=6.18.1">
-<link rel="stylesheet" href="assets/css/obras.css?v=6.18.1">
+<link rel="stylesheet" href="assets/css/base.css?v=6.19.0">
+<link rel="stylesheet" href="assets/css/tables.css?v=6.19.0">
+<link rel="stylesheet" href="assets/css/modal.css?v=6.19.0">
+<link rel="stylesheet" href="assets/css/auth.css?v=6.19.0">
+<link rel="stylesheet" href="assets/css/cadastros.css?v=6.19.0">
+<link rel="stylesheet" href="assets/css/layout.css?v=6.19.0">
+<link rel="stylesheet" href="assets/css/integracoes.css?v=6.19.0">
+<link rel="stylesheet" href="assets/css/obras.css?v=6.19.0">
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -121,7 +121,6 @@ window.GEDI_VERSAO = '6.18.1';
         <div class="topbar">
       <div class="topbar-left">
         <h1>Totais de Despesas</h1>
-        <p>Somente despesas deferidas e ativas.</p>
       </div>
       <div class="topbar-right">
         <div class="update-pill" id="updatePillTotais">Carregando…</div>
@@ -204,7 +203,6 @@ window.GEDI_VERSAO = '6.18.1';
         <div class="topbar">
       <div class="topbar-left">
         <h1>Estrutura Organizacional</h1>
-        <p>Clique numa unidade pra ver os servidores em exercício nela. Base atual: apenas exercício SUAP.</p>
       </div>
       <div class="topbar-right">
         <div class="view-toggle" id="estruturaViewToggle">
@@ -241,7 +239,6 @@ window.GEDI_VERSAO = '6.18.1';
         <div class="topbar">
       <div class="topbar-left">
         <h1>Base</h1>
-        <p>Indicadores usados na composição da Matriz Orçamentária vigente (2026) — não é série histórica.</p>
       </div>
       <div class="topbar-right">
         <button type="button" class="info-btn" onclick="openNotesModal('indicadores')" title="Sobre estes indicadores">ⓘ</button>
@@ -256,7 +253,6 @@ window.GEDI_VERSAO = '6.18.1';
         <div class="topbar">
       <div class="topbar-left">
         <h1>Série Histórica</h1>
-        <p>Indicadores acadêmicos, base PNP, 2020 a 2025 — cada indicador tem sua própria série por unidade.</p>
       </div>
       <div class="topbar-right">
         <button type="button" class="info-btn" onclick="openNotesModal('historico')" title="Sobre estes indicadores">ⓘ</button>
@@ -309,7 +305,6 @@ window.GEDI_VERSAO = '6.18.1';
   <div id="page-painelOrc" style="display:none;">
     <div class="topbar"><div class="topbar-left">
       <h1>Painel do Orçamento</h1>
-      <p>Receita prevista e recebida frente à despesa deferida, empenhada e paga.</p>
     </div></div>
     <div class="content" id="contentPainelOrc"></div>
   </div>
@@ -317,7 +312,6 @@ window.GEDI_VERSAO = '6.18.1';
     <div class="topbar">
       <div class="topbar-left">
         <h1>Receitas</h1>
-        <p>Previsão orçamentária (ex.: LOA de cada unidade) e receitas que chegam ao longo do ano.</p>
       </div>
       <div class="topbar-right"><button class="acao-btn" id="btnNovaReceita" onclick="abrirFormReceita()" style="display:none;">+ Lançar receita</button></div>
     </div>
@@ -327,7 +321,6 @@ window.GEDI_VERSAO = '6.18.1';
     <div class="topbar">
       <div class="topbar-left">
         <h1>Transferências</h1>
-        <p>Automáticas (despesa bancada pela Reitoria), repasses entre unidades e trocas orçamentárias. Realizadas pelas NCs do Tesouro Gerencial.</p>
       </div>
       <div class="topbar-right">
         <button class="acao-btn secundario" id="btnNovaTroca" onclick="abrirFormTransferencia('troca')" style="display:none;">+ Troca orçamentária</button>
@@ -352,7 +345,6 @@ window.GEDI_VERSAO = '6.18.1';
     <div class="topbar">
       <div class="topbar-left">
         <h1>Peça Orçamentária</h1>
-        <p>A distribuição do crédito do exercício entre as unidades, em versões: proposta (PLOA), aprovada (LOA) e ajustes ao longo do ano.</p>
       </div>
     </div>
     <div class="content" id="contentPeca"></div>
@@ -363,7 +355,6 @@ window.GEDI_VERSAO = '6.18.1';
     <div class="topbar">
       <div class="topbar-left">
         <h1>Tesouro Gerencial</h1>
-        <p>Importação dos relatórios de dotações, créditos e execução: o que chegou, quando e o que mudou. Os dados ficam em Orçamento → Dotações, Créditos, Execuções e Empenhos.</p>
       </div>
     </div>
     <div class="content" id="contentIntegracoes"></div>
@@ -373,28 +364,24 @@ window.GEDI_VERSAO = '6.18.1';
   <div id="page-dotacoes" style="display:none;">
     <div class="topbar"><div class="topbar-left">
       <h1>Dotações</h1>
-      <p>O orçamento do IFPB no exercício (LOA e créditos adicionais), por ação, plano orçamentário e resultado primário, com a linha do tempo dos movimentos.</p>
     </div></div>
     <div class="content" id="contentDotacoes"></div>
   </div>
   <div id="page-creditos" style="display:none;">
     <div class="topbar"><div class="topbar-left">
       <h1>Créditos</h1>
-      <p>As notas de crédito: provisões e destaques recebidos e concedidos por UG executora.</p>
     </div></div>
     <div class="content" id="contentCreditos"></div>
   </div>
   <div id="page-execucoes" style="display:none;">
     <div class="topbar"><div class="topbar-left">
       <h1>Execuções</h1>
-      <p>Empenhado, liquidado e pago do exercício e restos a pagar, por unidade ou setor.</p>
     </div></div>
     <div class="content" id="contentExecucoes"></div>
   </div>
   <div id="page-balanco" style="display:none;">
     <div class="topbar"><div class="topbar-left">
       <h1>Balanço</h1>
-      <p>O que cada unidade recebeu e entregou no exercício — em crédito e em execução feita por outra unidade em benefício dela —, comparado com o previsto na LOA.</p>
     </div></div>
     <div class="content" id="contentBalanco"></div>
   </div>
@@ -411,7 +398,6 @@ window.GEDI_VERSAO = '6.18.1';
     <div class="topbar">
       <div class="topbar-left">
         <h1>Demandas</h1>
-        <p>Do registro à execução: análise, ajuste, priorização (gera o ID), recurso, empenho e pagamento.</p>
       </div>
       <div class="topbar-right">
         <button class="acao-btn secundario" id="btnImportarDespesas" onclick="abrirImportacao()" style="display:none;">Importar</button>
@@ -426,7 +412,6 @@ window.GEDI_VERSAO = '6.18.1';
     <div class="topbar">
       <div class="topbar-left">
         <h1>Cadastros</h1>
-        <p>Unidades, origens, ações do orçamento, financiadores e posições das unidades no ID das despesas.</p>
       </div>
     </div>
     <div class="content" id="contentTabelas"></div>
@@ -437,7 +422,6 @@ window.GEDI_VERSAO = '6.18.1';
     <div class="topbar">
       <div class="topbar-left">
         <h1>Histórico de alterações</h1>
-        <p>Quem fez cada gravação, quando e o que mudou, por entidade. Esta página não aparece no menu: acesse pelo endereço terminado em #auditoria.</p>
       </div>
     </div>
     <div class="content" id="contentAuditoria"></div>
@@ -448,7 +432,6 @@ window.GEDI_VERSAO = '6.18.1';
     <div class="topbar">
       <div class="topbar-left">
         <h1>Usuários</h1>
-        <p>Quem acessa o GEDI e com quais perfis. O login é feito com a conta Google institucional.</p>
       </div>
       <div class="topbar-right">
         <button class="acao-btn" onclick="abrirFormUsuario()">+ Novo usuário</button>
@@ -463,7 +446,6 @@ window.GEDI_VERSAO = '6.18.1';
     <div class="topbar">
       <div class="topbar-left">
         <h1>Perguntas frequentes</h1>
-        <p>Como funciona cada parte do GEDI. Busque por palavra ou escolha uma seção; aparecem só as seções das telas que você acessa.</p>
       </div>
     </div>
     <div class="content" id="contentAjuda"></div>
@@ -489,7 +471,6 @@ window.GEDI_VERSAO = '6.18.1';
     <div class="topbar">
       <div class="topbar-left">
         <h1>ObrasGov</h1>
-        <p>Obras do IFPB na API pública do ObrasGov: o que chegou, quando e o que mudou.</p>
       </div>
     </div>
     <div class="content" id="contentObrasGov"></div>
@@ -567,56 +548,56 @@ window.GEDI_VERSAO = '6.18.1';
 
 </div><!-- /#appRoot -->
 
-<script src="assets/js/data/firebase-config.js?v=6.18.1"></script>
-<script src="assets/js/data/firebase-data-loader.js?v=6.18.1"></script>
-<script src="assets/js/nucleo/auth.js?v=6.18.1"></script>
-<script src="assets/js/nucleo/config.js?v=6.18.1"></script>
-<script src="assets/js/nucleo/utils.js?v=6.18.1"></script>
-<script src="assets/js/data/repo.js?v=6.18.1"></script>
-<script src="assets/js/data/assinaturas.js?v=6.18.1"></script>
-<script src="assets/js/data/live-loaders.js?v=6.18.1"></script>
-<script src="assets/js/modulos/orcamento/totais.js?v=6.18.1"></script>
-<script src="assets/js/modulos/orcamento/detalhamento.js?v=6.18.1"></script>
-<script src="assets/js/modulos/orcamento/nova-dist-custeio.js?v=6.18.1"></script>
-<script src="assets/js/modulos/orcamento/formacao-orcamento.js?v=6.18.1"></script>
-<script src="assets/js/modulos/pessoal/estrutura-organizacional.js?v=6.18.1"></script>
-<script src="assets/js/modulos/pessoal/funcoes-gratificadas.js?v=6.18.1"></script>
-<script src="assets/js/modulos/indicadores/indicadores.js?v=6.18.1"></script>
-<script src="assets/js/modulos/indicadores/indicadores-historico.js?v=6.18.1"></script>
-<script src="assets/js/modulos/analises/simulador-qe.js?v=6.18.1"></script>
-<script src="assets/js/modulos/analises/simulador-funcionamento.js?v=6.18.1"></script>
-<script src="assets/js/modulos/analises/analise-pares.js?v=6.18.1"></script>
-<script src="assets/js/nucleo/formularios.js?v=6.18.1"></script>
-<script src="assets/js/modulos/orcamento/despesas.js?v=6.18.1"></script>
-<script src="assets/js/modulos/orcamento/orcamento.js?v=6.18.1"></script>
-<script src="assets/js/modulos/administracao/administracao.js?v=6.18.1"></script>
-<script src="assets/js/modulos/administracao/dados-basicos.js?v=6.18.1"></script>
-<script src="assets/js/modulos/administracao/auditoria.js?v=6.18.1"></script>
+<script src="assets/js/data/firebase-config.js?v=6.19.0"></script>
+<script src="assets/js/data/firebase-data-loader.js?v=6.19.0"></script>
+<script src="assets/js/nucleo/auth.js?v=6.19.0"></script>
+<script src="assets/js/nucleo/config.js?v=6.19.0"></script>
+<script src="assets/js/nucleo/utils.js?v=6.19.0"></script>
+<script src="assets/js/data/repo.js?v=6.19.0"></script>
+<script src="assets/js/data/assinaturas.js?v=6.19.0"></script>
+<script src="assets/js/data/live-loaders.js?v=6.19.0"></script>
+<script src="assets/js/modulos/orcamento/totais.js?v=6.19.0"></script>
+<script src="assets/js/modulos/orcamento/detalhamento.js?v=6.19.0"></script>
+<script src="assets/js/modulos/orcamento/nova-dist-custeio.js?v=6.19.0"></script>
+<script src="assets/js/modulos/orcamento/formacao-orcamento.js?v=6.19.0"></script>
+<script src="assets/js/modulos/pessoal/estrutura-organizacional.js?v=6.19.0"></script>
+<script src="assets/js/modulos/pessoal/funcoes-gratificadas.js?v=6.19.0"></script>
+<script src="assets/js/modulos/indicadores/indicadores.js?v=6.19.0"></script>
+<script src="assets/js/modulos/indicadores/indicadores-historico.js?v=6.19.0"></script>
+<script src="assets/js/modulos/analises/simulador-qe.js?v=6.19.0"></script>
+<script src="assets/js/modulos/analises/simulador-funcionamento.js?v=6.19.0"></script>
+<script src="assets/js/modulos/analises/analise-pares.js?v=6.19.0"></script>
+<script src="assets/js/nucleo/formularios.js?v=6.19.0"></script>
+<script src="assets/js/modulos/orcamento/despesas.js?v=6.19.0"></script>
+<script src="assets/js/modulos/orcamento/orcamento.js?v=6.19.0"></script>
+<script src="assets/js/modulos/administracao/administracao.js?v=6.19.0"></script>
+<script src="assets/js/modulos/administracao/dados-basicos.js?v=6.19.0"></script>
+<script src="assets/js/modulos/administracao/auditoria.js?v=6.19.0"></script>
 <!-- MVC: modelo (regras e cálculos) → visão (HTML) → controle (estado da tela e eventos) -->
-<script src="assets/js/lib/fflate.min.js?v=6.18.1"></script>
-<script src="assets/js/modelo/tg-leitor.js?v=6.18.1"></script>
-<script src="assets/js/modelo/integracoes.js?v=6.18.1"></script>
-<script src="assets/js/modelo/importacao.js?v=6.18.1"></script>
-<script src="assets/js/modelo/peca.js?v=6.18.1"></script>
-<script src="assets/js/modelo/panorama.js?v=6.18.1"></script>
-<script src="assets/js/modelo/balanco.js?v=6.18.1"></script>
-<script src="assets/js/modelo/obras.js?v=6.18.1"></script>
-<script src="assets/js/visao/comum.js?v=6.18.1"></script>
-<script src="assets/js/visao/integracoes.js?v=6.18.1"></script>
-<script src="assets/js/visao/integracoes-como.js?v=6.18.1"></script>
-<script src="assets/js/visao/peca.js?v=6.18.1"></script>
-<script src="assets/js/visao/panorama.js?v=6.18.1"></script>
-<script src="assets/js/visao/obras.js?v=6.18.1"></script>
-<script src="assets/js/controle/exercicio.js?v=6.18.1"></script>
-<script src="assets/js/controle/integracoes.js?v=6.18.1"></script>
-<script src="assets/js/controle/peca.js?v=6.18.1"></script>
-<script src="assets/js/controle/panorama.js?v=6.18.1"></script>
-<script src="assets/js/controle/obras.js?v=6.18.1"></script>
-<script src="assets/js/modulos/ajuda/perguntas.js?v=6.18.1"></script>
-<script src="assets/js/modulos/ajuda/ajuda.js?v=6.18.1"></script>
-<script src="assets/js/nucleo/app.js?v=6.18.1"></script>
-<script src="assets/js/nucleo/filtros.js?v=6.18.1"></script>
-<script src="assets/js/nucleo/ordenacao.js?v=6.18.1"></script>
-<script src="assets/js/nucleo/vigia.js?v=6.18.1"></script>
+<script src="assets/js/lib/fflate.min.js?v=6.19.0"></script>
+<script src="assets/js/modelo/tg-leitor.js?v=6.19.0"></script>
+<script src="assets/js/modelo/integracoes.js?v=6.19.0"></script>
+<script src="assets/js/modelo/importacao.js?v=6.19.0"></script>
+<script src="assets/js/modelo/peca.js?v=6.19.0"></script>
+<script src="assets/js/modelo/panorama.js?v=6.19.0"></script>
+<script src="assets/js/modelo/balanco.js?v=6.19.0"></script>
+<script src="assets/js/modelo/obras.js?v=6.19.0"></script>
+<script src="assets/js/visao/comum.js?v=6.19.0"></script>
+<script src="assets/js/visao/integracoes.js?v=6.19.0"></script>
+<script src="assets/js/visao/integracoes-como.js?v=6.19.0"></script>
+<script src="assets/js/visao/peca.js?v=6.19.0"></script>
+<script src="assets/js/visao/panorama.js?v=6.19.0"></script>
+<script src="assets/js/visao/obras.js?v=6.19.0"></script>
+<script src="assets/js/controle/exercicio.js?v=6.19.0"></script>
+<script src="assets/js/controle/integracoes.js?v=6.19.0"></script>
+<script src="assets/js/controle/peca.js?v=6.19.0"></script>
+<script src="assets/js/controle/panorama.js?v=6.19.0"></script>
+<script src="assets/js/controle/obras.js?v=6.19.0"></script>
+<script src="assets/js/modulos/ajuda/perguntas.js?v=6.19.0"></script>
+<script src="assets/js/modulos/ajuda/ajuda.js?v=6.19.0"></script>
+<script src="assets/js/nucleo/app.js?v=6.19.0"></script>
+<script src="assets/js/nucleo/filtros.js?v=6.19.0"></script>
+<script src="assets/js/nucleo/ordenacao.js?v=6.19.0"></script>
+<script src="assets/js/nucleo/vigia.js?v=6.19.0"></script>
 </body>
 </html>

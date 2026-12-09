@@ -121,7 +121,7 @@ function tabelaAmostra(tipo, itens, alterada){
       ? '<th>Dia</th><th>Documento</th><th>UG executora</th><th>Ação · PO · RP</th><th>Conta</th><th class="num th-center">Valor</th>'
       : '<th>Dia</th><th>Evento</th><th>Ação · PO · RP</th><th class="num th-center">Inicial</th><th class="num th-center">Suplementar</th><th class="num th-center">Canc./reman.</th><th class="num th-center">Indisponível</th>';
     linha = l => tipo === 'nc'
-      ? `<td>${igData(l.dia)}</td><td class="mono">${escapeHtml(l.documento)}</td><td>${escapeHtml(l.ugNome || l.ug)}</td><td>${escapeHtml(`${l.acao} · ${l.po} · RP ${l.rp}`)}</td><td>${escapeHtml(l.contaNome || l.conta)}</td><td class="num">${fmtBRLCell(l.valor)}</td>`
+      ? `<td>${igData(l.dia)}</td><td class="mono">${escapeHtml(l.documento)}</td><td>${escapeHtml(nomeDaUG(l.ug, l.ugNome))}</td><td>${escapeHtml(`${l.acao} · ${l.po} · RP ${l.rp}`)}</td><td>${escapeHtml(l.contaNome || l.conta)}</td><td class="num">${fmtBRLCell(l.valor)}</td>`
       : `<td>${igData(l.dia)}</td><td>${escapeHtml(`${l.evento} ${l.eventoNome}`)}</td><td>${escapeHtml(`${l.acao} · ${l.po} · RP ${l.rp}`)}</td><td class="num">${igCel(l.inicial)}</td><td class="num">${igCel(l.suplementar)}</td><td class="num">${igCel(l.cancelada)}</td><td class="num">${igCel(l.indisponivel)}</td>`;
   }
   return `<div class="panel ig-amostra"><table><thead><tr>${alterada ? '<th></th>' : ''}${cab}</tr></thead><tbody>${lista.map(x => alterada
@@ -250,7 +250,7 @@ function htmlAbaNC(vm){
     <div class="panel"><table class="ig-ugs">
       <thead><tr><th>UG executora</th><th class="num th-center">Provisão recebida</th><th class="num th-center">Destaque recebido</th><th class="num th-center">Concedido</th><th class="num th-center">Crédito líquido</th><th class="num th-center">NCs</th></tr></thead>
       <tbody>${m.porUG.map(u => `<tr class="clicavel${u.chave === f.ug ? ' sel' : ''}" tabindex="0" onclick="igAlternar('nc', 'ug', '${u.chave}')" onkeydown="if(event.key==='Enter') this.click()">
-        <td><b>${escapeHtml(u.ugrNome && u.ugr ? `${u.ugNome} · ${u.ugrNome}` : (u.ugNome || u.ug))}</b><div class="fase-pct" style="font-family:inherit;">${escapeHtml(u.rotulo)}</div></td>
+        <td><b>${escapeHtml(u.ugrNome && u.ugr ? `${nomeDaUG(u.ug, u.ugNome)} · ${nomeDaUGR(u.ugr, u.ugrNome)}` : nomeDaUG(u.ug, u.ugNome))}</b><div class="fase-pct" style="font-family:inherit;">${escapeHtml(u.rotulo)}</div></td>
         <td class="num">${igCel(u.provisaoRecebida)}</td><td class="num">${igCel(u.destaqueRecebido)}</td>
         <td class="num">${igCel(u.provisaoConcedida + u.destaqueConcedido)}</td>
         <td class="num"><b>${fmtBRLCell(u.liquido)}</b></td><td class="num">${igNum(u.documentos)}</td></tr>`).join('')}</tbody>
@@ -268,14 +268,14 @@ function htmlAbaNC(vm){
     </table></div>
     <p class="form-nota ig-nota">Crédito líquido = o que a UG recebeu menos o que concedeu, pela UG Executora de cada lançamento. Entre UGs do IFPB a soma se anula; o total é o que veio de outros órgãos. A Reitoria fica negativa porque a dotação dela chega pela LOA (tela Dotações), e não por nota de crédito.</p>
     ${ugSel ? `
-    <h3 class="ig-h3 ig-sec" id="igDocs">Notas de crédito de ${escapeHtml(ugSel.ugNome || ugSel.ug)}</h3>
+    <h3 class="ig-h3 ig-sec" id="igDocs">Notas de crédito de ${escapeHtml(nomeDaUG(ugSel.ug, ugSel.ugNome))}</h3>
     <div class="result-count">${igNum(m.docs.length)} lançamento(s) · <a href="#" onclick="igFiltro('nc', 'ug', ''); return false;">fechar</a></div>
     <div class="panel"><table class="ig-docs">
       <thead><tr><th>Dia</th><th>Documento</th><th>De → para</th><th>Ação · PO · RP</th><th class="num th-center">Valor para a UG</th><th>Observação</th></tr></thead>
       <tbody>${m.docs.slice(0, 400).map(l => `<tr>
         <td>${igData(l.dia)}</td>
         <td class="mono">${escapeHtml(l.documento.slice(11))}<div class="fase-pct">${escapeHtml(TG.ehDestaque(l.conta) ? 'destaque' : 'provisão')} ${TG.ehRecebido(l.conta) ? 'recebida' : 'concedida'}${TG.ehOutroOrgao(l) ? ` · UO ${escapeHtml(l.uo || '')}` : ''}</div></td>
-        <td>${escapeHtml(l.ugEmitenteNome || l.ugEmitente)} → ${escapeHtml(l.ugFavorecidaNome || l.ugFavorecida)}</td>
+        <td>${escapeHtml(nomeDaUG(l.ugEmitente, l.ugEmitenteNome))} → ${escapeHtml(nomeDaUG(l.ugFavorecida, l.ugFavorecidaNome))}</td>
         <td class="mono">${escapeHtml(`${l.acao} · ${l.po} · RP ${l.rp}`)}<div class="fase-pct">${escapeHtml(l.natureza)}</div></td>
         <td class="num">${fmtBRLCell(TG.ehRecebido(l.conta) ? l.valor : -l.valor)}</td>
         <td class="desc-cell ig-obs">${escapeHtml(l.observacao)}</td></tr>`).join('')}</tbody>
@@ -488,35 +488,28 @@ function htmlBalanco(vm){
   const { m, f, ano, vNc, vEx, vDot, sistemico } = vm, t = m.tot;
   const sinal = v => Math.abs(v) < 0.005 ? '<span class="muted">—</span>' : `<span class="${v < 0 ? 'ru-menos' : 'ru-mais'}">${v > 0 ? '+' : ''}${igValor(v)}</span>`;
   const traco = '<span class="muted">—</span>';
-  const sub = r => {
-    const p = r.partes, partes = [];
-    if(r.u.codigo === 'RE' && p.dotacao) partes.push('dotação do IFPB');
-    if(!r.u.ug) partes.push(`sem UG · executada por ${escapeHtml(nomeUnidade(r.u.administradaPor || 'RE'))}`);
-    else partes.push(`UG ${escapeHtml(r.u.ug)}`);
-    return partes.join(' · ');
-  };
-  const det = (v, rot) => Math.abs(v) >= 0.005 ? `<div class="fase-pct">${rot}: ${igValor(v)}</div>` : '';
+  const fonte = `${m.peca ? `Previsto: ${escapeHtml(m.peca.nome || PECA_TIPOS[m.peca.tipo] || 'peça')} (versão ${m.peca.numero})` : '<b>Sem peça orçamentária publicada:</b> o previsto fica em branco'} · créditos até ${igData(vNc.resumo.cobreAte)}${vEx ? ` · execução até ${igData(vEx.resumo.cobreAte)}` : ' · sem execução importada'}${vDot ? ` · dotação até ${igData(vDot.resumo.cobreAte)}` : ''} · valores em R$`;
+  const opAcoes = m.acoes.map(a => ({ value: a, label: `${escapeHtml(a)} · ${escapeHtml(descricaoAcao(a).slice(0, 60) || 'sem nome nos relatórios importados')}` }));
   return `
-    ${m.pendentes.length ? `<div class="aviso-caixa ru-pendentes"><b>${m.pendentes.length} demanda(s) com mais de uma unidade beneficiada sem a distribuição por unidade beneficiada.</b> A execução delas fica com quem executou até a distribuição ser informada.
-      ${planejaDemandas() ? `<button type="button" class="link-tabela" onclick="IG.aba = 'associacoes'; switchPage('integracoes')">Revisar em Demandas × empenhos →</button>` : ''}</div>` : ''}
+    <div class="aviso-box${m.peca ? ' discreto' : ''}"><span>${fonte}${!sistemico ? '<br>A linha da Reitoria precisa da dotação, que só aparece na visão sistêmica.' : ''}</span></div>
+    ${m.pendentes.length ? `<div class="aviso-box ru-pendentes"><span><b>${m.pendentes.length} demanda(s) com mais de uma unidade beneficiada sem a distribuição por unidade beneficiada.</b> A execução delas fica com quem executou até a distribuição ser informada.
+      ${planejaDemandas() ? `<button type="button" class="link-tabela" onclick="IG.aba = 'associacoes'; switchPage('integracoes')">Revisar em Demandas × empenhos →</button>` : ''}</span></div>` : ''}
     <div class="filter-bar">
       <div class="filter-field"><label for="igRuTipo">Tipo de receita</label><select id="igRuTipo" onchange="igFiltro('ru', 'tipo', this.value)">${Object.entries(TIPOS_RECEITA).map(([k, n]) => `<option value="${k}"${f.tipo === k ? ' selected' : ''}>${escapeHtml(n)}</option>`).join('')}</select></div>
-      <div class="filter-field"><label for="igRuAcao">Ação</label><select id="igRuAcao" onchange="igFiltro('ru', 'acao', this.value)"><option value="">Todas</option>${opcoesAcoes(m.acoes, f.acao)}</select></div>
+      <div class="filter-field"><label>Ações</label>${renderMultiSelect('igRuAcao', opAcoes, f.acoes, 'igRuAcao')}</div>
       <button type="button" class="filter-clear" onclick="igLimparBalanco()">Limpar filtros</button>
     </div>
-    <div class="result-count">${m.peca ? `Previsto: ${escapeHtml(m.peca.nome || PECA_TIPOS[m.peca.tipo] || 'peça')} (versão ${m.peca.numero})` : '<b>Sem peça orçamentária publicada:</b> o previsto fica em branco'} · créditos até ${igData(vNc.resumo.cobreAte)}${vEx ? ` · execução até ${igData(vEx.resumo.cobreAte)}` : ' · sem execução importada'}${vDot ? ` · dotação até ${igData(vDot.resumo.cobreAte)}` : ''} · valores em R$</div>
-    ${!sistemico ? '<p class="form-nota ig-nota">A linha da Reitoria precisa da dotação, que só aparece na visão sistêmica.</p>' : ''}
     <div class="panel ig-rolagem"><table class="ig-ugs ru-tabela">
       <thead><tr><th>Unidade</th><th class="num th-center">Previsto (LOA)</th><th class="num th-center">Recebido</th><th class="num th-center">Saiu</th>
         <th class="num th-center">Líquido</th><th class="num th-center">Diferença</th><th class="num th-center">Executado em benefício</th><th class="num th-center">% do líquido</th></tr></thead>
       <tbody>${m.linhas.map(r => `<tr>
-        <td><b>${escapeHtml(r.u.nome)}</b><div class="fase-pct" style="font-family:inherit;">${sub(r)}</div></td>
+        <td><b>${escapeHtml(r.u.nome)}</b></td>
         <td class="num">${r.previsto ? igValor(r.previsto) : traco}</td>
-        <td class="num">${igValor(r.recebido)}${det(r.partes.execPorOutras, 'executado por outras')}</td>
-        <td class="num">${r.saiu ? igValor(r.saiu) : traco}${det(r.partes.execParaOutras, 'executado para outras')}</td>
+        <td class="num">${igValor(r.recebido)}</td>
+        <td class="num">${r.saiu ? igValor(r.saiu) : traco}</td>
         <td class="num"><b>${igValor(r.liquido)}</b></td>
         <td class="num">${m.peca ? sinal(r.diferenca) : traco}</td>
-        <td class="num">${igValor(r.executado)}${det(r.semVinculo, 'sem demanda')}</td>
+        <td class="num">${igValor(r.executado)}</td>
         <td class="num">${r.liquido >= 0.005 ? `${Math.round(r.executado / r.liquido * 100)}%` : traco}</td></tr>`).join('')}</tbody>
       <tfoot><tr><td>Total</td><td class="num">${igValor(t.previsto)}</td><td class="num">${igValor(t.recebido)}</td><td class="num">${igValor(t.saiu)}</td>
         <td class="num">${igValor(t.liquido)}</td><td class="num">${m.peca ? igValor(t.diferenca) : '—'}</td><td class="num">${igValor(t.executado)}</td>

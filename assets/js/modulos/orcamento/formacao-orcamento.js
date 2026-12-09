@@ -68,7 +68,7 @@ function renderFormacaoTabela(){
 
   const rows = dados.map(u => `
     <tr${u.unidade==='Reitoria' ? ' style="background:#F3EDFA; font-weight:600;"' : ''}>
-      <td>${u.unidade}</td>
+      <td>${nomeUnidadeCurto(u.unidade)}</td>
       <td class="num">${fmtBRLCell(u.loa)}</td>
       <td class="num">${fmtBRLCell(u.efQualidade)}</td>
       <td class="num">${fmtBRLCell(u.reforcos)}</td>

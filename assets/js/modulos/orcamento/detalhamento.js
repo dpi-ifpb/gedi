@@ -111,7 +111,7 @@ function buildDetalheTable(){
 
   const rows = filtrados.map(it => `
     <tr>
-      <td>${it.unidade}</td>
+      <td>${nomeUnidadeCurto(it.unidade)}</td>
       <td class="desc-cell">${it.descricao}</td>
       <td><span class="badge ${origemBadgeClass(it.origem)}">${it.origem || '—'}</span></td>
       <td><span class="tipo-tag ${naturezaTagClass(it.natureza)}">${it.natureza || '—'}</span></td>
