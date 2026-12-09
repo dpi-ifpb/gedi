@@ -1,3 +1,22 @@
+# Atualização v6.19.0 · Padrão das tabelas, filtros como link e Balanço (09/12/2026)
+
+## 1 · GitHub
+Faça o Merge do pull request. Não há mudança nas regras do Firebase, no Apps Script nem nos dados.
+
+## O que mudou (vale para todo o GEDI)
+- **Telas sem descrição** depois do título.
+- **Filtros de tabela:** botão redondo só com o ícone, à direita, logo antes da tabela, com a contagem/fonte dos dados na mesma linha, à esquerda; **Limpar filtros** vira link, ao lado do último campo.
+- **Tabelas:** células em 15,5px (2px a mais) em todas; sem bordas, e sem a fresta clara entre as colunas do cabeçalho.
+- **Nome das unidades:** o nome curto do cadastro em todas as tabelas ("Areia", não "Campus Areia"), também nos nomes de UG/UGR dos relatórios do Tesouro Gerencial e das planilhas.
+
+## Balanço
+- A fonte dos dados ("Sem peça orçamentária publicada… · créditos até … · valores em R$") vira aviso no topo, no estilo do aviso de Cadastros.
+- Filtro **Ações do orçamento** como as unidades beneficiadas: busca por código ou nome e inclui várias, em etiquetas.
+- Sem os detalhes embaixo dos valores ("sem UG · executada por…", "executado por outras", "sem demanda"): as notas ao pé explicam as colunas.
+
+---
+
+
 # Atualização v6.18.1 · Importação automática do Tesouro Gerencial em branco (09/12/2026)
 
 ## 1 · GitHub

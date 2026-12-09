@@ -1,6 +1,7 @@
 /* ================= Caixas de filtros recolhíveis =================
- * Toda caixa de filtros (.filter-bar) ganha, acima dela, o botão "Filtros" (ícone de controles deslizantes),
- * que mostra ou oculta a caixa. A caixa começa oculta, a menos que já tenha algum filtro em uso — o caso de
+ * Toda caixa de filtros (.filter-bar) ganha, acima dela, o botão redondo só com o ícone de controles deslizantes
+ * (com o número de filtros em uso), à direita, logo antes da tabela, que mostra ou oculta a caixa. A linha de contagem/fonte dos dados que vem
+ * logo depois da caixa (.result-count) sobe para a mesma linha, à esquerda. "Limpar filtros" também é link. A caixa começa oculta, a menos que já tenha algum filtro em uso — o caso de
  * um filtro que vem da tela anterior (ex.: a origem do crédito ao abrir um detalhe do Panorama). Oculta, ela
  * mostra ao lado do botão o resumo dos filtros em uso. A escolha de mostrar ou ocultar vale enquanto a pessoa
  * estiver na tela; ao entrar de novo, volta ao padrão. Caixas que não são filtros (ex.: acrescentar coluna na
@@ -20,6 +21,12 @@ function filtrosEmUso(bar){
     const rot = (campo.querySelector('label') || {}).textContent || '';
     const sel = campo.querySelector('select'), txt = campo.querySelector('input[type="search"], input[type="text"], input:not([type])');
     const marcados = [...campo.querySelectorAll('.multiselect input[type="checkbox"]:checked')];
+    const combo = campo.querySelector('.combo-multi');
+    if(combo && typeof COMBOS !== 'undefined' && COMBOS[combo.id]){
+      const v = COMBOS[combo.id].valores;
+      if(v.length) usados.push({ rotulo: rot.trim(), valor: v.length <= 4 ? v.join(', ') : `${v.length} selecionadas` });
+      return;
+    }
     if(sel && !sel.disabled && sel.selectedIndex > 0) usados.push({ rotulo: rot.trim(), valor: sel.options[sel.selectedIndex].text.trim() });
     else if(txt && txt.value.trim()) usados.push({ rotulo: rot.trim(), valor: txt.value.trim() });
     else if(marcados.length) usados.push({ rotulo: rot.trim(), valor: marcados.length === 1 ? marcados[0].parentElement.textContent.trim() : `${marcados.length} selecionadas` });
@@ -58,8 +65,11 @@ function prepararFiltros(raiz){
     if(!bar.id) bar.id = 'filtros' + (++filtrosSeq);
     const cab = document.createElement('div');
     cab.className = 'filtros-cab';
-    cab.innerHTML = `<button type="button" class="filtros-botao" aria-controls="${bar.id}" onclick="alternarFiltros(this)">${ICONE_FILTROS}<span>Filtros</span><span class="filtros-n" hidden></span></button><span class="filtros-resumo"></span>`;
+    cab.innerHTML = `<span class="filtros-resumo"></span><button type="button" class="filtros-botao" aria-label="Filtros" aria-controls="${bar.id}" onclick="alternarFiltros(this)">${ICONE_FILTROS}<span class="filtros-n" hidden></span></button>`;
     bar.before(cab);
+    // a contagem/fonte dos dados logo depois da caixa vai para a mesma linha do link, à esquerda
+    const cont = bar.nextElementSibling;
+    if(cont && cont.classList.contains('result-count')) cab.prepend(cont);
     const escolha = FILTROS_ESCOLHA[chaveDaCaixa(bar)];
     bar.hidden = escolha === undefined ? !filtrosEmUso(bar).length : !escolha;
     desenharCabFiltros(bar);

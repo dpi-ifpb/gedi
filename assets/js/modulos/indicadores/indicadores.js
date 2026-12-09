@@ -55,7 +55,7 @@ function renderIndicadoresTabela(){
 
   const rows = dados.map(u => `
     <tr>
-      <td><span class="desc-link" data-unit="${escapeAttr(u.unidade)}">${u.unidade}</span></td>
+      <td><span class="desc-link" data-unit="${escapeAttr(u.unidade)}">${nomeUnidadeCurto(u.unidade)}</span></td>
       ${rfepctCell(u.rap)}
       ${rfepctCell(u.iea)}
       ${rfepctCell(u.tecnico)}

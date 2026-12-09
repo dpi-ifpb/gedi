@@ -16,7 +16,7 @@ const IG = {
   dot: { todas: false, acao: '', tipoTempo: '' },
   nc: { acao: '', rp: '', mes: '', ug: '', externos: true },
   ex: { todas: false, unidade: '', acao: '', busca: '', ne: '', situacao: '' },
-  ru: { tipo: '', acao: '' },   // Balanço
+  ru: { tipo: '', acoes: [] },   // Balanço (ações: várias)
   fila: [],              // arquivos escolhidos juntos, aguardando a vez
   confEx: null,          // conferência execuções × eventos já calculada
 };
@@ -139,7 +139,14 @@ async function igConferirAssoc(docId, ne){
   try { await Repo.despesas.conferirAssociacao(docId, ne, e.empenhado); mostrarToast('Valor do empenho conferido.'); }
   catch(err){ mostrarToast(traduzirErro(err), true); }
 }
-function igLimparBalanco(){ IG.ru = { tipo: '', acao: '' }; renderTelaTG(); }
+function igLimparBalanco(){ IG.ru = { tipo: '', acoes: [] }; renderTelaTG(); }
+// Balanço: ações incluídas/removidas na caixa de busca (como as unidades beneficiadas); depois do desenho,
+// o cursor volta à caixa para incluir outras
+function igRuAcoes(id){
+  IG.ru.acoes = (valorCombo(id) || []).slice().sort();
+  IG.ruAcoesAberta = true;
+  renderTelaTG();
+}
 // Balanço: dotação (quem tem a visão sistêmica), créditos e execução do exercício
 async function abaBalanco(el){
   const vNc = loteVigente('nc', IG.ano), vEx = loteVigente('execucao', IG.ano), vDot = podeVerDotacao() ? loteVigente('dotacao', IG.ano) : null;
@@ -151,6 +158,8 @@ async function abaBalanco(el){
   catch(e){ el.innerHTML = estadoErro(traduzirErro(e)); return; }
   if(paginaAtual !== 'balanco' || tok !== IG.desenho) return;
   el.innerHTML = htmlBalanco({ m: modeloBalanco(l, IG.ru, IG.ano, unidadesVisiveisOrc()), f: IG.ru, ano: IG.ano, vNc, vEx, vDot, sistemico: podeVerDotacao() });
+  iniciarCombos(el);
+  if(IG.ruAcoesAberta){ IG.ruAcoesAberta = false; const i = el.querySelector('#igRuAcoes .combo-input'); if(i) i.focus(); }
 }
 function igLimparNC(){ IG.nc = { acao: '', rp: '', mes: '', ug: '', externos: true }; renderTelaTG(); }
 function igFiltro(grupo, campo, valor){

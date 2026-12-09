@@ -51,7 +51,7 @@ function renderPivotTable(itens){
       rowTotal += val;
       return `<td class="num pivot-val">${val ? fmtBRLCell(val) : '—'}</td>`;
     }).join('');
-    return `<tr><td class="pivot-unit-col" title="${escapeAttr(unidade)}">${unidade}</td><td class="num pivot-total-col">${fmtBRLCell(rowTotal)}</td>${cells}</tr>`;
+    return `<tr><td class="pivot-unit-col" title="${escapeAttr(unidade)}">${nomeUnidadeCurto(unidade)}</td><td class="num pivot-total-col">${fmtBRLCell(rowTotal)}</td>${cells}</tr>`;
   }).join('');
 
   let grandTotal = 0;

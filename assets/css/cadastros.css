@@ -104,7 +104,7 @@
   .import-resumo .ignorar{background:#F0E7E0; color:var(--ink-soft);}
   .import-resumo .erro{background:#FBEAEA; color:#A3261A;}
   .import-tabela{max-height:320px; overflow:auto;}
-  .import-tabela table{font-size:13px;}
+  .import-tabela table{font-size:15.5px;}
   .import-tabela thead th{padding:8px 10px;}
   .import-tabela tbody td{padding:7px 10px; vertical-align:top;}
   .import-tabela td.resultado{min-width:200px; max-width:300px; white-space:normal; line-height:1.45;}

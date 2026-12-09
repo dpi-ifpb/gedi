@@ -51,9 +51,6 @@ function estruturaSubarvoreCombina(setor, termo, children){
   return kids.some(k => estruturaSubarvoreCombina(k, termo, children));
 }
 
-function nomeUnidadeCurto(nome){
-  return nome.replace(/^Campus\s+/i, '');
-}
 
 function buildEstruturaFilters(){
   const { raizes } = buildEstruturaTree();
@@ -186,7 +183,7 @@ function desenharEstruturaTreemap(){
       (children[setor.sigla]||[]).forEach(f => t += total(f));
       return t;
     }
-    const label = s.eh_uo ? s.nome.replace('Campus ', '') : s.sigla;
+    const label = s.eh_uo ? nomeUnidadeCurto(s.nome) : s.sigla;
     return { label, value: total(s) };
   }).filter(d => d.value > 0);
 

@@ -135,6 +135,14 @@ function parseIndicatorValue(vStr){
 const fmtInt = v => Math.round(v).toLocaleString('pt-BR');
 const fmtMoneyShort = v => v.toLocaleString('pt-BR', {style:'currency', currency:'BRL', maximumFractionDigits:0});
 
+/* ================= Nome das unidades (projeto gráfico) =================
+   Em todas as tabelas, a unidade aparece pelo nome curto do cadastro: "Areia", não "Campus Areia" nem
+   "Campus Avançado Areia" (nem "IFPB - …", "UGR - Campus …"). Para nomes vindos de planilhas, do SUAP e de outras fontes. */
+function nomeUnidadeCurto(nome){
+  return String(nome == null ? '' : nome).trim()
+    .replace(/^(UGR\s*-\s*)?(IFPB\s*[-–·]\s*)?(Campus\s+(Avan[çc]ado\s+)?)?/i, '').trim() || String(nome || '');
+}
+
 /* ================= Componente: dropdown de múltipla seleção =================
    Usado por várias telas (Funções Gratificadas, Série Histórica, Formação do
    Orçamento) — fica aqui em utils.js por ser um componente de UI genérico, sem

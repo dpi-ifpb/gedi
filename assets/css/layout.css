@@ -316,12 +316,24 @@ button.tm-bloco:focus-visible{outline:none;} button.tm-bloco:focus-visible .tm-i
 
 /* ---------- caixas de filtros recolhíveis (nucleo/filtros.js) ---------- */
 .filter-bar[hidden]{display:none !important;}
-.filtros-cab{display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; margin:0 0 12px;}
-.filtros-botao{display:inline-flex; align-items:center; gap:8px; min-height:38px; padding:6px 14px; border-radius:10px; cursor:pointer;
-  font:600 14px/1 'Plus Jakarta Sans', system-ui, sans-serif; color:var(--c1); background:#FFFFFF; border:1px solid var(--border);}
-.filtros-botao:hover{background:#F4EFF8; border-color:var(--c1);}
-.filtros-botao[aria-expanded="true"]{background:var(--c1); color:#FFFFFF; border-color:var(--c1);}
+.filter-bar .filter-clear, .filter-clear{align-self:flex-end; margin:0 0 10px 4px; padding:2px 0; border:0; border-radius:0; background:none; color:var(--c1);
+  font:700 14.5px/1.2 'Plus Jakarta Sans', system-ui, sans-serif; text-decoration:underline; text-underline-offset:3px; cursor:pointer;}
+.filter-bar .filter-clear:hover, .filter-clear:hover{background:none; color:var(--c2);}
+.filter-field-largo{flex:1 1 420px; max-width:720px;}
+.filter-field .combo-caixa{min-height:38px; background-color:var(--surface);}
+/* filtros de tabela (projeto gráfico): botão redondo só com o ícone de controles deslizantes, à direita, logo antes
+   da tabela (o número de filtros em uso fica num selo sobre ele); à esquerda, a contagem/fonte dos dados e, com a caixa
+   oculta, o resumo dos filtros em uso. "Limpar filtros" é link, ao lado do último campo. */
+.filtros-cab{display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px 18px; margin:0 0 12px;}
+.filtros-cab > .result-count{margin:0 auto 0 0; flex:1 1 320px;}
+.filtros-cab > .filtros-resumo{margin-left:auto; text-align:right;}
+.filtros-cab > .result-count + .filtros-resumo{margin-left:0;}
+.filtros-botao{position:relative; display:inline-flex; align-items:center; justify-content:center; flex:none; width:40px; height:40px; padding:0;
+  border-radius:50%; border:1px solid var(--border); background:#FFFFFF; color:var(--c1); cursor:pointer;}
+.filtros-botao:hover{border-color:var(--c1); background:#F4EFF8;}
+.filtros-botao[aria-expanded="true"]{background:var(--c1); border-color:var(--c1); color:#FFFFFF;}
 .filtros-botao:focus-visible{outline:2px solid var(--c2); outline-offset:2px;}
+.filtros-botao .filtros-n{position:absolute; top:-5px; right:-5px; min-width:18px; height:18px; padding:0 5px; font-size:11px; box-shadow:0 0 0 2px var(--bg, #FBF8F5);}
 .filtros-n{display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:20px; padding:0 6px; border-radius:999px;
   font-size:12px; font-weight:700; background:var(--c2); color:#FFFFFF;}
 .filtros-n[hidden]{display:none;}

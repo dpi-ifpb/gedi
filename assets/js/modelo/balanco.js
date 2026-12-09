@@ -42,10 +42,11 @@ function partesDaDistribuicao(d){
   return bens.map(u => ({ unidade: u, fracao: (Number(d.distribuicao[u]) || 0) / tot })).filter(x => x.fracao > 0);
 }
 
-// l = { dot, nc, ex } (linhas do exercício); f = { tipo, acao }; vis = unidades visíveis (null = todas)
+// l = { dot, nc, ex } (linhas do exercício); f = { tipo, acoes: [] (vazio = todas) }; vis = unidades visíveis (null = todas)
 function modeloBalanco(l, f, ano, vis){
   const lp = linhasDoPanorama(l);   // sem pessoal e dívida (GND 1, 2 e 6)
-  const noFiltro = x => (!f.tipo || tipoDeReceita(x) === f.tipo) && (!f.acao || x.acao === f.acao)
+  const acoesF = new Set(f.acoes || []), naAcao = a => !acoesF.size || acoesF.has(a);
+  const noFiltro = x => (!f.tipo || tipoDeReceita(x) === f.tipo) && naAcao(x.acao)
     && (TG.ehOutroOrgao(x) || TG.RP_ACOMPANHADOS.includes(String(x.rp)));
   const atrib = atribuicaoTG(ano);
   const unidades = unidadesDoAno(ano).filter(u => u.tipo !== 'institucional');
@@ -56,7 +57,7 @@ function modeloBalanco(l, f, ano, vis){
   // previsto: peça (só as colunas no filtro: o RP diz o tipo; a peça não tem créditos de outros órgãos)
   const peca = pecaDaPrevisao(ano);
   if(peca && f.tipo !== 'outros') pecaLinhas(peca).forEach(x => {
-    if(f.acao && x.acao !== f.acao) return;
+    if(!naAcao(x.acao)) return;
     if(f.tipo === 'emendas' && !RP_EMENDAS.includes(String(x.rp))) return;
     if(f.tipo === 'ifpb' && RP_EMENDAS.includes(String(x.rp))) return;
     const r = porUn.get(x.un); if(r) r.previsto += x.valor;
