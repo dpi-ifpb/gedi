@@ -137,10 +137,12 @@ function executar(fb, cod, motivo){
       if(r.jaImportado){
         res.identicos++; info.resumo.identicos++;
         // idêntico ao vigente: a fonte foi conferida agora, sem mudanças (a etiqueta fica verde e com a data do dia)
+        // O carimbo não muda dado nenhum: se falhar, fica só o aviso no log (o e-mail não volta e não conta como erro).
         if(r.identico && r.vigente){
-          fb.gravar([conferido(fb, 'tg_lotes/' + r.vigente.id)]);
+          try { fb.gravar([carimbo(fb, 'tg_lotes/' + r.vigente.id, 'conferidoEm')]); }
+          catch(e){ Logger.log('Aviso · conferido não registrado em tg_lotes/' + r.vigente.id + ' (' + r.tipo + ' ' + r.ano + ', status ' + r.vigente.status + '): ' + e.message); }
           // execução conferida: a etiqueta "Execução" do Panorama das Obras acompanha (se o resumo já existe)
-          if(r.tipo === 'execucao') try { fb.gravar([conferido(fb, 'obras_financeiro/atual', 'execucaoConferidoEm')]); } catch(e){ /* resumo ainda não calculado */ }
+          if(r.tipo === 'execucao') try { fb.gravar([carimbo(fb, 'obras_financeiro/atual', 'execucaoConferidoEm')]); } catch(e){ /* resumo ainda não calculado */ }
         }
         return;
       }
@@ -202,10 +204,16 @@ function descartarPartes(fb, loteId){
 }
 
 // marca a importação vigente como conferida agora (só o carimbo conferidoEm; o documento precisa existir)
+// — com outros campos junto (ex.: fonteAtualizadaEm das obras): uma escrita com máscara desses campos + o carimbo
 function conferido(fb, caminho, campo){
   var w = fb.escrita(caminho, {}, [campo || 'conferidoEm'], true);
   w.currentDocument = { exists: true };
   return w;
+}
+// — só o carimbo: uma escrita de transformação, que não toca em nenhum outro campo. (Uma escrita "update" com a
+// máscara vazia pode ser tratada como substituição do documento inteiro, e as regras a recusam: HTTP 403.)
+function carimbo(fb, caminho, campo){
+  return { transform: { document: fb.nome(caminho), fieldTransforms: [{ fieldPath: campo, setToServerValue: 'REQUEST_TIME' }] }, currentDocument: { exists: true } };
 }
 
 /* ---------------- obras (API pública do ObrasGov) ---------------- */
@@ -289,6 +297,7 @@ function executarObras(fb, cod, api, motivo, pedidoPor, inicio, cnpj){
   if(plano.identica){
     if(vigente){ var w = conferido(fb, 'obras_lotes/' + vigente.id);
       if(fonteAtualizadaEm){ w.update.fields.fonteAtualizadaEm = paraValor(fonteAtualizadaEm); w.updateMask.fieldPaths.push('fonteAtualizadaEm'); }
+      else w = carimbo(fb, 'obras_lotes/' + vigente.id, 'conferidoEm');
       fb.gravar([w]); }
     return { mudou: false, obras: obras.length };
   }
@@ -423,11 +432,15 @@ function firestore(token, email){
     var r = UrlFetchApp.fetch(url + caminho, op);
     var c = r.getResponseCode();
     if(c === 404) return null;
-    if(c !== 200) throw new Error('Firestore respondeu HTTP ' + c + ' em ' + caminho.split('?')[0].replace(/\/partes\/.*/, '/partes'));
+    if(c !== 200){
+      var msg = ''; try { msg = (JSON.parse(r.getContentText()).error || {}).message || ''; } catch(e){}
+      throw new Error('Firestore respondeu HTTP ' + c + ' em ' + caminho.split('?')[0].replace(/\/partes\/.*/, '/partes') + (msg ? ' (' + String(msg).slice(0, 160) + ')' : ''));
+    }
     return JSON.parse(r.getContentText());
   };
   var fb = {
     email: email,
+    nome: function(caminho){ return raiz + '/' + caminho; },
     ler: function(caminho){ var d = chamar('get', '/' + caminho); return d ? deValor({ mapValue: { fields: d.fields || {} } }) : null; },
     listarNomes: function(colecao){
       var nomes = [], tok = '';

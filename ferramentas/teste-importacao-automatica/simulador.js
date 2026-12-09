@@ -39,9 +39,12 @@ function criarSimulador(op){
       // confere tudo antes de aplicar (atômico)
       writes.forEach(w => { if(w.update && w.currentDocument && w.currentDocument.exists === false && banco[w.update.name.replace(RAIZ_DOC, '')]) throw new Error('documento já existe: ' + w.update.name); });
       writes.forEach(w => { if(w.update && w.currentDocument && w.currentDocument.exists === true && !banco[w.update.name.replace(RAIZ_DOC, '')]) throw new Error('documento não existe: ' + w.update.name); });
+      writes.forEach(w => { if(w.transform && !banco[w.transform.document.replace(RAIZ_DOC, '')]) throw new Error('documento não existe: ' + w.transform.document); });
       const agora = new Date().toISOString();
       writes.forEach(w => {
         if(w.delete){ delete banco[w.delete.replace(RAIZ_DOC, '')]; return; }
+        // escrita só de transformação (carimbo de hora): muda só os campos transformados
+        if(w.transform){ const d = banco[w.transform.document.replace(RAIZ_DOC, '')]; w.transform.fieldTransforms.forEach(t => { d.fields[t.fieldPath] = { timestampValue: agora }; }); return; }
         const p = w.update.name.replace(RAIZ_DOC, '');
         let doc = w.updateMask ? { fields: { ...((banco[p] || {}).fields || {}) } } : { fields: {} };
         if(w.updateMask) w.updateMask.fieldPaths.forEach(fp => { const k = fp.replace(/`/g, ''); if(w.update.fields[k] !== undefined) doc.fields[k] = w.update.fields[k]; else delete doc.fields[k]; });

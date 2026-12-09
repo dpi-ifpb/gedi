@@ -1,3 +1,19 @@
+# Atualização v6.19.1 · Importação automática: erro 403 em arquivos idênticos (09/12/2026)
+
+## 1 · Apps Script (obrigatório)
+Cole o `automacao/importacao-automatica/Codigo.js` novo no projeto da importação automática e salve. É ele que corrige o erro.
+
+## 2 · GitHub
+Faça o Merge do pull request. Não há mudança nas regras do Firebase nem nos dados.
+
+## O que mudou
+- **Arquivo idêntico ao vigente** (ex.: a Dotação que chega todo dia sem mudança): o carimbo de "conferido" passa a ser gravado como uma escrita só de transformação, que não toca em nenhum outro campo. A forma anterior (atualização com a lista de campos vazia) podia ser tratada pelo Firestore como substituição do documento inteiro, que as regras recusam ("Firestore respondeu HTTP 403 em :commit").
+- Se o carimbo ainda falhar, vira **aviso no log** do Apps Script (com o lote, o tipo e o status), não erro: o e-mail é dado como processado e não volta nas próximas verificações. O arquivo é idêntico ao que já vale, então nenhum dado deixa de entrar.
+- As mensagens de erro do Firestore passam a trazer o motivo informado pelo banco.
+
+---
+
+
 # Atualização v6.19.0 · Padrão das tabelas, filtros como link e Balanço (09/12/2026)
 
 ## 1 · GitHub
