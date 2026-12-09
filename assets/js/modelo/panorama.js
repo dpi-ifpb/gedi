@@ -181,8 +181,8 @@ function montarPanorama(l, v, ano, escopo, vigPeca){
   const exPorChave = new Map();
   exProprio.forEach(x => { const a = atrib(x.ug, x.ugr); if(!exPorChave.has(a.chave)) exPorChave.set(a.chave, { ...a, ...execucaoVazia() }); somarExecucao(exPorChave.get(a.chave), x); });
   const vincEx = v.ex ? vinculosDemandasTG([...TG.resumoEmpenhos(l.ex, ano).values()]) : null;
-  const empenhadoRegistrado = d => (d.empenhos || []).reduce((s, e) => s + (e.tipo === 'anulacao' ? -1 : 1) * (Number(e.valor) || 0), 0);
-  const empenhadoDe = d => vincEx ? (vincEx.demandaParaNEs.get(d.docId) || []).filter(e => e.exercicio).reduce((s, e) => s + e.empenhado, 0) : empenhadoRegistrado(d);
+  // execução só do Tesouro Gerencial: sem execução importada, nada empenhado
+  const empenhadoDe = d => vincEx ? (vincEx.demandaParaNEs.get(d.docId) || []).filter(e => e.exercicio).reduce((s, e) => s + e.empenhado, 0) : 0;
   const priorPorAcao = new Map();
   demandas.forEach(d => { const a = d.acao || '(sem ação)'; priorPorAcao.set(a, (priorPorAcao.get(a) || 0) + d.valor); });
   const unidades = unidadesDoAno(ano).filter(u => u.tipo !== 'institucional' && noEscopo(u.codigo));

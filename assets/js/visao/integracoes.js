@@ -356,6 +356,15 @@ function htmlEmpenhos(vm){
     <p class="form-nota ig-nota">Saldo: no exercício, empenhado − pago; em restos a pagar, inscrito − cancelado − pago. Uma demanda é ligada à NE pelo ID do GEDI escrito na descrição da NE (ex.: #AR.0001.2.000) ou, sem ele, pelo número do processo, quando o processo é de uma só demanda.</p>`;
 }
 // d = detalheNE(...)
+// empenho importado sem demanda: associar a uma demanda priorizada (sem empenho) ou cadastrar a demanda a partir dele
+function htmlAssociarNE(d){
+  const ops = d.demandasLivres.map(x => `<option value="${x.docId}">${escapeHtml(x.id)} · ${escapeHtml((x.descricao || '').slice(0, 70))} · ${fmtBRL(x.valor)}</option>`).join('');
+  return `<div class="as-acoes-ne">
+    ${ops ? `<select id="igNEDemanda" class="as-sel-ne"><option value="">Associar a uma demanda priorizada…</option>${ops}</select>
+      <button class="linha-btn destaque" onclick="igAssociarNE('${escapeHtml(d.ne)}')">Associar</button>` : ''}
+    <button class="linha-btn" onclick="igCadastrarDemandaDaNE('${escapeHtml(d.ne)}')">Cadastrar demanda a partir deste empenho</button>
+  </div>`;
+}
 function htmlDetalheNE(d){
   const { ne, e, tl, ano, unidade: a, vinculo: vinc } = d;
   const dem = vinc && vinc.demanda ? `<span class="ig-chip ok">${escapeHtml(vinc.demanda.id || vinc.demanda.idBase)}</span> ${escapeHtml((vinc.demanda.descricao || '').slice(0, 120))} <span class="muted">(${escapeHtml(vinc.via)})</span>`
@@ -370,7 +379,7 @@ function htmlDetalheNE(d){
         <div><dt>Processo</dt><dd class="mono">${escapeHtml(e.processo || '—')}</dd></div>
         <div><dt>Classificação</dt><dd class="mono">${escapeHtml(`${e.acao} · ${e.po} · RP ${e.rp} · fonte ${e.fonte}`)}${e.pi ? ` · PI ${escapeHtml(e.pi)}` : ''}</dd></div>
         <div><dt>Natureza</dt><dd>${[...e.naturezas].map(n => escapeHtml(n)).join(', ')}</dd></div>
-        <div><dt>Demanda no GEDI</dt><dd>${dem}</dd></div>
+        <div><dt>Demanda no GEDI</dt><dd>${dem}${d.podeAssociar && !(vinc && vinc.demanda) ? htmlAssociarNE(d) : ''}</dd></div>
       </dl>
       ${e.descricao ? `<p class="ig-obs" style="max-width:none; margin-top:12px;">${escapeHtml(e.descricao)}</p>` : ''}
       <h3 class="ig-h3 ig-sec">Linha do tempo</h3>
@@ -471,4 +480,85 @@ function htmlAbaAutomatica(vm){
         <td>${resumoVer(x)}${(x.erros || []).length ? `<div class="fase-pct" style="font-family:inherit;">${x.erros.map(escapeHtml).join('; ')}</div>` : ''}</td></tr>`).join('')
         || `<tr><td colspan="5" class="muted" style="padding:24px 26px;">Nenhuma verificação ainda.</td></tr>`}</tbody>
     </table></div>`;
+}
+
+/* ---------------- tela Balanço ---------------- */
+// vm = { m (modeloBalanco), f, ano, vNc, vEx, vDot, sistemico }
+function htmlBalanco(vm){
+  const { m, f, ano, vNc, vEx, vDot, sistemico } = vm, t = m.tot;
+  const sinal = v => Math.abs(v) < 0.005 ? '<span class="muted">—</span>' : `<span class="${v < 0 ? 'ru-menos' : 'ru-mais'}">${v > 0 ? '+' : ''}${igValor(v)}</span>`;
+  const traco = '<span class="muted">—</span>';
+  const sub = r => {
+    const p = r.partes, partes = [];
+    if(r.u.codigo === 'RE' && p.dotacao) partes.push('dotação do IFPB');
+    if(!r.u.ug) partes.push(`sem UG · executada por ${escapeHtml(nomeUnidade(r.u.administradaPor || 'RE'))}`);
+    else partes.push(`UG ${escapeHtml(r.u.ug)}`);
+    return partes.join(' · ');
+  };
+  const det = (v, rot) => Math.abs(v) >= 0.005 ? `<div class="fase-pct">${rot}: ${igValor(v)}</div>` : '';
+  return `
+    ${m.pendentes.length ? `<div class="aviso-caixa ru-pendentes"><b>${m.pendentes.length} demanda(s) com mais de uma unidade beneficiada sem a distribuição por unidade beneficiada.</b> A execução delas fica com quem executou até a distribuição ser informada.
+      ${planejaDemandas() ? `<button type="button" class="link-tabela" onclick="IG.aba = 'associacoes'; switchPage('integracoes')">Revisar em Demandas × empenhos →</button>` : ''}</div>` : ''}
+    <div class="filter-bar">
+      <div class="filter-field"><label for="igRuTipo">Tipo de receita</label><select id="igRuTipo" onchange="igFiltro('ru', 'tipo', this.value)">${Object.entries(TIPOS_RECEITA).map(([k, n]) => `<option value="${k}"${f.tipo === k ? ' selected' : ''}>${escapeHtml(n)}</option>`).join('')}</select></div>
+      <div class="filter-field"><label for="igRuAcao">Ação</label><select id="igRuAcao" onchange="igFiltro('ru', 'acao', this.value)"><option value="">Todas</option>${opcoesAcoes(m.acoes, f.acao)}</select></div>
+      <button type="button" class="filter-clear" onclick="igLimparBalanco()">Limpar filtros</button>
+    </div>
+    <div class="result-count">${m.peca ? `Previsto: ${escapeHtml(m.peca.nome || PECA_TIPOS[m.peca.tipo] || 'peça')} (versão ${m.peca.numero})` : '<b>Sem peça orçamentária publicada:</b> o previsto fica em branco'} · créditos até ${igData(vNc.resumo.cobreAte)}${vEx ? ` · execução até ${igData(vEx.resumo.cobreAte)}` : ' · sem execução importada'}${vDot ? ` · dotação até ${igData(vDot.resumo.cobreAte)}` : ''} · valores em R$</div>
+    ${!sistemico ? '<p class="form-nota ig-nota">A linha da Reitoria precisa da dotação, que só aparece na visão sistêmica.</p>' : ''}
+    <div class="panel ig-rolagem"><table class="ig-ugs ru-tabela">
+      <thead><tr><th>Unidade</th><th class="num th-center">Previsto (LOA)</th><th class="num th-center">Recebido</th><th class="num th-center">Saiu</th>
+        <th class="num th-center">Líquido</th><th class="num th-center">Diferença</th><th class="num th-center">Executado em benefício</th><th class="num th-center">% do líquido</th></tr></thead>
+      <tbody>${m.linhas.map(r => `<tr>
+        <td><b>${escapeHtml(r.u.nome)}</b><div class="fase-pct" style="font-family:inherit;">${sub(r)}</div></td>
+        <td class="num">${r.previsto ? igValor(r.previsto) : traco}</td>
+        <td class="num">${igValor(r.recebido)}${det(r.partes.execPorOutras, 'executado por outras')}</td>
+        <td class="num">${r.saiu ? igValor(r.saiu) : traco}${det(r.partes.execParaOutras, 'executado para outras')}</td>
+        <td class="num"><b>${igValor(r.liquido)}</b></td>
+        <td class="num">${m.peca ? sinal(r.diferenca) : traco}</td>
+        <td class="num">${igValor(r.executado)}${det(r.semVinculo, 'sem demanda')}</td>
+        <td class="num">${r.liquido >= 0.005 ? `${Math.round(r.executado / r.liquido * 100)}%` : traco}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td>Total</td><td class="num">${igValor(t.previsto)}</td><td class="num">${igValor(t.recebido)}</td><td class="num">${igValor(t.saiu)}</td>
+        <td class="num">${igValor(t.liquido)}</td><td class="num">${m.peca ? igValor(t.diferenca) : '—'}</td><td class="num">${igValor(t.executado)}</td>
+        <td class="num">${t.liquido >= 0.005 ? `${Math.round(t.executado / t.liquido * 100)}%` : '—'}</td></tr></tfoot>
+    </table></div>
+    <div class="form-nota ig-nota"><ul class="ig-lista">
+      <li><b>Previsto (LOA):</b> a distribuição da LOA na Peça Orçamentária (a versão aprovada mais recente).</li>
+      <li><b>Recebido:</b> as notas de crédito recebidas (a parte da LOA, os reforços da Reitoria, destaques de outros órgãos) e o que outra unidade executou em benefício desta (ex.: a Reitoria empenhando para Pedras de Fogo). Na Reitoria, também o que chega ao IFPB: a dotação atualizada (LOA, suplementações e demais créditos adicionais).</li>
+      <li><b>Saiu:</b> as notas de crédito concedidas (devoluções, repasses, destaques a outros órgãos) e o que a unidade executou em benefício de outra.</li>
+      <li><b>Diferença:</b> líquido − previsto. Positiva: a unidade ficou com mais do que a LOA previa.</li>
+      <li><b>Executado em benefício:</b> empenhado no exercício. Com demanda ligada à NE (ID do GEDI na descrição ou o mesmo processo), conta para a beneficiada; se a demanda tem várias beneficiadas, pela distribuição por unidade beneficiada (sem ela, fica com quem executou). Sem demanda, conta para a unidade da UGR ou, sem ela, para quem executou${m.semUnidade >= 0.005 ? ` (${igValor(m.semUnidade)} sem unidade cadastrada)` : ''}.</li>
+      <li>Sem pessoal, benefícios e dívida, como no Panorama.</li>
+    </ul></div>`;
+}
+
+/* ---------------- aba Demandas × empenhos ---------------- */
+// vm = { pend: [{ e, d, via }], ajustes: [{ d, a: [{ tipo, ne, texto }] }], ano, v, porNE }
+function htmlAssociacoes(vm){
+  const { pend, ajustes, ano, v } = vm;
+  const demanda = d => `<button type="button" class="link-tabela" onclick="verDespesa('${escapeAttr(d.docId)}')"><b>${escapeHtml(d.id || '')}</b></button>
+    <div class="fase-pct" style="font-family:inherit;">${escapeHtml(d.descricao)} · ${fmtBRL(d.valor)}</div>`;
+  return `
+    <p class="form-nota ig-nota" style="margin-top:0;">A cada importação da execução, o GEDI procura os empenhos das demandas priorizadas — pelo ID do GEDI na descrição da NE ou pelo mesmo processo. Confirme o que for da demanda (o valor do empenho fica guardado para conferência) ou rejeite (não volta a ser sugerido). Execução até ${igData(v.resumo.cobreAte)}.</p>
+    <h3 class="ig-h3 ig-sec">Associações encontradas para revisar</h3>
+    ${pend.length ? `<div class="result-count">${pend.length} associação(ões) · <button type="button" class="link-tabela" onclick="igConfirmarTodasAssoc()">Confirmar todas</button></div>
+    <div class="panel ig-rolagem"><table class="ig-ugs as-tabela sem-ordenacao">
+      <thead><tr><th>Empenho</th><th class="num th-center">Empenhado</th><th>Demanda</th><th>Encontrada por</th><th></th></tr></thead>
+      <tbody>${pend.map((p, i) => `<tr>
+        <td><button type="button" class="link-tabela" onclick="igVerNE('${escapeAttr(p.e.ne)}')"><b>${escapeHtml(TG.numeroCurtoNE(p.e.ne))}</b></button>
+          <div class="fase-pct" style="font-family:inherit;">${escapeHtml((x => x ? nomeUnidade(x) : `UG ${p.e.ug}`)(unidadeDaExecucao(p.e.ug, p.e.ugr, ano).unidade))}${p.e.descricao ? ` · ${escapeHtml(String(p.e.descricao).slice(0, 90))}${String(p.e.descricao).length > 90 ? '…' : ''}` : ''}</div></td>
+        <td class="num">${fmtBRLCell(p.e.empenhado)}</td>
+        <td>${demanda(p.d)}</td>
+        <td>${escapeHtml(p.via)}</td>
+        <td class="as-acoes"><button type="button" class="linha-btn destaque" onclick="igConfirmarAssoc(${i})">Confirmar</button> <button type="button" class="linha-btn perigo" onclick="igRejeitarAssoc(${i})">Rejeitar</button></td></tr>`).join('')}</tbody>
+    </table></div>` : '<p class="muted">Nenhuma associação nova para revisar.</p>'}
+    <h3 class="ig-h3 ig-sec">Demandas que precisam de ajuste</h3>
+    ${ajustes.length ? `<div class="result-count">${ajustes.length} demanda(s) de ${ano}: o empenho mudou de valor, a distribuição por unidade beneficiada falta ou não bate com o empenhado. Nada é bloqueado; ajuste quando puder.</div>
+    <div class="panel ig-rolagem"><table class="ig-ugs as-tabela sem-ordenacao">
+      <thead><tr><th>Demanda</th><th>O que ajustar</th><th></th></tr></thead>
+      <tbody>${ajustes.map(r => `<tr>
+        <td>${demanda(r.d)}</td>
+        <td><ul class="ig-lista">${r.a.map(x => `<li>${escapeHtml(x.texto)}${x.tipo === 'ne' && x.ne ? ` <button type="button" class="link-tabela" onclick="igConferirAssoc('${escapeAttr(r.d.docId)}', '${escapeAttr(x.ne)}')">conferido: aceitar o valor atual</button>` : ''}</li>`).join('')}</ul></td>
+        <td class="as-acoes">${r.a.some(x => x.tipo === 'distribuicao') ? `<button type="button" class="linha-btn destaque" onclick="abrirAnalise('${escapeAttr(r.d.docId)}')">Distribuir</button>` : ''}</td></tr>`).join('')}</tbody>
+    </table></div>` : '<p class="muted">Nenhuma demanda precisa de ajuste.</p>'}`;
 }

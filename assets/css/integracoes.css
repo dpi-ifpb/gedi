@@ -297,3 +297,27 @@
 .ig-meses thead th:first-child{position:sticky; left:0; z-index:2;}
 .ig-meses td{font-variant-numeric:tabular-nums;}
 .ig-meses td.ig-mes-sel{background:#F4EFF8;}
+/* Receitas por Unidade */
+.ru-tabela td, .ru-tabela th{white-space:nowrap; font-size:13.5px; padding-left:12px; padding-right:12px;}
+.ru-tabela td{font-variant-numeric:tabular-nums;}
+.ru-tabela td:first-child{white-space:normal; min-width:180px; max-width:250px;}
+.ru-mais{color:#1F7A4D;}
+.ru-menos{color:#B23A2E;}
+.ig-lista{margin:0; padding-left:18px; display:flex; flex-direction:column; gap:4px;}
+/* Detalhamento de Benefícios */
+.bf-cartao{margin-bottom:14px; padding:18px 20px; background:#FFFFFF; border:1px solid var(--border);}
+.bf-cab{display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;}
+.bf-campos{display:flex; flex-wrap:wrap; gap:12px 16px; margin-top:12px;}
+.bf-campo input{width:170px; text-align:right; font-variant-numeric:tabular-nums;}
+.bf-rodape{display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin-top:12px;}
+.bf-rodape .acao-btn{margin-left:auto;}
+.ru-pendentes{margin-bottom:14px;}
+/* Demandas × empenhos; distribuição na demanda */
+.as-tabela td{vertical-align:top;}
+.as-acoes{white-space:nowrap; text-align:right;}
+.as-tabela td:first-child{max-width:520px; white-space:normal;}
+.as-tabela td:nth-child(3){min-width:220px; white-space:normal;}
+/* detalhe do empenho: associar a uma demanda ou cadastrar a partir dele */
+.as-acoes-ne{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px;}
+.as-sel-ne{max-width:420px; min-width:0; flex:1 1 260px; padding:6px 8px; border:1px solid var(--border); border-radius:8px; font:inherit; font-size:13.5px; background:var(--surface);}
+.prox-passo.aguardando strong{font-weight:500; color:#6B5F69;}

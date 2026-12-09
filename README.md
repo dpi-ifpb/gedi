@@ -82,8 +82,8 @@ Cancelar: até o 1º empenho (com NC lançada, anule a NC antes).
 |---|---|---|
 | **Em análise** | Registrada, aguardando o gestor de planejamento | Analisar · gestor de planejamento da unidade |
 | **Em ajuste** | Devolvida com o motivo | Editar e reenviar · quem registrou |
-| **Priorizada** | Tem ID e entra nos saldos | NC da transferência · gestor de orçamento da fonte; depois Empenhar · gestor de orçamento da executora |
-| **Em execução** | Já tem empenho | Pagar · gestor de orçamento da executora |
+| **Priorizada** | Tem ID e entra nos saldos | Aguardando a NC da transferência e, depois, o empenho · Tesouro Gerencial (revisar a associação, quando encontrada · planejamento sistêmico) |
+| **Em execução** | Tem empenho associado | Aguardando pagamento · Tesouro Gerencial |
 | **Concluída** | Pagamento igual ao empenhado | — |
 | **Não priorizada** | Com justificativa; pode ser reavaliada | — |
 | **Cancelada** | Retirada antes do 1º empenho; sai dos saldos | — |
@@ -91,9 +91,12 @@ Cancelar: até o 1º empenho (com NC lançada, anule a NC antes).
 - **Demandar**: ano, unidade executora, descrição, valor, natureza, processo eletrônico e link do SUAP, e se a demanda é *acompanhada em percentual* (obras e serviços de engenharia).
 - **Analisar** (gestor de planejamento): **Priorizar** (define origem, financiador, ação, unidades beneficiadas e fonte do recurso e gera o ID), **Devolver para ajuste** ou **Não priorizar**. Para devolver e para não priorizar, o motivo é obrigatório.
 - **Duas etapas**: o formulário de *Nova demanda* tem **Salvar** (a demanda fica em análise) e, para o gestor de planejamento da unidade, **Salvar e priorizar**, que grava a demanda e abre a análise.
+- **Desde a v6.18, demandas são do sistêmico:** registrar, priorizar, alterar, cancelar, distribuir por unidade beneficiada e associar a empenhos só o **administrador** e o **gestor de planejamento sistêmico** (a demanda nasce da falta de recurso da unidade e passa pela Reitoria). Demandante e gestor de planejamento de unidade consultam; o gestor de orçamento da unidade segue com a execução. As regras abaixo de quem edita valem dentro do sistêmico.
+- **Distribuição por unidade beneficiada** (`distribuicao`, em R$): quando a demanda tem mais de uma beneficiada, quanto é de cada uma; antes de empenho associado, a soma não passa do valor da demanda. O Balanço divide a execução nessa proporção; sem ela, fica com a executora.
+- **Demandas × empenhos** (Integrações → Tesouro Gerencial): a cada importação da execução, o GEDI encontra os empenhos das demandas (ID na descrição da NE ou mesmo processo) e os põe em revisão; confirmada, a associação (`nes`) guarda o valor do empenho para conferência; rejeitada (`nesRejeitadas`), não volta. Se o empenho muda de valor, a distribuição falta ou não bate com o empenhado, ou o empenhado passa do valor da demanda, a demanda aparece em "Demandas que precisam de ajuste" — sem bloquear nada.
 - **Editar**: em análise ou em ajuste, só **quem registrou** a demanda (o demandante da unidade, ou o gestor que registrou a própria demanda). Quem analisa não edita: se algo precisa mudar, usa **Devolver para ajuste**. Depois de priorizada, o gestor de planejamento pode corrigir a priorização (valor, fonte, beneficiárias).
 - **Editar e reenviar** (demanda em ajuste): a tela mostra o motivo da devolução; **Reenviar para análise** devolve a demanda ao gestor (ou **Salvar sem reenviar**, para continuar depois).
-- **Execução** (gestor de orçamento da unidade executora): empenhos (empenho, reforço, anulação), pagamentos parciais e, se for o caso, a evolução física de 0 a 100%. **Empenho só com recurso**: se a fonte é outra unidade, o empenho só é liberado depois que a transferência estiver *realizada* (NC lançada). O lançamento manual é **provisório**: empenhos e pagamentos passarão a ser importados diretamente do Tesouro Gerencial.
+- **Execução: só do Tesouro Gerencial (desde a v6.18).** Não há tela de lançamento de empenhos, pagamentos ou evolução física. À mão, só três coisas: **registrar a demanda**, **associar** um empenho identificado e importado a uma demanda já cadastrada ou a cadastrar, e **importar** os relatórios do Tesouro Gerencial. A situação (priorizada → em execução → concluída), o empenhado e o pago da demanda vêm dos empenhos ligados a ela (confirmados ou, até a revisão, encontrados pelo ID/processo). No detalhe de um empenho sem demanda (Orçamento → Empenhos), o sistêmico pode **Associar** a uma demanda priorizada ainda sem empenho ou **Cadastrar demanda a partir deste empenho** (o formulário vem preenchido; ao priorizar, o empenho fica associado).
 - **Cancelar**: só **antes do 1º empenho**, com motivo. Em análise ou em ajuste, o próprio demandante pode retirar a demanda; depois de priorizada, só o gestor de planejamento. **Atenção:** o setor de orçamento pode já ter iniciado o processo de geração do empenho; antes de cancelar uma demanda priorizada, confirme com o gestor de orçamento da unidade executora (a tela pede essa confirmação). Se a transferência já tiver NC, é preciso anulá-la antes.
 - Ação do orçamento, unidades e financiador são escolhidos **digitando parte do código ou do nome**; nas unidades beneficiadas, dá para incluir várias.
 - Demandas **não são excluídas**: canceladas, continuam no histórico e podem ser vistas pelo filtro de status.
@@ -172,7 +175,7 @@ Os perfis são **acumuláveis** (uma pessoa pode ter vários). O acesso é pela 
 |---|---|
 | **Administrador** | Tudo, em todas as unidades: usuários, cadastros (unidades/UG, origens, ações, financiadores, posições), importação, além do que os gestores fazem |
 | **Gestor de Planejamento** *(por unidade)* | Demanda e **analisa** as demandas das suas unidades: **prioriza** (fonte: a própria unidade ou, se tiver a Reitoria, a Reitoria), **devolve para ajuste**, **não prioriza** e **cancela** (até o 1º empenho) |
-| **Gestor de Orçamento** *(por unidade)* | Lança **receitas** (previsões e chegadas), **transferências** (repasses, trocas, NCs e anulações) e a **execução das demandas** (empenhos, pagamentos, evolução física) das suas unidades |
+| **Gestor de Orçamento** *(por unidade)* | Lança **receitas** (previsões e chegadas) e **transferências** (repasses, trocas, NCs e anulações) das suas unidades; a execução das demandas vem do Tesouro Gerencial |
 | **Demandante de Despesas** *(por unidade)* | **Demanda** nas suas unidades, edita enquanto está em análise, **ajusta e reenvia** as devolvidas e pode retirar (cancelar) as que ainda não foram priorizadas |
 | **Leitor Orçamentário-Financeiro** *(por unidade)* | Consulta o módulo Orçamento e as Demandas só das unidades indicadas (demandas, receitas, transferências, Panorama, Peça, Créditos e Execuções do Tesouro Gerencial); com **Todas as unidades**, consulta o IFPB inteiro (leitor sistêmico). **Dotação** (aba Dotações, conferência da peça, crédito do exercício no Panorama): só a visão sistêmica — administrador ou gestor de orçamento, gestor de planejamento ou leitor com todas as unidades (também nas regras do Firebase). Leitores cadastrados antes da v6.7 continuam com todas as unidades |
 | **Leitor de Recursos Humanos** | Consulta Estrutura Organizacional e Funções Gratificadas |
@@ -217,9 +220,8 @@ A equipe emite a NC da Reitoria para a UG de Areia, com **`#AR.0001.2.000` na ob
 - NC de 60 mil → **parcial**; NC de mais 40 mil → **realizada**.
 - Se uma NC for anulada, lance a **anulação**: o realizado cai, e o saldo a realizar reaparece.
 
-**Passo 6 · Execução (gestor de orçamento de Areia)**
-Com a transferência *realizada*, a demanda passa para **Minhas pendências** do gestor de orçamento da executora. *Planejamento → Demandas → Execução*: lance os empenhos (nº da NE) e os pagamentos. Em obras, informe a evolução física. Antes da NC, o empenho fica bloqueado (**empenho só com recurso**).
-> Provisório: empenhos e pagamentos passarão a ser importados diretamente do Tesouro Gerencial.
+**Passo 6 · Execução (Tesouro Gerencial)**
+Areia empenha no SIAFI, escrevendo o ID do GEDI na descrição da NE (ou usando o mesmo processo). Na importação seguinte da execução, o GEDI encontra o empenho e o põe em *Integrações → Tesouro Gerencial → Demandas × empenhos* para o planejamento sistêmico confirmar. A demanda mostra "Aguardando empenho" até lá e, depois, "Aguardando pagamento" — nada é lançado à mão.
 
 **Passo 7 · Acompanhamento**
 *Planejamento → Painel do Orçamento*, agrupado por unidade: a Reitoria mostra a previsão reduzida pela transferência; Areia mostra a receita recebida (pela NC), a despesa priorizada, a empenhada e a paga, com os saldos.
@@ -313,6 +315,7 @@ A tela **Integrações → Tesouro Gerencial** recebe os relatórios, confere e 
   - **Dotações** (só visão sistêmica): dotação atualizada, indisponível por tipo, descentralizado pela setorial, saldo na setorial e a linha do tempo;
   - **Créditos**: crédito líquido por UG e as notas de crédito de cada UG, com filtros de ação, resultado primário e mês, e a tabela do crédito líquido por UG e mês (pelo dia de emissão da NC);
   - **Execuções**: cards, conferência com os eventos e a tabela por unidade ou setor; o link leva aos empenhos com os mesmos filtros;
+  - **Balanço** (`modelo/balanco.js`): por unidade, previsto (peça LOA), recebido (NCs + execução de outra unidade em benefício dela; na Reitoria, a dotação), saiu (NCs concedidas + execução para outras), líquido, diferença e executado em benefício (NE → demanda → beneficiadas pelo detalhamento; sem demanda, UGR; senão, executora);
   - **Empenhos**: a lista com os mesmos filtros das Execuções (compartilhados); o clique num empenho abre o **detalhe em tela própria** (trilha Orçamento › Empenhos › Empenho …), com a classificação, a demanda ligada e a linha do tempo.
 - Análises: As UGs são ligadas às unidades pelo campo **UG** do cadastro de unidades.
 
@@ -429,6 +432,7 @@ O popup da obra é mais largo em telas grandes e lista cada empenho com o empenh
 - **Menu lateral:** mais espaço antes de cada agrupador e menos entre os itens do mesmo agrupador. Dentro de cada agrupador, telas em ordem alfabética, com Panorama e painéis primeiro. A seta de rolar fica numa faixa própria, abaixo do fim do menu.
 - **Caixas de filtros** (`.filter-bar`, `nucleo/filtros.js`): recolhíveis pelo botão **Filtros** (ícone de controles deslizantes, com o número de filtros em uso); começam ocultas, a menos que já haja filtro em uso (vindo da tela anterior); ocultas, mostram o resumo dos filtros em uso. Sempre com **Limpar filtros**. Caixas que não são filtros levam `.filtro-fixo`. Filtros e exercício valem durante a sessão e voltam ao padrão ao sair.
 - **Tabelas ordenáveis** (`nucleo/ordenacao.js`): o título de cada coluna ordena a tabela pelo conteúdo (números em R$ e %, datas dd/mm/aaaa, textos sem diferenciar acentos); crescente/decrescente/original, seta só na coluna ordenada, linha de total no fim. Vale para toda tabela de lista simples; ficam de fora as com campos de edição, linhas de detalhe (colspan/rowspan), mais de um corpo ou `.sem-ordenacao`. Listas de unidades começam em ordem alfabética.
+- **Detalhes nos formulários** (`.form-pagina .modal-dl`, ex.: detalhe da demanda): o conteúdo fica direto na caixa branca do formulário, em "Rótulo: valor", sem caixa dentro da caixa.
 - Links dos cards em itálico, na cor de destaque. Tabelas com cantos retos. Descrições usam toda a largura do conteúdo. Avisos que dependem das importações ficam nas tags, não em caixas de mensagem.
 
 **Arquitetura MVC (regra para todo o desenvolvimento).** Cada tela é dividida em três camadas, cada uma num arquivo e numa pasta:

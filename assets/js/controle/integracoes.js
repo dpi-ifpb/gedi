@@ -16,6 +16,7 @@ const IG = {
   dot: { todas: false, acao: '', tipoTempo: '' },
   nc: { acao: '', rp: '', mes: '', ug: '', externos: true },
   ex: { todas: false, unidade: '', acao: '', busca: '', ne: '', situacao: '' },
+  ru: { tipo: '', acao: '' },   // Balanço
   fila: [],              // arquivos escolhidos juntos, aguardando a vez
   confEx: null,          // conferência execuções × eventos já calculada
 };
@@ -48,19 +49,22 @@ function renderIntegracoes(){
   IG.ano = EXERCICIO.ano;   // o exercício vem da faixa do topo
   if(IG.aba === 'enviar' && !podeImportarTG()) IG.aba = 'importacoes';
   if(IG.aba === 'automatica' && !podeImportarTG()) IG.aba = 'importacoes';
-  if(!['importacoes', 'enviar', 'automatica', 'como'].includes(IG.aba)) IG.aba = 'importacoes';
+  if(IG.aba === 'associacoes' && !planejaDemandas()) IG.aba = 'importacoes';
+  if(!['importacoes', 'enviar', 'automatica', 'associacoes', 'como'].includes(IG.aba)) IG.aba = 'importacoes';
   const abas = [
     ['importacoes', 'Importações'],
     ...(podeImportarTG() ? [['enviar', 'Enviar arquivo'], ['automatica', 'Importação automática']] : []),
+    ...(planejaDemandas() ? [['associacoes', 'Demandas × empenhos']] : []),
     ['como', 'Como funciona'],
   ];
   el.innerHTML = htmlCabIntegracoes({ abas, aba: IG.aba, erro: IG.erro });
   const corpo = document.getElementById('igCorpo');
-  ({ importacoes: abaImportacoes, enviar: abaEnviar, automatica: abaAutomatica, como: abaComo })[IG.aba](corpo);
+  ({ importacoes: abaImportacoes, enviar: abaEnviar, automatica: abaAutomatica, associacoes: abaAssociacoes, como: abaComo })[IG.aba](corpo);
 }
 // telas do Orçamento com os dados do Tesouro Gerencial: página → [elemento, função que desenha]
 const TELAS_TG = { dotacoes: ['contentDotacoes', el => abaDotacao(el)], creditos: ['contentCreditos', el => abaNC(el)],
-  execucoes: ['contentExecucoes', el => abaExecucao(el)], empenhos: ['contentEmpenhos', el => abaEmpenhos(el)] };
+  execucoes: ['contentExecucoes', el => abaExecucao(el)], empenhos: ['contentEmpenhos', el => abaEmpenhos(el)],
+  balanco: ['contentBalanco', el => abaBalanco(el)] };
 // redesenha a tela aberta: uma das telas de dados ou a de Integrações
 function renderTelaTG(){
   const t = TELAS_TG[paginaAtual];
@@ -92,6 +96,62 @@ async function carregarNomesAcoesTG(){
 }
 function irAbaTG(aba){ IG.aba = aba; renderIntegracoes(); }
 // filtros das abas: grupo = dot | nc | ex
+/* ---------------- Demandas × empenhos: revisão das associações e ajustes ---------------- */
+// empenhos do exercício (da execução vigente), para associar e conferir
+async function empenhosDoExercicioTG(){
+  const v = loteVigente('execucao', IG.ano);
+  if(!v) return null;
+  if(IG.assocCache && IG.assocCache.id === v.id) return IG.assocCache;
+  const emp = TG.resumoEmpenhos(await linhasDoLote(v), IG.ano);
+  const lista = [...emp.values()].filter(e => e.exercicio);
+  IG.assocCache = { id: v.id, v, lista, porNE: new Map(lista.map(e => [e.ne, e])) };
+  return IG.assocCache;
+}
+async function abaAssociacoes(el){
+  el.innerHTML = estadoCarregando('Procurando associações entre demandas e empenhos…');
+  let x;
+  try { x = await empenhosDoExercicioTG(); } catch(e){ el.innerHTML = estadoErro(traduzirErro(e)); return; }
+  if(IG.aba !== 'associacoes' || paginaAtual !== 'integracoes') return;
+  el = document.getElementById('igCorpo') || el;
+  if(!x){ el.innerHTML = htmlSemLoteTG(`Sem execução importada para ${IG.ano}`, 'As associações aparecem depois da importação do relatório de execuções.', '', podeImportarTG()); return; }
+  const pend = associacoesParaRevisar(x.lista);
+  const demandas = TABELAS.despesas.filter(d => d.ativo !== false && d.status === 'deferida' && Number(d.ano) === IG.ano);
+  const ajustes = demandas.map(d => ({ d, a: ajustesDaDemanda(d, x.porNE) })).filter(r => r.a.length)
+    .sort((a, b) => String(a.d.id).localeCompare(String(b.d.id)));
+  IG.assocPend = pend;
+  el.innerHTML = htmlAssociacoes({ pend, ajustes, ano: IG.ano, v: x.v, porNE: x.porNE });
+}
+async function igAssociar(indices){
+  const itens = indices.map(i => IG.assocPend[i]).filter(Boolean).map(p => ({ docId: p.d.docId, ne: p.e.ne, ug: p.e.ug, valor: p.e.empenhado, via: p.via }));
+  if(!itens.length) return;
+  try { await Repo.despesas.associarEmpenhos(itens); mostrarToast(itens.length === 1 ? 'Associação confirmada.' : `${itens.length} associações confirmadas.`); }
+  catch(e){ mostrarToast(traduzirErro(e), true); }
+}
+const igConfirmarAssoc = i => igAssociar([i]);
+const igConfirmarTodasAssoc = () => igAssociar(IG.assocPend.map((_, i) => i));
+async function igRejeitarAssoc(i){
+  const p = IG.assocPend[i]; if(!p) return;
+  try { await Repo.despesas.rejeitarAssociacao(p.d.docId, p.e.ne); mostrarToast('Associação rejeitada: não será sugerida de novo.'); }
+  catch(e){ mostrarToast(traduzirErro(e), true); }
+}
+async function igConferirAssoc(docId, ne){
+  const e = IG.assocCache && IG.assocCache.porNE.get(ne); if(!e) return;
+  try { await Repo.despesas.conferirAssociacao(docId, ne, e.empenhado); mostrarToast('Valor do empenho conferido.'); }
+  catch(err){ mostrarToast(traduzirErro(err), true); }
+}
+function igLimparBalanco(){ IG.ru = { tipo: '', acao: '' }; renderTelaTG(); }
+// Balanço: dotação (quem tem a visão sistêmica), créditos e execução do exercício
+async function abaBalanco(el){
+  const vNc = loteVigente('nc', IG.ano), vEx = loteVigente('execucao', IG.ano), vDot = podeVerDotacao() ? loteVigente('dotacao', IG.ano) : null;
+  if(!vNc){ el.innerHTML = htmlSemLoteTG(`Sem créditos importados para ${IG.ano}`, 'Envie o relatório de créditos em Integrações → Tesouro Gerencial → Enviar arquivo.', 'Aguardando o envio do relatório de créditos.', podeImportarTG()); return; }
+  const tok = IG.desenho = (IG.desenho || 0) + 1;
+  el.innerHTML = estadoCarregando('Calculando o balanço das unidades…');
+  let l;
+  try { l = { dot: vDot ? await linhasDoLote(vDot) : [], nc: await linhasDoLote(vNc), ex: vEx ? await linhasDoLote(vEx) : [] }; }
+  catch(e){ el.innerHTML = estadoErro(traduzirErro(e)); return; }
+  if(paginaAtual !== 'balanco' || tok !== IG.desenho) return;
+  el.innerHTML = htmlBalanco({ m: modeloBalanco(l, IG.ru, IG.ano, unidadesVisiveisOrc()), f: IG.ru, ano: IG.ano, vNc, vEx, vDot, sistemico: podeVerDotacao() });
+}
 function igLimparNC(){ IG.nc = { acao: '', rp: '', mes: '', ug: '', externos: true }; renderTelaTG(); }
 function igFiltro(grupo, campo, valor){
   IG[grupo][campo] = valor;
@@ -114,10 +174,21 @@ function igFecharNE(){ IG.ex.ne = ''; renderTelaTG(); }
 function igVerEmpenhos(){ switchPage('empenhos'); }
 
 /* ---------------- aba: importações ---------------- */
+// importação automática (ou outra pessoa) trouxe execução com associações a revisar: aviso no alto das Importações
+async function avisoAssociacoesTG(){
+  if(!planejaDemandas() || !IG.ano || !loteVigente('execucao', IG.ano)) return;
+  try {
+    const x = await empenhosDoExercicioTG(), n = x ? associacoesParaRevisar(x.lista).length : 0;
+    const el = document.getElementById('igAvisoAssoc');
+    if(el && n) el.innerHTML = `<div class="aviso-caixa ru-pendentes"><b>${n} associação(ões) entre demandas e empenhos encontrada(s) na execução importada.</b>
+      <button type="button" class="link-tabela" onclick="irAbaTG('associacoes')">Revisar →</button></div>`;
+  } catch(e){ console.warn('associações:', e); }
+}
 function abaImportacoes(el){
   const lotes = IG.lotes || [], ano = IG.ano;
   const tipos = [...(podeVerDotacao() ? ['dotacao'] : []), 'nc', 'execucao', 'eventos'];
-  el.innerHTML = htmlImportacoes({
+  setTimeout(avisoAssociacoesTG, 0);
+  el.innerHTML = '<div id="igAvisoAssoc"></div>' + htmlImportacoes({
     lotes, ano, podeEnviar: podeImportarTG(),
     situacoes: new Map(lotes.map(l => [l.id, situacaoDoLote(lotes, l)])),
     cartoes: tipos.map(t => [t, ano ? loteVigente(t, ano) : null]),
@@ -325,6 +396,14 @@ async function confirmarImportacaoTG(){
     descartarLinhasAntigasTG(p.tipo, p.ano);
     if(p.ano !== EXERCICIO.ano) mudarExercicio(p.ano);
     if(proximoDaFilaTG()) return;
+    // execução nova: se apareceram associações entre demandas e empenhos, vai direto para a revisão
+    if(p.tipo === 'execucao' && planejaDemandas()){
+      try {
+        IG.assocCache = null;
+        const x = await empenhosDoExercicioTG(), n = x ? associacoesParaRevisar(x.lista).length : 0;
+        if(n){ mostrarToast(`${n} associação(ões) entre demandas e empenhos encontrada(s): revise antes de seguir.`); IG.aba = 'associacoes'; renderIntegracoes(); return; }
+      } catch(e){ console.warn('associações:', e); }
+    }
     IG.aba = 'importacoes'; renderIntegracoes();
   } catch(e){
     console.error(e);
@@ -391,6 +470,14 @@ async function abaEmpenhos(el){
   if(!x) return;
   const { v, vEv, linhas, ev, m } = x;
   const detalhe = IG.ex.ne ? detalheNE(IG.ex.ne, linhas, ev, IG.ano, m) : null;
+  // pessoal, juros e amortização (GND 1, 2 e 6) não viram demanda
+  if(detalhe && planejaDemandas() && ![...detalhe.e.naturezas].some(n => /^[126]/.test(String(n)))){
+    // associação manual: só demandas priorizadas do exercício ainda sem empenho (uma NE serve a uma só demanda)
+    const usadas = new Set(); m.vinc.neParaDemanda.forEach(x => { if(x.demanda) usadas.add(x.demanda.docId); });
+    detalhe.podeAssociar = true;
+    detalhe.demandasLivres = TABELAS.despesas.filter(d => d.ativo !== false && d.status === 'deferida' && Number(d.ano) === IG.ano && !usadas.has(d.docId) && !(d.nes || []).length)
+      .sort((a, b) => String(a.id).localeCompare(String(b.id)));
+  }
   // detalhe de um empenho: tela própria, com a trilha Orçamento › Empenhos › Empenho …
   definirTrilha('empenhos', 'igFecharNE()', detalhe ? [{ rotulo: `Empenho ${TG.numeroCurtoNE(IG.ex.ne)}` }] : []);
   el.innerHTML = detalhe ? htmlDetalheNE(detalhe) : htmlEmpenhos({ m, f: IG.ex, ano: IG.ano, v, vEv });
@@ -401,3 +488,75 @@ function abaComo(el){ el.innerHTML = htmlComoFuncionaTG(); }
 aoMudarDadosRegistrar(['unidades', 'ugrs'], () => {
   if(typeof paginaAtual !== 'undefined' && (paginaAtual === 'integracoes' || TELAS_TG[paginaAtual]) && IG.lotes && !(typeof formularioAberto === 'function' && formularioAberto())) renderTelaTG();
 });
+// demandas alteradas (associação confirmada, distribuição salva): a revisão e o Balanço acompanham
+aoMudarDadosRegistrar(['despesas'], () => {
+  if(typeof formularioAberto === 'function' && formularioAberto()) return;
+  if(paginaAtual === 'integracoes' && IG.aba === 'associacoes') renderIntegracoes();
+  if(paginaAtual === 'balanco' && IG.lotes) renderTelaTG();
+});
+
+/* ---------------- execução das demandas (só do Tesouro Gerencial) ----------------
+ * A execução de uma demanda vem dos empenhos ligados a ela: associação confirmada na revisão ou, até a revisão,
+ * a encontrada automaticamente (ID do GEDI na descrição da NE ou mesmo processo). Nada de execução é lançado à mão.
+ * EXEC_DEMANDAS[ano] = { chave, porDemanda: Map(docId → { nes: [empenho + via/confirmada], empenhado, liquidado, pago }) } */
+const EXEC_DEMANDAS = {};
+const assinaturaDemandas = () => TABELAS.despesas.length + '|' + TABELAS.despesas.reduce((s, d) => s + (d.nes || []).length + (d.nesRejeitadas || []).length, 0);
+async function carregarExecucaoDasDemandas(ano){
+  try {
+    if(!IG.lotes) await carregarLotesTG();
+    const v = IG.lotes ? loteVigente('execucao', ano) : null;
+    const chave = `${v ? v.id : '-'}|${assinaturaDemandas()}`;
+    if(EXEC_DEMANDAS[ano] && EXEC_DEMANDAS[ano].chave === chave) return false;
+    const porDemanda = new Map();
+    if(v){
+      const emp = [...TG.resumoEmpenhos(await linhasDoLote(v), ano).values()].filter(e => e.exercicio);
+      const { neParaDemanda } = vinculosDemandasTG(emp);
+      const porNE = new Map(emp.map(e => [e.ne, e]));
+      neParaDemanda.forEach((x, ne) => {
+        if(!x.demanda) return;
+        const e = porNE.get(ne), id = x.demanda.docId;
+        if(!porDemanda.has(id)) porDemanda.set(id, { nes: [], empenhado: 0, liquidado: 0, pago: 0 });
+        const r = porDemanda.get(id);
+        r.nes.push({ ...e, via: x.via, confirmada: x.confirmada });
+        r.empenhado += e.empenhado; r.liquidado += e.liquidado; r.pago += e.pago;
+      });
+    }
+    EXEC_DEMANDAS[ano] = { chave, ate: v ? v.resumo.cobreAte : null, porDemanda };
+    return true;
+  } catch(e){ console.warn('execução das demandas:', e); return false; }
+}
+// carrega (se preciso) e redesenha as telas que mostram a execução das demandas
+function garantirExecucaoDasDemandas(ano){
+  carregarExecucaoDasDemandas(ano).then(mudou => {
+    if(!mudou) return;
+    if(paginaAtual === 'lista' && typeof renderLista === 'function' && !(typeof formularioAberto === 'function' && formularioAberto())) renderLista();
+    if(paginaAtual === 'painelOrc' && typeof renderPainelOrc === 'function') renderPainelOrc();
+  });
+}
+const execucaoDaDemandaTG = d => (EXEC_DEMANDAS[Number(d.ano)] || { porDemanda: new Map() }).porDemanda.get(d.docId) || null;
+
+/* associação manual a partir do detalhe do empenho */
+async function igAssociarNE(ne){
+  const docId = (document.getElementById('igNEDemanda') || {}).value;
+  if(!docId){ mostrarToast('Escolha a demanda.', true); return; }
+  const e = (IG.assocCache && IG.assocCache.porNE && IG.assocCache.porNE.get(ne)) || null;
+  const x = e || await empenhosDoExercicioTG().then(r => r && r.porNE.get(ne)).catch(() => null);
+  if(!x){ mostrarToast('Empenho não encontrado na execução importada.', true); return; }
+  try { await Repo.despesas.associarEmpenhos([{ docId, ne, ug: x.ug, valor: x.empenhado, via: 'manual' }]); mostrarToast('Empenho associado à demanda.'); renderIntegracoes(); }
+  catch(err){ mostrarToast(traduzirErro(err), true); }
+}
+// abre o registro da demanda com os dados do empenho; ao priorizar, o empenho é associado à nova demanda
+async function igCadastrarDemandaDaNE(ne){
+  const r = await empenhosDoExercicioTG().catch(() => null);
+  const e = r && r.porNE.get(ne);
+  if(!e){ mostrarToast('Empenho não encontrado na execução importada.', true); return; }
+  abrirFormRegistro();
+  NE_PARA_ASSOCIAR = { ne, ug: e.ug, valor: e.empenhado };
+  const pre = (id, v) => { const el = document.getElementById(id); if(el && v) el.value = v; };
+  pre('rfDescricao', e.descricao); pre('rfProcesso', e.processo); pre('rfAno', String(IG.ano));
+  const u = unidadeDaExecucao(e.ug, e.ugr, IG.ano); if(u && u.unidade){ try { definirCombo('rfUnidade', u.unidade); } catch(_){} }
+  const nat = document.getElementById('rfNatureza');   // natureza: pelo GND (3 = custeio, 4 = investimento), se a lista tiver
+  if(nat){ const g = String(e.natureza || '')[0]; const op = [...nat.options].find(o => o.value && (o.value === String(e.natureza).slice(0, 6) || (g === '3' && /custeio/i.test(o.text)) || (g === '4' && /investimento/i.test(o.text)))); if(op) nat.value = op.value; }
+  const val = document.getElementById('rfValor'); if(val) { val.value = fmtValorInput(e.empenhado); val.dispatchEvent(new Event('input')); }
+  mostrarToast(`Ao priorizar, o empenho ${TG.numeroCurtoNE(ne)} fica associado à nova demanda.`);
+}

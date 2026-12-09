@@ -82,7 +82,9 @@ const FAQ_SECOES = [
     { p: 'Quando a demanda fica concluída?',
       r: 'Quando tudo o que foi empenhado estiver pago.' },
     { p: 'O que é o acompanhamento em percentual?',
-      r: 'Para obras e serviços de engenharia, a demanda pode ser acompanhada pela <b>evolução física</b> (0 a 100%), lançada na tela Execução junto com empenhos e pagamentos.' },
+      r: 'Para obras e serviços de engenharia, a demanda mostra o <b>percentual pago</b>, calculado dos empenhos associados no Tesouro Gerencial. A evolução física das obras vem do ObrasGov (tela Obras).' },
+    { p: 'Onde lanço empenhos e pagamentos de uma demanda?',
+      r: 'Em lugar nenhum: a execução vem <b>só do Tesouro Gerencial</b>. À mão, só o registro da demanda, a <b>associação</b> de um empenho importado a ela (revisão em Integrações → Tesouro Gerencial → Demandas × empenhos, ou no detalhe do empenho) e a importação dos relatórios.' },
   ] },
 
   { id: 'peca', titulo: 'Peça Orçamentária', pagina: 'peca', perguntas: [
@@ -179,7 +181,7 @@ const FAQ_SECOES = [
     { p: 'Como libero o acesso de uma pessoa?',
       r: 'Em <b>Administração → Usuários</b>, informe o e-mail institucional, marque os perfis e, para os perfis ligados a unidades, escolha as unidades do escopo (ou <b>Todas as unidades</b>).' },
     { p: 'Quais perfis existem?',
-      r: '<ul><li><b>Administrador</b>: tudo, inclusive usuários e cadastros.</li><li><b>Gestor de planejamento</b>: registra, analisa, prioriza, devolve e cancela demandas das suas unidades.</li><li><b>Gestor de orçamento</b>: receitas, transferências/NCs e execução das demandas das suas unidades.</li><li><b>Demandante de despesas</b>: registra, edita, reenvia e retira demandas das suas unidades.</li><li><b>Leitor orçamentário-financeiro</b>: consulta o orçamento só das unidades indicadas; com “Todas as unidades”, o IFPB inteiro.</li><li><b>Leitor de recursos humanos</b>: consulta Estrutura Organizacional e Funções Gratificadas.</li><li><b>Leitor de obras</b>: consulta o Panorama das Obras do IFPB inteiro (com empenhado e pago); não vê o orçamento, as integrações nem os indicadores. Quem lê o orçamento já vê as obras.</li></ul>' },
+      r: '<ul><li><b>Administrador</b>: tudo, inclusive usuários e cadastros.</li><li><b>Gestor de planejamento</b> (sistêmico; desde a v6.18, só ele e o administrador registram e alteram demandas): registra, analisa, prioriza, devolve e cancela demandas das suas unidades.</li><li><b>Gestor de orçamento</b>: receitas, transferências/NCs e execução das demandas das suas unidades.</li><li><b>Demandante de despesas</b>: registra, edita, reenvia e retira demandas das suas unidades.</li><li><b>Leitor orçamentário-financeiro</b>: consulta o orçamento só das unidades indicadas; com “Todas as unidades”, o IFPB inteiro.</li><li><b>Leitor de recursos humanos</b>: consulta Estrutura Organizacional e Funções Gratificadas.</li><li><b>Leitor de obras</b>: consulta o Panorama das Obras do IFPB inteiro (com empenhado e pago); não vê o orçamento, as integrações nem os indicadores. Quem lê o orçamento já vê as obras.</li></ul>' },
     { p: 'Onde ficam unidades, origens, ações, financiadores e posições?',
       r: 'Em <b>Administração → Cadastros</b>, organizados em abas. Os dados de base (como as ações orçamentárias) são carregados automaticamente no primeiro acesso do administrador; depois, podem ser editados ou importados por colagem.' },
     { p: 'O que são os dados básicos?',

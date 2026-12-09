@@ -173,7 +173,8 @@ body{font-size:15.5px; line-height:1.55;}
 .form-pagina .form-corpo{max-width:1100px;}
 .form-pagina .form-field.span-2{grid-column:1 / -1;}
 .form-pagina .form-erro.visivel{margin-top:16px;}
-.form-pagina .modal-dl{padding:14px 16px; border-radius:12px; background:var(--bg); border:1px solid var(--border);}
+/* dados já preenchidos direto na caixa branca do formulário (sem caixa dentro da caixa) */
+.form-pagina .modal-dl{padding:0; border-radius:0; background:none; border:0;}
 .form-pagina .modal-dl .campo > .rot{font-family:var(--mono); font-weight:500; letter-spacing:.08em;}
 
 /* ---------- celular ---------- */
@@ -335,3 +336,8 @@ button.tm-bloco:focus-visible{outline:none;} button.tm-bloco:focus-visible .tm-i
 .tab-ordenavel thead th[aria-sort="ascending"]::after, .tab-ordenavel thead th[aria-sort="descending"]::after{content:''; display:inline-block; width:0; height:0;
   margin-left:5px; vertical-align:middle; border-left:4px solid transparent; border-right:4px solid transparent; border-top:5px solid currentColor;}
 .tab-ordenavel thead th[aria-sort="ascending"]::after{border-top:0; border-bottom:5px solid currentColor;}
+
+/* distribuição por unidade beneficiada (formulário da demanda) */
+.dist-campos{display:flex; flex-wrap:wrap; gap:10px 16px; margin:6px 0;}
+.dist-campo{display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--c1); font-weight:600;}
+.dist-campo input{width:170px; text-align:right; font-variant-numeric:tabular-nums;}

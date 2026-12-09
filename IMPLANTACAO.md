@@ -1,3 +1,32 @@
+# Atualização v6.18.0 · Balanço, distribuição por unidade beneficiada, Demandas × empenhos e execução só do Tesouro Gerencial (09/12/2026)
+
+## 1 · Firebase
+Publique as regras novas (`firebase/firestore.rules`):
+- demandas: registrar, priorizar, alterar e cancelar só o **administrador** e o **gestor de planejamento sistêmico**;
+- campos novos da demanda: `distribuicao` (por unidade beneficiada), `nes` (empenhos associados) e `nesRejeitadas`;
+- cancelar só sem empenho associado;
+- sai a permissão do gestor de orçamento de lançar empenhos, pagamentos e evolução física na demanda (a execução vem só do Tesouro Gerencial).
+
+Não há índices novos, nem mudança no Apps Script ou na importação automática, nem migração de dados.
+
+## 2 · GitHub
+Faça o Merge do pull request.
+
+## O que mudou
+- **Demandas só no sistêmico:** demandante e gestor de planejamento de unidade passam a consultar.
+- **Execução só do Tesouro Gerencial:** sai a tela manual de Execução da demanda (empenhos, pagamentos e evolução física). À mão, só o registro da demanda, a associação de um empenho importado a uma demanda (já cadastrada ou a cadastrar) e a importação dos relatórios. A situação, o empenhado e o pago da demanda vêm dos empenhos ligados a ela; o próximo passo deixa de ser "Empenhar"/"Pagar" e passa a "Aguardando empenho/pagamento · Tesouro Gerencial" (ou "Revisar a associação com o empenho", com o sistêmico).
+- **Detalhe do empenho sem demanda** (Orçamento → Empenhos): **Associar** a uma demanda priorizada ainda sem empenho, ou **Cadastrar demanda a partir deste empenho** (formulário preenchido; ao priorizar, o empenho fica associado).
+- **Detalhe da demanda:** sem a caixa interna — o conteúdo fica direto na caixa branca; mostra a execução no Tesouro Gerencial (empenhado, pago e cada empenho, confirmado ou aguardando revisão).
+- **Distribuição por unidade beneficiada** (na priorização da demanda): com mais de uma beneficiada, quanto é de cada uma, em R$. Antes de empenho associado, a soma não passa do valor da demanda.
+- **Integrações → Tesouro Gerencial → Demandas × empenhos** (nova aba, só sistêmico):
+  - **Associações encontradas para revisar**: empenhos encontrados para as demandas priorizadas (ID na descrição da NE ou mesmo processo) — **Confirmar** (guarda o valor do empenho) ou **Rejeitar** (não volta a ser sugerido);
+  - **Demandas que precisam de ajuste**: empenho que mudou de valor desde a associação (com "conferido: aceitar o valor atual"), distribuição pendente ou diferente do empenhado, empenhado acima do valor da demanda — nada é bloqueado;
+  - depois de importar a execução (manual), o GEDI abre a revisão se houver associações novas; com a importação automática, o aviso aparece em Importações.
+- **Orçamento → Balanço** (nova): por unidade, previsto (LOA), recebido (notas de crédito e execução feita por outra unidade em benefício dela; na Reitoria, a dotação), saiu, líquido, diferença e executado em benefício; filtros de tipo de receita e ação. A execução segue a associação confirmada, a distribuição por unidade beneficiada e, sem demanda, a UGR.
+
+---
+
+
 # Atualização v6.17.1 · Nomes das ações nos filtros e telas que não carregam (07/12/2026)
 
 ## 1 · Firebase

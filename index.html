@@ -12,7 +12,7 @@
 <script>
 /* Versão desta publicação. Se o navegador estiver com arquivos antigos guardados (cache),
    o GEDI compara com versao.json (sempre buscado sem cache) e recarrega a página uma vez. */
-window.GEDI_VERSAO = '6.17.1';
+window.GEDI_VERSAO = '6.18.0';
 (function(){
   const hashInicial = location.hash;
   try{
@@ -26,14 +26,14 @@ window.GEDI_VERSAO = '6.17.1';
   } catch(e){}
 })();
 </script>
-<link rel="stylesheet" href="assets/css/base.css?v=6.17.1">
-<link rel="stylesheet" href="assets/css/tables.css?v=6.17.1">
-<link rel="stylesheet" href="assets/css/modal.css?v=6.17.1">
-<link rel="stylesheet" href="assets/css/auth.css?v=6.17.1">
-<link rel="stylesheet" href="assets/css/cadastros.css?v=6.17.1">
-<link rel="stylesheet" href="assets/css/layout.css?v=6.17.1">
-<link rel="stylesheet" href="assets/css/integracoes.css?v=6.17.1">
-<link rel="stylesheet" href="assets/css/obras.css?v=6.17.1">
+<link rel="stylesheet" href="assets/css/base.css?v=6.18.0">
+<link rel="stylesheet" href="assets/css/tables.css?v=6.18.0">
+<link rel="stylesheet" href="assets/css/modal.css?v=6.18.0">
+<link rel="stylesheet" href="assets/css/auth.css?v=6.18.0">
+<link rel="stylesheet" href="assets/css/cadastros.css?v=6.18.0">
+<link rel="stylesheet" href="assets/css/layout.css?v=6.18.0">
+<link rel="stylesheet" href="assets/css/integracoes.css?v=6.18.0">
+<link rel="stylesheet" href="assets/css/obras.css?v=6.18.0">
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -391,6 +391,13 @@ window.GEDI_VERSAO = '6.17.1';
     </div></div>
     <div class="content" id="contentExecucoes"></div>
   </div>
+  <div id="page-balanco" style="display:none;">
+    <div class="topbar"><div class="topbar-left">
+      <h1>Balanço</h1>
+      <p>O que cada unidade recebeu e entregou no exercício — em crédito e em execução feita por outra unidade em benefício dela —, comparado com o previsto na LOA.</p>
+    </div></div>
+    <div class="content" id="contentBalanco"></div>
+  </div>
   <div id="page-empenhos" style="display:none;">
     <div class="topbar"><div class="topbar-left">
       <h1>Empenhos</h1>
@@ -560,55 +567,56 @@ window.GEDI_VERSAO = '6.17.1';
 
 </div><!-- /#appRoot -->
 
-<script src="assets/js/data/firebase-config.js?v=6.17.1"></script>
-<script src="assets/js/data/firebase-data-loader.js?v=6.17.1"></script>
-<script src="assets/js/nucleo/auth.js?v=6.17.1"></script>
-<script src="assets/js/nucleo/config.js?v=6.17.1"></script>
-<script src="assets/js/nucleo/utils.js?v=6.17.1"></script>
-<script src="assets/js/data/repo.js?v=6.17.1"></script>
-<script src="assets/js/data/assinaturas.js?v=6.17.1"></script>
-<script src="assets/js/data/live-loaders.js?v=6.17.1"></script>
-<script src="assets/js/modulos/orcamento/totais.js?v=6.17.1"></script>
-<script src="assets/js/modulos/orcamento/detalhamento.js?v=6.17.1"></script>
-<script src="assets/js/modulos/orcamento/nova-dist-custeio.js?v=6.17.1"></script>
-<script src="assets/js/modulos/orcamento/formacao-orcamento.js?v=6.17.1"></script>
-<script src="assets/js/modulos/pessoal/estrutura-organizacional.js?v=6.17.1"></script>
-<script src="assets/js/modulos/pessoal/funcoes-gratificadas.js?v=6.17.1"></script>
-<script src="assets/js/modulos/indicadores/indicadores.js?v=6.17.1"></script>
-<script src="assets/js/modulos/indicadores/indicadores-historico.js?v=6.17.1"></script>
-<script src="assets/js/modulos/analises/simulador-qe.js?v=6.17.1"></script>
-<script src="assets/js/modulos/analises/simulador-funcionamento.js?v=6.17.1"></script>
-<script src="assets/js/modulos/analises/analise-pares.js?v=6.17.1"></script>
-<script src="assets/js/nucleo/formularios.js?v=6.17.1"></script>
-<script src="assets/js/modulos/orcamento/despesas.js?v=6.17.1"></script>
-<script src="assets/js/modulos/orcamento/orcamento.js?v=6.17.1"></script>
-<script src="assets/js/modulos/administracao/administracao.js?v=6.17.1"></script>
-<script src="assets/js/modulos/administracao/dados-basicos.js?v=6.17.1"></script>
-<script src="assets/js/modulos/administracao/auditoria.js?v=6.17.1"></script>
+<script src="assets/js/data/firebase-config.js?v=6.18.0"></script>
+<script src="assets/js/data/firebase-data-loader.js?v=6.18.0"></script>
+<script src="assets/js/nucleo/auth.js?v=6.18.0"></script>
+<script src="assets/js/nucleo/config.js?v=6.18.0"></script>
+<script src="assets/js/nucleo/utils.js?v=6.18.0"></script>
+<script src="assets/js/data/repo.js?v=6.18.0"></script>
+<script src="assets/js/data/assinaturas.js?v=6.18.0"></script>
+<script src="assets/js/data/live-loaders.js?v=6.18.0"></script>
+<script src="assets/js/modulos/orcamento/totais.js?v=6.18.0"></script>
+<script src="assets/js/modulos/orcamento/detalhamento.js?v=6.18.0"></script>
+<script src="assets/js/modulos/orcamento/nova-dist-custeio.js?v=6.18.0"></script>
+<script src="assets/js/modulos/orcamento/formacao-orcamento.js?v=6.18.0"></script>
+<script src="assets/js/modulos/pessoal/estrutura-organizacional.js?v=6.18.0"></script>
+<script src="assets/js/modulos/pessoal/funcoes-gratificadas.js?v=6.18.0"></script>
+<script src="assets/js/modulos/indicadores/indicadores.js?v=6.18.0"></script>
+<script src="assets/js/modulos/indicadores/indicadores-historico.js?v=6.18.0"></script>
+<script src="assets/js/modulos/analises/simulador-qe.js?v=6.18.0"></script>
+<script src="assets/js/modulos/analises/simulador-funcionamento.js?v=6.18.0"></script>
+<script src="assets/js/modulos/analises/analise-pares.js?v=6.18.0"></script>
+<script src="assets/js/nucleo/formularios.js?v=6.18.0"></script>
+<script src="assets/js/modulos/orcamento/despesas.js?v=6.18.0"></script>
+<script src="assets/js/modulos/orcamento/orcamento.js?v=6.18.0"></script>
+<script src="assets/js/modulos/administracao/administracao.js?v=6.18.0"></script>
+<script src="assets/js/modulos/administracao/dados-basicos.js?v=6.18.0"></script>
+<script src="assets/js/modulos/administracao/auditoria.js?v=6.18.0"></script>
 <!-- MVC: modelo (regras e cálculos) → visão (HTML) → controle (estado da tela e eventos) -->
-<script src="assets/js/lib/fflate.min.js?v=6.17.1"></script>
-<script src="assets/js/modelo/tg-leitor.js?v=6.17.1"></script>
-<script src="assets/js/modelo/integracoes.js?v=6.17.1"></script>
-<script src="assets/js/modelo/importacao.js?v=6.17.1"></script>
-<script src="assets/js/modelo/peca.js?v=6.17.1"></script>
-<script src="assets/js/modelo/panorama.js?v=6.17.1"></script>
-<script src="assets/js/modelo/obras.js?v=6.17.1"></script>
-<script src="assets/js/visao/comum.js?v=6.17.1"></script>
-<script src="assets/js/visao/integracoes.js?v=6.17.1"></script>
-<script src="assets/js/visao/integracoes-como.js?v=6.17.1"></script>
-<script src="assets/js/visao/peca.js?v=6.17.1"></script>
-<script src="assets/js/visao/panorama.js?v=6.17.1"></script>
-<script src="assets/js/visao/obras.js?v=6.17.1"></script>
-<script src="assets/js/controle/exercicio.js?v=6.17.1"></script>
-<script src="assets/js/controle/integracoes.js?v=6.17.1"></script>
-<script src="assets/js/controle/peca.js?v=6.17.1"></script>
-<script src="assets/js/controle/panorama.js?v=6.17.1"></script>
-<script src="assets/js/controle/obras.js?v=6.17.1"></script>
-<script src="assets/js/modulos/ajuda/perguntas.js?v=6.17.1"></script>
-<script src="assets/js/modulos/ajuda/ajuda.js?v=6.17.1"></script>
-<script src="assets/js/nucleo/app.js?v=6.17.1"></script>
-<script src="assets/js/nucleo/filtros.js?v=6.17.1"></script>
-<script src="assets/js/nucleo/ordenacao.js?v=6.17.1"></script>
-<script src="assets/js/nucleo/vigia.js?v=6.17.1"></script>
+<script src="assets/js/lib/fflate.min.js?v=6.18.0"></script>
+<script src="assets/js/modelo/tg-leitor.js?v=6.18.0"></script>
+<script src="assets/js/modelo/integracoes.js?v=6.18.0"></script>
+<script src="assets/js/modelo/importacao.js?v=6.18.0"></script>
+<script src="assets/js/modelo/peca.js?v=6.18.0"></script>
+<script src="assets/js/modelo/panorama.js?v=6.18.0"></script>
+<script src="assets/js/modelo/balanco.js?v=6.18.0"></script>
+<script src="assets/js/modelo/obras.js?v=6.18.0"></script>
+<script src="assets/js/visao/comum.js?v=6.18.0"></script>
+<script src="assets/js/visao/integracoes.js?v=6.18.0"></script>
+<script src="assets/js/visao/integracoes-como.js?v=6.18.0"></script>
+<script src="assets/js/visao/peca.js?v=6.18.0"></script>
+<script src="assets/js/visao/panorama.js?v=6.18.0"></script>
+<script src="assets/js/visao/obras.js?v=6.18.0"></script>
+<script src="assets/js/controle/exercicio.js?v=6.18.0"></script>
+<script src="assets/js/controle/integracoes.js?v=6.18.0"></script>
+<script src="assets/js/controle/peca.js?v=6.18.0"></script>
+<script src="assets/js/controle/panorama.js?v=6.18.0"></script>
+<script src="assets/js/controle/obras.js?v=6.18.0"></script>
+<script src="assets/js/modulos/ajuda/perguntas.js?v=6.18.0"></script>
+<script src="assets/js/modulos/ajuda/ajuda.js?v=6.18.0"></script>
+<script src="assets/js/nucleo/app.js?v=6.18.0"></script>
+<script src="assets/js/nucleo/filtros.js?v=6.18.0"></script>
+<script src="assets/js/nucleo/ordenacao.js?v=6.18.0"></script>
+<script src="assets/js/nucleo/vigia.js?v=6.18.0"></script>
 </body>
 </html>

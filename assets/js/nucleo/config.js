@@ -72,6 +72,7 @@ const MODULOS = [
   ] },
   { id: 'orcamento', titulo: 'Orçamento', telas: [
     { pagina: 'panorama', nome: 'Panorama', icone: 'panorama', perfis: P_ORC },   // título: "Panorama Orçamentário e Financeiro"
+    { pagina: 'balanco', nome: 'Balanço', icone: 'balanco', perfis: P_ORC },
     // dados do Tesouro Gerencial (importados em Integrações → Tesouro Gerencial); a dotação só na visão sistêmica
     { pagina: 'creditos', nome: 'Créditos', icone: 'creditos', perfis: P_ORC },
     { pagina: 'dotacoes', nome: 'Dotações', icone: 'dotacoes', perfis: P_ORC, visaoSistemica: true },
@@ -129,6 +130,7 @@ const ICONES_MENU = {
   panorama: 'M3 12s3.5-6.5 9-6.5 9 6.5 9 6.5-3.5 6.5-9 6.5S3 12 3 12zM12 9.25a2.75 2.75 0 1 0 0 5.5 2.75 2.75 0 0 0 0-5.5z',
   peca: 'M4 5h16v14H4zM4 10h16M10 10v9M15 10v9',
   dotacoes: 'M5 3h14v18H5zM9 7h6M9 11h6M9 15h4',
+  balanco: 'M12 3v18M5 21h14M4 8h16M7 8l-3 7h6zM17 8l-3 7h6z',
   creditos: 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 8v8M8 12h8',
   execucoes: 'M3 21h18M6 17v-5M11 17V7M16 17v-8M21 17V4',
   empenhos: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5ZM14 3v5h5M9 14l2 2 4-4',

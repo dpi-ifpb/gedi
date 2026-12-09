@@ -7,7 +7,7 @@ rules_version = '2';
 // Perfis (acumuláveis, campo "perfis" em usuarios/{email}):
 //   administrador (tudo),
 //   gestor_planejamento (demanda, prioriza, devolve para ajuste e cancela demandas das suas unidades),
-//   gestor_orcamento (lança receitas, transferências/NCs e a execução das demandas das suas unidades),
+//   gestor_orcamento (lança receitas e transferências/NCs das suas unidades; a execução das demandas vem do Tesouro Gerencial),
 //   registrador_despesas = "Demandante de despesas" (demanda, ajusta e reenvia demandas das suas unidades),
 // Status das demandas: pendente (em análise) · ajuste (devolvida) · deferida (priorizada) · indeferida.
 // Cancelada = ativo false, só antes do 1º empenho.
@@ -73,8 +73,10 @@ service cloud.firestore {
       return temAlgum([perfil]) && (escopo(perfil).get('todas', false) == true || u in escopo(perfil).get('unidades', []));
     }
     function planeja(u)  { return admin() || podeEm('gestor_planejamento', u); }   // demandar, priorizar, devolver, cancelar
-    function orca(u)     { return admin() || podeEm('gestor_orcamento', u); }      // receitas, transferências e execução das demandas
+    function orca(u)     { return admin() || podeEm('gestor_orcamento', u); }      // receitas e transferências
     function demanda(u)  { return planeja(u) || podeEm('registrador_despesas', u); }
+    // demandas: registrar, priorizar, alterar, distribuir e associar a empenhos — só o sistêmico
+    function planejaDemandas() { return admin() || sistemico('gestor_planejamento'); }
     function perfisValidos(p) {
       return p is list && p.size() > 0 && p.hasOnly([
         'administrador', 'gestor_planejamento', 'gestor_orcamento', 'registrador_despesas',
@@ -312,6 +314,8 @@ service cloud.firestore {
         && (d.get('linkSuap', '') == '' || d.get('linkSuap', '').matches('^https://.*'))
         && d.get('percentual', false) is bool
         && d.get('beneficiarias', []) is list
+        && (d.get('distribuicao', null) == null || d.get('distribuicao', null) is map)
+        && d.get('nes', []) is list && d.get('nesRejeitadas', []) is list
         && d.get('empenhos', []) is list && d.get('pagamentos', []) is list && d.get('execucao', []) is list
         && (d.status == 'deferida' || (d.get('empenhos', []).size() == 0 && d.get('pagamentos', []).size() == 0 && d.get('execucao', []).size() == 0))
         && d.status in ['pendente', 'ajuste', 'deferida', 'indeferida']
@@ -332,32 +336,19 @@ service cloud.firestore {
 
       allow create: if despesaValida(novo()) && auditadoCriar('despesas', docId)
         && (
-          (novo().status == 'pendente' && demanda(novo().unidade))
+          (novo().status == 'pendente' && planejaDemandas())
           || (novo().status == 'deferida' && admin() && idReservado(novo(), docId))   // importação
         );
 
       allow update: if despesaValida(novo()) && auditadoAlterar('despesas', docId)
         // CANCELAR (ativo → false) só antes do 1º empenho
-        && (novo().ativo == true || resource.data.ativo == false || novo().get('empenhos', []).size() == 0)
+        && (novo().ativo == true || resource.data.ativo == false || (novo().get('empenhos', []).size() == 0 && novo().get('nes', []).size() == 0))
         && (
-          // DEMANDANTE: em análise ou em ajuste, só campos da demanda, só nas suas unidades.
-          //   Em ajuste pode reenviar (ajuste → pendente); nunca devolve nem prioriza.
-          (podeEm('registrador_despesas', resource.data.unidade) && podeEm('registrador_despesas', novo().unidade)
-            && resource.data.status in ['pendente', 'ajuste']
-            && (novo().status == resource.data.status || (resource.data.status == 'ajuste' && novo().status == 'pendente'))
-            && novo().diff(resource.data).affectedKeys().hasOnly(
-                 ['ano', 'unidade', 'fonte', 'descricao', 'valor', 'natureza', 'processo', 'linkSuap', 'percentual',
-                  'beneficiarias', 'ativo', 'status', 'cancelamento', 'atualizadoPor', 'atualizadoEm', 'versao'])
-            && (!novo().diff(resource.data).affectedKeys().hasAny(['fonte']) || novo().fonte == novo().unidade))
-          // EXECUÇÃO (empenhos, pagamentos, evolução física): gestor de orçamento da unidade executora.
-          //   Novo empenho só com o recurso na unidade: transferência automática realizada (ou inexistente/cancelada).
-          || (orca(resource.data.unidade) && resource.data.status == 'deferida' && novo().status == 'deferida'
-              && novo().diff(resource.data).affectedKeys().hasOnly(['empenhos', 'pagamentos', 'execucao', 'atualizadoPor', 'atualizadoEm', 'versao'])
-              && (novo().get('empenhos', []).size() <= resource.data.get('empenhos', []).size()
-                  || !exists(/databases/$(database)/documents/transferencias/$('auto_' + docId))
-                  || get(/databases/$(database)/documents/transferencias/$('auto_' + docId)).data.status in ['realizada', 'cancelada']))
-          // GESTOR DE PLANEJAMENTO (da unidade executora e da fonte) / ADMIN — não mexe na execução
-          || (planeja(resource.data.unidade) && planeja(novo().unidade) && planeja(novo().get('fonte', 'RE'))
+          // EXECUÇÃO: não há lançamento manual (vem do Tesouro Gerencial, pela associação em nes);
+          //   os campos antigos empenhos/pagamentos/execucao não mudam mais.
+          // SISTÊMICO (administrador e gestor de planejamento sistêmico): demanda, priorização, distribuição por
+          // unidade beneficiada e associação a empenhos
+          (planejaDemandas()
              && !novo().diff(resource.data).affectedKeys().hasAny(['empenhos', 'pagamentos', 'execucao']) && (
                // já deferida: base do ID e ano nunca mudam; o bloco de beneficiárias pode mudar
                (resource.data.status == 'deferida' && novo().status == 'deferida'
