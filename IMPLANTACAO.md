@@ -1,3 +1,14 @@
+# Atualização v6.18.1 · Importação automática do Tesouro Gerencial em branco (09/12/2026)
+
+## 1 · GitHub
+Faça o Merge do pull request. Não há mudança nas regras do Firebase, no Apps Script nem nos dados.
+
+## O que mudou
+- **Integrações → Tesouro Gerencial → Importação automática** voltava em branco depois de passar pelo Início: o Início lia a agenda sem montar a cópia usada na edição, e a aba quebrava ao abrir. O Início agora usa a mesma carga da aba, e a aba monta a cópia se faltar.
+
+---
+
+
 # Atualização v6.18.0 · Balanço, distribuição por unidade beneficiada, Demandas × empenhos e execução só do Tesouro Gerencial (09/12/2026)
 
 ## 1 · Firebase

@@ -234,6 +234,8 @@ async function abaAutomatica(el){
     // a tela pode ter sido redesenhada durante a leitura: desenha no corpo atual
     el = document.getElementById('igCorpo') || el;
   }
+  // agenda carregada por outra tela (ex.: Início) sem a cópia de edição: monta a cópia aqui
+  if(!IG.autoEdicao) IG.autoEdicao = { ativa: IG.auto.agenda.ativa, dias: [...IG.auto.agenda.dias], horarios: [...IG.auto.agenda.horarios] };
   const ag = IG.auto.agenda, ed = IG.autoEdicao;
   el.innerHTML = htmlAbaAutomatica({ agenda: ag, estado: IG.auto.estado, verificacoes: IG.auto.verificacoes, edicao: ed,
     podeEditar: podeConfigurarAutomatica(), proxima: proximaVerificacao(ag), salvando: IG.autoSalvando,
