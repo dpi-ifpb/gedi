@@ -298,7 +298,8 @@ async function montarInicio(){
   if(!el) return;
   const veOrc = podeVerPagina('panorama'), veObras = podeVerPagina('obras');
   if(!el.innerHTML.trim()) el.innerHTML = estadoCarregando('Montando o resumo…');
-  const autoTG = async () => { if(!IG.auto){ try { IG.auto = await Repo.automatica.ler(); } catch(e){ console.warn(e); } } };
+  // a mesma carga da aba Importação automática (agenda + cópia de edição), para a aba não abrir pela metade depois
+  const autoTG = async () => { if(!IG.auto) await carregarAutomaticaTG(); };
   const [calc] = await Promise.all([veOrc ? prepararPanorama(null, 'sobre', true) : null, veObras ? carregarObras() : null, veOrc ? autoTG() : null]);
   if(paginaAtual !== 'sobre') return;
   if(veObras && OB.vigente && !OB.finCarregado){ try { await carregarFinanceiroObras(); } catch(e){ console.warn(e); } if(paginaAtual !== 'sobre') return; }
