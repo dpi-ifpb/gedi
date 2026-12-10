@@ -11,7 +11,7 @@
 const IMPORTACAO = (() => {
   // limites do zip recebido (proteção contra arquivos malformados ou "bombas" de compressão)
   const LIMITES = { arquivosNoZip: 10, bytesZip: 30e6, bytesCSV: 150e6, bytesTotal: 300e6 };
-  const ORDEM = { dotacao: 0, nc: 1, execucao: 2, eventos: 3 };
+  const ORDEM = { dotacao: 0, nc: 1, execucao: 2, eventos: 3, pagamentos: 4 };
   const ehZip = b => b && b.length > 4 && b[0] === 0x50 && b[1] === 0x4B && b[2] === 0x03 && b[3] === 0x04;
   const ehPlanilhaExcel = nome => /\.xlsx$/i.test(nome || '');
 
@@ -78,9 +78,16 @@ const IMPORTACAO = (() => {
     const partes = [];
     for(let i = 0; i < linhas.length; i += TG_PARTES_POR_DOC) partes.push(linhas.slice(i, i + TG_PARTES_POR_DOC));
     if(!partes.length) partes.push([]);
+    // ordens bancárias: o CPF completo (OB → CPF) vai para pag_privado/{id}/partes, que nenhum navegador lê
+    const privado = [];
+    if(r.tipo === 'pagamentos' && r.privado){
+      const pares = Object.keys(r.privado).sort().map(ob => ob + '\t' + r.privado[ob]);
+      for(let i = 0; i < pares.length; i += TG_PRIVADO_POR_DOC) privado.push(pares.slice(i, i + TG_PRIVADO_POR_DOC));
+    }
     const lote = {
       tipo: r.tipo, ano: r.ano, arquivo: r.arquivo, digital: r.digital, origem: quem.origem,
       codificacao: r.codificacao || '', resumo, nomes: nomes || {}, partes: partes.length,
+      ...(privado.length ? { privado: privado.length } : {}),
       status: motivos.length ? 'revisao' : 'ativo', criadoPor: quem.criadoPor,
       ...(motivos.length ? { motivosRevisao: motivos } : {}),
       ...(quem.conta ? { conta: quem.conta } : {}),
@@ -88,7 +95,7 @@ const IMPORTACAO = (() => {
     };
     const historico = { entidade: 'tg_lotes', docId: id, versao: 1, acao: 'importar', por: quem.criadoPor,
       alteracoes: { _documento: { de: null, para: { tipo: r.tipo, ano: r.ano, arquivo: r.arquivo, linhas: resumo.linhas != null ? resumo.linhas : linhas.length, origem: quem.origem, status: lote.status } } } };
-    return { id, lote, partes, historico };
+    return { id, lote, partes, historico, privado };
   }
 
   /* ---------------- SHA-256 (digital do arquivo) ----------------
@@ -136,4 +143,5 @@ const IMPORTACAO = (() => {
   return { LIMITES, abrir, ler, ordenar, conferir, parDe, plano, sha256, ehZip, ehPlanilhaExcel };
 })();
 const TG_PARTES_POR_DOC = 1000;
+const TG_PRIVADO_POR_DOC = 20000;   // OB\tCPF: ~35 bytes por par, ~700 KB por documento
 if(typeof module !== 'undefined') module.exports = IMPORTACAO;

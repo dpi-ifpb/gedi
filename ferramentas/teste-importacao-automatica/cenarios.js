@@ -72,6 +72,27 @@ ok(/1 idêntico/.test(ultimo(sim2)) && lotes(sim2).length === ls.length, 'arquiv
   ok(conf.length === 1 && conf[0].status === 'ativo', 'arquivo idêntico ao vigente: a importação vigente fica conferida agora (conferidoEm), sem nova versão'); }
 ok(!sim.log.join(' ').match(/\d{2}\.\d{3}\.\d{3}|R\$/), 'o registro de execução só tem contagens (nenhum dado dos relatórios)');
 
+// 5. ordens bancárias (relatório fictício): CPF completo só em pag_privado; ao chegar a 3ª, a 1ª perde as linhas e o privado
+{
+  const zipOB = i => { const csv = path.join(TMP, `ob${i}.csv`); require('child_process').execFileSync('node', [path.join(__dirname, 'gerar-ob-ficticio.js'), csv, String(i)]);
+    const z = path.join(TMP, `ob${i}.zip`); fs.writeFileSync(z, fflate.zipSync({ 'Ordens_bancarias.csv': new Uint8Array(fs.readFileSync(csv)) })); return z; };
+  const sim3 = criarSimulador({ raiz: RAIZ, zips: [zipOB(1)], remetente: 'sub@exemplo.gov.br', agenda: { ativa: true, dias: [], horarios: [], pedido: { por: 'x' } } });
+  sim3.rodar('verificar');
+  const l1 = lotes(sim3).find(l => l.tipo === 'pagamentos');
+  const priv = Object.keys(sim3.banco).filter(k => k.startsWith('pag_privado/'));
+  ok(l1 && l1.status === 'ativo' && l1.privado === 1 && priv.length === 1, 'ordens bancárias importadas, com o CPF completo à parte (pag_privado)');
+  const partes = JSON.stringify(Object.entries(sim3.banco).filter(([k]) => k.startsWith('tg_lotes/')));
+  const pares = deValor(sim3.banco[priv[0]].fields.pares);
+  ok(pares.length === 440 && !pares.some(p => partes.includes(p.split('\t')[1])), 'nenhum CPF completo nas linhas que os navegadores leem');
+  for(const i of [2, 3]){
+    const s = criarSimulador({ raiz: RAIZ, zips: [zipOB(i)], remetente: 'sub@exemplo.gov.br', agenda: { ativa: true, dias: [], horarios: [], pedido: { por: 'x' } } });
+    Object.assign(s.banco, Object.fromEntries(Object.entries(sim3.banco).filter(([k]) => !k.startsWith('tg_automatica/'))));
+    s.rodar('verificar'); Object.keys(sim3.banco).forEach(k => { if(!(k in s.banco)) delete sim3.banco[k]; }); Object.assign(sim3.banco, s.banco);
+  }
+  const restam = Object.keys(sim3.banco).filter(k => k.startsWith('pag_privado/')).map(k => k.split('/')[1]);
+  ok(restam.length === 2 && !restam.includes(l1.id), 'só a vigente e a anterior guardam o CPF; a mais antiga perde linhas e privado');
+}
+
 fs.rmSync(TMP, { recursive: true, force: true });
 console.log(falhas ? `\n${falhas} falha(s)` : '\nTodos os cenários passaram.');
 process.exit(falhas ? 1 : 0);

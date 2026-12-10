@@ -1,12 +1,12 @@
 /* ================= Controle · exercício (ano) =================
  * Um só exercício para toda a ferramenta, escolhido na faixa do topo, antes do módulo.
- * As telas que dependem do ano o seguem: Panorama, Peça Orçamentária, Tesouro Gerencial,
- * Painel do Orçamento e Demandas (que mantém também a opção "Todos" no próprio filtro).
+ * As telas que dependem do ano o seguem: Panorama, Peça Orçamentária, Tesouro Gerencial, Financeiro,
+ * Assistência Estudantil e Demandas (que mantém também a opção "Todos" no próprio filtro).
  * Nas demais, o seletor fica desabilitado. O ano escolhido vale até o fim da sessão: ao sair (ou ao trocar de
  * usuário), volta ao ano corrente, como todos os filtros.
  */
 const EXERCICIO_CHAVE = 'gedi.exercicio';
-const PAGINAS_COM_EXERCICIO = ['sobre', 'panorama', 'peca', 'integracoes', 'dotacoes', 'creditos', 'execucoes', 'empenhos', 'balanco', 'painelOrc', 'lista'];
+const PAGINAS_COM_EXERCICIO = ['sobre', 'panorama', 'peca', 'integracoes', 'dotacoes', 'creditos', 'execucoes', 'empenhos', 'balanco', 'lista', 'pagamentos', 'assistPanorama', 'beneficios'];
 const EXERCICIO = { ano: (() => {
   try { const v = parseInt(sessionStorage.getItem(EXERCICIO_CHAVE), 10); if(v >= 2000 && v <= 2100) return v; } catch(e){}
   return new Date().getFullYear();
@@ -16,7 +16,7 @@ const EXERCICIO = { ano: (() => {
 function anosDoExercicio(){
   const anos = new Set([new Date().getFullYear(), new Date().getFullYear() + 1, EXERCICIO.ano]);
   if(typeof IG !== 'undefined' && IG.lotes) IG.lotes.forEach(l => anos.add(Number(l.ano)));
-  ['despesas', 'receitas', 'transferencias', 'pecas'].forEach(t => (TABELAS[t] || []).forEach(x => { if(x.ano) anos.add(Number(x.ano)); }));
+  ['despesas', 'transferencias', 'pecas'].forEach(t => (TABELAS[t] || []).forEach(x => { if(x.ano) anos.add(Number(x.ano)); }));
   return [...anos].filter(a => a >= 2000 && a <= 2100).sort((a, b) => b - a);
 }
 function desenharSeletorExercicio(){
@@ -36,7 +36,6 @@ function aplicarExercicio(){
   if(typeof IG !== 'undefined') IG.ano = ano;
   if(typeof PAN !== 'undefined' && PAN.ano !== ano){ PAN.ano = ano; PAN.tela = 'resumo'; }
   if(typeof PECA !== 'undefined' && PECA.ano !== ano){ PECA.ano = ano; PECA.sel = null; PECA.novo = null; PECA.edicao = null; PECA.dot = null; PECA.dotLote = null; }
-  if(typeof poFiltros !== 'undefined') poFiltros.ano = ano;
 }
 function mudarExercicio(v){
   const ano = parseInt(v, 10);
@@ -45,7 +44,7 @@ function mudarExercicio(v){
   try { sessionStorage.setItem(EXERCICIO_CHAVE, String(ano)); } catch(e){}
   aplicarExercicio();
   if(typeof listaFiltros !== 'undefined') listaFiltros.ano = String(ano);
-  const render = { sobre: 'renderInicio', panorama: 'renderPanorama', peca: 'renderPeca', integracoes: 'renderIntegracoes', dotacoes: 'renderTelaTG', creditos: 'renderTelaTG', execucoes: 'renderTelaTG', empenhos: 'renderTelaTG', balanco: 'renderTelaTG', painelOrc: 'renderPainelOrc', lista: 'renderLista' }[paginaAtual];
+  const render = { sobre: 'renderInicio', panorama: 'renderPanorama', peca: 'renderPeca', integracoes: 'renderIntegracoes', dotacoes: 'renderTelaTG', creditos: 'renderTelaTG', execucoes: 'renderTelaTG', empenhos: 'renderTelaTG', balanco: 'renderTelaTG', lista: 'renderLista', pagamentos: 'renderPagamentos', assistPanorama: 'renderAssistPanorama', beneficios: 'renderBeneficios' }[paginaAtual];
   if(render && typeof window[render] === 'function') window[render]();
   desenharSeletorExercicio();
 }

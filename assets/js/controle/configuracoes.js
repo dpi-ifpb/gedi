@@ -1,16 +1,21 @@
 /* ================= Administração → Configurações =================
  * Ajustes do sistema que só o administrador altera (o gestor da assistência só os usa). Cada assunto é uma seção;
  * hoje: Assistência Estudantil — as ações que contam como benefício e o cadastro de benefícios (códigos do MEC).
- * Dados: config/assistencia (Repo.config).
+ * e Serviços — o endereço do serviço de exportação com CPF completo (aplicativo web do Apps Script).
+ * Dados: config/assistencia e config/servicos (Repo.config).
  */
-const CFG = { assist: null, carregando: false };
+const CFG = { assist: null, servicos: null, carregando: false };
+const URL_SERVICO_RE = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
 
 async function renderConfiguracoes(){
   const el = document.getElementById('contentConfiguracoes');
   if(!el || !podeVerPagina('configuracoes')) return;
   if(!CFG.assist){
     el.innerHTML = estadoCarregando('Carregando as configurações…');
-    try { CFG.assist = (await Repo.config.ler('assistencia')) || { acoes: ASSIST_ACOES_PADRAO.slice(), beneficios: [] }; }
+    try {
+      CFG.assist = (await Repo.config.ler('assistencia')) || { acoes: ASSIST_ACOES_PADRAO.slice(), beneficios: [] };
+      CFG.servicos = (await Repo.config.ler('servicos')) || {};
+    }
     catch(e){ el.innerHTML = estadoErro(traduzirErro(e)); return; }
   }
   const a = CFG.assist;
@@ -34,8 +39,26 @@ async function renderConfiguracoes(){
         <td>${b.ativo === false ? '<span class="ig-chip pan-tag pan-tag-falta">inativo</span>' : '<span class="ig-chip pan-tag">ativo</span>'}</td>
         <td><button type="button" class="link-tabela" onclick="cfgBeneficio(${i})">Editar</button></td></tr>`).join('')
         || '<tr><td colspan="5" class="muted">Nenhum benefício cadastrado. Use a lista oficial do MEC (formato PROGRAMA_NÚMERO, ex.: PAE_01).</td></tr>'}</tbody>
-    </table></div></div>`;
+    </table></div></div>
+    <h2 class="titulo-n2 pan-n2">Serviços</h2>
+    <h3 class="ig-h3">Exportação com CPF completo</h3>
+    <div class="panel cfg-bloco">
+      <p class="form-nota">Endereço do aplicativo web publicado na conta do GEDI (Apps Script da importação automática). É ele que confere a permissão e o código enviado por e-mail e monta as planilhas de pagamentos e do MEC.</p>
+      <div class="cfg-linha">
+        <div class="cfg-campo form-field"><input id="cfgUrlExport" placeholder="https://script.google.com/macros/s/…/exec" value="${escapeAttr(CFG.servicos.exportacaoUrl || '')}"></div>
+        <button type="button" class="acao-btn" onclick="cfgSalvarServico()">Salvar endereço</button>
+      </div>
+    </div>`;
   iniciarCombos(el);
+}
+
+async function cfgSalvarServico(){
+  const url = (document.getElementById('cfgUrlExport').value || '').trim();
+  const ok = !url || URL_SERVICO_RE.test(url);
+  marcarInvalido('cfgUrlExport', !ok);
+  if(!ok){ mostrarToast('Use o endereço do aplicativo web: https://script.google.com/macros/s/…/exec', true); return; }
+  try { await Repo.config.salvar('servicos', { exportacaoUrl: url }); CFG.servicos.exportacaoUrl = url; mostrarToast(url ? 'Endereço do serviço salvo.' : 'Endereço removido: a exportação fica indisponível.'); }
+  catch(e){ mostrarToast(traduzirErro(e), true); }
 }
 
 async function cfgSalvarAcoes(){

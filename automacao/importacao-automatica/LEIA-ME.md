@@ -7,6 +7,8 @@ O script `Codigo.js` roda no **Google Apps Script** da conta institucional do GE
 
 - **Resumo financeiro das obras** (desde a 6.14): quando muda a importação das obras ou alguma importação de execuções do Tesouro Gerencial (inclusive as enviadas à mão), o script cruza os empenhos das obras com as execuções e grava um resumo só com esses empenhos. É o que o Panorama das Obras mostra como empenhado e pago, inclusive para o Leitor de Obras.
 
+- **Serviço de exportação com CPF completo** (desde a 6.20): o mesmo projeto, publicado como **aplicativo web**, atende os pedidos de exportação das telas Pagamentos (Financeiro) e Pagamento de Benefícios (arquivo do MEC). Ver a seção 5.
+
 Em cada acionamento roda uma coisa só: o Tesouro Gerencial tem a vez, depois as obras, depois o resumo financeiro.
 
 O script não guarda senha nem chave. Ele roda como a conta do GEDI e entra no GEDI com a identidade dela, no perfil **Importador automático**.
@@ -73,6 +75,21 @@ A instalação é feita uma vez. Leva cerca de 15 minutos.
     Para conferir na hora, use **Verificar agora**. O resultado aparece em **Últimas verificações**, em até 15 minutos.
 12. Para as obras, abra Integrações → **ObrasGov** → **Importação automática**, ligue o interruptor, escolha o dia e o horário (por exemplo, domingo às 07:00), confira o **CNPJ consultado** (vem preenchido com o do IFPB) e salve. Para a primeira carga, use **Importar agora**: em até 15 minutos as obras aparecem em **Importações** e na tela **Obras**.
 
+## 5 · Serviço de exportação com CPF completo (desde a 6.20)
+
+O CPF completo dos favorecidos das ordens bancárias fica em `pag_privado`, que nenhum navegador lê: só esta conta. Quem tem a permissão de exportar pede a planilha pela tela; o pedido chega a este script, que confere tudo de novo antes de ler o CPF.
+
+1. No editor (conta do GEDI), cole o `Codigo.js` e o `appsscript.json` da versão 6.20 e salve. O manifesto inclui a permissão de **enviar e-mail como você** (para o código) e a configuração do aplicativo web.
+2. Execute `testar` uma vez e **autorize** de novo (aparece a nova permissão de e-mail).
+3. **Implantar → Nova implantação → Tipo: App da Web**.
+   - Descrição: `GEDI · exportação`.
+   - **Executar como: Eu** (a conta do GEDI).
+   - **Quem pode acessar: Qualquer pessoa**. O Google não confere quem chama; quem confere é o script: cada pedido traz o token do login do GEDI, verificado no Firebase, e só passa quem está cadastrado com a permissão, o perfil do módulo com **Todas as unidades** e o código de 6 dígitos enviado ao e-mail do login (10 minutos, 5 tentativas, uso único).
+4. Copie o **URL do app da Web** (termina em `/exec`) e cole no GEDI em Administração → **Configurações → Serviços → Exportação com CPF completo** → Salvar endereço.
+5. Em cada nova versão do `Codigo.js`, use **Implantar → Gerenciar implantações → Editar → Versão: nova versão**: assim o endereço não muda.
+
+O que fica registrado: cada exportação em `exportacoes/` (quem, quando, tipo, quantas linhas, filtros), sem CPF; o registro de execução do Apps Script tem só o tipo, o e-mail e a contagem.
+
 ## Depois da instalação
 
 - **Novas versões do GEDI:** nada a fazer. O script carrega o código de importação do site publicado, na versão em vigor. Só é preciso colar o `Codigo.js` de novo quando a nota da versão (`IMPLANTACAO.md`) pedir.
@@ -90,4 +107,7 @@ A instalação é feita uma vez. Leva cerca de 15 minutos.
 | `Gmail: …` ou `o serviço Gmail API não está ativo` | Confira se **Gmail API** aparece em **Serviços**, na lateral do editor. Se não aparecer, cole de novo o `appsscript.json` ou adicione o serviço pelo botão **+**. Depois execute `testar` e autorize de novo. Se o erro falar em acesso bloqueado pela organização, a administração do Google Workspace restringiu o Gmail para scripts; nesse caso, fale com a TI. |
 | Consulta das obras com `a API do ObrasGov não respondeu (…) depois de 3 tentativas` | A API estava fora do ar. Nada foi gravado e as obras da importação anterior continuam valendo. Peça **Importar agora** mais tarde. |
 | Consulta das obras `interrompida` (passou de 5 minutos) | A API estava lenta. Nada foi gravado. Tente de novo em outro horário. |
+| Exportação: `O serviço de exportação ainda não foi implantado` | Faça a seção 5 e salve o endereço `/exec` em Configurações. |
+| Exportação: `Exportar com o CPF completo exige o perfil do módulo com "Todas as unidades"` | Em Usuários, marque Todas as unidades no perfil do módulo (leitor/gestor do orçamento ou gestor da assistência) de quem exporta. |
+| Exportação: `Sessão expirada` | A pessoa deve sair e entrar de novo no GEDI. |
 | Verificação com erro em um arquivo | O motivo aparece em **Últimas verificações**. Um arquivo recusado não impede os demais. Se for preciso, envie o zip pela aba **Enviar arquivo**: o processamento é o mesmo. |

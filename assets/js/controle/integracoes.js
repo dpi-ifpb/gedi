@@ -394,6 +394,8 @@ const sufixoTG = () => Math.random().toString(36).slice(2, 6);
 async function confirmarImportacaoTG(){
   const p = IG.previa;
   if(!p || p.erros.length || p.identico) return;
+  // ordens bancárias (com CPF): só o administrador importa à mão; o mais comum é a importação automática
+  if(p.tipo === 'pagamentos' && !temPerfil(P_ADMIN)){ mostrarToast('O relatório de ordens bancárias só pode ser importado à mão pelo administrador.', true); return; }
   const btn = document.getElementById('igConfirmar'); if(btn){ btn.disabled = true; btn.textContent = 'Importando…'; }
   try {
     // o mesmo plano de gravação da importação automática; aqui com a autoria de quem envia
@@ -425,7 +427,7 @@ async function confirmarImportacaoTG(){
 // guarda as linhas só das importações mais recentes (o resumo de todas fica no histórico)
 async function descartarLinhasAntigasTG(tipo, ano){
   for(const l of lotesParaDescartar(IG.lotes, tipo, ano)){
-    try { await Repo.integracoes.descartarPartes(l.id); delete IG.linhas[l.id]; l.partesDescartadas = true; }
+    try { await Repo.integracoes.descartarPartes(l.id, l.privado); delete IG.linhas[l.id]; l.partesDescartadas = true; }
     catch(e){ console.warn('Não foi possível descartar as linhas antigas de', l.id, e); }
   }
 }
@@ -541,7 +543,6 @@ function garantirExecucaoDasDemandas(ano){
   carregarExecucaoDasDemandas(ano).then(mudou => {
     if(!mudou) return;
     if(paginaAtual === 'lista' && typeof renderLista === 'function' && !(typeof formularioAberto === 'function' && formularioAberto())) renderLista();
-    if(paginaAtual === 'painelOrc' && typeof renderPainelOrc === 'function') renderPainelOrc();
   });
 }
 const execucaoDaDemandaTG = d => (EXEC_DEMANDAS[Number(d.ano)] || { porDemanda: new Map() }).porDemanda.get(d.docId) || null;

@@ -324,9 +324,11 @@
 .prox-passo.aguardando strong{font-weight:500; color:#6B5F69;}
 
 /* ---------------- Orçamento → Pagamentos ---------------- */
-.pg-resumos{display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:16px; margin:16px 0 8px;}
+.pg-resumos{display:grid; grid-template-columns:minmax(0, 1fr); gap:16px; margin:16px 0 8px;}
+.pg-resumos .tabela-wrap{overflow-x:auto;}
+.pg-resumos td.num, .pg-resumos th.num{white-space:nowrap;}
+.pg-resumos .panel + .panel td:nth-child(2){min-width:220px;}
 .pg-resumos .panel{margin:0;}
-@media (max-width:980px){ .pg-resumos{grid-template-columns:1fr;} }
 .pg-cab-tabela{display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;}
 .pg-tabela td{vertical-align:top;}
 .pg-tabela .pg-doc, .pg-tabela .pg-ob{white-space:nowrap; font-variant-numeric:tabular-nums;}

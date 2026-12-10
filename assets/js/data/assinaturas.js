@@ -3,7 +3,7 @@
  * ler. Qualquer gravação (de qualquer usuário) chega aqui em segundos e as telas
  * são redesenhadas — não é mais preciso esperar o ciclo de 5 minutos.
  */
-const TABELAS = { unidades: [], ugrs: [], pecas: [], origens: [], acoes: [], ptres: [], posicoes: [], financiadores: [], despesas: [], usuarios: [], receitas: [], transferencias: [] };
+const TABELAS = { unidades: [], ugrs: [], pecas: [], origens: [], acoes: [], ptres: [], posicoes: [], financiadores: [], despesas: [], usuarios: [], transferencias: [] };
 const TABELAS_CARREGADAS = {};
 const TABELAS_ERRO = {};
 let PERFIS_ATUAIS = [];
@@ -32,7 +32,7 @@ function podeEm(perfil, unidade){
   return !!e && (e.todas || e.unidades.includes(unidade));
 }
 const planejaUnidade = u => podeEm('gestor_planejamento', u);   // demandar, cadastrar, priorizar, executar
-const orcaUnidade = u => podeEm('gestor_orcamento', u);         // receitas e transferências
+const orcaUnidade = u => podeEm('gestor_orcamento', u);         // transferências
 const demandaUnidade = u => planejaUnidade(u) || podeEm('registrador_despesas', u);
 // demandas (registrar, priorizar, alterar, distribuir por unidade beneficiada, associar a empenhos): só o administrador
 // e o gestor de planejamento sistêmico — a demanda nasce da falta de recurso da unidade e passa pela Reitoria
@@ -72,7 +72,6 @@ function recorteOrcamento(nome, dados){
   if(vis === null) return dados;
   const ve = u => vis.includes(u);
   if(nome === 'despesas') return dados.filter(d => ve(d.unidade) || ve(d.fonte) || (d.beneficiarias || []).some(ve));
-  if(nome === 'receitas') return dados.filter(r => ve(r.unidade));
   if(nome === 'transferencias') return dados.filter(t => ve((t.de || {}).unidade) || ve((t.para || {}).unidade));
   return dados;
 }
@@ -104,7 +103,6 @@ function iniciarAssinaturas(){
   if(temPerfil(P_ORC)){
     assinar('financiadores', (a, b) => Repo.financiadores.observar(a, b));
     assinar('despesas', (a, b) => Repo.despesas.observar(a, b, null));
-    assinar('receitas', (a, b) => Repo.receitas.observar(a, b));
     assinar('transferencias', (a, b) => Repo.transferencias.observar(a, b));
     assinar('pecas', (a, b) => Repo.pecas.observar(a, b));
   } else if(temPerfil(['registrador_despesas'])){

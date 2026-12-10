@@ -12,7 +12,8 @@ const AS = {
   grupo: null,                           // grupo em associação (formulário)
   exp: null,                             // exportação do MEC em andamento
 };
-const podeExportarMEC = () => temPerfil(P_EXPORTA_MEC);
+// exportar com CPF completo: a permissão e o perfil do módulo com todas as unidades (o serviço confere de novo)
+const podeExportarMEC = () => temPerfil(P_EXPORTA_MEC) && (temPerfil(P_ADMIN) || unidadesDoEscopo('assistencia_estudantil') === null);
 const unidadesDaAssistencia = () => temPerfil(P_ADMIN) ? null : unidadesDoEscopo('assistencia_estudantil');
 
 async function carregarAssistencia(ano){
@@ -149,8 +150,8 @@ async function asPedirCodigoMEC(){
 async function asConfirmarCodigoMEC(){
   const codigo = pagDigitos((document.getElementById('pgCodigo') || {}).value);
   if(codigo.length !== 6) throw new Error('Digite os 6 dígitos do código recebido por e-mail.');
-  const r = await Repo.pagamentos.exportar({ tipo: 'mec', codigo, ano: AS.ano, loteId: PG.lote.id, mesRef: AS.exp.mesRef, unidades: unidadesDaAssistencia() });
-  baixarArquivo(r.nome, r.conteudo, r.tipo);
+  const r = await Repo.pagamentos.exportar({ tipo: 'mec', codigo, ano: AS.ano, loteId: PG.lote.id, mesRef: AS.exp.mesRef || '' });
+  baixarArquivo(r.nome, { base64: r.base64 }, r.tipo);
   AS.exp = null;
   fecharFormModal();
   mostrarToast('Arquivo do MEC exportado. A exportação ficou registrada.');

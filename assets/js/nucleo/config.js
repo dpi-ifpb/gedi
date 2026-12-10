@@ -87,7 +87,6 @@ const MODULOS = [
   ] },
   // Dentro de cada agrupamento, as telas em ordem alfabética; Panorama e painéis vêm primeiro.
   { id: 'planejamento', titulo: 'Planejamento', telas: [
-    { pagina: 'painelOrc', nome: 'Painel do Orçamento', icone: 'painel', perfis: P_ORC, oculta: true },   // sai na v6.20 (com Receitas)
     { pagina: 'lista', nome: 'Demandas', icone: 'despesas', perfis: [...P_ORC, 'registrador_despesas'], contador: 'navListaBadge' },
     { pagina: 'formacao', nome: 'Formação do Orçamento', icone: 'formacao', perfis: P_ORC },
     { pagina: 'transferencias', nome: 'Transferências', icone: 'transferencias', perfis: P_ORC },
@@ -100,7 +99,6 @@ const MODULOS = [
     { pagina: 'dotacoes', nome: 'Dotações', icone: 'dotacoes', perfis: P_ORC, visaoSistemica: true },
     { pagina: 'empenhos', nome: 'Empenhos', icone: 'empenhos', perfis: P_ORC },
     { pagina: 'peca', nome: 'Peça Orçamentária', icone: 'peca', perfis: P_ORC },
-    { pagina: 'receitas', nome: 'Receitas', icone: 'receitas', perfis: P_ORC, oculta: true },   // sai na v6.20 (substituída por Créditos e Balanço)
     { pagina: 'totais', nome: 'Totais (antigo)', perfis: P_ORC, oculta: true },
     { pagina: 'detalhe', nome: 'Detalhamento', perfis: P_ORC, oculta: true },
     { pagina: 'extra', nome: 'Nova Distribuição de Custeio', perfis: P_ORC, oculta: true },

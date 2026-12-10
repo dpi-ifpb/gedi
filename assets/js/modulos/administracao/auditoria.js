@@ -17,10 +17,7 @@ function rotuloRegistroAudit(entidade, docId){
     const t = TABELAS.transferencias.find(x => x.docId === docId);
     return t ? `${t.codigo} · ${nomeUnidade(t.de.unidade)} → ${nomeUnidade(t.para.unidade)}` : docId;
   }
-  if(entidade === 'receitas'){
-    const r = TABELAS.receitas.find(x => x.docId === docId);
-    return r ? `${r.previsao ? 'Previsão' : 'Chegada'} · ${nomeUnidade(r.unidade)} · ${r.origem} · ${r.acao} · ${fmtBRL(r.valor)}` : docId;
-  }
+  if(entidade === 'receitas') return `Receita (lançamento manual, desativado na v6.20) · ${docId}`;
   if(entidade === 'unidades') return `${docId} · ${nomeUnidade(docId)}`;
   if(entidade === 'acoes') return nomeAcao(docId);
   if(entidade === 'financiadores') return `${docId} · ${descricaoFinanciador(docId)}`;

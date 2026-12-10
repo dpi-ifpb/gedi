@@ -325,28 +325,6 @@ const Repo = (() => {
     atualizar(codigo, dados){ return salvar(db().collection('financiadores').doc(codigo), dados, { exigirExistente: true, acao: 'ativo' in dados ? (dados.ativo ? 'reativar' : 'inativar') : 'alterar' }); },
   };
 
-  /* ---------------- receitas (previsão e chegada) ----------------
-   * receitas/{auto} → { ano, unidade, ptres, acao, origem, natureza, valor, previsao (bool),
-   *                     data, documento, observacao, ativo }
-   * Ajustes de previsão: novo lançamento com valor negativo ou positivo. */
-  const receitas = {
-    observar(onDados, onErro){
-      return observarColecao('receitas', (docId, d) => ({
-        docId, ano: d.ano, unidade: d.unidade, ptres: d.ptres || '', acao: d.acao || '', origem: d.origem, natureza: d.natureza,
-        valor: Number(d.valor) || 0, previsao: !!d.previsao, data: d.data || '', documento: d.documento || '',
-        observacao: d.observacao || '', ativo: d.ativo !== false, ...auditoria(d),
-      }), onDados, onErro);
-    },
-    campos(x){
-      return { ano: Number(x.ano), unidade: x.unidade, ptres: x.ptres || '', acao: x.acao, origem: x.origem, natureza: x.natureza,
-        valor: arred2(x.valor), previsao: !!x.previsao, data: x.data || '', documento: String(x.documento || '').trim(),
-        observacao: String(x.observacao || '').trim() };
-    },
-    criar(x){ return salvar(db().collection('receitas').doc(), { ...receitas.campos(x), ativo: true }); },
-    atualizar(docId, x){ return salvar(db().collection('receitas').doc(docId), receitas.campos(x), { exigirExistente: true }); },
-    definirAtivo(docId, ativo){ return salvar(db().collection('receitas').doc(docId), { ativo: !!ativo }, { exigirExistente: true, acao: ativo ? 'reativar' : 'inativar' }); },
-  };
-
   /* ---------------- transferências ----------------
    * Três tipos (campo "tipo"):
    *   despesa  automática: a fonte (Reitoria) banca uma despesa de outra unidade. Objeto definido.
@@ -787,7 +765,7 @@ const Repo = (() => {
   const PARTES_POR_DOC = 1000;   // o mesmo TG_PARTES_POR_DOC de modelo/importacao.js (repo.js carrega antes do modelo)
   const mapearLote = (id, d) => ({
     id, tipo: d.tipo, ano: d.ano, arquivo: d.arquivo || '', digital: d.digital || '', origem: d.origem || 'manual',
-    codificacao: d.codificacao || '', resumo: d.resumo || {}, nomes: d.nomes || {}, partes: d.partes || 0,
+    codificacao: d.codificacao || '', resumo: d.resumo || {}, nomes: d.nomes || {}, partes: d.partes || 0, privado: d.privado || 0,
     status: d.status || 'ativo', motivo: d.motivo || '', partesDescartadas: !!d.partesDescartadas,
     criadoPor: d.criadoPor || '', email: d.email || null, motivosRevisao: d.motivosRevisao || [],
     revisadoPor: d.revisadoPor || '', revisadoEm: paraData(d.revisadoEm),
@@ -810,7 +788,7 @@ const Repo = (() => {
     // Arquivos grandes (execução) vão em vários lotes de gravação; se algum falhar depois do primeiro,
     // a importação é marcada como removida (incompleta). A importação automática grava o mesmo plano.
     async importar(plano, aoProgredir){
-      const { id, lote, partes, historico } = plano;
+      const { id, lote, partes, historico } = plano, privado = plano.privado || [];
       const ref = db().collection('tg_lotes').doc(id);
       const POR_GRAVACAO = 8;   // partes por gravação (limite de tamanho de cada envio ao Firestore)
       const doc = i => ref.collection('partes').doc('p' + String(i).padStart(3, '0'));
@@ -826,6 +804,12 @@ const Repo = (() => {
           partes.slice(i, i + POR_GRAVACAO).forEach((linhas, j) => bb.set(doc(i + j), { linhas }));
           await bb.commit();
           if(aoProgredir) aoProgredir(Math.min(i + POR_GRAVACAO, partes.length), partes.length);
+        }
+        // ordens bancárias: o CPF completo, à parte (só se grava; nenhum navegador lê de volta)
+        for(let i = 0; i < privado.length; i += 4){
+          const bb = db().batch();
+          privado.slice(i, i + 4).forEach((pares, j) => bb.set(db().collection('pag_privado').doc(id).collection('partes').doc('p' + String(i + j).padStart(3, '0')), { pares }));
+          await bb.commit();
         }
       } catch(e){
         try { await integracoes.remover(id, 'Envio interrompido: nem todas as partes do arquivo foram gravadas. Envie o arquivo de novo.'); } catch(e2){ console.error(e2); }
@@ -856,11 +840,13 @@ const Repo = (() => {
       await b.commit();
     },
     // apaga as linhas de uma importação antiga (o resumo continua no histórico)
-    async descartarPartes(loteId){
+    async descartarPartes(loteId, nPrivado){
       const ref = db().collection('tg_lotes').doc(loteId);
       const s = await ref.collection('partes').get();
       const b = db().batch();
       s.docs.forEach(d => b.delete(d.ref));
+      // ordens bancárias: o CPF completo da importação antiga também sai (pelos nomes, sem ler)
+      for(let i = 0; i < (nPrivado || 0); i++) b.delete(db().collection('pag_privado').doc(loteId).collection('partes').doc('p' + String(i).padStart(3, '0')));
       b.update(ref, { partesDescartadas: true });
       await b.commit();
     },
@@ -900,27 +886,31 @@ const Repo = (() => {
   };
 
   /* ---------------- pagamentos (ordens bancárias por favorecido) ----------------
-   * pag_lotes/{id}: cada importação do relatório "Ordens bancárias" (ano, até quando, linhas, total, status) e
-   *   pag_lotes/{id}/partes/{pNNN}: as linhas para a tela, com o CPF já mascarado (modelo/pagamentos.js).
-   *   Leem: administrador, gestor de orçamento, leitor orçamentário-financeiro e o perfil Exportação de Pagamentos.
-   * pag_privado/{id}/partes/{pNNN}: o CPF completo de cada linha. Nenhum navegador lê (regras); só a conta do GEDI,
-   *   no serviço de exportação do Apps Script, que confere o perfil e o código enviado por e-mail. */
+   * O relatório "Ordens bancárias" entra como os demais do Tesouro Gerencial: tg_lotes/{id} (tipo pagamentos) e as
+   *   partes, com o CPF já mascarado (tg-leitor.js). Leem: quem vê o Financeiro e o gestor da assistência.
+   * pag_privado/{id}/partes/{pNNN}: { pares: ['OB\tCPF', …] }, o CPF completo. Nenhum navegador lê (regras); só a
+   *   conta do GEDI, no serviço de exportação do Apps Script, que confere a permissão e o código enviado por e-mail. */
   const pagamentos = {
+    // importação vigente do relatório "Ordens bancárias" (tg_lotes, tipo pagamentos) do exercício
     async vigente(ano){
-      const s = await db().collection('pag_lotes').where('ano', '==', Number(ano)).where('status', '==', 'ativo').get();
-      const l = s.docs.map(d => { const x = d.data(); return { id: d.id, ...x, em: paraData(x.criadoEm) }; });
-      return l.sort((a, b) => (b.em || 0) - (a.em || 0))[0] || null;
+      const s = await db().collection('tg_lotes').where('tipo', '==', 'pagamentos').where('ano', '==', Number(ano)).get();
+      const l = s.docs.map(d => mapearLote(d.id, d.data())).filter(x => x.status === 'ativo');
+      const v = l.sort((a, b) => (b.em || 0) - (a.em || 0))[0] || null;
+      return v ? { ...v, cobreAte: (v.resumo || {}).cobreAte || '' } : null;
     },
-    async linhas(loteId){
-      const s = await db().collection('pag_lotes').doc(loteId).collection('partes').get();
-      return s.docs.sort((a, b) => a.id.localeCompare(b.id)).flatMap(d => d.data().linhas || []);
+    async linhas(lote){
+      const textos = await integracoes.lerPartes(lote.id);
+      return TG.expandir('pagamentos', textos, lote.nomes);
     },
     // serviço de exportação (Apps Script publicado como aplicativo web): recebe o token do login, confere o perfil
     // e o código; só ele lê o CPF completo
     async servico(acao, dados){
-      if(!SERVICO_EXPORTACAO_URL) throw new Error('O serviço de exportação ainda não foi implantado. Fale com o administrador do GEDI.');
+      // o endereço do serviço fica em Administração → Configurações (config/servicos)
+      const cfg = await config.ler('servicos').catch(() => null);
+      const url = String((cfg && cfg.exportacaoUrl) || SERVICO_EXPORTACAO_URL || '').trim();
+      if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) throw new Error('O serviço de exportação ainda não foi implantado. Fale com o administrador do GEDI.');
       const token = await firebase.auth().currentUser.getIdToken();
-      const r = await fetch(SERVICO_EXPORTACAO_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ acao, token, ...(dados || {}) }) });
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ acao, token, ...(dados || {}) }) });
       const j = await r.json().catch(() => ({ ok: false, erro: 'Resposta inválida do serviço de exportação.' }));
       if(!j.ok) throw new Error(j.erro || 'O serviço de exportação recusou o pedido.');
       return j;
@@ -1013,7 +1003,7 @@ const Repo = (() => {
 
   return {
     automatica, obras, pagamentos, config, assistencia, emailAtual,
-    usuarios, unidades, ugrs, pecas, origens, acoes, ptres, posicoes, financiadores, receitas, transferencias, despesas, historico,
+    usuarios, unidades, ugrs, pecas, origens, acoes, ptres, posicoes, financiadores, transferencias, despesas, historico,
     aplicarDadosBasicos, ID_REGEX, ID_LEGADO_REGEX, montarIdBase, idCompleto, codificarBeneficiarias,
     decodificarBeneficiarias, precisaTransferencia, statusTransferencia, TIPOS_TRANSF, integracoes,
   };

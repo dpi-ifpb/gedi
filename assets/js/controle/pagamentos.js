@@ -11,7 +11,8 @@ const PG = {
   acoesAberta: false,
   exp: null,   // exportação em andamento: { colunas, etapa: 'colunas' | 'codigo', email, pedidoEm }
 };
-const podeExportarPagamentos = () => temPerfil(P_EXPORTA_PAGAMENTOS);
+// exportar com CPF completo: a permissão e a visão do IFPB inteiro (o serviço confere de novo)
+const podeExportarPagamentos = () => temPerfil(P_EXPORTA_PAGAMENTOS) && visaoSistemicaOrc();
 const unidadeDoPagamento = l => (unidadeDaExecucao(l.ug, l.ugr, PG.ano) || {}).unidade || '';
 
 // a base de pagamentos do exercício (importação vigente), comum ao Financeiro e à Assistência Estudantil
@@ -22,7 +23,7 @@ async function carregarBasePagamentos(ano){
   if(!PG_CARGA) PG_CARGA = (async () => {
     try {
       PG.lote = await Repo.pagamentos.vigente(ano);
-      PG.linhas = PG.lote ? await Repo.pagamentos.linhas(PG.lote.id) : [];
+      PG.linhas = PG.lote ? await Repo.pagamentos.linhas(PG.lote) : [];
     } catch(e){ PG.erro = traduzirErro(e); PG.lote = null; PG.linhas = []; }
   })();
   await PG_CARGA;
@@ -96,8 +97,12 @@ async function pgPedirCodigo(){
 async function pgConfirmarCodigo(){
   const codigo = pagDigitos((document.getElementById('pgCodigo') || {}).value);
   if(codigo.length !== 6) throw new Error('Digite os 6 dígitos do código recebido por e-mail.');
-  const r = await Repo.pagamentos.exportar({ tipo: 'pagamentos', codigo, ano: PG.ano, loteId: PG.lote.id, filtros: PG.f, unidades: unidadesVisiveisOrc() });
-  baixarArquivo(r.nome, r.conteudo, r.tipo);
+  // as mesmas OBs da tela (filtros aplicados); o serviço devolve cada uma com o CPF completo
+  const vis = unidadesVisiveisOrc();
+  const base = vis ? PG.linhas.filter(l => vis.includes(unidadeDoPagamento(l))) : PG.linhas;
+  const obs = [...new Set(filtrarPagamentos(base, PG.f, unidadeDoPagamento).map(l => l.ob))];
+  const r = await Repo.pagamentos.exportar({ tipo: 'pagamentos', codigo, ano: PG.ano, loteId: PG.lote.id, obs, resumoFiltros: textoFiltrosPagamentos(PG.f) });
+  baixarArquivo(r.nome, { base64: r.base64 }, r.tipo);
   PG.exp = null;
   fecharFormModal();
   mostrarToast('Planilha exportada. A exportação ficou registrada.');

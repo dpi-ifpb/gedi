@@ -48,6 +48,8 @@ service cloud.firestore {
     // obras (ObrasGov e o resumo financeiro delas): quem lê o orçamento e o Leitor de Obras (sistêmico, sem unidades)
     function leitorObras() { return leitorOrc() || temAlgum(['leitor_obras']); }
     function registrador() { return temAlgum(['registrador_despesas']); }
+    // assistência estudantil (pagamentos de benefícios, associação ao benefício): o gestor da assistência e o administrador
+    function assistencia() { return temAlgum(['administrador', 'assistencia_estudantil']); }
     // conta do GEDI (Apps Script): grava as importações automáticas e as verificações; não lê o resto
     function importador()  { return temAlgum(['importador_automatico']); }
     function autorAutomatica() { return 'Importação automática'; }
@@ -80,7 +82,8 @@ service cloud.firestore {
     function perfisValidos(p) {
       return p is list && p.size() > 0 && p.hasOnly([
         'administrador', 'gestor_planejamento', 'gestor_orcamento', 'registrador_despesas',
-        'leitor_orcamentario_financeiro', 'leitor_recursos_humanos', 'leitor_obras', 'importador_automatico'
+        'leitor_orcamentario_financeiro', 'leitor_recursos_humanos', 'leitor_obras', 'importador_automatico',
+        'assistencia_estudantil', 'exporta_pagamentos', 'exporta_mec'
       ]);
     }
     function escoposValidos(d) { return d.get('unidades', []) is list && d.get('escopos', {}) is map; }
@@ -120,7 +123,8 @@ service cloud.firestore {
 
     // ---------- usuários ----------
     match /usuarios/{email} {
-      allow get: if logado() && (email == emailAtual() || admin());
+      // a conta do GEDI lê o cadastro de quem pede uma exportação (perfil e permissão), no serviço de exportação
+      allow get: if logado() && (email == emailAtual() || admin() || importador());
       allow list: if admin();
       allow create: if admin() && email == email.lower() && email.matches('.*@ifpb[.]edu[.]br$')
         && perfisValidos(novo().perfis) && escoposValidos(novo())
@@ -240,11 +244,10 @@ service cloud.firestore {
         && d.previsao is bool && d.ativo is bool
         && (d.previsao || d.get('data', '').matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
     }
+    // receitas manuais: desativadas na v6.20 (o que entra e sai de cada unidade vem do Tesouro Gerencial); só leitura do histórico
     match /receitas/{docId} {
       allow read: if leitorOrc();
-      allow create: if orca(novo().unidade) && receitaValida(novo()) && auditadoCriar('receitas', docId);
-      allow update: if orca(resource.data.unidade) && orca(novo().unidade) && receitaValida(novo()) && auditadoAlterar('receitas', docId);
-      allow delete: if false;
+      allow create, update, delete: if false;
     }
 
     // ---------- transferências ----------
@@ -372,10 +375,13 @@ service cloud.firestore {
     // Importação automática (conta do GEDI, perfil importador_automatico): cria com origem "automatica", autoria
     // "Importação automática" e a conta que importou; com diferença forte, fica "revisao" até alguém aprovar ou descartar.
     match /tg_lotes/{id} {
-      allow read: if importador() || (leitorOrc() && (resource.data.tipo in ['nc', 'execucao', 'eventos'] || visaoSistemica()));
-      allow create: if novo().tipo in ['dotacao', 'nc', 'execucao', 'eventos'] && novo().ano is int && novo().ano >= 2000 && novo().ano <= 2100
+      // ordens bancárias (pagamentos, CPF mascarado): quem lê o orçamento e o gestor da assistência
+      allow read: if importador() || (leitorOrc() && (resource.data.tipo in ['nc', 'execucao', 'eventos', 'pagamentos'] || visaoSistemica()))
+        || (assistencia() && resource.data.tipo == 'pagamentos');
+      allow create: if novo().tipo in ['dotacao', 'nc', 'execucao', 'eventos', 'pagamentos'] && novo().ano is int && novo().ano >= 2000 && novo().ano <= 2100
         && novo().arquivo is string && novo().digital is string
-        && novo().resumo is map && novo().partes is int && novo().partes > 0 && novo().partes <= 120
+        && novo().resumo is map && novo().partes is int && novo().partes > 0 && novo().partes <= 200
+        && (novo().tipo != 'pagamentos' || admin() || importador())
         && novo().criadoEm == request.time
         && ((orcaSistemico() && novo().origem == 'manual' && novo().status == 'ativo' && novo().criadoPor == emailAtual())
           || (importador() && novo().origem == 'automatica' && novo().status in ['ativo', 'revisao']
@@ -402,7 +408,8 @@ service cloud.firestore {
 
       match /partes/{parte} {
         allow read: if importador() || (leitorOrc() && (visaoSistemica()
-          || get(/databases/$(database)/documents/tg_lotes/$(id)).data.tipo in ['nc', 'execucao', 'eventos']));
+          || get(/databases/$(database)/documents/tg_lotes/$(id)).data.tipo in ['nc', 'execucao', 'eventos', 'pagamentos']))
+          || (assistencia() && get(/databases/$(database)/documents/tg_lotes/$(id)).data.tipo == 'pagamentos');
         allow create: if (orcaSistemico() || importador()) && parte.matches('^p[0-9]{3}$')
           && request.resource.data.keys().hasOnly(['linhas']) && request.resource.data.linhas is list
           && request.resource.data.linhas.size() <= 1000
@@ -497,6 +504,48 @@ service cloud.firestore {
       allow read: if leitorObras() || importador();
       allow create, update: if importador() && doc == 'atual' && request.resource.data.empenhos is map && request.resource.data.chave is string;
       allow delete: if false;
+    }
+
+    // ---------- ordens bancárias: o CPF completo (OB → CPF) ----------
+    // Nenhum navegador lê: só a conta do GEDI, no serviço de exportação (que confere a permissão e o código por e-mail).
+    // Grava quem importa o relatório (administrador, à mão, ou a conta do GEDI); sai junto com as linhas antigas.
+    match /pag_privado/{id} {
+      allow read, write: if false;
+      match /partes/{parte} {
+        allow read: if importador();
+        allow create: if (admin() || importador()) && parte.matches('^p[0-9]{3}$')
+          && request.resource.data.keys().hasOnly(['pares']) && request.resource.data.pares is list
+          && request.resource.data.pares.size() <= 25000
+          && getAfter(/databases/$(database)/documents/tg_lotes/$(id)).data.tipo == 'pagamentos';
+        allow update: if false;
+        allow delete: if orcaSistemico() || importador();
+      }
+    }
+
+    // ---------- assistência estudantil: associação de cada OB a um benefício e a um mês de referência ----------
+    match /assist_associacoes/{ob} {
+      allow read: if assistencia() || importador();
+      allow create, update: if assistencia() && ob.matches('^[0-9]{15}OB[0-9]{6}$')
+        && novo().keys().hasOnly(['ano', 'beneficio', 'mesRef', 'associadoPor', 'associadoEm'])
+        && novo().ano is int && novo().beneficio is string && novo().beneficio.matches('^[A-Z0-9]+_[A-Z0-9]+$')
+        && novo().mesRef is string && novo().mesRef.matches('^20[0-9]{2}-(0[1-9]|1[0-2])$')
+        && novo().associadoPor == emailAtual() && novo().associadoEm == request.time;
+      allow delete: if assistencia();
+    }
+
+    // ---------- configurações (Administração → Configurações) ----------
+    // lidas por quem está cadastrado (o módulo da assistência usa as ações e os benefícios); só o administrador altera
+    match /config/{id} {
+      allow read: if cadastrado();
+      allow create, update: if admin() && novo().atualizadoPor == emailAtual() && novo().atualizadoEm == request.time;
+      allow delete: if false;
+    }
+
+    // ---------- registro das exportações com CPF completo (feitas pelo serviço do GEDI) ----------
+    match /exportacoes/{id} {
+      allow read: if admin();
+      allow create: if importador();
+      allow update, delete: if false;
     }
   }
 }

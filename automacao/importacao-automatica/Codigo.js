@@ -153,7 +153,7 @@ function executar(fb, cod, motivo){
       else {
         res.importados++; info.resumo.importados++;
         // como no envio manual: só as importações mais recentes guardam as linhas
-        cod.lotesParaDescartar(fb.listarLotes(), r.tipo, r.ano).forEach(function(l){ descartarPartes(fb, l.id); });
+        cod.lotesParaDescartar(fb.listarLotes(), r.tipo, r.ano).forEach(function(l){ descartarPartes(fb, l.id, l.privado); });
       }
     } catch(e){ res.erros.push(r.arquivo + ': ' + e.message); info.resumo.erros++; info.tentarDeNovo = true; }
   });
@@ -177,7 +177,7 @@ function contextoDaConferencia(fb, cod, lotes, r){
 
 // grava o plano: o lote, as primeiras partes e o histórico juntos; as demais partes em seguida
 function gravarPlano(fb, plano){
-  var base = 'tg_lotes/' + plano.id;
+  var base = 'tg_lotes/' + plano.id, privado = plano.privado || [];
   var parte = function(i){ return fb.escrita(base + '/partes/p' + ('00' + i).slice(-3), { linhas: plano.partes[i] }, [], false, true); };
   var primeiras = [fb.escrita(base, plano.lote, ['criadoEm'], false, true)];
   for(var i = 0; i < Math.min(GEDI.POR_GRAVACAO, plano.partes.length); i++) primeiras.push(parte(i));
@@ -189,6 +189,12 @@ function gravarPlano(fb, plano){
       for(var k = j; k < Math.min(j + GEDI.POR_GRAVACAO, plano.partes.length); k++) lote.push(parte(k));
       fb.gravar(lote);
     }
+    // ordens bancárias: o CPF completo (OB → CPF), à parte, em pag_privado (só a conta do GEDI lê)
+    for(var x = 0; x < privado.length; x += 4){
+      var grupo = [];
+      for(var y = x; y < Math.min(x + 4, privado.length); y++) grupo.push(fb.escrita('pag_privado/' + plano.id + '/partes/p' + ('00' + y).slice(-3), { pares: privado[y] }, [], false, true));
+      fb.gravar(grupo);
+    }
   } catch(e){
     // incompleta: fica removida, com motivo (o mesmo do envio manual)
     fb.gravar([fb.escrita(base, { status: 'removido', motivo: 'Envio interrompido: nem todas as partes do arquivo foram gravadas. Envie o arquivo de novo.',
@@ -196,9 +202,10 @@ function gravarPlano(fb, plano){
     throw e;
   }
 }
-function descartarPartes(fb, loteId){
+function descartarPartes(fb, loteId, nPrivado){
   var nomes = fb.listarNomes('tg_lotes/' + loteId + '/partes');
   var escritas = nomes.map(function(n){ return { delete: n }; });
+  for(var i = 0; i < (nPrivado || 0); i++) escritas.push({ delete: 'pag_privado/' + loteId + '/partes/p' + ('00' + i).slice(-3) });
   escritas.push(fb.escrita('tg_lotes/' + loteId, { partesDescartadas: true }, [], true));
   fb.gravar(escritas);
 }
@@ -471,7 +478,7 @@ function firestore(token, email){
         (d.documents || []).forEach(function(x){
           var v = deValor({ mapValue: { fields: x.fields || {} } });
           lotes.push({ id: x.name.split('/').pop(), tipo: v.tipo, ano: v.ano, digital: v.digital || '', nomes: v.nomes || {}, resumo: v.resumo || {},
-            status: v.status || 'ativo', partesDescartadas: !!v.partesDescartadas, em: v.criadoEm || null, conferidoEm: v.conferidoEm || null });
+            status: v.status || 'ativo', partesDescartadas: !!v.partesDescartadas, em: v.criadoEm || null, conferidoEm: v.conferidoEm || null, privado: v.privado || 0 });
         }); tok = d.nextPageToken || ''; } while(tok);
       return lotes.sort(function(a, b){ return (b.em || 0) - (a.em || 0); });
     },
@@ -514,4 +521,155 @@ function deValor(x){
   if('arrayValue' in x) return (x.arrayValue.values || []).map(deValor);
   if('mapValue' in x){ var o = {}, f = x.mapValue.fields || {}; Object.keys(f).forEach(function(k){ o[k] = deValor(f[k]); }); return o; }
   return null;
+}
+
+/* =====================================================================================
+ * Serviço de exportação com CPF completo (aplicativo web, desde a 6.20)
+ * Publicado como aplicativo web ("Executar como: eu", "Quem pode acessar: qualquer pessoa"): o acesso é conferido
+ * aqui, não pelo Google. Cada pedido traz o token de login do GEDI (Firebase) de quem está na tela.
+ *   acao 'codigo'   → confere login, perfil e permissão; envia um código de 6 dígitos ao e-mail da pessoa (10 min)
+ *   acao 'exportar' → confere de novo e o código (5 tentativas, uso único); lê o CPF completo (pag_privado, que só esta
+ *                     conta lê), monta o XLSX e registra a exportação em exportacoes/
+ * tipo 'pagamentos' (Financeiro → Pagamentos): permissão exporta_pagamentos, sobre quem lê o orçamento
+ * tipo 'mec' (Assistência Estudantil → layout do MEC): permissão exporta_mec, sobre o gestor da assistência
+ * Exportar com CPF completo exige o perfil com "Todas as unidades" (ou administrador): quem vê só algumas unidades
+ * não exporta. O CPF completo nunca vai para o registro de execução.
+ * ===================================================================================== */
+var EXPORTA = {
+  VALIDADE_S: 600, TENTATIVAS: 5,
+  PERMISSAO: { pagamentos: 'exporta_pagamentos', mec: 'exporta_mec' },
+  NOME: { pagamentos: 'Exportação de pagamentos', mec: 'Exportação para o MEC' },
+  BASE: { pagamentos: ['administrador', 'gestor_planejamento', 'gestor_orcamento', 'leitor_orcamentario_financeiro'], mec: ['administrador', 'assistencia_estudantil'] },
+};
+function doPost(e){
+  var saida;
+  try { saida = atenderExportacao(JSON.parse(e.postData.contents)); }
+  catch(err){ saida = { ok: false, erro: String(err && err.message || err) }; }
+  return ContentService.createTextOutput(JSON.stringify(saida)).setMimeType(ContentService.MimeType.JSON);
+}
+function atenderExportacao(p){
+  var tipo = p.tipo;
+  if(!EXPORTA.PERMISSAO[tipo]) throw new Error('Exportação desconhecida.');
+  var email = emailDoToken(p.token);
+  var fb = entrarNoFirebase();
+  var u = fb.ler('usuarios/' + email);
+  if(!u) throw new Error('Seu e-mail não está cadastrado no GEDI.');
+  var perfis = u.perfis || [], esc = u.escopos || {};
+  if(perfis.indexOf(EXPORTA.PERMISSAO[tipo]) < 0) throw new Error('Você não tem a permissão "' + EXPORTA.NOME[tipo] + '".');
+  var todas = function(x){ return x === 'administrador' || (esc[x] ? esc[x].todas === true : x === 'leitor_orcamentario_financeiro'); };
+  if(!EXPORTA.BASE[tipo].some(function(x){ return perfis.indexOf(x) >= 0 && todas(x); }))
+    throw new Error('Exportar com o CPF completo exige o perfil do módulo com "Todas as unidades".');
+  if(p.acao === 'codigo') return enviarCodigo(email, tipo);
+  if(p.acao === 'exportar'){ conferirCodigo(email, tipo, p.codigo); return gerarExportacao(fb, email, tipo, p); }
+  throw new Error('Pedido desconhecido.');
+}
+// quem pede: o token do login do GEDI, conferido pelo próprio Firebase
+function emailDoToken(token){
+  if(!token) throw new Error('Entre no GEDI de novo.');
+  var r = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + GEDI.API_KEY, {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true, payload: JSON.stringify({ idToken: token }) });
+  if(r.getResponseCode() !== 200) throw new Error('Sessão expirada: entre no GEDI de novo.');
+  var u = (JSON.parse(r.getContentText()).users || [])[0] || {};
+  var email = String(u.email || '').toLowerCase();
+  if(!u.emailVerified || !/@ifpb\.edu\.br$/.test(email)) throw new Error('Login não reconhecido.');
+  return email;
+}
+var hex = function(texto){ return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, texto, Utilities.Charset.UTF_8)
+  .map(function(b){ return ('0' + (b & 0xFF).toString(16)).slice(-2); }).join(''); };
+function enviarCodigo(email, tipo){
+  var chave = 'exp|' + tipo + '|' + email;
+  var codigo = String(parseInt(hex(Utilities.getUuid() + Date.now()).slice(0, 12), 16) % 1000000);
+  while(codigo.length < 6) codigo = '0' + codigo;
+  CacheService.getScriptCache().put(chave, JSON.stringify({ h: hex(chave + '|' + codigo), t: 0, ate: Date.now() + EXPORTA.VALIDADE_S * 1000 }), EXPORTA.VALIDADE_S);
+  MailApp.sendEmail({ to: email, subject: 'GEDI · código para ' + EXPORTA.NOME[tipo].toLowerCase(),
+    body: 'Seu código para ' + EXPORTA.NOME[tipo].toLowerCase() + ' no GEDI: ' + codigo + '\n\nEle vale por 10 minutos e só pode ser usado uma vez.\n' +
+      'Se não foi você quem pediu, ignore este e-mail e avise o administrador do GEDI.' });
+  return { ok: true };
+}
+function conferirCodigo(email, tipo, codigo){
+  var cache = CacheService.getScriptCache(), chave = 'exp|' + tipo + '|' + email, x = cache.get(chave);
+  if(!x) throw new Error('Código expirado ou já usado: peça um novo.');
+  var d = JSON.parse(x), resta = Math.floor((d.ate - Date.now()) / 1000);
+  if(resta <= 0){ cache.remove(chave); throw new Error('Código expirado: peça um novo.'); }
+  if(d.h !== hex(chave + '|' + String(codigo || ''))){
+    d.t++;
+    if(d.t >= EXPORTA.TENTATIVAS){ cache.remove(chave); throw new Error('Código errado 5 vezes: peça um novo.'); }
+    cache.put(chave, JSON.stringify(d), resta);
+    throw new Error('Código errado. Restam ' + (EXPORTA.TENTATIVAS - d.t) + ' tentativa(s).');
+  }
+  cache.remove(chave);   // uso único
+}
+// CPF completo de cada OB (só esta conta lê)
+function cpfsDoLote(fb, loteId){
+  var mapa = {};
+  fb.listarDocs('pag_privado/' + loteId + '/partes').forEach(function(d){
+    (d.dados.pares || []).forEach(function(par){ var i = par.indexOf('\t'); mapa[par.slice(0, i)] = par.slice(i + 1); });
+  });
+  return mapa;
+}
+var fmtCPF = function(c){ return c.slice(0, 3) + '.' + c.slice(3, 6) + '.' + c.slice(6, 9) + '-' + c.slice(9); };
+var fmtCNPJ = function(c){ return c.length === 14 ? c.slice(0, 2) + '.' + c.slice(2, 5) + '.' + c.slice(5, 8) + '/' + c.slice(8, 12) + '-' + c.slice(12) : c; };
+var fmtValorBR = function(v){ var s = Math.abs(v).toFixed(2).split('.'); return (v < 0 ? '-' : '') + s[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + s[1]; };
+var fmtDia = function(d){ return d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : ''; };
+function gerarExportacao(fb, email, tipo, p){
+  var lote = fb.ler('tg_lotes/' + p.loteId);
+  if(!lote || lote.tipo !== 'pagamentos' || lote.status !== 'ativo' || Number(lote.ano) !== Number(p.ano)) throw new Error('A importação de ordens bancárias mudou: recarregue a tela.');
+  var cod = carregarCodigo();
+  var linhas = cod.TG.expandir('pagamentos', fb.lerPartes(p.loteId), lote.nomes);
+  var cpf = cpfsDoLote(fb, p.loteId);
+  var doc = function(l){ return l.tipoDoc === 'CPF' ? (cpf[l.ob] ? fmtCPF(cpf[l.ob]) : '') : (l.tipoDoc === 'CNPJ' ? fmtCNPJ(l.doc) : l.doc); };
+  var cab, dados, nomeArq;
+  if(tipo === 'pagamentos'){
+    var so = p.obs ? {} : null; (p.obs || []).forEach(function(ob){ so[ob] = true; });
+    var sel = linhas.filter(function(l){ return !so || so[l.ob]; }).sort(function(a, b){ return a.dia < b.dia ? 1 : a.dia > b.dia ? -1 : (a.ob < b.ob ? -1 : 1); });
+    cab = ['Dia do saque', 'UG executora', 'UG responsável', 'CPF/CNPJ', 'Favorecido', 'Exercício ou restos a pagar', 'Resultado primário', 'Ação', 'Fonte', 'Natureza da despesa', 'Empenho', 'OB', 'Observação', 'Valor (R$)'];
+    dados = sel.map(function(l){ return [fmtDia(l.dia), l.ug + (l.ugNome ? ' · ' + l.ugNome : ''), l.ugr ? l.ugr + (l.ugrNome ? ' · ' + l.ugrNome : '') : '', doc(l), l.favorecido,
+      l.item === 'rp' ? 'Restos a pagar' : 'Exercício', l.rp, l.acao, l.fonte, l.natureza + (l.naturezaNome ? ' · ' + l.naturezaNome : ''), l.ne, l.ob, l.obs, l.valor]; });
+    nomeArq = 'pagamentos_' + p.ano + '_' + Utilities.formatDate(new Date(), GEDI.FUSO, 'yyyyMMdd_HHmm') + '.xlsx';
+  } else {
+    // layout do MEC (beneficiários diretos): uma linha por CPF × benefício × ação × mês de referência
+    // as associações vêm do banco (não do navegador): as do exercício e, se pedido, só as do mês de referência
+    var assoc = {};
+    fb.listarDocs('assist_associacoes').forEach(function(d){
+      var a = d.dados;
+      if(Number(a.ano) === Number(p.ano) && a.beneficio && /^\d{4}-\d{2}$/.test(a.mesRef || '') && (!p.mesRef || a.mesRef === p.mesRef)) assoc[d.id] = a;
+    });
+    var grupos = {}, ordem = [];
+    linhas.forEach(function(l){
+      var a = assoc[l.ob]; if(!a || l.tipoDoc !== 'CPF' || !cpf[l.ob]) return;
+      var k = [cpf[l.ob], a.beneficio, l.acao, a.mesRef].join('|');
+      if(!grupos[k]){ grupos[k] = { cpf: cpf[l.ob], nome: l.favorecido, beneficio: a.beneficio, acao: l.acao, mesRef: a.mesRef, valor: 0 }; ordem.push(k); }
+      grupos[k].valor += l.valor;
+    });
+    cab = ['CPF', 'Nome', 'Código Benefício', 'Ação orçamentária', 'R$ Pago', 'Mês|Ano'];
+    dados = ordem.map(function(k){ return grupos[k]; }).sort(function(a, b){ return a.nome < b.nome ? -1 : a.nome > b.nome ? 1 : (a.mesRef < b.mesRef ? -1 : 1); })
+      .map(function(g){ return [fmtCPF(g.cpf), g.nome, g.beneficio, g.acao, fmtValorBR(Math.round(g.valor * 100) / 100), g.mesRef.slice(5, 7) + '|' + g.mesRef.slice(0, 4)]; });
+    nomeArq = 'mec_beneficiarios_' + (p.mesRef ? p.mesRef.replace('-', '') : p.ano) + '_' + Utilities.formatDate(new Date(), GEDI.FUSO, 'yyyyMMdd_HHmm') + '.xlsx';
+  }
+  var blob = xlsxSimples(tipo === 'mec' ? 'IFPB' : 'Pagamentos', cab, dados, nomeArq);
+  fb.gravar([fb.escrita('exportacoes/' + Utilities.formatDate(new Date(), 'UTC', 'yyyyMMddHHmmss') + '_' + Utilities.getUuid().slice(0, 6),
+    { email: email, tipo: tipo, ano: Number(p.ano), loteId: p.loteId, linhas: dados.length, mesRef: p.mesRef || '', filtros: String(p.resumoFiltros || '').slice(0, 500) }, ['em'])]);
+  Logger.log('Exportação ' + tipo + ' · ' + email + ' · ' + dados.length + ' linha(s)');
+  return { ok: true, nome: nomeArq, base64: Utilities.base64Encode(blob.getBytes()), linhas: dados.length,
+    tipo: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
+}
+// XLSX simples (uma aba, sem estilo): o pacote mínimo do Office Open XML, montado aqui (sem planilha no Drive)
+function xlsxSimples(aba, cab, linhas, nome){
+  var esc = function(s){ return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, ''); };
+  var col = function(i){ var s = ''; i++; while(i > 0){ var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  var cel = function(v, r, c){ var ref = col(c) + r;
+    if(typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"><v>' + v + '</v></c>';
+    return '<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + esc(v == null ? '' : v) + '</t></is></c>'; };
+  var partes = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'];
+  [cab].concat(linhas).forEach(function(l, i){ partes.push('<row r="' + (i + 1) + '">' + l.map(function(v, c){ return cel(v, i + 1, c); }).join('') + '</row>'); });
+  partes.push('</sheetData></worksheet>');
+  var arq = function(caminho, texto){ return Utilities.newBlob(texto, 'application/xml', caminho); };
+  var zip = Utilities.zip([
+    arq('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'),
+    arq('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
+    arq('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + esc(aba) + '" sheetId="1" r:id="rId1"/></sheets></workbook>'),
+    arq('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'),
+    arq('xl/worksheets/sheet1.xml', partes.join('')),
+  ], nome);
+  return zip;
 }
