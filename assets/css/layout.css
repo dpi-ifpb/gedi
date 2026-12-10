@@ -353,3 +353,7 @@ button.tm-bloco:focus-visible{outline:none;} button.tm-bloco:focus-visible .tm-i
 .dist-campos{display:flex; flex-wrap:wrap; gap:10px 16px; margin:6px 0;}
 .dist-campo{display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--c1); font-weight:600;}
 .dist-campo input{width:170px; text-align:right; font-variant-numeric:tabular-nums;}
+/* caixa de filtros com campo de etiquetas (que cresce na vertical): os campos alinham pelo topo, e "Limpar filtros"
+   fica na altura da primeira linha dos campos */
+.filter-bar:has(.combo-multi){align-items:flex-start;}
+.filter-bar:has(.combo-multi) > .filter-clear{align-self:flex-start; margin:var(--filtro-clear-topo, 30px) 0 0 4px;}
