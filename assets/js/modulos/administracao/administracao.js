@@ -482,9 +482,12 @@ function renderUsuariosTabela(){
 const DESCRICAO_PERFIS = {
   administrador: 'Tudo, inclusive usuários, cadastros e importações, em todas as unidades.',
   gestor_planejamento: 'Demanda, cadastra (demanda já priorizada) e prioriza despesas; lança a execução. Fonte do recurso: a própria unidade ou, se tiver a Reitoria, a Reitoria.',
-  gestor_orcamento: 'Lança as receitas (previsões e chegadas) e as transferências (repasses, trocas e NCs) das suas unidades.',
+  gestor_orcamento: 'Lança as transferências (repasses, trocas e NCs) das suas unidades e consulta o Orçamento e o Financeiro.',
   registrador_despesas: 'Demanda despesas das suas unidades e as edita enquanto aguardam priorização.',
-  leitor_orcamentario_financeiro: 'Consulta o módulo Orçamento, só das unidades indicadas (com “Todas as unidades”, o IFPB inteiro).',
+  leitor_orcamentario_financeiro: 'Consulta os módulos Orçamento e Financeiro (execuções e pagamentos, com o CPF mascarado), só das unidades indicadas (com “Todas as unidades”, o IFPB inteiro).',
+  exporta_pagamentos: 'Permissão: exporta a tabela de Financeiro → Pagamentos com o CPF completo, depois de confirmar um código enviado ao próprio e-mail. Só vale para quem já vê o Financeiro.',
+  assistencia_estudantil: 'Consulta o módulo Assistência Estudantil das unidades indicadas e associa cada pagamento de benefício ao benefício e ao mês de referência.',
+  exporta_mec: 'Permissão: exporta o arquivo do MEC (beneficiários diretos) com o CPF completo, depois de confirmar um código enviado ao próprio e-mail. Só vale para quem já vê a Assistência Estudantil.',
   leitor_recursos_humanos: 'Consulta Estrutura Organizacional e Funções Gratificadas.',
   leitor_obras: 'Consulta as obras (mapa, situação, execução física, empenhado e pago), do IFPB inteiro. Não vê o orçamento, as integrações nem os indicadores. Quem já lê o orçamento vê as obras sem precisar deste perfil.',
   importador_automatico: 'Só para a conta do GEDI: lê as agendas e grava as importações automáticas do Tesouro Gerencial e do ObrasGov. Não abre nenhuma tela.',
@@ -525,15 +528,16 @@ function abrirFormUsuario(email){
           <span class="ajuda">O login é feito com a conta Google deste e-mail.</span>
         </div>
         <div class="form-field span-2">
-          <label>Perfis (pode marcar mais de um)</label>
+          <label>Perfis e permissões, por módulo (pode marcar mais de um)</label>
+          ${GRUPOS_PERFIS.map(g => `<div class="perfis-grupo"><div class="perfis-grupo-titulo">${escapeHtml(g.titulo)}</div>
           <div class="form-checks">
-            ${Object.keys(PERFIS).map(p => `
-              <label><input type="checkbox" name="fuPerfil" value="${p}" ${atuais.includes(p) ? 'checked' : ''}
+            ${g.perfis.map(p => `
+              <label${PERMISSOES_EXPORTACAO.includes(p) ? ' class="perfil-permissao"' : ''}><input type="checkbox" name="fuPerfil" value="${p}" ${atuais.includes(p) ? 'checked' : ''}
                 ${PERFIS_COM_UNIDADES.includes(p) ? `onchange="document.getElementById('fuEsc_${p}').style.display=this.checked?'':'none'"` : ''}
                 ${u && u.email === eu && p === 'administrador' ? 'disabled' : ''}>
                 <span>${escapeHtml(PERFIS[p])}<small>${escapeHtml(DESCRICAO_PERFIS[p])}${u && u.email === eu && p === 'administrador' ? ' Você não pode remover este perfil de si mesmo.' : ''}</small></span>
               </label>`).join('')}
-          </div>
+          </div></div>`).join('')}
         </div>
         <div class="form-field span-2">${PERFIS_COM_UNIDADES.map(blocoEscopo).join('')}</div>
       </div>`,

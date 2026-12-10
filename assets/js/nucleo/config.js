@@ -28,7 +28,9 @@ const PERFIS = {
   leitor_orcamentario_financeiro: 'Leitor Orçamentário-Financeiro',
   leitor_recursos_humanos: 'Leitor de Recursos Humanos',
   leitor_obras: 'Leitor de Obras',
-  exportacao_pagamentos: 'Exportação de Pagamentos',   // cumulativo: dá a tela Pagamentos e a exportação com CPF completo
+  assistencia_estudantil: 'Gestor da Assistência Estudantil',
+  exporta_pagamentos: 'Exportação de pagamentos',    // permissão: soma-se a quem vê Financeiro → Pagamentos
+  exporta_mec: 'Exportação para o MEC',               // permissão: soma-se a quem vê Assistência Estudantil
   importador_automatico: 'Importador automático (conta do GEDI)',
 };
 
@@ -40,7 +42,17 @@ const PERFIS_LEGADO = {
 };
 
 // Perfis ligados a unidades: cada um tem o seu escopo (unidades marcadas ou "todas as unidades")
-const PERFIS_COM_UNIDADES = ['gestor_planejamento', 'gestor_orcamento', 'registrador_despesas', 'leitor_orcamentario_financeiro'];
+const PERFIS_COM_UNIDADES = ['gestor_planejamento', 'gestor_orcamento', 'registrador_despesas', 'leitor_orcamentario_financeiro', 'assistencia_estudantil'];
+// Usuários: os perfis aparecem agrupados pelo módulo a que dão acesso; as permissões de exportação somam-se a um perfil
+const GRUPOS_PERFIS = [
+  { titulo: 'Administração', perfis: ['administrador', 'importador_automatico'] },
+  { titulo: 'Planejamento', perfis: ['gestor_planejamento', 'registrador_despesas'] },
+  { titulo: 'Orçamento e Financeiro', perfis: ['gestor_orcamento', 'leitor_orcamentario_financeiro', 'exporta_pagamentos'] },
+  { titulo: 'Assistência Estudantil', perfis: ['assistencia_estudantil', 'exporta_mec'] },
+  { titulo: 'Obras', perfis: ['leitor_obras'] },
+  { titulo: 'Organização e Pessoal', perfis: ['leitor_recursos_humanos'] },
+];
+const PERMISSOES_EXPORTACAO = ['exporta_pagamentos', 'exporta_mec'];
 const P_ORC = ['administrador', 'gestor_planejamento', 'gestor_orcamento', 'leitor_orcamentario_financeiro'];
 const P_RH = ['administrador', 'leitor_recursos_humanos'];
 const P_OBRAS = [...P_ORC, 'leitor_obras'];   // obras: quem lê o orçamento herda; o Leitor de Obras vê só as obras (IFPB inteiro)
@@ -49,10 +61,13 @@ const P_INDICADORES = ['administrador', 'gestor_planejamento', 'gestor_orcamento
 const P_GESTAO = ['administrador', 'gestor_planejamento', 'gestor_orcamento']; // gestores (histórico, IDs, contadores)
 const P_REGISTRO = ['administrador', 'gestor_planejamento', 'registrador_despesas']; // registram despesas
 const P_ADMIN = ['administrador'];
-// Pagamentos (ordens bancárias por favorecido): veem, com o CPF mascarado, o administrador e quem lê o orçamento;
-// exportar (com o CPF completo, por código enviado por e-mail) é só do perfil Exportação de Pagamentos
-const P_PAGAMENTOS = ['administrador', 'gestor_orcamento', 'leitor_orcamentario_financeiro', 'exportacao_pagamentos'];
-const P_EXPORTA_PAGAMENTOS = ['exportacao_pagamentos'];
+// Financeiro (Execuções e Pagamentos): quem lê o orçamento. Pagamentos mostra o CPF mascarado; exportar (com o CPF
+// completo, por código enviado por e-mail) só com a permissão "Exportação de pagamentos"
+const P_FIN = P_ORC;
+const P_EXPORTA_PAGAMENTOS = ['exporta_pagamentos'];
+// Assistência Estudantil: o gestor da assistência (por unidade) e o administrador; o arquivo do MEC só com a permissão
+const P_ASSIST = ['administrador', 'assistencia_estudantil'];
+const P_EXPORTA_MEC = ['exporta_mec'];
 // endereço do serviço de exportação (Apps Script publicado como aplicativo web); vazio = ainda não implantado
 const SERVICO_EXPORTACAO_URL = '';
 
@@ -72,7 +87,7 @@ const MODULOS = [
   ] },
   // Dentro de cada agrupamento, as telas em ordem alfabética; Panorama e painéis vêm primeiro.
   { id: 'planejamento', titulo: 'Planejamento', telas: [
-    { pagina: 'painelOrc', nome: 'Painel do Orçamento', icone: 'painel', perfis: P_ORC },
+    { pagina: 'painelOrc', nome: 'Painel do Orçamento', icone: 'painel', perfis: P_ORC, oculta: true },   // sai na v6.20 (com Receitas)
     { pagina: 'lista', nome: 'Demandas', icone: 'despesas', perfis: [...P_ORC, 'registrador_despesas'], contador: 'navListaBadge' },
     { pagina: 'formacao', nome: 'Formação do Orçamento', icone: 'formacao', perfis: P_ORC },
     { pagina: 'transferencias', nome: 'Transferências', icone: 'transferencias', perfis: P_ORC },
@@ -84,14 +99,20 @@ const MODULOS = [
     { pagina: 'creditos', nome: 'Créditos', icone: 'creditos', perfis: P_ORC },
     { pagina: 'dotacoes', nome: 'Dotações', icone: 'dotacoes', perfis: P_ORC, visaoSistemica: true },
     { pagina: 'empenhos', nome: 'Empenhos', icone: 'empenhos', perfis: P_ORC },
-    { pagina: 'execucoes', nome: 'Execuções', icone: 'execucoes', perfis: P_ORC },
-    { pagina: 'pagamentos', nome: 'Pagamentos', icone: 'pagamentos', perfis: P_PAGAMENTOS },
     { pagina: 'peca', nome: 'Peça Orçamentária', icone: 'peca', perfis: P_ORC },
-    { pagina: 'receitas', nome: 'Receitas', icone: 'receitas', perfis: P_ORC },
+    { pagina: 'receitas', nome: 'Receitas', icone: 'receitas', perfis: P_ORC, oculta: true },   // sai na v6.20 (substituída por Créditos e Balanço)
     { pagina: 'totais', nome: 'Totais (antigo)', perfis: P_ORC, oculta: true },
     { pagina: 'detalhe', nome: 'Detalhamento', perfis: P_ORC, oculta: true },
     { pagina: 'extra', nome: 'Nova Distribuição de Custeio', perfis: P_ORC, oculta: true },
   ] },
+  { id: 'financeiro', titulo: 'Financeiro', telas: [
+    { pagina: 'execucoes', nome: 'Execuções', icone: 'execucoes', perfis: P_FIN },
+    { pagina: 'pagamentos', nome: 'Pagamentos', icone: 'pagamentos', perfis: P_FIN },
+  ]},
+  { id: 'assistencia', titulo: 'Assistência Estudantil', telas: [
+    { pagina: 'assistPanorama', nome: 'Panorama', icone: 'panorama', perfis: P_ASSIST },
+    { pagina: 'beneficios', nome: 'Pagamento de Benefícios', icone: 'beneficios', perfis: P_ASSIST },
+  ]},
   { id: 'obras', titulo: 'Obras', telas: [
     { pagina: 'obras', nome: 'Panorama', icone: 'obras', perfis: P_OBRAS },   // no menu, o agrupador distingue; o título é "Panorama das Obras"
   ] },
@@ -115,6 +136,7 @@ const MODULOS = [
   { id: 'administracao', titulo: 'Administração', telas: [
     { pagina: 'tabelas', nome: 'Cadastros', icone: 'cadastros', perfis: P_ADMIN },
     { pagina: 'usuarios', nome: 'Usuários', icone: 'usuarios', perfis: P_ADMIN },
+    { pagina: 'configuracoes', nome: 'Configurações', icone: 'configuracoes', perfis: P_ADMIN },
     { pagina: 'auditoria', nome: 'Histórico de alterações', perfis: P_GESTAO, oculta: true },   // só pela URL (#auditoria)
   ] },
 ];
@@ -143,6 +165,8 @@ const ICONES_MENU = {
   execucoes: 'M3 21h18M6 17v-5M11 17V7M16 17v-8M21 17V4',
   empenhos: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5ZM14 3v5h5M9 14l2 2 4-4',
   pagamentos: 'M3 7h18v10H3zM3 11h18M7 15h3',
+  beneficios: 'M12 3 2 8l10 5 10-5-10-5ZM6 10.5V16c2 2 10 2 12 0v-5.5M22 8v6',
+  configuracoes: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z',
   integracoes: 'M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5',
   obras: 'M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6M9 11h.01M15 11h.01',
   obrasgov: 'M12 3v4M5 7h14l-1.5 13h-11zM9 11v5M15 11v5M12 11v5',

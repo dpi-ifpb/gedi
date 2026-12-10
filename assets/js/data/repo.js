@@ -925,8 +925,43 @@ const Repo = (() => {
       if(!j.ok) throw new Error(j.erro || 'O serviço de exportação recusou o pedido.');
       return j;
     },
-    pedirCodigo(){ return pagamentos.servico('codigo'); },
+    pedirCodigo(tipo){ return pagamentos.servico('codigo', { tipo }); },
     exportar(d){ return pagamentos.servico('exportar', d); },
+  };
+
+  /* ---------------- configurações (Administração → Configurações) ----------------
+   * config/{id}: ajustes do sistema que só o administrador altera. Hoje: config/assistencia =
+   *   { acoes: ['21IH', '21IV', '2994'], beneficios: [{ codigo: 'PAE_01', nome, acoes: [], ativo }] }. */
+  const config = {
+    async ler(id){ const d = await db().collection('config').doc(id).get(); return d.exists ? d.data() : null; },
+    async salvar(id, dados){
+      await db().collection('config').doc(id).set({ ...dados, atualizadoPor: emailAtual(), atualizadoEm: agora() }, { merge: true });
+    },
+  };
+
+  /* ---------------- assistência estudantil: associação das OBs aos benefícios ----------------
+   * assist_associacoes/{OB}: { ano, beneficio (código MEC), mesRef: 'AAAA-MM', associadoPor, associadoEm }.
+   * Grava o gestor da assistência (das unidades da OB) e o administrador. */
+  const assistencia = {
+    async associacoes(ano){
+      const s = await db().collection('assist_associacoes').where('ano', '==', Number(ano)).get();
+      return s.docs.map(d => ({ ob: d.id, ...d.data() }));
+    },
+    async associar(ano, obs, beneficio, mesRef){
+      for(let i = 0; i < obs.length; i += 400){
+        const b = db().batch();
+        obs.slice(i, i + 400).forEach(ob => b.set(db().collection('assist_associacoes').doc(ob),
+          { ano: Number(ano), beneficio, mesRef, associadoPor: emailAtual(), associadoEm: agora() }));
+        await b.commit();
+      }
+    },
+    async desassociar(obs){
+      for(let i = 0; i < obs.length; i += 400){
+        const b = db().batch();
+        obs.slice(i, i + 400).forEach(ob => b.delete(db().collection('assist_associacoes').doc(ob)));
+        await b.commit();
+      }
+    },
   };
 
   /* ---------------- obras (ObrasGov) ----------------
@@ -977,7 +1012,7 @@ const Repo = (() => {
   };
 
   return {
-    automatica, obras, pagamentos, emailAtual,
+    automatica, obras, pagamentos, config, assistencia, emailAtual,
     usuarios, unidades, ugrs, pecas, origens, acoes, ptres, posicoes, financiadores, receitas, transferencias, despesas, historico,
     aplicarDadosBasicos, ID_REGEX, ID_LEGADO_REGEX, montarIdBase, idCompleto, codificarBeneficiarias,
     decodificarBeneficiarias, precisaTransferencia, statusTransferencia, TIPOS_TRANSF, integracoes,

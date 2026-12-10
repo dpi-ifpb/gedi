@@ -14,18 +14,28 @@ const PG = {
 const podeExportarPagamentos = () => temPerfil(P_EXPORTA_PAGAMENTOS);
 const unidadeDoPagamento = l => (unidadeDaExecucao(l.ug, l.ugr, PG.ano) || {}).unidade || '';
 
-async function renderPagamentos(){
-  const el = document.getElementById('contentPagamentos');
-  if(!el || !podeVerPagina('pagamentos')) return;
-  const ano = EXERCICIO.ano;
-  if(PG.ano !== ano){ PG.ano = ano; PG.lote = undefined; PG.linhas = null; PG.erro = null; PG.pagina = 1; }
-  const tok = ++PG.desenho;
-  if(PG.lote === undefined){
-    el.innerHTML = estadoCarregando('Carregando os pagamentos…');
+// a base de pagamentos do exercício (importação vigente), comum ao Financeiro e à Assistência Estudantil
+let PG_CARGA = null;
+async function carregarBasePagamentos(ano){
+  if(PG.ano !== ano){ PG.ano = ano; PG.lote = undefined; PG.linhas = null; PG.erro = null; PG.pagina = 1; PG_CARGA = null; }
+  if(PG.lote !== undefined) return;
+  if(!PG_CARGA) PG_CARGA = (async () => {
     try {
       PG.lote = await Repo.pagamentos.vigente(ano);
       PG.linhas = PG.lote ? await Repo.pagamentos.linhas(PG.lote.id) : [];
     } catch(e){ PG.erro = traduzirErro(e); PG.lote = null; PG.linhas = []; }
+  })();
+  await PG_CARGA;
+}
+
+async function renderPagamentos(){
+  const el = document.getElementById('contentPagamentos');
+  if(!el || !podeVerPagina('pagamentos')) return;
+  const ano = EXERCICIO.ano;
+  const tok = ++PG.desenho;
+  if(PG.ano !== ano || PG.lote === undefined){
+    el.innerHTML = estadoCarregando('Carregando os pagamentos…');
+    await carregarBasePagamentos(ano);
     if(tok !== PG.desenho || paginaAtual !== 'pagamentos') return;
   }
   if(PG.erro){ el.innerHTML = estadoErro(PG.erro); return; }
@@ -59,10 +69,11 @@ function pgTexto(campo, el){ if(PG.f[campo] !== el.value.trim()) pgFiltro(campo,
 function pgLimpar(){ PG.f = { acoes: [], mes: '', unidade: '', item: '', doc: '', nome: '' }; PG.pagina = 1; renderPagamentos(); }
 function pgPagina(n){ PG.pagina = n; renderPagamentos(); const t = document.getElementById('pgTabela'); if(t) t.scrollIntoView({ block: 'start' }); }
 
-/* ---------- exportação (perfil Exportação de Pagamentos) ---------- */
+/* ---------- exportação (permissão "Exportação de pagamentos") ----------
+ * Exporta a tabela como está na tela (todas as colunas, filtros da tela), com o CPF completo, depois do código. */
 function pgExportar(){
   if(!podeExportarPagamentos()) return;
-  PG.exp = { colunas: PAG_COLUNAS.map(c => c.id), etapa: 'colunas', email: Repo.emailAtual() };
+  PG.exp = { etapa: 'confirmar', email: Repo.emailAtual() };
   abrirExportacaoPagamentos();
 }
 function abrirExportacaoPagamentos(){
@@ -77,23 +88,17 @@ function abrirExportacaoPagamentos(){
     aoSalvar: codigo ? pgConfirmarCodigo : pgPedirCodigo,
   });
 }
-function pgColunasMarcadas(){ return [...document.querySelectorAll('#pgColunas input[type=checkbox]:checked')].map(c => c.value); }
 async function pgPedirCodigo(){
-  const colunas = pgColunasMarcadas();
-  if(!colunas.length) throw new Error('Escolha ao menos uma coluna.');
-  PG.exp.colunas = colunas;
-  await Repo.pagamentos.pedirCodigo();   // o serviço envia o código ao e-mail do login
-  PG.exp.etapa = 'codigo'; PG.exp.pedidoEm = Date.now();
+  await Repo.pagamentos.pedirCodigo('pagamentos');   // o serviço envia o código ao e-mail do login
+  PG.exp.etapa = 'codigo';
   abrirExportacaoPagamentos();
-  return false;   // o formulário continua aberto, agora pedindo o código
 }
 async function pgConfirmarCodigo(){
   const codigo = pagDigitos((document.getElementById('pgCodigo') || {}).value);
   if(codigo.length !== 6) throw new Error('Digite os 6 dígitos do código recebido por e-mail.');
-  const r = await Repo.pagamentos.exportar({ codigo, ano: PG.ano, loteId: PG.lote.id, filtros: PG.f, colunas: PG.exp.colunas, unidades: unidadesVisiveisOrc() });
+  const r = await Repo.pagamentos.exportar({ tipo: 'pagamentos', codigo, ano: PG.ano, loteId: PG.lote.id, filtros: PG.f, unidades: unidadesVisiveisOrc() });
   baixarArquivo(r.nome, r.conteudo, r.tipo);
   PG.exp = null;
   fecharFormModal();
   mostrarToast('Planilha exportada. A exportação ficou registrada.');
 }
-function pgVoltarColunas(){ PG.exp.etapa = 'colunas'; abrirExportacaoPagamentos(); }

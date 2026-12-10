@@ -64,24 +64,26 @@ function htmlPagamentos(vm){
     ${paginas}`;
 }
 
-/* exportação: escolha das colunas → código enviado ao e-mail → planilha */
-function htmlExportacaoPagamentos({ exp, f, linhas, ano }){
-  const filtros = [
+/* exportação: confirmar os filtros → código enviado ao e-mail → planilha (a tabela da tela, com o CPF completo) */
+function textoFiltrosPagamentos(f){
+  return [
     f.acoes.length ? `ações ${f.acoes.join(', ')}` : 'todas as ações',
     f.mes ? nomeMes(Number(f.mes)).toLowerCase() : 'todos os meses',
     f.unidade ? nomeUnidade(f.unidade) : 'todas as unidades',
     f.item ? PAG_ITENS[f.item].toLowerCase() : 'exercício e restos a pagar',
     ...(f.doc ? ['CPF/CNPJ informado'] : []), ...(f.nome ? [`favorecido "${f.nome}"`] : []),
   ].join(' · ');
-  if(exp.etapa === 'codigo') return `
-    <div class="aviso-box discreto"><span>Enviamos um código de 6 dígitos para ${escapeHtml(exp.email)}. Ele vale por 10 minutos.</span></div>
+}
+// etapa do código, comum às exportações (Pagamentos e MEC)
+const htmlEtapaCodigo = (email, resumo) => `
+    <div class="aviso-box discreto"><span>Enviamos um código de 6 dígitos para ${escapeHtml(email)}. Ele vale por 10 minutos.</span></div>
     <div class="form-field"><label for="pgCodigo">Código recebido por e-mail</label>
       <input id="pgCodigo" class="pg-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000"></div>
-    <p class="form-nota">A planilha sai com ${igNum(linhas)} linha(s) (${escapeHtml(filtros)}) e ${exp.colunas.length} coluna(s), com o CPF completo. A exportação fica registrada: quem, quando, filtros e linhas.</p>
-    <p><button type="button" class="link-tabela" onclick="pgVoltarColunas()">← Mudar as colunas</button></p>`;
+    <p class="form-nota">${resumo} A exportação fica registrada: quem, quando, filtros e linhas.</p>`;
+function htmlExportacaoPagamentos({ exp, f, linhas, ano }){
+  const filtros = escapeHtml(textoFiltrosPagamentos(f));
+  if(exp.etapa === 'codigo') return htmlEtapaCodigo(exp.email, `A planilha sai com ${igNum(linhas)} linha(s) (${filtros}), as colunas da tabela e o CPF completo.`);
   return `
-    <p class="form-nota">Pagamentos de ${ano} nos filtros da tela: ${escapeHtml(filtros)} — ${igNum(linhas)} linha(s).</p>
-    <fieldset class="pg-colunas-caixa"><legend>Colunas da planilha</legend>
-      <div class="pg-colunas" id="pgColunas">${PAG_COLUNAS.map(c => `<label class="pg-col"><input type="checkbox" value="${c.id}"${exp.colunas.includes(c.id) ? ' checked' : ''}><span>${escapeHtml(c.titulo)}${c.sensivel ? ' <span class="muted">(CPF completo)</span>' : ''}</span></label>`).join('')}</div></fieldset>
-    <p class="form-nota">Para exportar, confirme um código enviado ao seu e-mail institucional. A planilha é gerada pelo serviço do GEDI, que confere o seu perfil e o código.</p>`;
+    <p class="form-nota">A planilha traz a tabela de pagamentos de ${ano} nos filtros da tela — ${filtros} — com ${igNum(linhas)} linha(s), as colunas da tabela e o <b>CPF completo</b>.</p>
+    <p class="form-nota">Para exportar, confirme um código enviado ao seu e-mail institucional. A planilha é gerada pelo serviço do GEDI, que confere a sua permissão e o código.</p>`;
 }
