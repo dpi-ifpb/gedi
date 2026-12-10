@@ -1,5 +1,5 @@
 /* ================= Pagamentos — HTML =================
- * Orçamento → Pagamentos: ordens bancárias por favorecido, com o CPF mascarado. Exportar (com o CPF completo) só
+ * Financeiro → Pagamentos: ordens bancárias por favorecido, com o CPF mascarado. Exportar (com o CPF completo) só
  * para o perfil Exportação de Pagamentos, com a escolha das colunas e o código enviado por e-mail.
  */
 const htmlSemPagamentos = ano => `<div class="state-box"><h3>Sem pagamentos importados para ${ano}</h3>
@@ -84,6 +84,6 @@ function htmlExportacaoPagamentos({ exp, f, linhas, ano }){
   const filtros = escapeHtml(textoFiltrosPagamentos(f));
   if(exp.etapa === 'codigo') return htmlEtapaCodigo(exp.email, `A planilha sai com ${igNum(linhas)} linha(s) (${filtros}), as colunas da tabela e o CPF completo.`);
   return `
-    <p class="form-nota">A planilha traz a tabela de pagamentos de ${ano} nos filtros da tela — ${filtros} — com ${igNum(linhas)} linha(s), as colunas da tabela e o <b>CPF completo</b>.</p>
+    <p class="form-nota">A planilha traz a tabela de pagamentos de ${ano} nos filtros da tela — ${filtros} — com ${igNum(linhas)} linha(s), as colunas da tabela e o CPF completo.</p>
     <p class="form-nota">Para exportar, confirme um código enviado ao seu e-mail institucional. A planilha é gerada pelo serviço do GEDI, que confere a sua permissão e o código.</p>`;
 }
