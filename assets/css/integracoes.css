@@ -322,3 +322,21 @@
 .as-acoes-ne{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px;}
 .as-sel-ne{max-width:420px; min-width:0; flex:1 1 260px; padding:6px 8px; border:1px solid var(--border); border-radius:8px; font:inherit; font-size:13.5px; background:var(--surface);}
 .prox-passo.aguardando strong{font-weight:500; color:#6B5F69;}
+
+/* ---------------- Orçamento → Pagamentos ---------------- */
+.pg-resumos{display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:16px; margin:16px 0 8px;}
+.pg-resumos .panel{margin:0;}
+@media (max-width:980px){ .pg-resumos{grid-template-columns:1fr;} }
+.pg-cab-tabela{display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;}
+.pg-tabela td{vertical-align:top;}
+.pg-tabela .pg-doc, .pg-tabela .pg-ob{white-space:nowrap; font-variant-numeric:tabular-nums;}
+.pg-tabela .pg-obs{min-width:240px; max-width:360px; color:#5E5160; line-height:1.4;}
+.pg-tabela td:nth-child(4){min-width:200px;}
+.pg-paginas{display:flex; align-items:center; justify-content:center; gap:18px; margin:14px 0 4px; color:#5E5160;}
+.pg-paginas button[disabled]{opacity:.35; cursor:default; text-decoration:none;}
+.pg-colunas-caixa{border:0; padding:0; margin:14px 0 6px;}
+.pg-colunas-caixa legend{font-size:11.5px; text-transform:uppercase; letter-spacing:.5px; color:var(--c1); font-weight:600; margin-bottom:8px;}
+.pg-colunas{display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:8px 20px;}
+.pg-col{display:flex; align-items:center; gap:9px; font-size:15px; color:var(--ink); cursor:pointer;}
+.pg-col input{width:17px; height:17px; accent-color:var(--c1); flex:none;}
+.pg-codigo{max-width:180px; font-size:22px !important; letter-spacing:6px; text-align:center;}

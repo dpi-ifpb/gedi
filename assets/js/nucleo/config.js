@@ -28,6 +28,7 @@ const PERFIS = {
   leitor_orcamentario_financeiro: 'Leitor Orçamentário-Financeiro',
   leitor_recursos_humanos: 'Leitor de Recursos Humanos',
   leitor_obras: 'Leitor de Obras',
+  exportacao_pagamentos: 'Exportação de Pagamentos',   // cumulativo: dá a tela Pagamentos e a exportação com CPF completo
   importador_automatico: 'Importador automático (conta do GEDI)',
 };
 
@@ -48,6 +49,12 @@ const P_INDICADORES = ['administrador', 'gestor_planejamento', 'gestor_orcamento
 const P_GESTAO = ['administrador', 'gestor_planejamento', 'gestor_orcamento']; // gestores (histórico, IDs, contadores)
 const P_REGISTRO = ['administrador', 'gestor_planejamento', 'registrador_despesas']; // registram despesas
 const P_ADMIN = ['administrador'];
+// Pagamentos (ordens bancárias por favorecido): veem, com o CPF mascarado, o administrador e quem lê o orçamento;
+// exportar (com o CPF completo, por código enviado por e-mail) é só do perfil Exportação de Pagamentos
+const P_PAGAMENTOS = ['administrador', 'gestor_orcamento', 'leitor_orcamentario_financeiro', 'exportacao_pagamentos'];
+const P_EXPORTA_PAGAMENTOS = ['exportacao_pagamentos'];
+// endereço do serviço de exportação (Apps Script publicado como aplicativo web); vazio = ainda não implantado
+const SERVICO_EXPORTACAO_URL = '';
 
 /* ================= MÓDULOS =================
  * O GEDI é organizado em módulos. Cada módulo agrupa telas; cada tela diz quais perfis a veem.
@@ -78,6 +85,7 @@ const MODULOS = [
     { pagina: 'dotacoes', nome: 'Dotações', icone: 'dotacoes', perfis: P_ORC, visaoSistemica: true },
     { pagina: 'empenhos', nome: 'Empenhos', icone: 'empenhos', perfis: P_ORC },
     { pagina: 'execucoes', nome: 'Execuções', icone: 'execucoes', perfis: P_ORC },
+    { pagina: 'pagamentos', nome: 'Pagamentos', icone: 'pagamentos', perfis: P_PAGAMENTOS },
     { pagina: 'peca', nome: 'Peça Orçamentária', icone: 'peca', perfis: P_ORC },
     { pagina: 'receitas', nome: 'Receitas', icone: 'receitas', perfis: P_ORC },
     { pagina: 'totais', nome: 'Totais (antigo)', perfis: P_ORC, oculta: true },
@@ -134,6 +142,7 @@ const ICONES_MENU = {
   creditos: 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 8v8M8 12h8',
   execucoes: 'M3 21h18M6 17v-5M11 17V7M16 17v-8M21 17V4',
   empenhos: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5ZM14 3v5h5M9 14l2 2 4-4',
+  pagamentos: 'M3 7h18v10H3zM3 11h18M7 15h3',
   integracoes: 'M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5',
   obras: 'M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6M9 11h.01M15 11h.01',
   obrasgov: 'M12 3v4M5 7h14l-1.5 13h-11zM9 11v5M15 11v5M12 11v5',

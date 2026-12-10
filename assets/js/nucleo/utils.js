@@ -187,3 +187,12 @@ function atualizarTriggerMultiselect(idPrefix, options, selecionados){
   if(el) el.textContent = texto;
 }
 
+
+/* baixa um arquivo gerado na página (ex.: exportação em CSV) */
+function baixarArquivo(nome, conteudo, tipo){
+  const blob = conteudo instanceof Blob ? conteudo : new Blob([conteudo], { type: tipo || 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = nome;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}

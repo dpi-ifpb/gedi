@@ -899,6 +899,36 @@ const Repo = (() => {
     },
   };
 
+  /* ---------------- pagamentos (ordens bancárias por favorecido) ----------------
+   * pag_lotes/{id}: cada importação do relatório "Ordens bancárias" (ano, até quando, linhas, total, status) e
+   *   pag_lotes/{id}/partes/{pNNN}: as linhas para a tela, com o CPF já mascarado (modelo/pagamentos.js).
+   *   Leem: administrador, gestor de orçamento, leitor orçamentário-financeiro e o perfil Exportação de Pagamentos.
+   * pag_privado/{id}/partes/{pNNN}: o CPF completo de cada linha. Nenhum navegador lê (regras); só a conta do GEDI,
+   *   no serviço de exportação do Apps Script, que confere o perfil e o código enviado por e-mail. */
+  const pagamentos = {
+    async vigente(ano){
+      const s = await db().collection('pag_lotes').where('ano', '==', Number(ano)).where('status', '==', 'ativo').get();
+      const l = s.docs.map(d => { const x = d.data(); return { id: d.id, ...x, em: paraData(x.criadoEm) }; });
+      return l.sort((a, b) => (b.em || 0) - (a.em || 0))[0] || null;
+    },
+    async linhas(loteId){
+      const s = await db().collection('pag_lotes').doc(loteId).collection('partes').get();
+      return s.docs.sort((a, b) => a.id.localeCompare(b.id)).flatMap(d => d.data().linhas || []);
+    },
+    // serviço de exportação (Apps Script publicado como aplicativo web): recebe o token do login, confere o perfil
+    // e o código; só ele lê o CPF completo
+    async servico(acao, dados){
+      if(!SERVICO_EXPORTACAO_URL) throw new Error('O serviço de exportação ainda não foi implantado. Fale com o administrador do GEDI.');
+      const token = await firebase.auth().currentUser.getIdToken();
+      const r = await fetch(SERVICO_EXPORTACAO_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ acao, token, ...(dados || {}) }) });
+      const j = await r.json().catch(() => ({ ok: false, erro: 'Resposta inválida do serviço de exportação.' }));
+      if(!j.ok) throw new Error(j.erro || 'O serviço de exportação recusou o pedido.');
+      return j;
+    },
+    pedirCodigo(){ return pagamentos.servico('codigo'); },
+    exportar(d){ return pagamentos.servico('exportar', d); },
+  };
+
   /* ---------------- obras (ObrasGov) ----------------
    * obras_lotes/{id}: cada consulta ao ObrasGov que trouxe dados novos (resumo, data de atualização da fonte, quem pediu)
    *   e obras_lotes/{id}/partes/{pNNN}: as obras normalizadas (modelo/obras.js), em partes. Gravadas só pela conta do GEDI.
@@ -947,7 +977,7 @@ const Repo = (() => {
   };
 
   return {
-    automatica, obras, emailAtual,
+    automatica, obras, pagamentos, emailAtual,
     usuarios, unidades, ugrs, pecas, origens, acoes, ptres, posicoes, financiadores, receitas, transferencias, despesas, historico,
     aplicarDadosBasicos, ID_REGEX, ID_LEGADO_REGEX, montarIdBase, idCompleto, codificarBeneficiarias,
     decodificarBeneficiarias, precisaTransferencia, statusTransferencia, TIPOS_TRANSF, integracoes,
