@@ -202,3 +202,29 @@ function baixarArquivo(nome, conteudo, tipo){
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
+
+/* ---------- capitalização dos textos importados (v6.22) ----------
+ * Os sistemas de origem (Tesouro Gerencial, ObrasGov) mandam nomes e descrições em CAIXA ALTA e sem acentos. Na tela,
+ * o GEDI mostra cada palavra com inicial maiúscula, menos as ligações (de, da, do, e…), com siglas mantidas e os
+ * acentos mais comuns devolvidos (capitalizarNome, em visao/comum.js) — nos nomes (favorecido, ação, UG, natureza,
+ * fonte, plano orçamentário…) e nos textos (observação da OB, descrição do empenho, observação da NC). Texto que já
+ * tem minúsculas fica como está. Só a exibição muda: o que fica gravado, o que é conferido na importação e o que é
+ * exportado continua como veio. */
+const emCaixaAlta = s => typeof s === 'string' && /[A-ZÀ-Þ]/.test(s) && !/[a-zß-ÿ]/.test(s);
+const capitalizarImportado = s => emCaixaAlta(s) ? capitalizarNome(s) : s;
+const CAMPOS_TEXTO_TG = new Set(['favorecido', 'obs', 'observacao', 'descricao']);
+// linhas do Tesouro Gerencial na tela (altera as linhas recebidas e as devolve)
+function capitalizarLinhasTG(linhas){
+  (linhas || []).forEach(l => {
+    for(const k in l) if((CAMPOS_TEXTO_TG.has(k) || k.endsWith('Nome')) && emCaixaAlta(l[k])) l[k] = capitalizarNome(l[k]);
+  });
+  return linhas;
+}
+// obras do ObrasGov na tela
+function capitalizarObra(o){
+  if(!o) return o;
+  ['nome', 'descricao', 'endereco', 'municipio', 'natureza', 'especie'].forEach(k => { o[k] = capitalizarImportado(o[k]); });
+  (o.contratos || []).forEach(c => { c.fornecedor = capitalizarImportado(c.fornecedor); });
+  (o.fontes || []).forEach(f => { f.fonte = capitalizarImportado(f.fonte); });
+  return o;
+}
