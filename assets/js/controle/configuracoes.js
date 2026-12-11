@@ -35,8 +35,8 @@ async function renderConfiguracoes(){
         <button type="button" class="acao-btn" onclick="cfgSalvarAcoes()">Salvar ações</button>
       </div>
     </div>
-    ${faltaPNAES ? `<div class="aviso-box cfg-aviso"><span>${a.programas.length || a.beneficios.length ? 'Há programas ou benefícios da lista do MEC (PNAES) que ainda não estão cadastrados.' : 'Nenhum programa cadastrado. A lista do MEC (PNAES) tem 9 programas e 25 benefícios diretos.'}</span>
-      <button type="button" class="acao-btn" onclick="cfgCargaPNAES()">Carregar a lista do MEC</button></div>` : ''}
+    ${faltaPNAES ? `<div class="aviso-box cfg-aviso"><span>${a.programas.length || a.beneficios.length ? 'Há programas ou benefícios dos Benefícios do PNAES 2026 que ainda não estão cadastrados.' : 'Nenhum programa cadastrado. Os Benefícios do PNAES 2026 (manual do MEC) têm 9 programas e 25 benefícios diretos.'}</span>
+      <button type="button" class="acao-btn" onclick="cfgCargaPNAES()">Carregar os Benefícios do PNAES 2026</button></div>` : ''}
     <div class="cfg-cab"><h3 class="ig-h3">Programas</h3><button type="button" class="acao-btn" onclick="cfgPrograma()">Novo programa</button></div>
     <div class="panel"><div class="tabela-wrap"><table>
       <thead><tr><th>Código</th><th>Programa</th><th class="num">Benefícios</th><th>Situação</th><th></th></tr></thead>
@@ -91,7 +91,7 @@ async function cfgSalvarCadastro(programas, beneficios){
 // carga inicial: os programas e benefícios diretos do PNAES que faltam (os já cadastrados ficam como estão)
 async function cfgCargaPNAES(){
   const r = cargaPNAES(CFG.assist);
-  try { await cfgSalvarCadastro(r.programas, r.beneficios); mostrarToast(`Lista do MEC carregada: ${r.nProg} programa(s) e ${r.nBen} benefício(s) incluídos.`); renderConfiguracoes(); }
+  try { await cfgSalvarCadastro(r.programas, r.beneficios); mostrarToast(`Benefícios do PNAES 2026 carregados: ${r.nProg} programa(s) e ${r.nBen} benefício(s) incluídos.`); renderConfiguracoes(); }
   catch(e){ mostrarToast(traduzirErro(e), true); }
 }
 // cadastro de programa: código (prefixo dos benefícios), nome e situação

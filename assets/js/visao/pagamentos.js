@@ -13,10 +13,7 @@ function htmlPagamentos(vm){
   const opAcoes = vm.acoes.map(a => ({ valor: a, texto: `${a} · ${descricaoAcao(a).slice(0, 70) || 'sem nome nos relatórios importados'}` }));
   const linhaMes = x => `<tr><td>${nomeMes(x.mes)}</td><td class="num">${igNum(x.pagamentos)}</td><td class="num">${igNum(x.favorecidos)}</td><td class="num">${igValor(x.valor)}</td></tr>`;
   const linhaAcao = x => `<tr><td>${escapeHtml(x.acao)}</td><td>${escapeHtml(descricaoAcao(x.acao) || '—')}</td><td class="num">${igNum(x.pagamentos)}</td><td class="num">${igValor(x.valor)}</td></tr>`;
-  const paginas = vm.paginas > 1 ? `<nav class="pg-paginas" aria-label="Páginas da tabela">
-      <button type="button" class="link-tabela" ${vm.pagina <= 1 ? 'disabled' : ''} onclick="pgPagina(${vm.pagina - 1})">← Anteriores</button>
-      <span>Página ${vm.pagina} de ${vm.paginas}</span>
-      <button type="button" class="link-tabela" ${vm.pagina >= vm.paginas ? 'disabled' : ''} onclick="pgPagina(${vm.pagina + 1})">Próximos →</button></nav>` : '';
+  const paginas = htmlRodapePaginado(vm.pagina, PAG_POR_PAGINA, vm.total, 'pgPagina');
   return `
     <div class="aviso-box discreto"><span>Ordens bancárias pagas até ${pgDia(lote.cobreAte)} · o CPF aparece mascarado (***.456.789-**); só a exportação traz o documento completo · valores em R$</span></div>
 
@@ -44,11 +41,10 @@ function htmlPagamentos(vm){
       <div class="filter-field"><label for="pgMes">Mês</label><select id="pgMes" onchange="pgFiltro('mes', this.value)"><option value="">Todos</option>${vm.meses.map(m => `<option value="${m}"${String(f.mes) === String(m) ? ' selected' : ''}>${nomeMes(m)}</option>`).join('')}</select></div>
       <div class="filter-field"><label for="pgUnidade">Unidade</label><select id="pgUnidade" onchange="pgFiltro('unidade', this.value)"><option value="">Todas</option>${vm.unidades.map(u => `<option value="${u}"${f.unidade === u ? ' selected' : ''}>${escapeHtml(nomeUnidade(u))}</option>`).join('')}</select></div>
       <div class="filter-field"><label for="pgItem">Exercício ou restos a pagar</label><select id="pgItem" onchange="pgFiltro('item', this.value)"><option value="">Todos</option>${Object.entries(PAG_ITENS).map(([k, t]) => `<option value="${k}"${f.item === k ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
-      <div class="filter-field"><label for="pgDoc">CPF ou CNPJ</label><input id="pgDoc" inputmode="numeric" autocomplete="off" placeholder="Só números" value="${escapeAttr(f.doc)}" onchange="pgTexto('doc', this)"></div>
-      <div class="filter-field"><label for="pgNome">Favorecido</label><input id="pgNome" autocomplete="off" placeholder="Parte do nome" value="${escapeAttr(f.nome)}" onchange="pgTexto('nome', this)"></div>
+      <div class="filter-field"><label for="pgBusca">Buscar</label><input id="pgBusca" autocomplete="off" placeholder="Favorecido, CPF/CNPJ, OB ou observação" value="${escapeAttr(f.busca)}" oninput="pgBuscar(this)"></div>
       <button type="button" class="filter-clear" onclick="pgLimpar()">Limpar filtros</button>
     </div>
-    <div class="result-count">${igNum(vm.total)} linha(s)${vm.paginas > 1 ? ` · ${PAG_POR_PAGINA} por página` : ''}${pagDigitos(f.doc).length === 11 ? ' · busca por CPF: compara os 6 dígitos que aparecem no CPF mascarado; confira pelo nome' : ''}</div>
+    <div class="result-count">${igNum(vm.total)} pagamento(s) · ${igValor(r.total)}${pagDigitos(f.busca).length === 11 ? ' · busca por CPF: compara os 6 dígitos que aparecem no CPF mascarado; confira pelo nome' : ''}</div>
     <div class="panel"><div class="tabela-wrap"><table class="pg-tabela sem-ordenacao">
       <thead><tr><th>Dia do saque</th><th>Unidade</th><th>CPF/CNPJ</th><th>Favorecido</th><th>Ação</th><th class="num">Valor</th><th>OB</th><th>Observação</th></tr></thead>
       <tbody>${vm.linhas.map(l => `<tr>
@@ -71,7 +67,7 @@ function textoFiltrosPagamentos(f){
     f.mes ? nomeMes(Number(f.mes)).toLowerCase() : 'todos os meses',
     f.unidade ? nomeUnidade(f.unidade) : 'todas as unidades',
     f.item ? PAG_ITENS[f.item].toLowerCase() : 'exercício e restos a pagar',
-    ...(f.doc ? ['CPF/CNPJ informado'] : []), ...(f.nome ? [`favorecido "${f.nome}"`] : []),
+    ...(f.doc ? ['CPF/CNPJ informado'] : []), ...(f.nome ? [`favorecido "${f.nome}"`] : []), ...(f.busca ? [`busca "${f.busca}"`] : []),
   ].join(' · ');
 }
 // etapa do código, comum às exportações (Pagamentos e MEC)

@@ -6,7 +6,7 @@
  */
 const PG = {
   ano: null, lote: undefined, linhas: null, erro: null, desenho: 0,
-  f: { acoes: [], mes: '', unidade: '', item: '', doc: '', nome: '' },
+  f: { acoes: [], mes: '', unidade: '', item: '', doc: '', nome: '', busca: '' },
   pagina: 1,
   acoesAberta: false,
   exp: null,   // exportação em andamento: { colunas, etapa: 'colunas' | 'codigo', email, pedidoEm }
@@ -66,8 +66,11 @@ async function renderPagamentos(){
 function pgFiltro(campo, valor){ PG.f[campo] = valor; PG.pagina = 1; renderPagamentos(); }
 function pgAcoes(id){ PG.f.acoes = (valorCombo(id) || []).slice().sort(); PG.pagina = 1; PG.acoesAberta = true; renderPagamentos(); }
 // CPF/CNPJ e nome: filtram ao terminar de digitar (Enter ou sair do campo)
+// busca do cabeçalho da tabela: filtra a cada letra, com uma pequena espera
+let pgBuscaEspera = null;
+function pgBuscar(el){ clearTimeout(pgBuscaEspera); const v = el.value; pgBuscaEspera = setTimeout(() => { if(PG.f.busca !== v.trim()) pgFiltro('busca', v.trim()); }, 250); }
 function pgTexto(campo, el){ if(PG.f[campo] !== el.value.trim()) pgFiltro(campo, el.value.trim()); }
-function pgLimpar(){ PG.f = { acoes: [], mes: '', unidade: '', item: '', doc: '', nome: '' }; PG.pagina = 1; renderPagamentos(); }
+function pgLimpar(){ PG.f = { acoes: [], mes: '', unidade: '', item: '', doc: '', nome: '', busca: '' }; PG.pagina = 1; renderPagamentos(); }
 function pgPagina(n){ PG.pagina = n; renderPagamentos(); const t = document.getElementById('pgTabela'); if(t) t.scrollIntoView({ block: 'start' }); }
 
 /* ---------- exportação (permissão "Exportação de pagamentos") ----------

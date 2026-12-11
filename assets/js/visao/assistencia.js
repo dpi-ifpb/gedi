@@ -1,8 +1,4 @@
 /* ================= Assistência Estudantil — HTML ================= */
-const asPaginas = (pagina, paginas, fn) => paginas > 1 ? `<nav class="pg-paginas" aria-label="Páginas da tabela">
-  <button type="button" class="link-tabela" ${pagina <= 1 ? 'disabled' : ''} onclick="${fn}(${pagina - 1})">← Anteriores</button>
-  <span>Página ${pagina} de ${paginas}</span>
-  <button type="button" class="link-tabela" ${pagina >= paginas ? 'disabled' : ''} onclick="${fn}(${pagina + 1})">Próximos →</button></nav>` : '';
 const asFonte = (lote, cfg) => `<div class="aviso-box discreto"><span>Pagamentos a estudantes (CPF) nas ações ${escapeHtml((cfg.acoes || []).join(', '))}, até ${pgDia(lote.cobreAte)}</span></div>`;
 const nomeBeneficio = (cfg, c) => { const b = (cfg.beneficios || []).find(x => x.codigo === c); return b ? b.nome : ''; };
 
@@ -33,15 +29,15 @@ function htmlAssistPanorama({ p, lote, cfg }){
 /* ---------- Pagamento de Benefícios ---------- */
 function htmlBeneficios(vm){
   const { f, cfg } = vm;
-  // seletor no padrão da tela de Demandas: Associados e A associar, com a contagem de cada um
-  const abas = `<div class="seg" role="tablist" aria-label="Pagamentos">${[['associados', 'Associados', vm.nAssocTotal], ['associar', 'A associar', vm.nPendentes]].map(([id, rot, n]) =>
+  // seletor no padrão da tela de Demandas: Pagamentos (os já associados a um benefício) e A associar, com a contagem de cada um
+  const abas = `<div class="seg" role="tablist" aria-label="Pagamentos">${[['associados', 'Pagamentos', vm.nAssocTotal], ['associar', 'A associar', vm.nPendentes]].map(([id, rot, n]) =>
     `<button type="button" role="tab" class="seg-b ${vm.aba === id ? 'ativa' : ''}" aria-selected="${vm.aba === id}" onclick="asAba('${id}')">${rot} <span class="n">${n ? igNum(n) : ''}</span></button>`).join('')}</div>`;
   const filtros = `<div class="filter-bar" id="asFiltros">
       <div class="filter-field"><label for="asUnidade">Unidade</label><select id="asUnidade" onchange="asFiltro('unidade', this.value)"><option value="">Todas</option>${vm.unidades.map(u => `<option value="${u}"${f.unidade === u ? ' selected' : ''}>${escapeHtml(nomeUnidade(u))}</option>`).join('')}</select></div>
       ${vm.aba === 'associados' ? `
       <div class="filter-field"><label for="asBen">Benefício</label><select id="asBen" onchange="asFiltro('beneficio', this.value)"><option value="">Todos</option>${(cfg.beneficios || []).map(b => `<option value="${escapeAttr(b.codigo)}"${f.beneficio === b.codigo ? ' selected' : ''}>${escapeHtml(b.codigo)} · ${escapeHtml(b.nome)}</option>`).join('')}</select></div>
       <div class="filter-field"><label for="asMes">Mês de referência</label><select id="asMes" onchange="asFiltro('mesRef', this.value)"><option value="">Todos</option>${vm.mesesRef.map(m => `<option value="${m}"${f.mesRef === m ? ' selected' : ''}>${mesRefTexto(m)}</option>`).join('')}</select></div>` : ''}
-      <div class="filter-field"><label for="asBusca">Estudante</label><input id="asBusca" autocomplete="off" placeholder="Nome ou CPF" value="${escapeAttr(f.busca)}" onchange="asFiltro('busca', this.value.trim())"></div>
+      <div class="filter-field"><label for="asBusca">Estudante</label><input id="asBusca" autocomplete="off" placeholder="Estudante: nome ou CPF" value="${escapeAttr(f.busca)}" onchange="asFiltro('busca', this.value.trim())"></div>
       <button type="button" class="filter-clear" onclick="asLimpar()">Limpar filtros</button>
     </div>`;
   const corpo = vm.aba === 'associar' ? `
@@ -54,7 +50,7 @@ function htmlBeneficios(vm){
         <td>${pgDia(g.de).slice(0, 5)}${g.ate !== g.de ? ` a ${pgDia(g.ate).slice(0, 5)}` : ''}</td>
         <td><button type="button" class="linha-btn destaque" onclick="asAssociarGrupo('${escapeAttr(g.chave).replace(/'/g, "\\'")}')">Associar</button></td></tr>`).join('')
         || '<tr><td colspan="7" class="muted">Nenhum pagamento a associar.</td></tr>'}</tbody></table></div></div>
-    ${asPaginas(vm.pagina, vm.paginas, 'asPagina')}` : `
+    ${htmlRodapePaginado(vm.pagina, PAG_POR_PAGINA, vm.nGrupos, 'asPagina')}` : `
     <div class="result-count">${igNum(vm.nAssociados)} pagamento(s) associado(s) · ${igValor(vm.totalAssociados)}</div>
     <div class="panel"><div class="tabela-wrap"><table class="sem-ordenacao">
       <thead><tr><th>Estudante</th><th>CPF</th><th>Unidade</th><th>Benefício</th><th>Mês de referência</th><th>Ação</th><th class="num">Valor</th><th>Pago em</th><th></th></tr></thead>
@@ -64,7 +60,7 @@ function htmlBeneficios(vm){
         <td class="num">${igValor(l.valor)}</td><td>${pgDia(l.dia)}</td>
         <td><button type="button" class="link-tabela" onclick="asDesfazer('${escapeAttr(l.ob)}')">Desfazer</button></td></tr>`).join('')
         || '<tr><td colspan="9" class="muted">Nenhum pagamento associado nos filtros.</td></tr>'}</tbody></table></div></div>
-    ${asPaginas(vm.pagina, vm.paginas, 'asPagina')}`;
+    ${htmlRodapePaginado(vm.pagina, PAG_POR_PAGINA, vm.nAssociados, 'asPagina')}`;
   return `
     ${asFonte(vm.lote, cfg)}
     <div class="pg-cab-tabela">${abas}${vm.exporta ? `<button type="button" class="acao-btn" onclick="asExportarMEC()">Exportar para o MEC</button>` : ''}</div>

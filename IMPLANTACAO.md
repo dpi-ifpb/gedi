@@ -1,16 +1,18 @@
-# Atualização v6.21.0 · Programas da assistência, Pagamento de Benefícios e espaçamento dos títulos (11/12/2026)
+# Atualização v6.21.0 · Cartão das tabelas, programas da assistência e espaçamento dos títulos (11/12/2026)
 
 ## 1 · GitHub
 Faça o merge do pull request. Não há mudança nas regras do Firebase nem no Apps Script.
 
 ## 2 · GEDI (administrador)
 1. Atualize a página (Ctrl+Shift+R) e confira a versão 6.21.0 no rodapé.
-2. Administração → **Configurações**: clique em **Carregar a lista do MEC**. Entram os 9 programas e os 25 benefícios diretos do manual do PNAES; os benefícios já cadastrados ficam como estão. Depois, se quiser, indique em cada benefício as ações em que ocorre (vazio = qualquer ação da assistência) e desative os que o IFPB não usa.
+2. Administração → **Configurações**: clique em **Carregar os Benefícios do PNAES 2026**. Entram os 9 programas e os 25 benefícios diretos do manual do PNAES; os benefícios já cadastrados ficam como estão. Depois, se quiser, indique em cada benefício as ações em que ocorre (vazio = qualquer ação da assistência) e desative os que o IFPB não usa.
 
 ## O que mudou
+- **Cartão das tabelas (todas as listas):** a tabela, os filtros e a paginação ficam num só cartão. No cabeçalho, o resumo do conteúdo (ex.: "25 grupos de observação · 924 pagamentos a associar") e os botões **Filtro** e **Busca**; a faixa de filtros abre e fecha pelo botão, com os campos no estilo dos formulários ocupando a largura toda; a linha de títulos continua a mesma; linhas separadas por traço fino; paginação no rodapé ("1 – 100 de 924 ‹ ›"). A **Busca** abre um campo no cabeçalho que procura em todas as colunas; nas telas que já tinham campo de busca (Demandas, Execuções, Pagamentos, Pagamento de Benefícios, Usuários…), ele passou para o cabeçalho e busca em todos os dados.
+- **Pagamentos (Financeiro):** os campos CPF ou CNPJ e Favorecido viraram a busca do cabeçalho, que procura também na OB e na observação.
 - **Programas:** cada benefício pertence a um programa (PAE, PASES, PEM, PATE, INCLUIR, PROPEPE, PAS, PROMISAES, BPES). Configurações ganhou o cadastro de programas; o de benefícios pede o programa, e o código do benefício começa pelo do programa (PAE_01). Programa inativo esconde os seus benefícios nas novas associações.
 - **Associar pagamentos:** a lista de benefícios vem agrupada por programa; o formulário ocupa a largura toda; a tabela de pagamentos ordena pelo título das colunas (a marcação acompanha a linha).
-- **Pagamento de Benefícios:** seletor no padrão da tela de Demandas, com **Associados** primeiro e **A associar** depois, cada um com a contagem; a nota do topo ficou só com as ações e a data.
+- **Pagamento de Benefícios:** seletor no padrão da tela de Demandas, com **Pagamentos** (os já associados a um benefício) primeiro e **A associar** depois, cada um com a contagem; a nota do topo ficou só com as ações e a data.
 - **Panorama da assistência:** a tabela por benefício mostra o programa.
 - **Todas as telas:** espaço maior entre o título (ou a trilha, quando há) e o primeiro componente; textos que descrevem o conteúdo da tabela (contagens, totais) na cor do título.
 
