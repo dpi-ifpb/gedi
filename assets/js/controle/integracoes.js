@@ -36,7 +36,8 @@ async function linhasDoLote(lote){
   if(!lote) return [];
   if(!IG.linhas[lote.id]){
     const textos = await Repo.integracoes.lerPartes(lote.id);
-    IG.linhas[lote.id] = TG.expandir(lote.tipo, textos, lote.nomes);
+    // nomes e textos com inicial maiúscula na tela (a conferência da importação compara códigos e valores, não nomes)
+    IG.linhas[lote.id] = capitalizarLinhasTG(TG.expandir(lote.tipo, textos, lote.nomes));
   }
   return IG.linhas[lote.id];
 }
@@ -402,7 +403,7 @@ async function confirmarImportacaoTG(){
     const plano = IMPORTACAO.plano(p, { origem: 'manual', criadoPor: Repo.emailAtual(), carimbo: carimboTG(), sufixo: sufixoTG() });
     const id = await Repo.integracoes.importar(plano,
       (feitas, total) => { if(btn && total > 1) btn.textContent = `Gravando… ${Math.round(feitas / total * 100)}%`; });
-    IG.linhas[id] = p.linhas;
+    IG.linhas[id] = capitalizarLinhasTG(p.linhas);   // já gravadas como vieram; na tela, com inicial maiúscula
     IG.previa = null;
     mostrarToast(`Importação de ${TG.RELATORIOS_TG[p.tipo].nome} ${p.ano} concluída.`);
     await carregarLotesTG(true);

@@ -1,3 +1,15 @@
+# Atualização v6.22.0 · Nomes e textos importados com inicial maiúscula (11/12/2026)
+
+## 1 · GitHub
+Faça o merge do pull request. Não há mudança nas regras do Firebase, no Apps Script nem nos dados.
+
+## O que mudou
+- **Dados das integrações na tela** (Tesouro Gerencial e ObrasGov): nomes e textos que chegam em CAIXA ALTA aparecem com inicial maiúscula em cada palavra, ligações em minúsculas (de, da, do, e…), siglas mantidas (IFPB, LTDA, PRAE…) e os acentos mais comuns devolvidos (Educação, João Pessoa, Serviços). Vale para favorecido, ação, UG, natureza, fonte, plano orçamentário, observação da OB e da NC, descrição do empenho, nome, endereço e município das obras e fornecedores dos contratos.
+- **Só a exibição muda:** o que fica gravado, a conferência da importação e as exportações (planilha de pagamentos, arquivo do MEC) continuam com o texto como veio da origem. A prévia de um arquivo enviado também mostra o arquivo como ele é.
+
+---
+
+
 # Atualização v6.21.0 · Cartão das tabelas, programas da assistência e espaçamento dos títulos (11/12/2026)
 
 ## 1 · GitHub

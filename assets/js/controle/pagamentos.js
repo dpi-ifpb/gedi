@@ -23,7 +23,7 @@ async function carregarBasePagamentos(ano){
   if(!PG_CARGA) PG_CARGA = (async () => {
     try {
       PG.lote = await Repo.pagamentos.vigente(ano);
-      PG.linhas = PG.lote ? await Repo.pagamentos.linhas(PG.lote) : [];
+      PG.linhas = PG.lote ? capitalizarLinhasTG(await Repo.pagamentos.linhas(PG.lote)) : [];   // nomes com inicial maiúscula na tela
     } catch(e){ PG.erro = traduzirErro(e); PG.lote = null; PG.linhas = []; }
   })();
   await PG_CARGA;
