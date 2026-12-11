@@ -3,7 +3,7 @@ const asPaginas = (pagina, paginas, fn) => paginas > 1 ? `<nav class="pg-paginas
   <button type="button" class="link-tabela" ${pagina <= 1 ? 'disabled' : ''} onclick="${fn}(${pagina - 1})">← Anteriores</button>
   <span>Página ${pagina} de ${paginas}</span>
   <button type="button" class="link-tabela" ${pagina >= paginas ? 'disabled' : ''} onclick="${fn}(${pagina + 1})">Próximos →</button></nav>` : '';
-const asFonte = (lote, cfg) => `<div class="aviso-box discreto"><span>Pagamentos a estudantes (CPF) nas ações ${escapeHtml((cfg.acoes || []).join(', '))}, até ${pgDia(lote.cobreAte)} · o CPF aparece mascarado · valores em R$</span></div>`;
+const asFonte = (lote, cfg) => `<div class="aviso-box discreto"><span>Pagamentos a estudantes (CPF) nas ações ${escapeHtml((cfg.acoes || []).join(', '))}, até ${pgDia(lote.cobreAte)}</span></div>`;
 const nomeBeneficio = (cfg, c) => { const b = (cfg.beneficios || []).find(x => x.codigo === c); return b ? b.nome : ''; };
 
 /* ---------- Panorama ---------- */
@@ -26,16 +26,16 @@ function htmlAssistPanorama({ p, lote, cfg }){
     </div>
     <h3 class="ig-h3">Por benefício</h3>
     <div class="panel"><div class="tabela-wrap"><table>
-      <thead><tr><th>Código</th><th>Benefício</th><th class="num">Estudantes</th><th class="num">Valor</th></tr></thead>
-      <tbody>${p.porBeneficio.map(x => `<tr><td>${escapeHtml(x.beneficio || '—')}</td><td>${escapeHtml(x.nome)}</td><td class="num">${igNum(x.estudantes)}</td><td class="num">${igValor(x.valor)}</td></tr>`).join('')}</tbody></table></div></div>`;
+      <thead><tr><th>Programa</th><th>Código</th><th>Benefício</th><th class="num">Estudantes</th><th class="num">Valor</th></tr></thead>
+      <tbody>${p.porBeneficio.map(x => `<tr><td>${escapeHtml(x.beneficio ? programaDoBeneficio({ codigo: x.beneficio, programa: ((cfg.beneficios || []).find(b => b.codigo === x.beneficio) || {}).programa }) : '—')}</td><td>${escapeHtml(x.beneficio || '—')}</td><td>${escapeHtml(x.nome)}</td><td class="num">${igNum(x.estudantes)}</td><td class="num">${igValor(x.valor)}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
 
 /* ---------- Pagamento de Benefícios ---------- */
 function htmlBeneficios(vm){
   const { f, cfg } = vm;
-  const abas = `<div class="seg ig-abas" role="tablist">
-    <button class="seg-b${vm.aba === 'associar' ? ' on' : ''}" role="tab" aria-selected="${vm.aba === 'associar'}" onclick="asAba('associar')">A associar <span class="as-n">${igNum(vm.nPendentes)}</span></button>
-    <button class="seg-b${vm.aba === 'associados' ? ' on' : ''}" role="tab" aria-selected="${vm.aba === 'associados'}" onclick="asAba('associados')">Associados</button></div>`;
+  // seletor no padrão da tela de Demandas: Associados e A associar, com a contagem de cada um
+  const abas = `<div class="seg" role="tablist" aria-label="Pagamentos">${[['associados', 'Associados', vm.nAssocTotal], ['associar', 'A associar', vm.nPendentes]].map(([id, rot, n]) =>
+    `<button type="button" role="tab" class="seg-b ${vm.aba === id ? 'ativa' : ''}" aria-selected="${vm.aba === id}" onclick="asAba('${id}')">${rot} <span class="n">${n ? igNum(n) : ''}</span></button>`).join('')}</div>`;
   const filtros = `<div class="filter-bar" id="asFiltros">
       <div class="filter-field"><label for="asUnidade">Unidade</label><select id="asUnidade" onchange="asFiltro('unidade', this.value)"><option value="">Todas</option>${vm.unidades.map(u => `<option value="${u}"${f.unidade === u ? ' selected' : ''}>${escapeHtml(nomeUnidade(u))}</option>`).join('')}</select></div>
       ${vm.aba === 'associados' ? `
@@ -73,13 +73,17 @@ function htmlBeneficios(vm){
 }
 
 // formulário de associação de um grupo
-function htmlAssociarGrupo({ g, beneficios, unidadeDe }){
+function htmlAssociarGrupo({ g, beneficios, programas, unidadeDe }){
+  // benefícios agrupados pelo programa
+  const opcoes = programas.map(p => { const bs = beneficios.filter(b => programaDoBeneficio(b) === p.codigo);
+    return bs.length ? `<optgroup label="${escapeAttr(p.codigo + ' · ' + p.nome)}">${bs.map(b => `<option value="${escapeAttr(b.codigo)}">${escapeHtml(b.codigo)} · ${escapeHtml(b.nome)}</option>`).join('')}</optgroup>` : ''; }).join('')
+    + beneficios.filter(b => !programas.some(p => p.codigo === programaDoBeneficio(b))).map(b => `<option value="${escapeAttr(b.codigo)}">${escapeHtml(b.codigo)} · ${escapeHtml(b.nome)}</option>`).join('');
   return `
     <p class="form-nota">Pagamentos da ação ${escapeHtml(g.acao)} com a observação:</p>
     <blockquote class="as-obs">${escapeHtml(g.obs)}</blockquote>
     <div class="form-grid">
       <div class="form-field"><label for="asBeneficio">Benefício</label>
-        <select id="asBeneficio"><option value="">Selecione…</option>${beneficios.map(b => `<option value="${escapeAttr(b.codigo)}">${escapeHtml(b.codigo)} · ${escapeHtml(b.nome)}</option>`).join('')}</select>
+        <select id="asBeneficio"><option value="">Selecione…</option>${opcoes}</select>
         ${beneficios.length ? '' : '<span class="ajuda">Nenhum benefício cadastrado para esta ação: cadastre em Administração → Configurações.</span>'}</div>
       <div class="form-field"><label for="asMesRef">Mês de referência</label>
         <input type="month" id="asMesRef" value="${g.mesSugerido}">
@@ -87,7 +91,7 @@ function htmlAssociarGrupo({ g, beneficios, unidadeDe }){
     </div>
     <div class="as-lista-cab"><span id="asMarcados">${igNum(g.linhas.length)} pagamento(s) marcado(s) · ${fmtBRL(g.total)}</span>
       <span><button type="button" class="link-tabela" onclick="asMarcarTodos(true)">Marcar todos</button> · <button type="button" class="link-tabela" onclick="asMarcarTodos(false)">Desmarcar todos</button></span></div>
-    <div class="panel"><div class="tabela-wrap as-lista"><table class="sem-ordenacao" id="asObs">
+    <div class="panel"><div class="tabela-wrap as-lista"><table class="ordena-com-marcas" id="asObs">
       <thead><tr><th></th><th>Estudante</th><th>CPF</th><th>Unidade</th><th class="num">Valor</th><th>Pago em</th></tr></thead>
       <tbody>${g.linhas.slice().sort((a, b) => a.favorecido.localeCompare(b.favorecido)).map(l => `<tr>
         <td><input type="checkbox" value="${escapeAttr(l.ob)}" data-valor="${l.valor}" checked onchange="asContarMarcados()" aria-label="Associar o pagamento de ${escapeAttr(l.favorecido)}"></td>

@@ -171,6 +171,7 @@ body{font-size:15.5px; line-height:1.55;}
 .form-secao-titulo{font-family:var(--mono); font-size:12px; font-weight:500; letter-spacing:.12em; text-transform:uppercase; color:#6B5F69; margin-bottom:14px;}
 .form-pagina .form-grid{grid-template-columns:repeat(2, minmax(0, 1fr));}
 .form-pagina .form-corpo{max-width:1100px;}
+.form-pagina.form-largo .form-corpo{max-width:none;}
 .form-pagina .form-field.span-2{grid-column:1 / -1;}
 .form-pagina .form-erro.visivel{margin-top:16px;}
 /* dados já preenchidos direto na caixa branca do formulário (sem caixa dentro da caixa) */
@@ -357,3 +358,10 @@ button.tm-bloco:focus-visible{outline:none;} button.tm-bloco:focus-visible .tm-i
    fica na altura da primeira linha dos campos */
 .filter-bar:has(.combo-multi){align-items:flex-start;}
 .filter-bar:has(.combo-multi) > .filter-clear{align-self:flex-start; margin:var(--filtro-clear-topo, 30px) 0 0 4px;}
+
+/* v6.21 · espaço padrão depois do título da tela (ou da trilha, quando há) até o primeiro componente */
+.topbar + .content{padding-top:34px;}
+.topbar + .content > :first-child{margin-top:0 !important;}
+.form-topo{margin-bottom:22px;}
+/* textos que descrevem o conteúdo da tabela (contagens, totais): na cor do título */
+.result-count{color:var(--c1);}

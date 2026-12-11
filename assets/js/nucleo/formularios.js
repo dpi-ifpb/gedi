@@ -35,6 +35,9 @@ function abrirFormModal(opcoes){
   document.getElementById('formModalTrilha').innerHTML = htmlTrilha([...(m && m.titulo ? [{ rotulo: m.titulo }] : []), { rotulo: t ? t.nome : 'Voltar', onclick: 'fecharFormModal()' }, { rotulo: opcoes.trilha || opcoes.titulo || 'Formulário' }]);
   document.getElementById('formModalBody').innerHTML = opcoes.corpo || '';
   iniciarCombos(document.getElementById('formModalBody'));
+  // formulário com tabela larga (ex.: associar pagamentos): o cartão ocupa a largura toda
+  document.getElementById('formModal').classList.toggle('form-largo', !!opcoes.largo);
+  if(typeof prepararTabelas === 'function') prepararTabelas(document.getElementById('formModalBody'));   // títulos das colunas ordenam
   const salvar = document.getElementById('formModalSalvar');
   salvar.textContent = opcoes.textoSalvar || 'Salvar';
   salvar.style.display = opcoes.aoSalvar ? '' : 'none';

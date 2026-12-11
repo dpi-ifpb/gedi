@@ -344,16 +344,15 @@
 .pg-codigo{max-width:180px; font-size:22px !important; letter-spacing:6px; text-align:center;}
 
 /* ---------------- Assistência Estudantil e Configurações ---------------- */
-.as-n{display:inline-flex; min-width:20px; justify-content:center; margin-left:6px; padding:0 6px; border-radius:999px; background:#F4E6D9; color:#8A4B12; font-size:12px; font-weight:700;}
-.seg-b.on .as-n{background:#FFFFFF; color:var(--c1);}
 .as-grupos .pg-obs{min-width:240px; max-width:460px;}
 .as-grupos td:last-child, .as-grupos td:nth-last-child(2){white-space:nowrap;}
 .pg-doc{white-space:nowrap; font-variant-numeric:tabular-nums;}
 .as-obs{margin:4px 0 14px; padding:10px 14px; border-left:3px solid var(--c2); background:#FBF6F1; color:var(--ink); font-size:15px;}
-.as-lista-cab{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin:14px 0 8px; color:#5E5160;}
+.as-lista-cab{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin:14px 0 8px; color:var(--c1);}
 .as-lista{max-height:420px; overflow:auto;}
 .cfg-bloco{padding:16px 18px;}
 .cfg-linha{display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap;}
 .cfg-campo{flex:1 1 420px; min-width:0;}
 .cfg-cab{display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:22px;}
 .linha-inativa td{color:#8C8090;}
+.cfg-aviso{margin-top:18px; align-items:center;}

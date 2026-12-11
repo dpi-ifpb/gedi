@@ -1,3 +1,22 @@
+# Atualização v6.21.0 · Programas da assistência, Pagamento de Benefícios e espaçamento dos títulos (11/12/2026)
+
+## 1 · GitHub
+Faça o merge do pull request. Não há mudança nas regras do Firebase nem no Apps Script.
+
+## 2 · GEDI (administrador)
+1. Atualize a página (Ctrl+Shift+R) e confira a versão 6.21.0 no rodapé.
+2. Administração → **Configurações**: clique em **Carregar a lista do MEC**. Entram os 9 programas e os 25 benefícios diretos do manual do PNAES; os benefícios já cadastrados ficam como estão. Depois, se quiser, indique em cada benefício as ações em que ocorre (vazio = qualquer ação da assistência) e desative os que o IFPB não usa.
+
+## O que mudou
+- **Programas:** cada benefício pertence a um programa (PAE, PASES, PEM, PATE, INCLUIR, PROPEPE, PAS, PROMISAES, BPES). Configurações ganhou o cadastro de programas; o de benefícios pede o programa, e o código do benefício começa pelo do programa (PAE_01). Programa inativo esconde os seus benefícios nas novas associações.
+- **Associar pagamentos:** a lista de benefícios vem agrupada por programa; o formulário ocupa a largura toda; a tabela de pagamentos ordena pelo título das colunas (a marcação acompanha a linha).
+- **Pagamento de Benefícios:** seletor no padrão da tela de Demandas, com **Associados** primeiro e **A associar** depois, cada um com a contagem; a nota do topo ficou só com as ações e a data.
+- **Panorama da assistência:** a tabela por benefício mostra o programa.
+- **Todas as telas:** espaço maior entre o título (ou a trilha, quando há) e o primeiro componente; textos que descrevem o conteúdo da tabela (contagens, totais) na cor do título.
+
+---
+
+
 # Atualização v6.20.1 · Ordens bancárias: erro "too many index entries" ao importar (11/12/2026)
 
 O CPF completo de cada OB era gravado como uma lista de 20 mil itens por documento. O Firestore indexa cada item de uma lista e aceita no máximo 40 mil entradas de índice por documento, por isso recusou a gravação. Agora cada documento guarda um texto só (uma linha "OB → CPF" por OB, 15 mil por documento), que conta como uma entrada. A tentativa que falhou foi desfeita automaticamente: a importação ficou como removida e nenhum CPF foi gravado.
