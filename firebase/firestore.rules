@@ -521,8 +521,8 @@ service cloud.firestore {
       match /partes/{parte} {
         allow read: if importador();
         allow create: if (admin() || importador()) && parte.matches('^p[0-9]{3}$')
-          && request.resource.data.keys().hasOnly(['pares']) && request.resource.data.pares is list
-          && request.resource.data.pares.size() <= 25000
+          && request.resource.data.keys().hasOnly(['texto']) && request.resource.data.texto is string
+          && request.resource.data.texto.size() <= 1000000
           && getAfter(/databases/$(database)/documents/tg_lotes/$(id)).data.tipo == 'pagamentos';
         allow update: if false;
         allow delete: if orcaSistemico() || importador();

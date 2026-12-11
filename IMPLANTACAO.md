@@ -1,3 +1,22 @@
+# Atualização v6.20.1 · Ordens bancárias: erro "too many index entries" ao importar (11/12/2026)
+
+O CPF completo de cada OB era gravado como uma lista de 20 mil itens por documento. O Firestore indexa cada item de uma lista e aceita no máximo 40 mil entradas de índice por documento, por isso recusou a gravação. Agora cada documento guarda um texto só (uma linha "OB → CPF" por OB, 15 mil por documento), que conta como uma entrada. A tentativa que falhou foi desfeita automaticamente: a importação ficou como removida e nenhum CPF foi gravado.
+
+## 1 · Firebase (regras)
+Publique o `firebase/firestore.rules` novo (Firestore Database → Regras → colar → Publicar). Muda só a regra de `pag_privado` (texto em vez de lista).
+
+## 2 · Apps Script
+Cole o `automacao/importacao-automatica/Codigo.js` novo e salve. Não precisa autorizar de novo. Em **Implantar → Gerenciar implantações → Editar (lápis) → Versão: Nova versão → Implantar**, para o serviço de exportação usar o código novo; o endereço `/exec` não muda.
+
+## 3 · GitHub
+Faça o merge do pull request.
+
+## 4 · GEDI
+Atualize a página (Ctrl+Shift+R), confira a versão 6.20.1 no rodapé e envie de novo o CSV das ordens bancárias em Integrações → Tesouro Gerencial → Enviar arquivo.
+
+---
+
+
 # Atualização v6.20.0 · Financeiro, Assistência Estudantil, ordens bancárias e alcance sistêmico (11/12/2026)
 
 Siga a ordem. O e-mail "Ordens bancárias" já chega com o zip. Enquanto o passo 3 não for feito, a importação automática não reconhece esse relatório: registra um erro no log da verificação e não grava nada (nenhum CPF vai para o banco). As outras importações seguem normais.

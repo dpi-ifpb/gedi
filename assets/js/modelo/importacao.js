@@ -82,7 +82,9 @@ const IMPORTACAO = (() => {
     const privado = [];
     if(r.tipo === 'pagamentos' && r.privado){
       const pares = Object.keys(r.privado).sort().map(ob => ob + '\t' + r.privado[ob]);
-      for(let i = 0; i < pares.length; i += TG_PRIVADO_POR_DOC) privado.push(pares.slice(i, i + TG_PRIVADO_POR_DOC));
+      // um texto por documento (uma linha 'OB\tCPF' por OB): uma lista com milhares de itens passaria do limite de
+      // índices do Firestore (40 mil entradas por documento); um texto é uma entrada só
+      for(let i = 0; i < pares.length; i += TG_PRIVADO_POR_DOC) privado.push(pares.slice(i, i + TG_PRIVADO_POR_DOC).join('\n'));
     }
     const lote = {
       tipo: r.tipo, ano: r.ano, arquivo: r.arquivo, digital: r.digital, origem: quem.origem,
@@ -143,5 +145,5 @@ const IMPORTACAO = (() => {
   return { LIMITES, abrir, ler, ordenar, conferir, parDe, plano, sha256, ehZip, ehPlanilhaExcel };
 })();
 const TG_PARTES_POR_DOC = 1000;
-const TG_PRIVADO_POR_DOC = 20000;   // OB\tCPF: ~35 bytes por par, ~700 KB por documento
+const TG_PRIVADO_POR_DOC = 15000;   // OB\tCPF: ~34 bytes por linha, ~510 KB por documento (limite: 1 MiB)
 if(typeof module !== 'undefined') module.exports = IMPORTACAO;
