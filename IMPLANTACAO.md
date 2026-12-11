@@ -46,6 +46,17 @@ Faça o merge do pull request do alcance sistêmico (ele entra no ramo da v6.20)
 ---
 
 
+# Atualização v6.19.2 · Filtros alinhados pelo topo (09/12/2026)
+
+## 1 · GitHub
+Faça o Merge do pull request. Não há mudança nas regras do Firebase, no Apps Script nem nos dados.
+
+## O que mudou
+- **Caixa de filtros com campo de etiquetas** (ex.: Ações do orçamento no Balanço): os campos alinham pelo topo, e "Limpar filtros" fica na altura da primeira linha. O campo de etiquetas pode crescer na vertical sem desalinhar os outros.
+
+---
+
+
 # Atualização v6.19.1 · Importação automática: erro 403 em arquivos idênticos (09/12/2026)
 
 ## 1 · Apps Script (obrigatório)
