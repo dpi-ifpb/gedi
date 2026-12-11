@@ -192,7 +192,7 @@ function gravarPlano(fb, plano){
     // ordens bancárias: o CPF completo (OB → CPF), à parte, em pag_privado (só a conta do GEDI lê)
     for(var x = 0; x < privado.length; x += 4){
       var grupo = [];
-      for(var y = x; y < Math.min(x + 4, privado.length); y++) grupo.push(fb.escrita('pag_privado/' + plano.id + '/partes/p' + ('00' + y).slice(-3), { pares: privado[y] }, [], false, true));
+      for(var y = x; y < Math.min(x + 4, privado.length); y++) grupo.push(fb.escrita('pag_privado/' + plano.id + '/partes/p' + ('00' + y).slice(-3), { texto: privado[y] }, [], false, true));
       fb.gravar(grupo);
     }
   } catch(e){
@@ -605,7 +605,7 @@ function conferirCodigo(email, tipo, codigo){
 function cpfsDoLote(fb, loteId){
   var mapa = {};
   fb.listarDocs('pag_privado/' + loteId + '/partes').forEach(function(d){
-    (d.dados.pares || []).forEach(function(par){ var i = par.indexOf('\t'); mapa[par.slice(0, i)] = par.slice(i + 1); });
+    String(d.dados.texto || '').split('\n').forEach(function(par){ var i = par.indexOf('\t'); if(i > 0) mapa[par.slice(0, i)] = par.slice(i + 1); });
   });
   return mapa;
 }

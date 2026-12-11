@@ -808,7 +808,7 @@ const Repo = (() => {
         // ordens bancárias: o CPF completo, à parte (só se grava; nenhum navegador lê de volta)
         for(let i = 0; i < privado.length; i += 4){
           const bb = db().batch();
-          privado.slice(i, i + 4).forEach((pares, j) => bb.set(db().collection('pag_privado').doc(id).collection('partes').doc('p' + String(i + j).padStart(3, '0')), { pares }));
+          privado.slice(i, i + 4).forEach((texto, j) => bb.set(db().collection('pag_privado').doc(id).collection('partes').doc('p' + String(i + j).padStart(3, '0')), { texto }));
           await bb.commit();
         }
       } catch(e){
@@ -888,7 +888,7 @@ const Repo = (() => {
   /* ---------------- pagamentos (ordens bancárias por favorecido) ----------------
    * O relatório "Ordens bancárias" entra como os demais do Tesouro Gerencial: tg_lotes/{id} (tipo pagamentos) e as
    *   partes, com o CPF já mascarado (tg-leitor.js). Leem: quem vê o Financeiro e o gestor da assistência.
-   * pag_privado/{id}/partes/{pNNN}: { pares: ['OB\tCPF', …] }, o CPF completo. Nenhum navegador lê (regras); só a
+   * pag_privado/{id}/partes/{pNNN}: { texto: 'OB\tCPF\nOB\tCPF…' }, o CPF completo. Nenhum navegador lê (regras); só a
    *   conta do GEDI, no serviço de exportação do Apps Script, que confere a permissão e o código enviado por e-mail. */
   const pagamentos = {
     // importação vigente do relatório "Ordens bancárias" (tg_lotes, tipo pagamentos) do exercício

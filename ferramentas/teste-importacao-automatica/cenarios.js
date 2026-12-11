@@ -82,7 +82,7 @@ ok(!sim.log.join(' ').match(/\d{2}\.\d{3}\.\d{3}|R\$/), 'o registro de execuçã
   const priv = Object.keys(sim3.banco).filter(k => k.startsWith('pag_privado/'));
   ok(l1 && l1.status === 'ativo' && l1.privado === 1 && priv.length === 1, 'ordens bancárias importadas, com o CPF completo à parte (pag_privado)');
   const partes = JSON.stringify(Object.entries(sim3.banco).filter(([k]) => k.startsWith('tg_lotes/')));
-  const pares = deValor(sim3.banco[priv[0]].fields.pares);
+  const pares = deValor(sim3.banco[priv[0]].fields.texto).split('\n');
   ok(pares.length === 440 && !pares.some(p => partes.includes(p.split('\t')[1])), 'nenhum CPF completo nas linhas que os navegadores leem');
   for(const i of [2, 3]){
     const s = criarSimulador({ raiz: RAIZ, zips: [zipOB(i)], remetente: 'sub@exemplo.gov.br', agenda: { ativa: true, dias: [], horarios: [], pedido: { por: 'x' } } });
