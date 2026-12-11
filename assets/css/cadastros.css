@@ -318,3 +318,8 @@
   .escopo-titulo{font-size:13.5px; color:var(--ink); margin-bottom:8px;}
 
   .form-field .check-linha input[type=checkbox]{width:auto !important; flex:none;}
+/* Usuários: perfis agrupados por módulo; as permissões de exportação aparecem recuadas, como complemento */
+.perfis-grupo{margin-top:14px;}
+.perfis-grupo:first-of-type{margin-top:6px;}
+.perfis-grupo-titulo{font:700 13.5px/1.3 'Plus Jakarta Sans', system-ui, sans-serif; color:var(--c1); padding-bottom:6px; margin-bottom:6px; border-bottom:1px solid var(--border);}
+.form-checks label.perfil-permissao{margin-left:26px;}

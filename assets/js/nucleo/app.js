@@ -96,6 +96,10 @@ function switchPage(page){
   if(['dotacoes', 'creditos', 'execucoes', 'empenhos', 'balanco'].includes(page) && typeof renderTelaTG === 'function'){ if(page === 'empenhos' && typeof IG !== 'undefined'){ IG.ex.ne = IG.abrirNE || ''; IG.abrirNE = ''; } renderTelaTG(); }
   if(page === 'panorama' && typeof renderPanorama === 'function'){ if(typeof PAN !== 'undefined') PAN.tela = 'resumo'; renderPanorama(); }
   if(page === 'peca' && typeof renderPeca === 'function') renderPeca();
+  if(page === 'pagamentos' && typeof renderPagamentos === 'function') renderPagamentos();
+  if(page === 'assistPanorama' && typeof renderAssistPanorama === 'function') renderAssistPanorama();
+  if(page === 'beneficios' && typeof renderBeneficios === 'function') renderBeneficios();
+  if(page === 'configuracoes' && typeof renderConfiguracoes === 'function') renderConfiguracoes();
   if(page === 'obras' && typeof renderObras === 'function') renderObras();
   if(page === 'obrasgov' && typeof renderObrasGov === 'function') renderObrasGov();
   if(page === 'sobre' && typeof renderInicio === 'function') renderInicio();

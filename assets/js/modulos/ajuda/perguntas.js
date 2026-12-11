@@ -100,11 +100,13 @@ const FAQ_SECOES = [
       r: 'Para cada unidade: <b>previsto</b> na peça vigente, <b>recebido</b> (provisões líquidas nas mesmas ações) e <b>a receber</b> (o que a Reitoria ainda não repassou). A Reitoria e as unidades sem UG não recebem provisão: o crédito delas fica na Reitoria, e a coluna de empenhado mostra o que já foi executado por elas.' },
   ] },
 
-  { id: 'receitas', titulo: 'Receitas e Painel do Orçamento', pagina: 'painelOrc', perguntas: [
-    { p: 'O que mostra o Painel do Orçamento?',
-      r: 'Por unidade: receita prevista e recebida, demandas priorizadas, empenhado e pago, e os saldos — <b>para planejar</b> (prevista − priorizada), <b>para empenhar</b> (recebida − empenhada) e <b>a pagar</b> (empenhada − paga).' },
-    { p: 'Quem lança as receitas?',
-      r: 'O <b>gestor de orçamento</b>, nas unidades do seu escopo: previsões e chegadas de recurso.' },
+  { id: 'financeiro', titulo: 'Financeiro e Assistência Estudantil', pagina: 'pagamentos', perguntas: [
+    { p: 'O que mudou com o módulo Financeiro?',
+      r: 'Execuções e <b>Pagamentos</b> (ordens bancárias por favorecido, do relatório "Ordens bancárias" do Tesouro Gerencial) ficam no <b>Financeiro</b>. O Painel do Orçamento e as Receitas manuais saíram: o que chega e sai de cada unidade vem do Tesouro Gerencial, em <b>Orçamento → Créditos</b> e <b>Balanço</b>.' },
+    { p: 'Por que o CPF aparece mascarado?',
+      r: 'O CPF de pessoas (estudantes, por exemplo) aparece como ***.456.789-**, como no Portal da Transparência. O CPF completo fica numa área que nenhum navegador lê; só a <b>exportação</b> o traz, para quem tem a permissão <b>Exportação de pagamentos</b> (Financeiro) ou <b>Exportação para o MEC</b> (Assistência Estudantil), depois de confirmar um código de 6 dígitos enviado ao próprio e-mail. Cada exportação fica registrada.' },
+    { p: 'Como associo os pagamentos aos benefícios?',
+      r: 'Em <b>Assistência Estudantil → Pagamento de Benefícios</b>, aba <b>A associar</b>: as ordens bancárias sem benefício aparecem agrupadas pela observação. Em <b>Associar</b>, escolha o benefício e o mês de referência (o GEDI sugere o mês quando a observação traz "REF. SET/2026"), desmarque o que não for do grupo e confirme. Os benefícios (códigos do MEC) e as ações da assistência ficam em <b>Administração → Configurações</b>.' },
     { p: 'De onde virão os dados do Tesouro Gerencial?',
       r: 'Da tela <b>Integrações → Tesouro Gerencial</b>: dotações, créditos (notas de crédito) e execução (empenhos, liquidações e pagamentos). O <b>Panorama</b> reúne tudo por ação e por unidade.' },
     { p: 'O que muda com a “Origem do crédito” no Panorama?',

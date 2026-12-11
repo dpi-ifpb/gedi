@@ -109,7 +109,10 @@ function tabelaAmostra(tipo, itens, alterada){
   const max = 100, lista = itens.slice(0, max);
   if(!lista.length) return '<p class="muted">Nenhuma.</p>';
   let cab, linha;
-  if(tipo === 'execucao' || tipo === 'eventos'){
+  if(tipo === 'pagamentos'){
+    cab = '<th>Dia do saque</th><th>OB</th><th>Unidade</th><th>Favorecido</th><th>Ação</th><th class="num th-center">Valor</th>';
+    linha = l => `<td>${igData(l.dia)}</td><td class="mono">${escapeHtml(l.ob.slice(-12))}</td><td>${escapeHtml(nomeDaUG(l.ug, l.ugNome))}</td><td>${escapeHtml(l.tipoDoc === 'CNPJ' ? formatarCNPJ(l.doc) : l.doc)} · ${escapeHtml(l.favorecido)}</td><td>${escapeHtml(l.acao)}</td><td class="num">${fmtBRLCell(l.valor)}</td>`;
+  } else if(tipo === 'execucao' || tipo === 'eventos'){
     cab = tipo === 'eventos' ? '<th>Dia</th><th>Empenho</th><th>Evento</th><th class="num th-center">Valor</th>'
       : '<th>Dia</th><th>Empenho</th><th>Natureza</th><th>Ação · PO · RP</th><th class="num th-center">Empenhado</th><th class="num th-center">Liquidado</th><th class="num th-center">Pago</th><th class="num th-center">Restos a pagar</th>';
     const rpMov = l => ['rppInscrito', 'rppReinscrito', 'rpnpInscrito', 'rpnpReinscrito'].reduce((a, c) => a + (l[c] || 0), 0) - ['rppCancelado', 'rpnpCancelado', 'rppPago', 'rpnpPago'].reduce((a, c) => a + (l[c] || 0), 0);
@@ -139,6 +142,7 @@ function htmlPrevia(p, fila){
   const rel = TG.RELATORIOS_TG[p.tipo], c = p.conferencia, x = totaisDaPrevia(p);
   const tot = p.tipo === 'nc' ? `${igNum(x.documentos)} notas de crédito`
     : p.tipo === 'execucao' ? `${igNum(x.empenhos)} empenhos: empenhado ${igBRL(x.empenhado)}, liquidado ${igBRL(x.liquidado)} e pago ${igBRL(x.pago)} no exercício; restos a pagar pagos ${igBRL(x.rpPago)}`
+    : p.tipo === 'pagamentos' ? `${igNum(x.obs)} ordens bancárias pagas, ${igBRL(x.pago)}, das quais ${igNum(x.pessoasFisicas)} a pessoas físicas (CPF mascarado; o completo fica à parte, só para a exportação)`
     : p.tipo === 'eventos' ? `${igNum(x.emissoes)} emissões, ${igNum(x.reforcos)} reforços e ${igNum(x.anulacoes)} anulações de empenho, além de ${igNum(x.cancelamentosRP)} cancelamentos de restos a pagar`
     : `dotação atualizada de ${igBRL(x.atualizada)}`;
   const naFila = fila.length ? `<p class="form-nota">Depois deste: ${fila.map(f => escapeHtml(f.name)).join(', ')}.</p>` : '';

@@ -12,6 +12,9 @@
  *   eventos  Execuções – eventos: o que aconteceu com cada empenho (emissão, reforço, anulação,
  *            cancelamento de restos a pagar), por dia, NE e evento do SIAFI. Dá nome aos movimentos
  *            do relatório de execuções, que fornece os valores.
+ *   pagamentos Ordens bancárias: cada OB paga, com o favorecido (CPF/CNPJ e nome), a ação, a natureza e a observação.
+ *            O CPF é guardado mascarado (***.456.789-**); o completo sai em res.privado (OB → CPF), que vai para
+ *            uma área que nenhum navegador lê (pag_privado) e só o serviço de exportação usa.
  */
 const TG = (() => {
 
@@ -47,6 +50,10 @@ const TG = (() => {
     'NE CCor - Núm. Processo': ['processo'],
     'NE CCor - Favorecido':  ['favorecido', 'favorecidoNome'],
     'Natureza Despesa Detalhada': ['natureza', 'naturezaNome'],
+    'OB - Dia Saque Bacen':  ['dia'],
+    'OB':                    ['ob'],
+    'Fonte Recursos Detalhada': ['fonte', 'fonteNome'],
+    'Item Informação':       ['item', 'itemNome'],
   };
 
   // itens de informação do relatório de dotação (código → campo do GEDI)
@@ -90,7 +97,7 @@ const TG = (() => {
     '45': 'Restos a pagar não processados liquidados a pagar',
   };
   // campos de valor de cada relatório (para somar repetidos e comparar com a importação vigente)
-  const CAMPOS_VALOR = { dotacao: CAMPOS_DOTACAO, nc: ['valor'], execucao: CAMPOS_EXECUCAO, eventos: CAMPOS_EVENTOS };
+  const CAMPOS_VALOR = { dotacao: CAMPOS_DOTACAO, nc: ['valor'], execucao: CAMPOS_EXECUCAO, eventos: CAMPOS_EVENTOS, pagamentos: ['valor'] };
 
   const RELATORIOS_TG = {
     dotacao: {
@@ -123,6 +130,14 @@ const TG = (() => {
       obrigatorios: ['Dia Lançamento', 'NE CCor', 'Evento'],
       opcionais: [],
       chave: ['dia', 'ne', 'evento'],
+      substitui: true,
+    },
+    pagamentos: {
+      nome: 'Ordens bancárias',
+      descricao: 'Pagamentos (OB) das UGs do IFPB por favorecido, com ação, natureza e observação. O CPF fica mascarado; o completo, só para a exportação.',
+      obrigatorios: ['OB - Dia Saque Bacen', 'OB', 'UG Executora', 'Favorecido Doc.', 'Ação Governo'],
+      opcionais: ['UG Responsável', 'Item Informação', 'Resultado Primário Lei', 'NE CCor', 'Fonte Recursos Detalhada', 'Natureza Despesa Detalhada', 'Doc - Observação'],
+      chave: ['ob', 'item', 'acao', 'fonte', 'natureza', 'ne', 'ugr'],
       substitui: true,
     },
   };
@@ -292,8 +307,12 @@ const TG = (() => {
       // cabeçalho em mais de uma linha (relatório com itens nas colunas): a 3ª linha pode
       // trazer o título de um grupo que ficou sob "Item Informação" (ex.: Grupo Despesa)
       const sob = [linhas[i + 1] || [], linhas[i + 2] || []];
+      // "Item Informação" só é coluna de texto nas ordens bancárias (com a coluna OB); nos outros relatórios é o
+      // título dos itens nas colunas (dotação) e as colunas abaixo dele são valores
+      const comOB = r.some(c => GRUPOS_NORM[norm(c)] === 'OB');
       for(let c = 0; c < r.length; c++){
         let titulo = GRUPOS_NORM[norm(r[c])];
+        if(titulo === 'Item Informação' && !comOB) titulo = undefined;
         const alt = sob.map(l => GRUPOS_NORM[norm(l[c])]).find(Boolean);
         if(!titulo && alt) titulo = alt;
         if(titulo){ atual = titulo; pos = 0; }
@@ -362,9 +381,9 @@ const TG = (() => {
 
     // qual relatório é?
     const tem = g => cab.grupos.includes(g);
-    res.tipo = tem('NE CCor') ? (tem('Evento') && !tem('Natureza Despesa Detalhada') ? 'eventos' : 'execucao')
+    res.tipo = tem('OB') && tem('Favorecido Doc.') ? 'pagamentos' : tem('NE CCor') ? (tem('Evento') && !tem('Natureza Despesa Detalhada') ? 'eventos' : 'execucao')
       : tem('Documento Origem') || tem('Conta Contábil') ? 'nc' : (tem('Evento') || tem('Dia Lançamento') ? 'dotacao' : null);
-    if(!res.tipo){ res.erros.push('As colunas não correspondem a nenhum relatório conhecido (Dotações, Créditos, Execuções ou Execuções – eventos).'); return res; }
+    if(!res.tipo){ res.erros.push('As colunas não correspondem a nenhum relatório conhecido (Dotações, Créditos, Execuções, Execuções – eventos ou Ordens bancárias).'); return res; }
     if(res.tipo === 'execucao' && tem('Evento')) res.erros.push('O relatório de execuções não deve ter a coluna Evento: ela derruba as colunas de liquidado e pago. Os eventos vêm no relatório "Execuções – eventos", só com Dia Lançamento, NE CCor e Evento.');
     if(res.tipo === 'execucao' && tem('Documento Origem')) res.erros.push('Retire a coluna Documento Origem do relatório de execuções: ela repete a NE de origem e multiplica o arquivo (cada pagamento de bolsa vira uma linha).');
     const rel = RELATORIOS_TG[res.tipo];
@@ -407,7 +426,7 @@ const TG = (() => {
     } else {
       const ultima = (linhas[cab.linha] || []).length - 1;
       const tituloValor = norm(linhas[cab.linha][ultima]);
-      if(/saldo/.test(tituloValor)) res.erros.push('O relatório de créditos usa a métrica "Saldo", que soma os meses. Use "Movim. Líquido".');
+      if(/saldo/.test(tituloValor)) res.erros.push(`O relatório de ${rel.nome.toLowerCase()} usa a métrica "Saldo", que soma os meses. Use "Movim. Líquido".`);
       vals = [{ col: ultima, item: 'valor', metrica: tituloValor }];
     }
     if(res.erros.length) return res;
@@ -423,6 +442,7 @@ const TG = (() => {
       campos.forEach((c, j) => { if(c) reg[c.campo] = limparTexto(r[j]); });
       const ndLinha = i + 1;
       reg.dia = dataISO(reg.dia);
+      if(!reg.dia && res.tipo === 'pagamentos'){ res.ignoradas++; continue; }   // OB sem dia de saque ("NAO SE APLICA")
       if(!reg.dia){ res.erros.push(`Linha ${ndLinha}: data inválida ou vazia.`); if(res.erros.length > 20) break; continue; }
       anos[reg.dia.slice(0, 4)] = (anos[reg.dia.slice(0, 4)] || 0) + 1;
       if(!ultimoDia || reg.dia > ultimoDia) ultimoDia = reg.dia;
@@ -481,6 +501,25 @@ const TG = (() => {
           po: reg.po || '', poNome: reg.poNome || '', acaoNome: reg.acaoNome || '', gnd: reg.gnd || '', gndNome: reg.gndNome || '', ...itens,
         };
         juntar(porChave, chaveDe(linha, rel.chave), linha, res);
+      } else if(res.tipo === 'pagamentos'){
+        const v = numeroBR(r[vals[0].col]);
+        if(Number.isNaN(v)){ res.erros.push(`Linha ${ndLinha}: valor que não é número.`); continue; }
+        if(!v){ res.ignoradas++; continue; }
+        const ob = String(reg.ob || '').trim();
+        if(!/^\d{11}\d{4}OB\d{6}$/.test(ob)){ res.ignoradas++; continue; }   // sem OB ("-9"): pago por outro documento
+        const doc = digitos(reg.ugFavorecida), nome = limparTexto(reg.ugFavorecidaNome);
+        const tipoDoc = doc.length === 11 ? 'CPF' : doc.length === 14 ? 'CNPJ' : 'OUTRO';
+        if(tipoDoc === 'CPF'){ res.privado = res.privado || {}; res.privado[ob] = doc; }
+        const linha = {
+          dia: reg.dia, ob, ug: reg.ug || ob.slice(0, 6), ugNome: reg.ugNome || '', ugr: ugrDe({ ugr: reg.ugr, ug: reg.ug || ob.slice(0, 6) }), ugrNome: reg.ugrNome || '',
+          tipoDoc, doc: tipoDoc === 'CPF' ? `***.${doc.slice(3, 6)}.${doc.slice(6, 9)}-**` : (tipoDoc === 'CNPJ' ? doc : String(reg.ugFavorecida || '').trim()),
+          favorecido: nome, item: /restos/i.test(reg.itemNome || '') ? 'rp' : 'exercicio', rp: reg.rp || '', rpNome: reg.rpNome || '',
+          acao: reg.acao2 || reg.acao || '', acaoNome: reg.acaoNome || '', fonte: reg.fonte || '', fonteNome: reg.fonteNome || '',
+          natureza: reg.natureza || '', naturezaNome: reg.naturezaNome || '',
+          ne: /^\d{11}\d{4}NE\d{6}$/.test(String(reg.ne || '').trim()) ? String(reg.ne).trim() : '',
+          obs: mascararTexto(reg.observacao || ''), valor: v,
+        };
+        juntar(porChave, chaveDe(linha, rel.chave), linha, res, ['valor']);
       } else {
         const v = numeroBR(r[vals[0].col]);
         if(Number.isNaN(v)){ res.erros.push(`Linha ${ndLinha}: valor que não é número.`); continue; }
@@ -498,8 +537,13 @@ const TG = (() => {
     }
     res.linhas = [...porChave.values()];
     const anosLista = Object.keys(anos).sort();
-    if(anosLista.length > 1) res.erros.push(`O arquivo mistura anos (${anosLista.join(', ')}). Envie um arquivo por exercício.`);
-    res.ano = anosLista.length ? Number(anosLista[anosLista.length - 1]) : null;
+    if(res.tipo === 'pagamentos'){
+      res.ano = anosLista.length ? Number(anosLista.reduce((m, a) => anos[a] > anos[m] ? a : m)) : null;
+      if(anosLista.length > 1) res.avisos.push(`Há pagamentos com saque fora de ${res.ano} (${anosLista.filter(a => Number(a) !== res.ano).map(a => `${anos[a]} em ${a}`).join(', ')}): entram no exercício ${res.ano}, o ano de pagamento do relatório.`);
+    } else {
+      if(anosLista.length > 1) res.erros.push(`O arquivo mistura anos (${anosLista.join(', ')}). Envie um arquivo por exercício.`);
+      res.ano = anosLista.length ? Number(anosLista[anosLista.length - 1]) : null;
+    }
     res.cobreAte = ultimoDia;
     if(!res.linhas.length && !res.erros.length) res.erros.push('O arquivo não tem nenhuma linha com valor.');
     if(res.tipo === 'dotacao'){
@@ -509,6 +553,11 @@ const TG = (() => {
     if(res.tipo === 'eventos'){
       const novos = [...new Set(res.linhas.filter(l => l.tipoMov === 'outro').map(l => `${l.evento} · ${l.eventoNome}`))];
       if(novos.length) res.avisos.push(`Eventos de empenho ainda não classificados (os valores entram normalmente, com o nome do SIAFI): ${novos.join('; ')}.`);
+    }
+    if(res.tipo === 'pagamentos'){
+      res.obs = new Set(res.linhas.map(l => l.ob)).size;
+      const cpfs = Object.keys(res.privado || {}).length;
+      if(cpfs) res.avisos.push(`${cpfs} ordem(ns) bancária(s) a pessoa física: o CPF fica mascarado na tela; o completo é guardado à parte, só para a exportação com código por e-mail.`);
     }
     if(res.tipo === 'execucao'){
       res.empenhos = new Set(res.linhas.map(l => l.ne)).size;
@@ -556,6 +605,7 @@ const TG = (() => {
     // a UG executora sai dos 6 primeiros dígitos da NE; descrição, processo e favorecido ficam no dicionário de NEs
     execucao: ['dia', 'ne', 'ugr', 'natureza', 'pi', 'fonte', 'rp', 'uo', 'acao', 'po', ...CAMPOS_EXECUCAO],
     eventos: ['dia', 'ne', 'evento', ...CAMPOS_EVENTOS],
+    pagamentos: ['dia', 'ob', 'ug', 'ugr', 'tipoDoc', 'doc', 'favorecido', 'item', 'rp', 'acao', 'fonte', 'natureza', 'ne', 'obs', 'valor'],
   };
   const NUMERICOS = new Set([...CAMPOS_DOTACAO, 'valor', ...CAMPOS_EXECUCAO]);
   // dicionário de NEs (execução): linhas que começam com "@", gravadas junto com as demais
@@ -567,6 +617,7 @@ const TG = (() => {
     nc: [['ugEmitente', 'ugEmitenteNome', null, 'ug'], ['ug', 'ugNome'], ['ugr', 'ugrNome'], ['ugFavorecida', 'ugFavorecidaNome', null, 'ug'], ['rp', 'rpNome'], ['acao', 'acaoNome'], ['po', 'poNome', 'acao'], ['conta', 'contaNome']],
     execucao: [['ug', 'ugNome'], ['ugr', 'ugrNome'], ['natureza', 'naturezaNome'], ['pi', 'piNome'], ['rp', 'rpNome'], ['acao', 'acaoNome'], ['po', 'poNome', 'acao']],
     eventos: [['evento', 'eventoNome']],
+    pagamentos: [['ug', 'ugNome'], ['ugr', 'ugrNome'], ['rp', 'rpNome'], ['acao', 'acaoNome'], ['fonte', 'fonteNome'], ['natureza', 'naturezaNome']],
   };
   function compactar(tipo, linhas){
     const campos = CAMPOS_GRAVADOS[tipo];
