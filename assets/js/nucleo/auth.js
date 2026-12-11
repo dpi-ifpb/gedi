@@ -143,7 +143,9 @@ auth.onAuthStateChanged(async (user) => {
   }
 
   PERFIS_ATUAIS = perfis;
-  ESCOPOS_ATUAIS = acesso.escopos || {};
+  ESCOPOS_ATUAIS = ALCANCE_SISTEMICO
+    ? Object.fromEntries(perfis.map(p => [p, { todas: true, unidades: [] }]))   // todo perfil vale para todas as unidades
+    : (acesso.escopos || {});
   showAuthLoading('Carregando dados do painel…');
   try{
     await carregarDadosEstaticos();

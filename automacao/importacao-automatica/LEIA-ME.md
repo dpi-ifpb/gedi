@@ -84,7 +84,7 @@ O CPF completo dos favorecidos das ordens bancárias fica em `pag_privado`, que 
 3. **Implantar → Nova implantação → Tipo: App da Web**.
    - Descrição: `GEDI · exportação`.
    - **Executar como: Eu** (a conta do GEDI).
-   - **Quem pode acessar: Qualquer pessoa**. O Google não confere quem chama; quem confere é o script: cada pedido traz o token do login do GEDI, verificado no Firebase, e só passa quem está cadastrado com a permissão, o perfil do módulo com **Todas as unidades** e o código de 6 dígitos enviado ao e-mail do login (10 minutos, 5 tentativas, uso único).
+   - **Quem pode acessar: Qualquer pessoa**. O Google não confere quem chama; quem confere é o script: cada pedido traz o token do login do GEDI, verificado no Firebase, e só passa quem está cadastrado com a permissão, o perfil do módulo e o código de 6 dígitos enviado ao e-mail do login (10 minutos, 5 tentativas, uso único).
 4. Copie o **URL do app da Web** (termina em `/exec`) e cole no GEDI em Administração → **Configurações → Serviços → Exportação com CPF completo** → Salvar endereço.
 5. Em cada nova versão do `Codigo.js`, use **Implantar → Gerenciar implantações → Editar → Versão: nova versão**: assim o endereço não muda.
 
@@ -108,6 +108,5 @@ O que fica registrado: cada exportação em `exportacoes/` (quem, quando, tipo, 
 | Consulta das obras com `a API do ObrasGov não respondeu (…) depois de 3 tentativas` | A API estava fora do ar. Nada foi gravado e as obras da importação anterior continuam valendo. Peça **Importar agora** mais tarde. |
 | Consulta das obras `interrompida` (passou de 5 minutos) | A API estava lenta. Nada foi gravado. Tente de novo em outro horário. |
 | Exportação: `O serviço de exportação ainda não foi implantado` | Faça a seção 5 e salve o endereço `/exec` em Configurações. |
-| Exportação: `Exportar com o CPF completo exige o perfil do módulo com "Todas as unidades"` | Em Usuários, marque Todas as unidades no perfil do módulo (leitor/gestor do orçamento ou gestor da assistência) de quem exporta. |
 | Exportação: `Sessão expirada` | A pessoa deve sair e entrar de novo no GEDI. |
 | Verificação com erro em um arquivo | O motivo aparece em **Últimas verificações**. Um arquivo recusado não impede os demais. Se for preciso, envie o zip pela aba **Enviar arquivo**: o processamento é o mesmo. |

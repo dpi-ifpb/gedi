@@ -1,40 +1,47 @@
-# Atualização v6.20.0 · Financeiro, Assistência Estudantil e ordens bancárias (10/12/2026)
+# Atualização v6.20.0 · Financeiro, Assistência Estudantil, ordens bancárias e alcance sistêmico (11/12/2026)
 
-Siga a ordem: a importação das ordens bancárias só deve entrar na submissão automática depois do passo 5.
+Siga a ordem. O e-mail "Ordens bancárias" já chega com o zip. Enquanto o passo 3 não for feito, a importação automática não reconhece esse relatório: registra um erro no log da verificação e não grava nada (nenhum CPF vai para o banco). As outras importações seguem normais.
 
 ## 1 · Firebase (regras)
 Publique o `firebase/firestore.rules` novo (Console do Firebase → Firestore Database → Regras → colar → Publicar). Elas trazem:
 - os perfis **Gestor da Assistência Estudantil**, **Exportação de pagamentos** e **Exportação para o MEC**;
+- o **alcance sistêmico**: todo perfil vale para todas as unidades;
 - o relatório **Ordens bancárias** (`tg_lotes` tipo `pagamentos`), lido por quem lê o orçamento e pelo gestor da assistência; envio manual só do administrador;
 - `pag_privado` (CPF completo das OBs): **nenhum navegador lê**; só a conta do GEDI;
 - `assist_associacoes`, `config` e `exportacoes`;
 - `receitas` passa a só leitura.
 
-## 2 · GitHub
-Faça o Merge do pull request.
-
-## 3 · Apps Script (conta do GEDI)
-1. Cole o `automacao/importacao-automatica/Codigo.js` e o `appsscript.json` novos e salve.
+## 2 · Apps Script (conta do GEDI) — antes do merge
+1. Cole o `automacao/importacao-automatica/Codigo.js` e o `appsscript.json` novos (do pull request) e salve.
 2. Execute `testar` e autorize a nova permissão (enviar e-mail, para o código de confirmação).
-3. Publique o serviço de exportação: **Implantar → Nova implantação → App da Web**, *Executar como: Eu*, *Quem pode acessar: Qualquer pessoa* (o script confere login, perfil, permissão, escopo e código). Detalhes na seção 5 do `LEIA-ME.md` da pasta.
-4. Copie o URL terminado em `/exec`.
+3. Em **Propriedades do script**, confira `ASSUNTO`. Se estiver vazio, nada a fazer. Se estiver preenchido, ele precisa aceitar os cinco assuntos que chegam (Ordens bancárias, Dotações, Créditos, Execuções e eventos, Execuções). Use: `"Ordens bancárias" OR Dotações OR Créditos OR Execuções`.
+4. Publique o serviço de exportação: **Implantar → Nova implantação → App da Web**, *Executar como: Eu*, *Quem pode acessar: Qualquer pessoa*. O script é que confere login, perfil, permissão e código. Detalhes na seção 5 do `LEIA-ME.md` da pasta.
+5. Copie o URL terminado em `/exec`.
+
+O `Codigo.js` novo funciona com o site antigo: até o merge, ele só não reconhece as ordens bancárias.
+
+## 3 · GitHub
+Faça o merge do pull request do alcance sistêmico (ele entra no ramo da v6.20) e, em seguida, o merge do pull request da v6.20. A partir daí a importação automática reconhece as ordens bancárias.
 
 ## 4 · GEDI (administrador)
-1. Administração → **Configurações → Serviços**: cole o URL e **Salvar endereço**.
-2. Administração → **Configurações → Assistência Estudantil**: confira as ações (21IH, 21IV, 2994) e cadastre os **benefícios** com os códigos do MEC (ex.: PAE_01).
-3. Administração → **Usuários**: dê o perfil **Gestor da Assistência Estudantil** (com as unidades) a quem associa os pagamentos; **Exportação para o MEC** a quem gera o arquivo (exige o perfil da assistência com Todas as unidades); **Exportação de pagamentos** a quem exporta a planilha de pagamentos com CPF (exige leitor/gestor do orçamento com Todas as unidades).
+1. Atualize a página (Ctrl+Shift+R) e confira a versão 6.20.0 no rodapé.
+2. Administração → **Configurações → Serviços**: cole o URL e **Salvar endereço**.
+3. Administração → **Configurações → Assistência Estudantil**: confira as ações (21IH, 21IV, 2994) e cadastre os **benefícios** com os códigos do MEC (ex.: PAE_01).
+4. Administração → **Usuários**: dê o perfil **Gestor da Assistência Estudantil** a quem associa os pagamentos; **Exportação para o MEC** a quem gera o arquivo (soma-se ao perfil da assistência); **Exportação de pagamentos** a quem exporta a planilha de pagamentos com CPF (soma-se a um perfil que lê o orçamento).
 
-## 5 · Ordens bancárias no Tesouro Gerencial
-1. Primeira carga: Integrações → Tesouro Gerencial → **Enviar arquivo**, com o CSV do relatório "Ordens bancárias" (só o administrador envia este relatório à mão).
-2. Depois, inclua o relatório na **submissão** diária do Tesouro Gerencial (o mesmo zip dos outros): a importação automática passa a trazê-lo.
+## 5 · Ordens bancárias
+1. Primeira carga: Integrações → Tesouro Gerencial → **Enviar arquivo**, com o CSV de dentro do zip "Ordens bancárias" (só o administrador envia este relatório à mão). Ou espere a próxima verificação automática.
+2. Confira em Financeiro → **Pagamentos** (CPF mascarado) e em Assistência Estudantil → **Pagamento de Benefícios**.
+3. Teste a exportação com um usuário que tenha a permissão: o código chega ao e-mail do login e a planilha baixa com o CPF completo.
 
 ## O que mudou
 - **Módulos.** Orçamento: Panorama, Balanço, Créditos, Dotações, Empenhos e Peça. **Financeiro** (mesmos perfis do Orçamento): Execuções e **Pagamentos**. **Assistência Estudantil**: Panorama e **Pagamento de Benefícios**. **Painel do Orçamento** e **Receitas** saíram.
 - **Pagamentos:** as ordens bancárias do exercício, com o CPF mascarado (***.456.789-**). Exportar planilha (XLSX simples, sem estilo, com o CPF completo) só com a permissão e depois do código de 6 dígitos enviado ao e-mail do login.
 - **Pagamento de Benefícios:** OBs a estudantes nas ações da assistência, agrupadas pela mesma observação; o gestor associa o grupo inteiro (ou desmarca OBs) a um benefício e a um mês de referência, e pode desfazer. **Exportar para o MEC** no layout do modelo (CPF, Nome, Código Benefício, Ação orçamentária, R$ Pago, Mês|Ano), com o mesmo código por e-mail.
 - **Usuários:** perfis agrupados por módulo; as permissões de exportação ficam sob o perfil a que se somam.
+- **Alcance sistêmico:** todo perfil vale para todas as unidades (cada pessoa pode filtrar uma unidade nas telas). O formulário de usuários não pede mais as unidades; as já gravadas ficam guardadas para quando houver perfis de uma unidade só.
 - **Configurações** (nova tela da Administração): ações e benefícios da assistência e o endereço do serviço de exportação. Só o administrador altera.
-- **Segurança:** o CPF completo nunca chega ao navegador: fica em `pag_privado` e só o serviço de exportação (conta do GEDI) o lê, depois de conferir de novo login, perfil, permissão, escopo e código (10 minutos, 5 tentativas, uso único). Cada exportação fica registrada em `exportacoes/`, sem CPF. Só a importação vigente e a anterior das ordens bancárias guardam linhas e CPF.
+- **Segurança:** o CPF completo nunca chega ao navegador: fica em `pag_privado` e só o serviço de exportação (conta do GEDI) o lê, depois de conferir de novo login, perfil, permissão e código (10 minutos, 5 tentativas, uso único). Cada exportação fica registrada em `exportacoes/`, sem CPF. Só a importação vigente e a anterior das ordens bancárias guardam linhas e CPF.
 
 ---
 

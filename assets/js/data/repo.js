@@ -140,7 +140,7 @@ const Repo = (() => {
   function escoposDe(d){
     const e = (d && typeof d.escopos === 'object' && d.escopos) || {};
     const out = {};
-    PERFIS_COM_UNIDADES.forEach(p => {
+    PERFIS_POR_UNIDADE.forEach(p => {
       const x = e[p] || (p === 'registrador_despesas' && Array.isArray(d.unidades) && d.unidades.length ? { todas: false, unidades: d.unidades } : null)
         // leitor cadastrado antes do escopo por unidade: continua vendo todas
         || (p === 'leitor_orcamentario_financeiro' && perfisDe(d).includes(p) ? { todas: true, unidades: [] } : null);
@@ -165,7 +165,7 @@ const Repo = (() => {
     salvar(email, perfis, escopos, novo){
       const ref = db().collection('usuarios').doc(email.toLowerCase());
       const esc = {};
-      PERFIS_COM_UNIDADES.filter(p => perfis.includes(p)).forEach(p => {
+      PERFIS_POR_UNIDADE.filter(p => perfis.includes(p)).forEach(p => {
         const e = (escopos || {})[p] || {};
         esc[p] = { todas: !!e.todas, unidades: e.todas ? [] : (e.unidades || []).slice().sort() };
       });
