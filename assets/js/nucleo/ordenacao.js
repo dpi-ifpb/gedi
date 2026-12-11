@@ -4,7 +4,8 @@
  * (em ordem alfabética, sem diferenciar acentos e maiúsculas). O total (tfoot) fica no lugar. A ordem escolhida
  * continua quando a tela é redesenhada (ex.: ao trocar um filtro) e volta ao padrão ao entrar de novo na tela.
  * Ficam de fora as tabelas que não são uma lista simples de linhas: com linhas de detalhe (colspan), campos de
- * edição, mais de um corpo, ou marcadas com .sem-ordenacao.
+ * edição, mais de um corpo, ou marcadas com .sem-ordenacao. Tabelas com caixas de marcar por linha (ex.: escolher as
+ * OBs a associar) ordenam se marcadas com .ordena-com-marcas: a marcação acompanha a linha.
  * Funciona para qualquer tela, sem mudar o código dela: um observador prepara as tabelas a cada desenho.
  */
 const ORDEM_ESCOLHIDA = {};   // chave da tabela → { titulo da coluna, dir: 1 | -1 }
@@ -45,7 +46,7 @@ function tabelaOrdenavel(tab){
   const linhas = [...tab.tBodies[0].rows];
   if(linhas.length < 2) return false;
   if(linhas.some(r => r.cells.length !== cab.cells.length || [...r.cells].some(c => c.colSpan > 1 || c.rowSpan > 1))) return false;
-  if(tab.tBodies[0].querySelector('input, select, textarea')) return false;
+  if(!tab.classList.contains('ordena-com-marcas') && tab.tBodies[0].querySelector('input, select, textarea')) return false;
   return true;
 }
 function aplicarOrdem(tab){

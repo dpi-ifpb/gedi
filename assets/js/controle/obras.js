@@ -18,7 +18,7 @@ function carregarObras(forcar){
     try {
       const [lotes, auto] = await Promise.all([Repo.obras.listarLotes(), !podeVerPagina('obrasgov') ? { agenda: { ...OBRAS_AGENDA_PADRAO }, verificacoes: [] } : Repo.obras.lerAutomatica().catch(e => { console.warn('ObrasGov · agenda:', e); return { agenda: { ...OBRAS_AGENDA_PADRAO }, verificacoes: [] }; })]);
       OB.vigente = loteObrasVigente(lotes);
-      OB.obras = OB.vigente ? await Repo.obras.lerObras(OB.vigente.id) : [];
+      OB.obras = OB.vigente ? (await Repo.obras.lerObras(OB.vigente.id)).map(capitalizarObra) : [];   // nomes com inicial maiúscula na tela
       OB.lotes = lotes; OB.auto = auto; OB.calc = null;
       OB.autoEdicao = { ativa: auto.agenda.ativa, dias: [...auto.agenda.dias], horarios: [...auto.agenda.horarios], cnpj: auto.agenda.cnpj };
     } catch(e){ console.error(e); OB.erro = traduzirErro(e); OB.lotes = []; OB.obras = []; OB.auto = { agenda: { ...OBRAS_AGENDA_PADRAO }, verificacoes: [] }; OB.autoEdicao = { ...OBRAS_AGENDA_PADRAO }; }

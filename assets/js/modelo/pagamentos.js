@@ -49,6 +49,13 @@ function casaDocumento(l, busca){
 }
 
 // f = { acoes: [], mes: '' | 1..12, unidade: '', item: '', doc: '', nome: '' }; unidadeDe(l) → código da unidade
+// busca (o campo do cabeçalho da tabela): favorecido, documento (os dígitos visíveis), OB ou observação
+function casaBusca(l, busca){
+  const t = normalizarTexto(busca || '').trim();
+  if(!t) return true;
+  if(normalizarTexto(l.favorecido).includes(t) || normalizarTexto(l.obs || '').includes(t) || normalizarTexto(l.ob).includes(t)) return true;
+  return /^[\d.\-\/\s]+$/.test(busca) && pagDigitos(busca).length >= 3 && casaDocumento(l, busca);
+}
 function filtrarPagamentos(linhas, f, unidadeDe){
   const acoes = new Set(f.acoes || []), nome = normalizarTexto(f.nome || '');
   return linhas.filter(l =>
@@ -57,7 +64,8 @@ function filtrarPagamentos(linhas, f, unidadeDe){
     && (!f.unidade || unidadeDe(l) === f.unidade)
     && (!f.item || l.item === f.item)
     && casaDocumento(l, f.doc)
-    && (!nome || normalizarTexto(l.favorecido).includes(nome)));
+    && (!nome || normalizarTexto(l.favorecido).includes(nome))
+    && casaBusca(l, f.busca));
 }
 
 // resumo do que está filtrado: total, pagamentos (OBs), favorecidos, e as quebras por mês e por ação

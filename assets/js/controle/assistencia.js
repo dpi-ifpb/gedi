@@ -6,7 +6,7 @@
  */
 const AS = {
   ano: null, cfg: null, assoc: null, erro: null, desenho: 0,
-  aba: 'associar',                       // 'associar' | 'associados'
+  aba: 'associar',                       // 'associados' | 'associar' (abre em A associar, onde está o trabalho)
   f: { unidade: '', beneficio: '', mesRef: '', busca: '' },
   pagina: 1,
   grupo: null,                           // grupo em associação (formulário)
@@ -72,6 +72,7 @@ async function renderBeneficios(){
     ano: AS.ano, lote: PG.lote, aba: AS.aba, f: AS.f, cfg: AS.cfg,
     grupos: AS.aba === 'associar' ? grupos.slice((AS.pagina - 1) * PAG_POR_PAGINA, AS.pagina * PAG_POR_PAGINA) : [],
     associados: AS.aba === 'associados' ? assoc.slice((AS.pagina - 1) * PAG_POR_PAGINA, AS.pagina * PAG_POR_PAGINA) : [],
+    nAssocTotal: pagamentosAssociados(base, AS.assoc).length,
     nGrupos: grupos.length, nPendentes: grupos.reduce((s, g) => s + g.obs_n, 0), nAssociados: assoc.length, totalAssociados: assoc.reduce((s, l) => s + l.valor, 0),
     pagina: AS.pagina, paginas,
     unidades: [...new Set(base.map(unidadeDoPagamento).filter(Boolean))].sort((a, b) => nomeUnidade(a).localeCompare(nomeUnidade(b))),
@@ -92,7 +93,10 @@ function asAssociarGrupo(chave){
   AS.grupo = g;
   abrirFormModal({
     titulo: 'Associar pagamentos ao benefício', trilha: 'Associar',
-    corpo: htmlAssociarGrupo({ g, beneficios: (AS.cfg.beneficios || []).filter(b => b.ativo !== false && (!b.acoes || !b.acoes.length || b.acoes.includes(g.acao))), unidadeDe: unidadeDoPagamento }),
+    largo: true,
+    corpo: htmlAssociarGrupo({ g, unidadeDe: unidadeDoPagamento, programas: (AS.cfg.programas || []).filter(p => p.ativo !== false),
+      beneficios: (AS.cfg.beneficios || []).filter(b => b.ativo !== false && (!b.acoes || !b.acoes.length || b.acoes.includes(g.acao))
+        && !(AS.cfg.programas || []).some(p => p.codigo === programaDoBeneficio(b) && p.ativo === false)) }),
     textoSalvar: 'Associar',
     aoSalvar: async () => {
       const ben = document.getElementById('asBeneficio').value, mes = document.getElementById('asMesRef').value;

@@ -1,6 +1,7 @@
 /* ================= Administração → Configurações =================
  * Ajustes do sistema que só o administrador altera (o gestor da assistência só os usa). Cada assunto é uma seção;
- * hoje: Assistência Estudantil — as ações que contam como benefício e o cadastro de benefícios (códigos do MEC).
+ * hoje: Assistência Estudantil — as ações que contam como benefício e o cadastro de programas e benefícios (códigos
+ * do MEC, cada benefício num programa; carga inicial com a lista do PNAES)
  * e Serviços — o endereço do serviço de exportação com CPF completo (aplicativo web do Apps Script).
  * Dados: config/assistencia e config/servicos (Repo.config).
  */
@@ -13,12 +14,15 @@ async function renderConfiguracoes(){
   if(!CFG.assist){
     el.innerHTML = estadoCarregando('Carregando as configurações…');
     try {
-      CFG.assist = (await Repo.config.ler('assistencia')) || { acoes: ASSIST_ACOES_PADRAO.slice(), beneficios: [] };
+      CFG.assist = (await Repo.config.ler('assistencia')) || { acoes: ASSIST_ACOES_PADRAO.slice(), programas: [], beneficios: [] };
+      CFG.assist.programas = CFG.assist.programas || [];
+      CFG.assist.beneficios = CFG.assist.beneficios || [];
       CFG.servicos = (await Repo.config.ler('servicos')) || {};
     }
     catch(e){ el.innerHTML = estadoErro(traduzirErro(e)); return; }
   }
   const a = CFG.assist;
+  const faltaPNAES = cargaPNAES(a).nBen + cargaPNAES(a).nProg > 0;
   const codigosAcoes = [...new Set([...TABELAS.acoes.map(x => x.codigo), ...NOMES_ACOES_TG.keys(), ...(a.acoes || [])])].sort();
   const opAcoes = codigosAcoes.map(c => ({ valor: c, texto: `${c} · ${descricaoAcao(c).slice(0, 70) || 'sem nome'}` }));
   el.innerHTML = `
@@ -31,14 +35,23 @@ async function renderConfiguracoes(){
         <button type="button" class="acao-btn" onclick="cfgSalvarAcoes()">Salvar ações</button>
       </div>
     </div>
-    <div class="cfg-cab"><h3 class="ig-h3">Benefícios (códigos do MEC)</h3><button type="button" class="acao-btn" onclick="cfgBeneficio()">Novo benefício</button></div>
+    ${faltaPNAES ? `<div class="aviso-box cfg-aviso"><span>${a.programas.length || a.beneficios.length ? 'Há programas ou benefícios dos Benefícios do PNAES 2026 que ainda não estão cadastrados.' : 'Nenhum programa cadastrado. Os Benefícios do PNAES 2026 (manual do MEC) têm 9 programas e 25 benefícios diretos.'}</span>
+      <button type="button" class="acao-btn" onclick="cfgCargaPNAES()">Carregar os Benefícios do PNAES 2026</button></div>` : ''}
+    <div class="cfg-cab"><h3 class="ig-h3">Programas</h3><button type="button" class="acao-btn" onclick="cfgPrograma()">Novo programa</button></div>
     <div class="panel"><div class="tabela-wrap"><table>
-      <thead><tr><th>Código</th><th>Benefício</th><th>Ações em que ocorre</th><th>Situação</th><th></th></tr></thead>
-      <tbody>${(a.beneficios || []).map((b, i) => `<tr${b.ativo === false ? ' class="linha-inativa"' : ''}>
-        <td><b>${escapeHtml(b.codigo)}</b></td><td>${escapeHtml(b.nome)}</td><td>${escapeHtml((b.acoes || []).join(', ') || 'todas')}</td>
-        <td>${b.ativo === false ? '<span class="ig-chip pan-tag pan-tag-falta">inativo</span>' : '<span class="ig-chip pan-tag">ativo</span>'}</td>
-        <td><button type="button" class="link-tabela" onclick="cfgBeneficio(${i})">Editar</button></td></tr>`).join('')
-        || '<tr><td colspan="5" class="muted">Nenhum benefício cadastrado. Use a lista oficial do MEC (formato PROGRAMA_NÚMERO, ex.: PAE_01).</td></tr>'}</tbody>
+      <thead><tr><th>Código</th><th>Programa</th><th class="num">Benefícios</th><th>Situação</th><th></th></tr></thead>
+      <tbody>${a.programas.map((p, i) => `<tr${p.ativo === false ? ' class="linha-inativa"' : ''}>
+        <td><b>${escapeHtml(p.codigo)}</b></td><td>${escapeHtml(p.nome)}</td><td class="num">${a.beneficios.filter(b => programaDoBeneficio(b) === p.codigo).length}</td>
+        <td>${cfgSituacao(p)}</td><td><button type="button" class="link-tabela" onclick="cfgPrograma(${i})">Editar</button></td></tr>`).join('')
+        || '<tr><td colspan="5" class="muted">Nenhum programa cadastrado.</td></tr>'}</tbody>
+    </table></div></div>
+    <div class="cfg-cab"><h3 class="ig-h3">Benefícios</h3><button type="button" class="acao-btn" onclick="cfgBeneficio()"${a.programas.length ? '' : ' disabled title="Cadastre um programa antes"'}>Novo benefício</button></div>
+    <div class="panel"><div class="tabela-wrap"><table>
+      <thead><tr><th>Código</th><th>Benefício</th><th>Programa</th><th>Ações em que ocorre</th><th>Situação</th><th></th></tr></thead>
+      <tbody>${a.beneficios.map((b, i) => `<tr${b.ativo === false ? ' class="linha-inativa"' : ''}>
+        <td><b>${escapeHtml(b.codigo)}</b></td><td>${escapeHtml(b.nome)}</td><td>${escapeHtml(programaDoBeneficio(b))}</td><td>${escapeHtml((b.acoes || []).join(', ') || 'todas')}</td>
+        <td>${cfgSituacao(b)}</td><td><button type="button" class="link-tabela" onclick="cfgBeneficio(${i})">Editar</button></td></tr>`).join('')
+        || '<tr><td colspan="6" class="muted">Nenhum benefício cadastrado.</td></tr>'}</tbody>
     </table></div></div>
     <h2 class="titulo-n2 pan-n2">Serviços</h2>
     <h3 class="ig-h3">Exportação com CPF completo</h3>
@@ -68,6 +81,45 @@ async function cfgSalvarAcoes(){
   catch(e){ mostrarToast(traduzirErro(e), true); }
 }
 
+const cfgSituacao = x => x.ativo === false ? '<span class="ig-chip pan-tag pan-tag-falta">inativo</span>' : '<span class="ig-chip pan-tag">ativo</span>';
+// salva programas e benefícios juntos (um só documento: config/assistencia)
+async function cfgSalvarCadastro(programas, beneficios){
+  await Repo.config.salvar('assistencia', { programas, beneficios });
+  CFG.assist.programas = programas; CFG.assist.beneficios = beneficios;
+  if(typeof AS !== 'undefined') AS.cfg = null;
+}
+// carga inicial: os programas e benefícios diretos do PNAES que faltam (os já cadastrados ficam como estão)
+async function cfgCargaPNAES(){
+  const r = cargaPNAES(CFG.assist);
+  try { await cfgSalvarCadastro(r.programas, r.beneficios); mostrarToast(`Benefícios do PNAES 2026 carregados: ${r.nProg} programa(s) e ${r.nBen} benefício(s) incluídos.`); renderConfiguracoes(); }
+  catch(e){ mostrarToast(traduzirErro(e), true); }
+}
+// cadastro de programa: código (prefixo dos benefícios), nome e situação
+function cfgPrograma(i){
+  const p = i === undefined ? null : CFG.assist.programas[i];
+  abrirFormModal({
+    titulo: p ? 'Editar programa' : 'Novo programa', trilha: p ? 'Editar programa' : 'Novo programa',
+    corpo: `<div class="form-grid">
+      <div class="form-field"><label for="cfgProgCod">Código</label><input id="cfgProgCod" placeholder="PAE" value="${p ? escapeAttr(p.codigo) : ''}" ${p ? 'disabled' : ''}>
+        <span class="ajuda">Como na lista do MEC: é o começo do código dos benefícios (PAE_01).</span></div>
+      <div class="form-field"><label for="cfgProgNome">Programa</label><input id="cfgProgNome" placeholder="Ex.: Programa de Assistência Estudantil" value="${p ? escapeAttr(p.nome) : ''}"></div>
+      ${p ? `<div class="form-field span-2"><label class="check-linha"><input type="checkbox" id="cfgProgAtivo" ${p.ativo === false ? '' : 'checked'}><span>Ativo<small>Os benefícios de um programa inativo não aparecem para novas associações; as já feitas continuam.</small></span></label></div>` : ''}
+    </div>`,
+    aoSalvar: async () => {
+      const codigo = (document.getElementById('cfgProgCod').value || '').trim().toUpperCase(), nome = document.getElementById('cfgProgNome').value.trim();
+      const okCod = /^[A-Z0-9]+$/.test(codigo);
+      marcarInvalido('cfgProgCod', !okCod); marcarInvalido('cfgProgNome', !nome);
+      if(!okCod) throw new Error('Informe o código do programa só com letras e números (ex.: PAE).');
+      if(!nome) throw new Error('Informe o nome do programa.');
+      if(!p && CFG.assist.programas.some(x => x.codigo === codigo)) throw new Error('Este programa já está cadastrado.');
+      const lista = CFG.assist.programas.slice(), novo = { codigo, nome, ativo: p ? document.getElementById('cfgProgAtivo').checked : true };
+      if(p) lista[i] = novo; else lista.push(novo);
+      await cfgSalvarCadastro(lista, CFG.assist.beneficios);
+      fecharFormModal(); mostrarToast(p ? 'Programa alterado.' : 'Programa cadastrado.'); renderConfiguracoes();
+    },
+  });
+}
+
 // cadastro de benefício: código do MEC, nome, ações em que pode ocorrer e situação
 function cfgBeneficio(i){
   const b = i === undefined ? null : CFG.assist.beneficios[i];
@@ -75,6 +127,8 @@ function cfgBeneficio(i){
   abrirFormModal({
     titulo: b ? 'Editar benefício' : 'Novo benefício', trilha: b ? 'Editar benefício' : 'Novo benefício',
     corpo: `<div class="form-grid">
+      <div class="form-field span-2"><label for="cfgBenProg">Programa</label><select id="cfgBenProg"><option value="">Selecione…</option>${CFG.assist.programas.map(p =>
+        `<option value="${escapeAttr(p.codigo)}"${b && programaDoBeneficio(b) === p.codigo ? ' selected' : ''}>${escapeHtml(p.codigo)} · ${escapeHtml(p.nome)}</option>`).join('')}</select></div>
       <div class="form-field"><label for="cfgBenCod">Código do MEC</label><input id="cfgBenCod" placeholder="PAE_01" value="${b ? escapeAttr(b.codigo) : ''}" ${b ? 'disabled' : ''}>
         <span class="ajuda">Como na lista oficial do MEC: PROGRAMA_NÚMERO.</span></div>
       <div class="form-field"><label for="cfgBenNome">Benefício</label><input id="cfgBenNome" placeholder="Ex.: Auxílio transporte" value="${b ? escapeAttr(b.nome) : ''}"></div>
@@ -83,17 +137,19 @@ function cfgBeneficio(i){
     </div>`,
     aoSalvar: async () => {
       const codigo = (document.getElementById('cfgBenCod').value || '').trim().toUpperCase(), nome = document.getElementById('cfgBenNome').value.trim();
-      const okCod = /^[A-Z0-9]+_[A-Z0-9]+$/.test(codigo);
-      marcarInvalido('cfgBenCod', !okCod); marcarInvalido('cfgBenNome', !nome);
-      if(!okCod) throw new Error('Informe o código no formato PROGRAMA_NÚMERO (ex.: PAE_01).');
+      const programa = document.getElementById('cfgBenProg').value;
+      const okCod = /^[A-Z0-9]+_[A-Z0-9]+$/.test(codigo) && (!programa || codigo.startsWith(programa + '_'));
+      marcarInvalido('cfgBenProg', !programa); marcarInvalido('cfgBenCod', !okCod); marcarInvalido('cfgBenNome', !nome);
+      if(!programa) throw new Error('Escolha o programa do benefício.');
+      if(!okCod) throw new Error(`Informe o código no formato PROGRAMA_NÚMERO, começando pelo código do programa (ex.: ${programa}_01).`);
       if(!nome) throw new Error('Informe o nome do benefício.');
       if(!b && CFG.assist.beneficios.some(x => x.codigo === codigo)) throw new Error('Este código já está cadastrado.');
-      const novo = { codigo, nome, acoes: (valorCombo('cfgBenAcoes') || []).slice().sort(), ativo: b ? document.getElementById('cfgBenAtivo').checked : true };
+      const novo = { codigo, nome, programa, acoes: (valorCombo('cfgBenAcoes') || []).slice().sort(), ativo: b ? document.getElementById('cfgBenAtivo').checked : true };
       const lista = CFG.assist.beneficios.slice();
       if(b) lista[i] = novo; else lista.push(novo);
-      lista.sort((x, y) => x.codigo.localeCompare(y.codigo));
-      await Repo.config.salvar('assistencia', { beneficios: lista });
-      CFG.assist.beneficios = lista; if(typeof AS !== 'undefined') AS.cfg = null;
+      const ordemProg = c => CFG.assist.programas.findIndex(p => p.codigo === c);
+      lista.sort((x, y) => ordemProg(programaDoBeneficio(x)) - ordemProg(programaDoBeneficio(y)) || x.codigo.localeCompare(y.codigo, 'pt-BR', { numeric: true }));
+      await cfgSalvarCadastro(CFG.assist.programas, lista);
       fecharFormModal(); mostrarToast(b ? 'Benefício alterado.' : 'Benefício cadastrado.'); renderConfiguracoes();
     },
   });
