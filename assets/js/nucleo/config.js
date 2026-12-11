@@ -42,7 +42,13 @@ const PERFIS_LEGADO = {
 };
 
 // Perfis ligados a unidades: cada um tem o seu escopo (unidades marcadas ou "todas as unidades")
-const PERFIS_COM_UNIDADES = ['gestor_planejamento', 'gestor_orcamento', 'registrador_despesas', 'leitor_orcamentario_financeiro', 'assistencia_estudantil'];
+// Alcance sistêmico (v6.20): enquanto o projeto amadurece, todo perfil vale para todas as unidades — cada pessoa
+// pode filtrar uma unidade nas telas, mas não fica restrita a ela. O cadastro de unidades por perfil (escopos)
+// continua no modelo de dados, guardado, para quando houver perfis com olhar de uma unidade só. A mesma chave
+// está em firestore.rules (função escopo) e no Codigo.js do Apps Script (EXPORTA).
+const ALCANCE_SISTEMICO = true;
+const PERFIS_POR_UNIDADE = ['gestor_planejamento', 'gestor_orcamento', 'registrador_despesas', 'leitor_orcamentario_financeiro', 'assistencia_estudantil'];
+const PERFIS_COM_UNIDADES = ALCANCE_SISTEMICO ? [] : PERFIS_POR_UNIDADE;
 // Usuários: os perfis aparecem agrupados pelo módulo a que dão acesso; as permissões de exportação somam-se a um perfil
 const GRUPOS_PERFIS = [
   { titulo: 'Administração', perfis: ['administrador', 'importador_automatico'] },

@@ -480,13 +480,13 @@ function renderUsuariosTabela(){
 }
 
 const DESCRICAO_PERFIS = {
-  administrador: 'Tudo, inclusive usuários, cadastros e importações, em todas as unidades.',
+  administrador: 'Tudo, inclusive usuários, cadastros e importações.',
   gestor_planejamento: 'Demanda, cadastra (demanda já priorizada) e prioriza despesas; lança a execução. Fonte do recurso: a própria unidade ou, se tiver a Reitoria, a Reitoria.',
-  gestor_orcamento: 'Lança as transferências (repasses, trocas e NCs) das suas unidades e consulta o Orçamento e o Financeiro.',
-  registrador_despesas: 'Demanda despesas das suas unidades e as edita enquanto aguardam priorização.',
-  leitor_orcamentario_financeiro: 'Consulta os módulos Orçamento e Financeiro (execuções e pagamentos, com o CPF mascarado), só das unidades indicadas (com “Todas as unidades”, o IFPB inteiro).',
+  gestor_orcamento: 'Lança as transferências (repasses, trocas e NCs) e consulta o Orçamento e o Financeiro.',
+  registrador_despesas: 'Demanda despesas e as edita enquanto aguardam priorização.',
+  leitor_orcamentario_financeiro: 'Consulta os módulos Orçamento e Financeiro (execuções e pagamentos, com o CPF mascarado).',
   exporta_pagamentos: 'Permissão: exporta a tabela de Financeiro → Pagamentos com o CPF completo, depois de confirmar um código enviado ao próprio e-mail. Só vale para quem já vê o Financeiro.',
-  assistencia_estudantil: 'Consulta o módulo Assistência Estudantil das unidades indicadas e associa cada pagamento de benefício ao benefício e ao mês de referência.',
+  assistencia_estudantil: 'Consulta o módulo Assistência Estudantil e associa cada pagamento de benefício ao benefício e ao mês de referência.',
   exporta_mec: 'Permissão: exporta o arquivo do MEC (beneficiários diretos) com o CPF completo, depois de confirmar um código enviado ao próprio e-mail. Só vale para quem já vê a Assistência Estudantil.',
   leitor_recursos_humanos: 'Consulta Estrutura Organizacional e Funções Gratificadas.',
   leitor_obras: 'Consulta as obras (mapa, situação, execução física, empenhado e pago), do IFPB inteiro. Não vê o orçamento, as integrações nem os indicadores. Quem já lê o orçamento vê as obras sem precisar deste perfil.',
@@ -549,7 +549,8 @@ function abrirFormUsuario(email){
       if(!u && TABELAS.usuarios.some(x => x.email === mail)) throw new Error('Este e-mail já está cadastrado.');
       const perfis = [...document.querySelectorAll('input[name="fuPerfil"]')].filter(c => c.checked).map(c => c.value);
       if(!perfis.length) throw new Error('Marque pelo menos um perfil.');
-      const escopos = {};
+      // alcance sistêmico: as unidades já gravadas ficam guardadas como estão (não valem enquanto ALCANCE_SISTEMICO)
+      const escopos = ALCANCE_SISTEMICO ? ((u && u.escopos) || {}) : {};
       for(const p of PERFIS_COM_UNIDADES.filter(x => perfis.includes(x))){
         const todas = document.getElementById(`fuEsc_${p}_todas`).checked;
         const unidades = todas ? [] : valorCombo(`fuEsc_${p}_unid`);

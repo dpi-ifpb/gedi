@@ -63,8 +63,15 @@ service cloud.firestore {
     function visaoSistemica() {
       return admin() || sistemico('gestor_orcamento') || sistemico('gestor_planejamento') || sistemico('leitor_orcamentario_financeiro');
     }
+    // Alcance sistêmico (v6.20): enquanto o projeto amadurece, todo perfil vale para todas as unidades.
+    // Para voltar a limitar por unidade, troque alcanceSistemico() para false (e ALCANCE_SISTEMICO em config.js e
+    // no Codigo.js): o escopo gravado em usuarios/{email}.escopos volta a valer.
+    function alcanceSistemico() { return true; }
     // escopo do perfil: { todas, unidades }
     function escopo(perfil) {
+      return alcanceSistemico() ? {'todas': true, 'unidades': []} : escopoGravado(perfil);
+    }
+    function escopoGravado(perfil) {
       let d = get(caminhoUsuario()).data;
       // cadastro antigo: o registrador usava "unidades"; o leitor orçamentário via todas as unidades
       let legado = perfil == 'registrador_despesas' ? {'todas': false, 'unidades': d.get('unidades', [])}

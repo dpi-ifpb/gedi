@@ -536,6 +536,7 @@ function deValor(x){
  * não exporta. O CPF completo nunca vai para o registro de execução.
  * ===================================================================================== */
 var EXPORTA = {
+  ALCANCE_SISTEMICO: true,
   VALIDADE_S: 600, TENTATIVAS: 5,
   PERMISSAO: { pagamentos: 'exporta_pagamentos', mec: 'exporta_mec' },
   NOME: { pagamentos: 'Exportação de pagamentos', mec: 'Exportação para o MEC' },
@@ -556,7 +557,8 @@ function atenderExportacao(p){
   if(!u) throw new Error('Seu e-mail não está cadastrado no GEDI.');
   var perfis = u.perfis || [], esc = u.escopos || {};
   if(perfis.indexOf(EXPORTA.PERMISSAO[tipo]) < 0) throw new Error('Você não tem a permissão "' + EXPORTA.NOME[tipo] + '".');
-  var todas = function(x){ return x === 'administrador' || (esc[x] ? esc[x].todas === true : x === 'leitor_orcamentario_financeiro'); };
+  // alcance sistêmico (v6.20): todo perfil vale para todas as unidades (mesma chave de config.js e firestore.rules)
+  var todas = function(x){ return EXPORTA.ALCANCE_SISTEMICO || x === 'administrador' || (esc[x] ? esc[x].todas === true : x === 'leitor_orcamentario_financeiro'); };
   if(!EXPORTA.BASE[tipo].some(function(x){ return perfis.indexOf(x) >= 0 && todas(x); }))
     throw new Error('Exportar com o CPF completo exige o perfil do módulo com "Todas as unidades".');
   if(p.acao === 'codigo') return enviarCodigo(email, tipo);
