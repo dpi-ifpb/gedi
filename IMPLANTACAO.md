@@ -1,3 +1,16 @@
+# Atualização v6.23.0 · Busca na faixa de filtros, Exportar pagamentos e formulário de associação (13/12/2026)
+
+## 1 · GitHub
+Faça o merge do pull request. Não há mudança nas regras do Firebase nem no Apps Script.
+
+## O que mudou
+- **Busca:** saiu do cabeçalho do cartão e passou a ser o primeiro campo da faixa de filtros, em todas as listas. Em Pagamento de Benefícios ela procura no estudante, CPF (dígitos visíveis), unidade, benefício, mês de referência, OB e observação, e filtra enquanto se digita. Nas telas sem busca própria, o campo "Buscar" procura em todas as colunas da tabela.
+- **Pagamento de Benefícios:** o botão passou a se chamar **Exportar pagamentos** e aparece só na aba **Pagamentos** (só o que está associado é exportado; "A associar" não tem o que exportar). O arquivo continua no layout do MEC, com o código por e-mail.
+- **Associar pagamentos ao benefício:** o título fica na mesma altura das outras telas; o **Benefício** é um campo com busca (código, nome ou programa); o **Mês de referência** virou dois campos — mês por extenso e ano —, sugeridos pela observação.
+
+---
+
+
 # Atualização v6.22.0 · Nomes e textos importados com inicial maiúscula (11/12/2026)
 
 ## 1 · GitHub

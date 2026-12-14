@@ -356,3 +356,5 @@
 .cfg-cab{display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:22px;}
 .linha-inativa td{color:#8C8090;}
 .cfg-aviso{margin-top:18px; align-items:center;}
+/* v6.23 · mês de referência: mês por extenso e ano, lado a lado */
+.as-mes-ano{display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); gap:10px;}

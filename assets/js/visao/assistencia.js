@@ -37,7 +37,7 @@ function htmlBeneficios(vm){
       ${vm.aba === 'associados' ? `
       <div class="filter-field"><label for="asBen">Benefício</label><select id="asBen" onchange="asFiltro('beneficio', this.value)"><option value="">Todos</option>${(cfg.beneficios || []).map(b => `<option value="${escapeAttr(b.codigo)}"${f.beneficio === b.codigo ? ' selected' : ''}>${escapeHtml(b.codigo)} · ${escapeHtml(b.nome)}</option>`).join('')}</select></div>
       <div class="filter-field"><label for="asMes">Mês de referência</label><select id="asMes" onchange="asFiltro('mesRef', this.value)"><option value="">Todos</option>${vm.mesesRef.map(m => `<option value="${m}"${f.mesRef === m ? ' selected' : ''}>${mesRefTexto(m)}</option>`).join('')}</select></div>` : ''}
-      <div class="filter-field"><label for="asBusca">Estudante</label><input id="asBusca" autocomplete="off" placeholder="Estudante: nome ou CPF" value="${escapeAttr(f.busca)}" onchange="asFiltro('busca', this.value.trim())"></div>
+      <div class="filter-field"><label for="asBusca">Buscar</label><input id="asBusca" type="search" autocomplete="off" placeholder="Estudante, CPF, unidade, benefício, OB ou observação" value="${escapeAttr(f.busca)}" oninput="asBuscar(this)"></div>
       <button type="button" class="filter-clear" onclick="asLimpar()">Limpar filtros</button>
     </div>`;
   const corpo = vm.aba === 'associar' ? `
@@ -63,26 +63,32 @@ function htmlBeneficios(vm){
     ${htmlRodapePaginado(vm.pagina, PAG_POR_PAGINA, vm.nAssociados, 'asPagina')}`;
   return `
     ${asFonte(vm.lote, cfg)}
-    <div class="pg-cab-tabela">${abas}${vm.exporta ? `<button type="button" class="acao-btn" onclick="asExportarMEC()">Exportar para o MEC</button>` : ''}</div>
+    <div class="pg-cab-tabela">${abas}${vm.exporta && vm.aba === 'associados' ? `<button type="button" class="acao-btn" onclick="asExportarMEC()">Exportar pagamentos</button>` : ''}</div>
     ${filtros}
     ${corpo}`;
 }
 
 // formulário de associação de um grupo
-function htmlAssociarGrupo({ g, beneficios, programas, unidadeDe }){
-  // benefícios agrupados pelo programa
-  const opcoes = programas.map(p => { const bs = beneficios.filter(b => programaDoBeneficio(b) === p.codigo);
-    return bs.length ? `<optgroup label="${escapeAttr(p.codigo + ' · ' + p.nome)}">${bs.map(b => `<option value="${escapeAttr(b.codigo)}">${escapeHtml(b.codigo)} · ${escapeHtml(b.nome)}</option>`).join('')}</optgroup>` : ''; }).join('')
-    + beneficios.filter(b => !programas.some(p => p.codigo === programaDoBeneficio(b))).map(b => `<option value="${escapeAttr(b.codigo)}">${escapeHtml(b.codigo)} · ${escapeHtml(b.nome)}</option>`).join('');
+function htmlAssociarGrupo({ g, beneficios, programas, ano, unidadeDe }){
+  // benefício: campo com busca (código, nome ou programa), na ordem dos programas
+  const ordem = c => { const i = programas.findIndex(p => p.codigo === c); return i < 0 ? 99 : i; };
+  const nomeProg = c => (programas.find(p => p.codigo === c) || {}).nome || '';
+  const opcoes = beneficios.slice().sort((a, b) => ordem(programaDoBeneficio(a)) - ordem(programaDoBeneficio(b)) || a.codigo.localeCompare(b.codigo, 'pt-BR', { numeric: true }))
+    .map(b => ({ valor: b.codigo, texto: `${b.codigo} · ${b.nome}${nomeProg(programaDoBeneficio(b)) ? ' — ' + nomeProg(programaDoBeneficio(b)) : ''}` }));
+  const [aSug, mSug] = g.mesSugerido ? g.mesSugerido.split('-').map(Number) : [0, 0];
+  const anos = [ano - 1, ano, ano + 1];
   return `
     <p class="form-nota">Pagamentos da ação ${escapeHtml(g.acao)} com a observação:</p>
     <blockquote class="as-obs">${escapeHtml(g.obs)}</blockquote>
     <div class="form-grid">
       <div class="form-field"><label for="asBeneficio">Benefício</label>
-        <select id="asBeneficio"><option value="">Selecione…</option>${opcoes}</select>
+        ${htmlCombo({ id: 'asBeneficio', opcoes, placeholder: 'Digite o código, o nome ou o programa…' })}
         ${beneficios.length ? '' : '<span class="ajuda">Nenhum benefício cadastrado para esta ação: cadastre em Administração → Configurações.</span>'}</div>
-      <div class="form-field"><label for="asMesRef">Mês de referência</label>
-        <input type="month" id="asMesRef" value="${g.mesSugerido}">
+      <div class="form-field"><label for="asMesRefMes">Mês de referência</label>
+        <div class="as-mes-ano">
+          <select id="asMesRefMes" aria-label="Mês"><option value="">Mês…</option>${MESES_NOMES.map((n, i) => `<option value="${i + 1}"${mSug === i + 1 ? ' selected' : ''}>${n}</option>`).join('')}</select>
+          <select id="asMesRefAno" aria-label="Ano">${anos.map(a => `<option value="${a}"${(aSug || ano) === a ? ' selected' : ''}>${a}</option>`).join('')}</select>
+        </div>
         <span class="ajuda">${g.mesSugerido ? 'Sugerido pela observação; confira.' : 'O mês a que o benefício se refere, que pode não ser o do pagamento.'}</span></div>
     </div>
     <div class="as-lista-cab"><span id="asMarcados">${igNum(g.linhas.length)} pagamento(s) marcado(s) · ${fmtBRL(g.total)}</span>
