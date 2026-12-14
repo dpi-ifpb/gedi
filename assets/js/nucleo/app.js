@@ -98,6 +98,7 @@ function switchPage(page){
   if(page === 'peca' && typeof renderPeca === 'function') renderPeca();
   if(page === 'pagamentos' && typeof renderPagamentos === 'function') renderPagamentos();
   if(page === 'assistPanorama' && typeof renderAssistPanorama === 'function') renderAssistPanorama();
+  if(page === 'assistExecucao' && typeof renderAssistExecucao === 'function') renderAssistExecucao();
   if(page === 'beneficios' && typeof renderBeneficios === 'function') renderBeneficios();
   if(page === 'configuracoes' && typeof renderConfiguracoes === 'function') renderConfiguracoes();
   if(page === 'obras' && typeof renderObras === 'function') renderObras();
@@ -106,7 +107,7 @@ function switchPage(page){
   marcarMenuAtivo();
   atualizarFaixa();
   if(page !== 'auditoria' && audAberta && location.hash === '#auditoria') history.replaceState(null, '', location.pathname + location.search);
-  if(page !== 'assistPanorama' && location.hash.startsWith('#assistPanorama')) history.replaceState(null, '', location.pathname + location.search);
+  if(page !== 'assistExecucao' && location.hash.startsWith('#assistExecucao')) history.replaceState(null, '', location.pathname + location.search);
   const main = document.querySelector('.main'); if(main) main.scrollTop = 0;
   window.scrollTo(0, 0);
   // no celular, o menu fecha ao escolher uma tela

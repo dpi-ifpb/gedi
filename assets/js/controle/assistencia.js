@@ -1,5 +1,6 @@
 /* ================= Assistência Estudantil — estado e eventos =================
- * Telas: Assistência Estudantil → Panorama (assistPanorama) e Pagamento de Benefícios (beneficios).
+ * Telas: Assistência Estudantil → Panorama (assistPanorama), Execução (assistExecucao) e Benefícios (beneficios).
+ * Panorama e Execução leem a dotação, os créditos e as execuções do Tesouro Gerencial; Benefícios, os pagamentos.
  * Base: os pagamentos do exercício (carregarBasePagamentos), filtrados pelas ações de Configurações e por CPF.
  * O gestor da assistência vê só as suas unidades; associa grupos de OBs (mesma observação) a um benefício e a um
  * mês de referência. O arquivo do MEC sai só com a permissão "Exportação para o MEC", depois do código por e-mail.
@@ -7,9 +8,8 @@
 const AS = {
   ano: null, cfg: null, assoc: null, erro: null, desenho: 0,
   aba: 'associar',                       // 'associados' | 'associar' (abre em A associar, onde está o trabalho)
-  secao: 'execucao',                     // panorama: 'execucao' | 'beneficios' | 'regularidade'
-  sub: { execucao: 'acumulado' },        // sub-aba de cada seção (AS_SUB)
-  tg: null,                              // { ano, lotes, ex }: dotação, créditos e execuções do exercício (seção Execução)
+  abaEx: 'acumulado',                    // tela Execução: 'acumulado' | 'unidade' | 'acao' | 'natureza' (AS_EXEC_ABAS)
+  tg: null,                              // { ano, lotes, ex }: dotação, créditos e execuções do exercício (Panorama e Execução)
   f: { unidade: '', beneficio: '', mesRef: '', busca: '' },
   pagina: 1,
   grupo: null,                           // grupo em associação (formulário)
@@ -48,39 +48,47 @@ async function prepararTelaAssistencia(id, pagina){
   return el;
 }
 
-/* ---------- Panorama ---------- */
-async function renderAssistPanorama(){
-  const el = await prepararTelaAssistencia('contentAssistPanorama', 'assistPanorama');
-  if(!el) return;
-  let ex = null;
-  if(AS.secao === 'execucao'){
-    const tok = AS.desenho;
-    try { ex = await execucaoDaAssistencia(EXERCICIO.ano, el); } catch(e){ el.innerHTML = estadoErro(traduzirErro(e)); return; }
-    if(tok !== AS.desenho || paginaAtual !== 'assistPanorama') return;
-  }
-  asEnderecoPanorama();
-  el.innerHTML = htmlAssistPanorama({ ano: AS.ano, lote: PG.lote, cfg: AS.cfg, secao: AS.secao, sub: AS.sub[AS.secao], ex, acoes: AS.cfg.acoes || ASSIST_ACOES_PADRAO,
-    p: AS.secao === 'beneficios' ? panoramaAssistencia(baseAssistencia(), AS.assoc, unidadeDoPagamento, AS.cfg.beneficios) : null });
-  if(ex) desenharAsExecucao(ex);
+/* ---------- Panorama e Execução (Tesouro Gerencial; não dependem dos pagamentos) ---------- */
+async function prepararTelaExecucao(id, pagina){
+  const el = document.getElementById(id);
+  if(!el || !podeVerPagina(pagina)) return null;
+  const tok = ++AS.desenho;
+  try {
+    if(!AS.cfg){ el.innerHTML = estadoCarregando('Carregando…'); AS.cfg = (await Repo.config.ler('assistencia').catch(() => null)) || { acoes: ASSIST_ACOES_PADRAO, beneficios: [] }; }
+    const ex = await execucaoDaAssistencia(EXERCICIO.ano, el);
+    if(tok !== AS.desenho || paginaAtual !== pagina) return null;
+    return { el, ex, acoes: AS.cfg.acoes || ASSIST_ACOES_PADRAO };
+  } catch(e){ el.innerHTML = estadoErro(traduzirErro(e)); return null; }
 }
+async function renderAssistPanorama(){
+  const t = await prepararTelaExecucao('contentAssistPanorama', 'assistPanorama');
+  if(!t) return;
+  t.el.innerHTML = htmlAssistPanorama({ ex: t.ex, acoes: t.acoes });
+  desenharAsPanorama(t.ex);
+}
+async function renderAssistExecucao(){
+  const t = await prepararTelaExecucao('contentAssistExecucao', 'assistExecucao');
+  if(!t) return;
+  asEnderecoExecucao();
+  t.el.innerHTML = htmlAssistExecucao({ ex: t.ex, acoes: t.acoes, aba: AS.abaEx });
+  desenharAsExecucao(t.ex, AS.abaEx);
+}
+function asAbaExecucao(a){ AS.abaEx = a; renderAssistExecucao(); }
 // formulário de associação: benefício ou "não é benefício" (esconde benefício e mês)
 function asTipoAssociacao(v){ const c = document.getElementById('asCamposBeneficio'); if(c) c.hidden = v === 'nao'; }
-function asSecao(s){ AS.secao = s; renderAssistPanorama(); }
-function asSubsecao(s){ AS.sub[AS.secao] = s; renderAssistPanorama(); }
-// a seção e a sub-aba ficam no endereço (#assistPanorama/execucao/unidade): dá para mandar o link já aberto
-function asEnderecoPanorama(){
-  const h = `#assistPanorama/${AS.secao}${AS.sub[AS.secao] ? '/' + AS.sub[AS.secao] : ''}`;
+// a aba fica no endereço (#assistExecucao/unidade): dá para mandar o link já aberto
+function asEnderecoExecucao(){
+  const h = `#assistExecucao/${AS.abaEx}`;
   if(location.hash !== h) history.replaceState(null, '', location.pathname + location.search + h);
 }
 function asAbrirPeloEndereco(){
-  const m = location.hash.match(/^#assistPanorama(?:\/(\w+))?(?:\/(\w+))?$/);
-  if(!m || !podeVerPagina('assistPanorama')) return false;
-  if(m[1] && AS_SECOES.some(x => x[0] === m[1])) AS.secao = m[1];
-  if(m[2] && (AS_SUB[AS.secao] || []).some(x => x[0] === m[2])) AS.sub[AS.secao] = m[2];
-  if(paginaAtual !== 'assistPanorama') switchPage('assistPanorama'); else renderAssistPanorama();
+  const m = location.hash.match(/^#assistExecucao(?:\/(\w+))?$/);
+  if(!m || !podeVerPagina('assistExecucao')) return false;
+  if(m[1] && AS_EXEC_ABAS.some(x => x[0] === m[1])) AS.abaEx = m[1];
+  if(paginaAtual !== 'assistExecucao') switchPage('assistExecucao'); else renderAssistExecucao();
   return true;
 }
-// seção Execução: dotação, créditos e execuções vigentes do exercício (Tesouro Gerencial), guardados enquanto nada muda
+// dotação, créditos e execuções vigentes do exercício (Tesouro Gerencial), guardados enquanto nada muda
 async function execucaoDaAssistencia(ano, el){
   if(!AS.tg || AS.tg.ano !== ano){
     el.innerHTML = estadoCarregando('Carregando a execução orçamentária…');
@@ -95,7 +103,7 @@ async function execucaoDaAssistencia(ano, el){
   return AS.tg.ex;
 }
 
-/* ---------- Pagamento de Benefícios ---------- */
+/* ---------- Benefícios ---------- */
 async function renderBeneficios(){
   const el = await prepararTelaAssistencia('contentBeneficios', 'beneficios');
   if(!el) return;

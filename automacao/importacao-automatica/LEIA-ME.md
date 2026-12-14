@@ -7,7 +7,7 @@ O script `Codigo.js` roda no **Google Apps Script** da conta institucional do GE
 
 - **Resumo financeiro das obras** (desde a 6.14): quando muda a importação das obras ou alguma importação de execuções do Tesouro Gerencial (inclusive as enviadas à mão), o script cruza os empenhos das obras com as execuções e grava um resumo só com esses empenhos. É o que o Panorama das Obras mostra como empenhado e pago, inclusive para o Leitor de Obras.
 
-- **Serviço de exportação com CPF completo** (desde a 6.20): o mesmo projeto, publicado como **aplicativo web**, atende os pedidos de exportação das telas Pagamentos (Financeiro) e Pagamento de Benefícios (arquivo do MEC). Ver a seção 5.
+- **Serviço de exportação com CPF completo** (desde a 6.20): o mesmo projeto, publicado como **aplicativo web**, atende os pedidos de exportação das telas Pagamentos (Financeiro) e Benefícios (arquivo do MEC). Ver a seção 5.
 
 Em cada acionamento roda uma coisa só: o Tesouro Gerencial tem a vez, depois as obras, depois o resumo financeiro.
 

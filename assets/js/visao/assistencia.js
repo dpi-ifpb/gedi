@@ -1,109 +1,135 @@
 /* ================= Assistência Estudantil — HTML ================= */
 const asFonte = (lote, cfg) => `<div class="aviso-box discreto"><span>Pagamentos a estudantes (CPF) nas ações ${escapeHtml((cfg.acoes || []).join(', '))}, até ${pgDia(lote.cobreAte)}</span></div>`;
+const asFonteTG = acoes => `<div class="aviso-box discreto"><span>Dotação atualizada, créditos e execuções do Tesouro Gerencial nas ações ${escapeHtml(acoes.join(', '))}</span></div>`;
 const nomeBeneficio = (cfg, c) => { const b = (cfg.beneficios || []).find(x => x.codigo === c); return b ? b.nome : ''; };
-
-/* ---------- Panorama ---------- */
-// Panorama em seções (abas no padrão das Demandas); cada seção diz o seu objetivo e cada indicador tem gráfico e tabela
-// segundo nível de cada seção (sub-abas): um indicador por vez; os cartões ficam acima e não mudam
-const AS_SUB = {
-  execucao: [['acumulado', 'Acumulado no ano'], ['unidade', 'Por unidade'], ['acao', 'Por ação'], ['natureza', 'Por natureza']],
-};
-const AS_SECOES = [
-  ['execucao', 'Execução orçamentária', 'Acompanhar quanto do crédito da assistência estudantil já foi empenhado, liquidado e pago — no IFPB, mês a mês e por unidade — para antecipar sobra ou falta de recurso.'],
-  ['beneficios', 'Benefícios', 'Mostrar quem a assistência alcança: estudantes atendidos, parcelas pagas, valor médio, por mês, benefício e unidade.'],
-  ['regularidade', 'Regularidade', 'Verificar se os benefícios são pagos no prazo e onde há atrasos e pendências.'],
-];
-function htmlAssistPanorama(vm){
-  const sec = AS_SECOES.find(x => x[0] === vm.secao) || AS_SECOES[0];
-  const abas = `<div class="seg as-secoes" role="tablist" aria-label="Seções do panorama">${AS_SECOES.map(([id, rot]) =>
-    `<button type="button" role="tab" class="seg-b ${vm.secao === id ? 'ativa' : ''}" aria-selected="${vm.secao === id}" onclick="asSecao('${id}')">${rot}</button>`).join('')}</div>`;
-  const objetivo = `<div class="aviso-box discreto as-objetivo"><span>Objetivo da seção: ${escapeHtml(sec[2])}</span></div>`;
-  const corpo = vm.secao === 'execucao' ? htmlAsExecucao(vm.ex, vm.acoes, vm.sub)
-    : vm.secao === 'beneficios' ? htmlAsBeneficiosResumo(vm.p, vm.cfg)
-    : `<div class="aviso-box"><span>Em construção. Para medir o prazo, falta definir a regra (por exemplo, até o dia 10 do mês seguinte ao de referência); os indicadores usarão os pagamentos já associados, que têm mês de referência.</span></div>`;
-  return `${asFonte(vm.lote, vm.cfg)}${abas}${objetivo}${corpo}`;
-}
 const fmtP = v => `${(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
-function htmlAsExecucao(e, acoes, sub){
-  sub = sub || 'acumulado';
-  if(!e) return `<div class="aviso-box"><span>Sem dotação, créditos ou execuções importados do Tesouro Gerencial para este exercício.</span></div>`;
+const asSemExecucao = `<div class="aviso-box"><span>Sem dotação, créditos ou execuções importados do Tesouro Gerencial para este exercício.</span></div>`;
+
+/* ---------- Panorama: só o que tem prioridade de visualização (v6.24) ----------
+ * Cartões, composição do crédito por estágio (por ação) e execução acumulada no ano. O detalhe fica na tela Execução. */
+function htmlAsKpis(e, acoes){
   const kpi = (rot, v, sub) => `<div class="kpi-card"><div class="kpi-label">${rot}</div><div class="kpi-value">${igValor(v)}</div><div class="kpi-sub">${sub}</div></div>`;
-  const nomeMesC = m => nomeMes(m);
-  return `
-    <div class="kpi-row">
+  return `<div class="kpi-row">
       ${kpi('Crédito', e.credito, `dotação atualizada · ações ${escapeHtml(acoes.join(', '))}`)}
       ${kpi('Empenhado', e.empenhado, `${fmtP(e.pctEmpenhado)} do crédito · saldo ${igValor(e.saldo)}`)}
       ${kpi('Liquidado', e.liquidado, `${fmtP(e.pctLiquidado)} do empenhado`)}
       ${kpi('Pago', e.pago, `${fmtP(e.pctPago)} do liquidado`)}
-    </div>
-    ${htmlSubabas(AS_SUB.execucao, sub, 'asSubsecao', 'Indicadores da execução')}
-    ${sub === 'acumulado' ? htmlIndicador({ id: 'asExMes', titulo: 'Execução acumulada no ano', descricao: 'Crédito, empenhado, liquidado e pago somados mês a mês. A distância entre a linha do crédito e a do empenhado é o que ainda pode ser empenhado.',
-      tabela: `<table><thead><tr><th>Mês</th><th class="num">Crédito</th><th class="num">Empenhado</th><th class="num">Liquidado</th><th class="num">Pago</th><th class="num">Pago no mês</th></tr></thead>
-        <tbody>${e.meses.map(m => `<tr><td>${nomeMesC(m.mes)}</td><td class="num">${igValor(m.credito)}</td><td class="num">${igValor(m.empenhado)}</td><td class="num">${igValor(m.liquidado)}</td><td class="num">${igValor(m.pago)}</td><td class="num">${igValor(m.noMes.pago)}</td></tr>`).join('')}</tbody></table>` }) : ''}
-    ${sub === 'unidade' ? htmlIndicador({ id: 'asExUni', titulo: 'Execução por unidade', descricao: 'Crédito, empenhado e pago de cada unidade que recebe crédito. Na Reitoria, o crédito é a dotação menos o que ela descentralizou, e a execução inclui as unidades que ela executa (ex.: campus avançado sem UG própria), detalhadas na tabela.',
-      altura: Math.max(260, 34 * e.unidades.length + 80),
-      tabela: `<table><thead><tr><th>Unidade</th><th class="num">Crédito</th><th class="num">Empenhado</th><th class="num">% do crédito</th><th class="num">Liquidado</th><th class="num">Pago</th><th class="num">% pago</th></tr></thead>
-        <tbody>${e.unidades.map(u => `<tr><td>${escapeHtml(nomeUnidade(u.unidade) || 'Sem unidade')}${u.sub.length ? ' (e unidades executadas por ela)' : ''}</td><td class="num">${igValor(u.credito)}</td><td class="num">${igValor(u.empenhado)}</td><td class="num">${u.credito > 0.005 ? fmtP(u.pctEmpenhado) : '—'}</td><td class="num">${igValor(u.liquidado)}</td><td class="num">${igValor(u.pago)}</td><td class="num">${u.credito > 0.005 ? fmtP(u.pctPago) : '—'}</td></tr>`
-          + u.sub.map(s => `<tr class="linha-sub"><td>${escapeHtml(nomeUnidade(s.unidade) || 'Sem unidade')}</td><td class="num"></td><td class="num">${igValor(s.empenhado)}</td><td class="num"></td><td class="num">${igValor(s.liquidado)}</td><td class="num">${igValor(s.pago)}</td><td class="num"></td></tr>`).join('')).join('')}</tbody></table>` }) : ''}
-    ${sub === 'acao' ? htmlIndicador({ id: 'asExAcao', titulo: 'Composição do crédito por ação', descricao: 'Em cada ação: o que já foi pago, o liquidado a pagar, o empenhado a liquidar e o saldo ainda não empenhado.',
-      altura: Math.max(200, 60 * e.acoes.length + 80),
-      tabela: `<table><thead><tr><th>Ação</th><th class="num">Crédito</th><th class="num">Pago</th><th class="num">Liquidado a pagar</th><th class="num">Empenhado a liquidar</th><th class="num">Saldo a empenhar</th></tr></thead>
-        <tbody>${e.acoes.map(a => `<tr><td>${escapeHtml(a.acao)}${a.nome ? ` · ${escapeHtml(a.nome)}` : ''}</td><td class="num">${igValor(a.credito)}</td><td class="num">${igValor(a.pago)}</td><td class="num">${igValor(a.liquidado - a.pago)}</td><td class="num">${igValor(a.empenhado - a.liquidado)}</td><td class="num">${igValor(a.credito - a.empenhado)}</td></tr>`).join('')}</tbody></table>` }) : ''}
-    ${sub === 'natureza' ? htmlIndicador({ id: 'asExNat', titulo: 'Empenho por natureza da despesa', descricao: 'Em que o crédito da assistência está sendo gasto: auxílio financeiro direto aos estudantes, serviços, material etc.',
-      altura: Math.max(220, 34 * Math.min(e.naturezas.length, 10) + 80),
-      tabela: `<table><thead><tr><th>Natureza</th><th class="num">Empenhado</th><th class="num">% do empenhado</th><th class="num">Liquidado</th><th class="num">Pago</th></tr></thead>
-        <tbody>${e.naturezas.map(n => `<tr><td>${escapeHtml(n.natureza)}${n.nome ? ` · ${escapeHtml(n.nome)}` : ''}</td><td class="num">${igValor(n.empenhado)}</td><td class="num">${fmtP(e.empenhado ? n.empenhado / e.empenhado * 100 : 0)}</td><td class="num">${igValor(n.liquidado)}</td><td class="num">${igValor(n.pago)}</td></tr>`).join('')}</tbody></table>` }) : ''}`;
+    </div>`;
 }
-// gráficos da seção Execução (depois de a tela estar na página)
-function desenharAsExecucao(e){
-  if(!e) return;
-  const cor = { credito: corGrafico(6, '#F2BB13'), empenhado: corGrafico(3, '#442F73'), liquidado: corGrafico(5, '#A56DA6'), pago: corGrafico(1, '#203732'), saldo: corGrafico(8, '#F2C2DC') };
-  const rotulos = { credito: 'Crédito', empenhado: 'Empenhado', liquidado: 'Liquidado', pago: 'Pago' };
-  const tipR = c => `${c.dataset.label}: ${fmtBRL(c.parsed.y !== undefined && c.chart.config.options.indexAxis !== 'y' ? c.parsed.y : c.parsed.x)}`;
-  novoGrafico('asExMes', { type: 'line',
-    data: { labels: e.meses.map(m => nomeMes(m.mes).slice(0, 3)), datasets: ['credito', 'empenhado', 'liquidado', 'pago'].map(k => ({ label: rotulos[k], data: e.meses.map(m => m[k]), borderColor: cor[k], backgroundColor: cor[k], tension: .2, pointRadius: 3, borderDash: k === 'credito' ? [6, 4] : [] })) },
-    options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: tipR } } }, scales: { y: { beginAtZero: true, ticks: { callback: eixoMilhoes } } } } });
-  novoGrafico('asExUni', { type: 'bar',
-    data: { labels: e.unidades.map(u => (nomeUnidade(u.unidade) || 'Sem unidade') + (u.sub.length ? ' +' + (u.sub.length - (u.sub.some(x => x.unidade === u.unidade) ? 1 : 0)) : '')), datasets: [['credito', 'Crédito', cor.credito], ['empenhado', 'Empenhado', cor.empenhado], ['pago', 'Pago', cor.pago]]
-      .map(([k, rot, c]) => ({ label: rot, data: e.unidades.map(u => Math.round(u[k])), backgroundColor: c, borderRadius: 3, barPercentage: .85, categoryPercentage: .8 })) },
-    options: { indexAxis: 'y', plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => { const u = e.unidades[c.dataIndex];
-      return `${c.dataset.label}: ${fmtBRL(c.parsed.x)}${c.datasetIndex && u.credito > 0.005 ? ` (${fmtP(c.parsed.x / u.credito * 100)} do crédito)` : ''}`; },
-      afterBody: it => { const u = e.unidades[it[0].dataIndex]; return u.sub.length ? ['', 'Executado por unidade:', ...u.sub.map(x => `${nomeUnidade(x.unidade) || 'Sem unidade'}: empenhado ${fmtBRL(x.empenhado)} · pago ${fmtBRL(x.pago)}`)] : []; } } } }, scales: { x: { beginAtZero: true, ticks: { callback: eixoMilhoes } } } } });
-  novoGrafico('asExAcao', { type: 'bar',
-    data: { labels: e.acoes.map(a => a.acao), datasets: [
-      { label: 'Pago', data: e.acoes.map(a => a.pago), backgroundColor: cor.pago },
-      { label: 'Liquidado a pagar', data: e.acoes.map(a => a.liquidado - a.pago), backgroundColor: cor.liquidado },
-      { label: 'Empenhado a liquidar', data: e.acoes.map(a => a.empenhado - a.liquidado), backgroundColor: cor.empenhado },
-      { label: 'Saldo a empenhar', data: e.acoes.map(a => Math.max(0, a.credito - a.empenhado)), backgroundColor: cor.saldo } ] },
-    options: { indexAxis: 'y', plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmtBRL(c.parsed.x)}` } } }, scales: { x: { stacked: true, ticks: { callback: eixoMilhoes } }, y: { stacked: true } } } });
-  const nats = e.naturezas.slice(0, 10);
-  novoGrafico('asExNat', { type: 'bar',
-    data: { labels: nats.map(n => `${n.natureza} · ${(n.nome || '').slice(0, 38)}`), datasets: [{ label: 'Empenhado', data: nats.map(n => n.empenhado), backgroundColor: cor.empenhado, borderRadius: 3 }, { label: 'Pago', data: nats.map(n => n.pago), backgroundColor: cor.pago, borderRadius: 3 }] },
-    options: { indexAxis: 'y', plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmtBRL(c.parsed.x)}` } } }, scales: { x: { beginAtZero: true, ticks: { callback: eixoMilhoes } } } } });
+// estágios do crédito: pago, liquidado não pago, empenhado não liquidado, não empenhado
+const AS_ESTAGIOS = [['pago', 'Pago'], ['liquidado', 'Liquidado não pago'], ['empenhado', 'Empenhado não liquidado'], ['saldo', 'Não empenhado']];
+function asEstagios(x){
+  const v = { pago: x.pago, liquidado: x.liquidado - x.pago, empenhado: x.empenhado - x.liquidado, saldo: Math.max(0, x.credito - x.empenhado) };
+  const base = Math.max(x.credito, x.empenhado) || 1;
+  return AS_ESTAGIOS.map(([k, rot]) => ({ k, rot, valor: Math.max(0, v[k]), pct: Math.max(0, v[k]) / base * 100 }));
 }
-// seção Benefícios (provisória: o resumo de antes, até a próxima etapa)
-function htmlAsBeneficiosResumo(p, cfg){
-  return `
-    <div class="kpi-row">
-      <div class="kpi-card"><div class="kpi-label">Valor pago</div><div class="kpi-value">${igValor(p.total)}</div><div class="kpi-sub">${igNum(p.pagamentos)} ordens bancárias</div></div>
-      <div class="kpi-card"><div class="kpi-label">Estudantes atendidos</div><div class="kpi-value">${igNum(p.estudantes)}</div><div class="kpi-sub">média de ${igValor(p.estudantes ? p.total / p.estudantes : 0)} por estudante</div></div>
-      <div class="kpi-card"><div class="kpi-label">Associado a benefício</div><div class="kpi-value">${fmtPct(p.assocPct)}</div><div class="kpi-sub">${igNum(p.pendentes)} pagamento(s) a associar</div></div>
-    </div>
-    <div class="pg-resumos">
-      <div><h3 class="ig-h3">Por unidade</h3><div class="panel"><div class="tabela-wrap"><table>
-        <thead><tr><th>Unidade</th><th class="num">Estudantes</th><th class="num">Valor</th><th class="num">Associado</th></tr></thead>
-        <tbody>${p.porUnidade.map(x => `<tr><td>${escapeHtml(nomeUnidade(x.unidade) || 'Sem unidade')}</td><td class="num">${igNum(x.estudantes)}</td><td class="num">${igValor(x.valor)}</td><td class="num">${fmtPct(x.assocPct)}</td></tr>`).join('')}</tbody></table></div></div></div>
-      <div><h3 class="ig-h3">Por mês do pagamento</h3><div class="panel"><div class="tabela-wrap"><table>
-        <thead><tr><th>Mês</th><th class="num">Estudantes</th><th class="num">Valor</th><th class="num">Média</th></tr></thead>
-        <tbody>${p.porMes.map(x => `<tr><td>${nomeMes(x.mes)}</td><td class="num">${igNum(x.estudantes)}</td><td class="num">${igValor(x.valor)}</td><td class="num">${igValor(x.media)}</td></tr>`).join('')}</tbody></table></div></div></div>
-    </div>
-    <h3 class="ig-h3">Por benefício</h3>
-    <div class="panel"><div class="tabela-wrap"><table>
-      <thead><tr><th>Programa</th><th>Código</th><th>Benefício</th><th class="num">Estudantes</th><th class="num">Valor</th></tr></thead>
-      <tbody>${p.porBeneficio.map(x => `<tr><td>${escapeHtml(x.beneficio ? programaDoBeneficio({ codigo: x.beneficio, programa: ((cfg.beneficios || []).find(b => b.codigo === x.beneficio) || {}).programa }) : '—')}</td><td>${escapeHtml(x.beneficio || '—')}</td><td>${escapeHtml(x.nome)}</td><td class="num">${igNum(x.estudantes)}</td><td class="num">${igValor(x.valor)}</td></tr>`).join('')}</tbody></table></div></div>`;
+function htmlAsComposicao(e){
+  const linhas = [{ rot: 'Total da assistência', credito: e.credito, x: e }, ...e.acoes.filter(a => a.credito > 0.005 || a.empenhado > 0.005)
+    .map(a => ({ rot: `${a.acao}${a.nome ? ' · ' + capitalizarNome(a.nome) : ''}`, credito: a.credito, x: a }))];
+  const barra = l => `<div class="comp-linha">
+      <div class="comp-rot"><span>${escapeHtml(l.rot)}</span><b>${igValor(l.credito)}</b></div>
+      <div class="comp-barra" role="img" aria-label="${escapeAttr(asEstagios(l.x).map(s => `${s.rot}: ${fmtP(s.pct)}`).join('; '))}">${asEstagios(l.x).filter(s => s.pct >= 0.05).map(s =>
+        `<span class="comp-${s.k}" style="flex-basis:${s.pct.toFixed(2)}%" title="${escapeAttr(`${s.rot}: ${fmtBRL(s.valor)} (${fmtP(s.pct)})`)}">${s.pct >= 6 ? Math.round(s.pct) + '%' : ''}</span>`).join('')}</div>
+    </div>`;
+  return `<div class="comp">${linhas.map(barra).join('')}
+    <ul class="comp-legenda">${AS_ESTAGIOS.map(([k, rot]) => `<li><i class="comp-${k}"></i>${rot}</li>`).join('')}</ul></div>`;
+}
+function htmlAssistPanorama(vm){
+  if(!vm.ex) return `${asFonteTG(vm.acoes)}${asSemExecucao}`;
+  const e = vm.ex;
+  return `${asFonteTG(vm.acoes)}${htmlAsKpis(e, vm.acoes)}
+    ${htmlIndicador({ id: 'asComp', titulo: 'Composição do crédito por estágio de execução', descricao: 'Quanto do crédito de cada ação já foi pago, está liquidado e não pago, empenhado e não liquidado, ou ainda não foi empenhado.',
+      grafico: htmlAsComposicao(e),
+      tabela: `<table><thead><tr><th>Ação</th><th class="num">Crédito</th>${AS_ESTAGIOS.map(([, r]) => `<th class="num">${r}</th>`).join('')}</tr></thead>
+        <tbody>${[{ rot: 'Total da assistência', x: e }, ...e.acoes.map(a => ({ rot: `${a.acao}${a.nome ? ' · ' + capitalizarNome(a.nome) : ''}`, x: a }))].map(l =>
+          `<tr><td>${escapeHtml(l.rot)}</td><td class="num">${igValor(l.x.credito)}</td>${asEstagios(l.x).map(s => `<td class="num">${igValor(s.valor)}<span class="comp-pct">${fmtP(s.pct)}</span></td>`).join('')}</tr>`).join('')}</tbody></table>` })}
+    ${htmlAsIndAcumulado(e)}`;
+}
+function htmlAsIndAcumulado(e){
+  return htmlIndicador({ id: 'asExMes', titulo: 'Execução acumulada no ano', descricao: 'Crédito, empenhado, liquidado e pago somados mês a mês. A distância entre o crédito e o empenhado é o que ainda pode ser empenhado.', altura: 340,
+    tabela: `<table><thead><tr><th>Mês</th><th class="num">Crédito</th><th class="num">Empenhado</th><th class="num">Liquidado</th><th class="num">Pago</th><th class="num">Pago no mês</th></tr></thead>
+      <tbody>${e.meses.map(m => `<tr><td>${nomeMes(m.mes)}</td><td class="num">${igValor(m.credito)}</td><td class="num">${igValor(m.empenhado)}</td><td class="num">${igValor(m.liquidado)}</td><td class="num">${igValor(m.pago)}</td><td class="num">${igValor(m.noMes.pago)}</td></tr>`).join('')}</tbody></table>` });
 }
 
-/* ---------- Pagamento de Benefícios ---------- */
+/* ---------- Execução: tela própria, quatro abas no seletor (um nível só) ---------- */
+const AS_EXEC_ABAS = [['acumulado', 'Acumulado no ano'], ['unidade', 'Por unidade'], ['acao', 'Por ação'], ['natureza', 'Por natureza']];
+function htmlAssistExecucao(vm){
+  const e = vm.ex, aba = vm.aba;
+  const abas = `<div class="seg as-secoes" role="tablist" aria-label="Indicadores da execução">${AS_EXEC_ABAS.map(([id, rot]) =>
+    `<button type="button" role="tab" class="seg-b ${aba === id ? 'ativa' : ''}" aria-selected="${aba === id}" onclick="asAbaExecucao('${id}')">${rot}</button>`).join('')}</div>`;
+  if(!e) return `${asFonteTG(vm.acoes)}${abas}${asSemExecucao}`;
+  const corpo = aba === 'acumulado' ? htmlAsIndAcumulado(e)
+    : aba === 'unidade' ? htmlIndicador({ id: 'asExUni', titulo: 'Execução por unidade', descricao: 'Crédito, empenhado e pago de cada unidade que recebe crédito. Na Reitoria, o crédito é a dotação menos o que ela descentralizou, e a execução inclui as unidades que ela executa (ex.: campus avançado sem UG própria), detalhadas na tabela.',
+      altura: Math.max(260, 40 * e.unidades.length + 80),
+      tabela: `<table><thead><tr><th>Unidade</th><th class="num">Crédito</th><th class="num">Empenhado</th><th class="num">% do crédito</th><th class="num">Liquidado</th><th class="num">Pago</th><th class="num">% pago</th></tr></thead>
+        <tbody>${e.unidades.map(u => `<tr><td>${escapeHtml(nomeUnidade(u.unidade) || 'Sem unidade')}${u.sub.length ? ' (e unidades executadas por ela)' : ''}</td><td class="num">${igValor(u.credito)}</td><td class="num">${igValor(u.empenhado)}</td><td class="num">${u.credito > 0.005 ? fmtP(u.pctEmpenhado) : '—'}</td><td class="num">${igValor(u.liquidado)}</td><td class="num">${igValor(u.pago)}</td><td class="num">${u.credito > 0.005 ? fmtP(u.pctPago) : '—'}</td></tr>`
+          + u.sub.map(s => `<tr class="linha-sub"><td>${escapeHtml(nomeUnidade(s.unidade) || 'Sem unidade')}</td><td class="num"></td><td class="num">${igValor(s.empenhado)}</td><td class="num"></td><td class="num">${igValor(s.liquidado)}</td><td class="num">${igValor(s.pago)}</td><td class="num"></td></tr>`).join('')).join('')}</tbody></table>` })
+    : aba === 'acao' ? htmlIndicador({ id: 'asExAcao', titulo: 'Execução por ação, em reais', descricao: 'Em cada ação, os mesmos estágios da composição do Panorama, em valores: pago, liquidado não pago, empenhado não liquidado e não empenhado.',
+      altura: Math.max(200, 64 * e.acoes.length + 80),
+      tabela: `<table><thead><tr><th>Ação</th><th class="num">Crédito</th>${AS_ESTAGIOS.map(([, r]) => `<th class="num">${r}</th>`).join('')}</tr></thead>
+        <tbody>${e.acoes.map(a => `<tr><td>${escapeHtml(a.acao)}${a.nome ? ` · ${escapeHtml(capitalizarNome(a.nome))}` : ''}</td><td class="num">${igValor(a.credito)}</td>${asEstagios(a).map(s => `<td class="num">${igValor(s.valor)}</td>`).join('')}</tr>`).join('')}</tbody></table>` })
+    : htmlIndicador({ id: 'asExNat', titulo: 'Empenho por natureza da despesa', descricao: 'Em que o crédito da assistência está sendo gasto: auxílio financeiro direto aos estudantes, serviços, material etc.',
+      altura: Math.max(220, 40 * Math.min(e.naturezas.length, 10) + 80),
+      tabela: `<table><thead><tr><th>Natureza</th><th class="num">Empenhado</th><th class="num">% do empenhado</th><th class="num">Liquidado</th><th class="num">Pago</th></tr></thead>
+        <tbody>${e.naturezas.map(n => `<tr><td>${escapeHtml(n.natureza)}${n.nome ? ` · ${escapeHtml(capitalizarNome(n.nome))}` : ''}</td><td class="num">${igValor(n.empenhado)}</td><td class="num">${fmtP(e.empenhado ? n.empenhado / e.empenhado * 100 : 0)}</td><td class="num">${igValor(n.liquidado)}</td><td class="num">${igValor(n.pago)}</td></tr>`).join('')}</tbody></table>` });
+  return `${asFonteTG(vm.acoes)}${abas}${corpo}`;
+}
+
+/* ---------- gráficos (depois de a tela estar na página) ----------
+ * Estilo arredondado: pontos com contorno branco, barras com cantos de 6px, grade tracejada clara, legenda em círculos.
+ * Cores dos estágios em base.css (--ex-* para as linhas, --cp-* para a composição). */
+function asCores(){
+  const v = (n, p) => (getComputedStyle(document.documentElement).getPropertyValue(n) || p).trim();
+  return { credito: v('--ex-credito', '#6E9CF0'), empenhado: v('--ex-empenhado', '#7FC487'), liquidado: v('--ex-liquidado', '#E18C5C'), pago: v('--ex-pago', '#F1CF66'),
+    cp: { pago: v('--cp-pago', '#4DA157'), liquidado: v('--cp-liquidado', '#CB7C2F'), empenhado: v('--cp-empenhado', '#3D63E0'), saldo: v('--cp-saldo', '#98A4B6') } };
+}
+const asReais = v => 'R$ ' + eixoMilhoes(v);
+function asOpcoesRedondas(horizontal){
+  const eixoValor = { beginAtZero: true, border: { display: false, dash: [4, 4] }, grid: { color: '#E9E6EA' }, ticks: { callback: asReais, color: '#6B5F69', padding: 8 } };
+  const eixoCat = { border: { display: false }, grid: { display: false }, ticks: { color: '#3D3340', padding: 6 } };
+  return { indexAxis: horizontal ? 'y' : 'x', layout: { padding: { top: 8 } },
+    plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 9, boxHeight: 9, padding: 20, color: '#3D3340', font: { size: 13.5 } } },
+      tooltip: { usePointStyle: true, cornerRadius: 10, padding: 12, boxPadding: 4, callbacks: { label: c => `${c.dataset.label}: ${fmtBRL(horizontal ? c.parsed.x : c.parsed.y)}` } } },
+    scales: horizontal ? { x: eixoValor, y: eixoCat } : { x: eixoCat, y: eixoValor } };
+}
+function desenharAsAcumulado(e){
+  const cor = asCores(), rot = { credito: 'Crédito', empenhado: 'Empenhado', liquidado: 'Liquidado', pago: 'Pago' };
+  const op = asOpcoesRedondas(false); op.interaction = { mode: 'index', intersect: false };
+  novoGrafico('asExMes', { type: 'line',
+    data: { labels: e.meses.map(m => nomeMes(m.mes).slice(0, 3)), datasets: ['credito', 'empenhado', 'liquidado', 'pago'].map(k => ({ label: rot[k], data: e.meses.map(m => m[k]),
+      borderColor: cor[k], backgroundColor: cor[k], borderWidth: 2.5, tension: 0, borderCapStyle: 'round', borderJoinStyle: 'round',
+      pointRadius: 4.5, pointHoverRadius: 6.5, pointBackgroundColor: cor[k], pointBorderColor: '#FFFFFF', pointBorderWidth: 1.5 })) },
+    options: op });
+}
+function desenharAsPanorama(e){ if(e) desenharAsAcumulado(e); }
+function desenharAsExecucao(e, aba){
+  if(!e) return;
+  const cor = asCores();
+  if(aba === 'acumulado') return desenharAsAcumulado(e);
+  if(aba === 'unidade'){
+    const op = asOpcoesRedondas(true);
+    op.plugins.tooltip.callbacks = { label: c => { const u = e.unidades[c.dataIndex];
+      return `${c.dataset.label}: ${fmtBRL(c.parsed.x)}${c.datasetIndex && u.credito > 0.005 ? ` (${fmtP(c.parsed.x / u.credito * 100)} do crédito)` : ''}`; },
+      afterBody: it => { const u = e.unidades[it[0].dataIndex]; return u.sub.length ? ['', 'Executado por unidade:', ...u.sub.map(x => `${nomeUnidade(x.unidade) || 'Sem unidade'}: empenhado ${fmtBRL(x.empenhado)} · pago ${fmtBRL(x.pago)}`)] : []; } };
+    return novoGrafico('asExUni', { type: 'bar',
+      data: { labels: e.unidades.map(u => (nomeUnidade(u.unidade) || 'Sem unidade') + (u.sub.length ? ' +' + (u.sub.length - (u.sub.some(x => x.unidade === u.unidade) ? 1 : 0)) : '')),
+        datasets: [['credito', 'Crédito'], ['empenhado', 'Empenhado'], ['pago', 'Pago']].map(([k, rot]) => ({ label: rot, data: e.unidades.map(u => Math.round(u[k])), backgroundColor: cor[k], borderRadius: 6, barPercentage: .9, categoryPercentage: .78 })) },
+      options: op });
+  }
+  if(aba === 'acao'){
+    const op = asOpcoesRedondas(true); op.scales.x.stacked = true; op.scales.y.stacked = true;
+    return novoGrafico('asExAcao', { type: 'bar',
+      data: { labels: e.acoes.map(a => a.acao), datasets: AS_ESTAGIOS.map(([k, rot]) => ({ label: rot, data: e.acoes.map(a => asEstagios(a).find(s => s.k === k).valor),
+        backgroundColor: cor.cp[k], borderRadius: 8, borderSkipped: false, borderColor: '#FFFFFF', borderWidth: 1.5, barPercentage: .7 })) },
+      options: op });
+  }
+  const nats = e.naturezas.slice(0, 10);
+  return novoGrafico('asExNat', { type: 'bar',
+    data: { labels: nats.map(n => `${n.natureza} · ${capitalizarNome(n.nome || '').slice(0, 38)}`), datasets: [['empenhado', 'Empenhado'], ['pago', 'Pago']].map(([k, rot]) => ({ label: rot, data: nats.map(n => n[k]), backgroundColor: cor[k], borderRadius: 6, barPercentage: .9, categoryPercentage: .78 })) },
+    options: asOpcoesRedondas(true) });
+}
+
+/* ---------- Benefícios ---------- */
 function htmlBeneficios(vm){
   const { f, cfg } = vm;
   // seletor no padrão da tela de Demandas: Pagamentos (os já associados a um benefício) e A associar, com a contagem de cada um

@@ -106,7 +106,7 @@ const FAQ_SECOES = [
     { p: 'Por que o CPF aparece mascarado?',
       r: 'O CPF de pessoas (estudantes, por exemplo) aparece como ***.456.789-**, como no Portal da Transparência. O CPF completo fica numa área que nenhum navegador lê; só a <b>exportação</b> o traz, para quem tem a permissão <b>Exportação de pagamentos</b> (Financeiro) ou <b>Exportação para o MEC</b> (Assistência Estudantil), depois de confirmar um código de 6 dígitos enviado ao próprio e-mail. Cada exportação fica registrada.' },
     { p: 'Como associo os pagamentos aos benefícios?',
-      r: 'Em <b>Assistência Estudantil → Pagamento de Benefícios</b>, aba <b>A associar</b>: as ordens bancárias sem benefício aparecem agrupadas pela observação. Em <b>Associar</b>, escolha o benefício e o mês de referência (o GEDI sugere o mês quando a observação traz "REF. SET/2026"), desmarque o que não for do grupo e confirme. Os benefícios (códigos do MEC) e as ações da assistência ficam em <b>Administração → Configurações</b>.' },
+      r: 'Em <b>Assistência Estudantil → Benefícios</b>, aba <b>A associar</b>: as ordens bancárias sem benefício aparecem agrupadas pela observação. Em <b>Associar</b>, escolha o benefício e o mês de referência (o GEDI sugere o mês quando a observação traz "REF. SET/2026"), desmarque o que não for do grupo e confirme. Os benefícios (códigos do MEC) e as ações da assistência ficam em <b>Administração → Configurações</b>.' },
     { p: 'De onde virão os dados do Tesouro Gerencial?',
       r: 'Da tela <b>Integrações → Tesouro Gerencial</b>: dotações, créditos (notas de crédito) e execução (empenhos, liquidações e pagamentos). O <b>Panorama</b> reúne tudo por ação e por unidade.' },
     { p: 'O que muda com a “Origem do crédito” no Panorama?',

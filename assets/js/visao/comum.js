@@ -134,13 +134,13 @@ function htmlTreemap(itens, opcoes){
  * Cada indicador traz os dois: o gráfico (um <canvas> que a tela desenha depois) e a tabela com os mesmos números.
  * A escolha vale enquanto a pessoa estiver na tela (VIS_IND). */
 const VIS_IND = {};
-function htmlIndicador({ id, titulo, descricao, tabela, altura }){
+function htmlIndicador({ id, titulo, descricao, tabela, altura, grafico }){   // grafico: HTML pronto no lugar do canvas
   const modo = VIS_IND[id] || 'grafico';
   const bt = (m, rot) => `<button type="button" role="tab" class="${modo === m ? 'on' : ''}" aria-selected="${modo === m}" onclick="visIndicador('${id}', '${m}')">${rot}</button>`;
   return `<section class="ind" id="ind-${id}">
     <div class="ind-cab"><div class="ind-tit"><h3 class="ig-h3">${titulo}</h3>${descricao ? `<p class="ind-desc">${descricao}</p>` : ''}</div>
       <div class="ind-vis" role="tablist" aria-label="Forma de ver">${bt('grafico', 'Gráfico')}${bt('tabela', 'Tabela')}</div></div>
-    <div class="ind-grafico"${modo === 'tabela' ? ' hidden' : ''}><div class="ind-canvas" style="height:${altura || 300}px"><canvas id="cv-${id}"></canvas></div></div>
+    <div class="ind-grafico"${modo === 'tabela' ? ' hidden' : ''}>${grafico || `<div class="ind-canvas" style="height:${altura || 300}px"><canvas id="cv-${id}"></canvas></div>`}</div>
     <div class="ind-tabela"${modo === 'grafico' ? ' hidden' : ''}><div class="panel"><div class="tabela-wrap">${tabela}</div></div></div>
   </section>`;
 }
