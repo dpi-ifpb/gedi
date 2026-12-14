@@ -1,7 +1,7 @@
-# Atualização v6.24.0 · Panorama e Execução da assistência, Benefícios, "Não é benefício" e caixas de conteúdo (14/12/2026)
+# Atualização v6.24.0 · Panorama da assistência em painel único, Benefícios, "Não é benefício" e caixas de conteúdo (14/12/2026)
 
 ## 1 · Firebase (regras)
-Publique o `firebase/firestore.rules` novo. O gestor da assistência passa a ler dotação, créditos e execuções (Panorama e Execução da assistência usam esses relatórios).
+Publique o `firebase/firestore.rules` novo. O gestor da assistência passa a ler dotação, créditos e execuções (o Panorama da assistência usa esses relatórios).
 
 ## 2 · Apps Script
 Cole o `automacao/importacao-automatica/Codigo.js` novo e salve; em **Implantar → Gerenciar implantações → Editar → Versão: Nova versão → Implantar** (o endereço `/exec` não muda). A exportação passa a deixar de fora os pagamentos marcados como "Não é benefício".
@@ -11,8 +11,8 @@ Faça o merge do pull request.
 
 ## O que mudou
 - **Layout de todo o GEDI:** a área principal ficou **branca**; o bege passou a ser o fundo das **caixas de conteúdo**, sem borda. Os títulos continuam como antes, e o conteúdo de cada título de nível 2 ou 3 fica numa caixa logo abaixo dele (montada sozinha em todas as telas). Notas ao pé ficam fora.
-- **Assistência Estudantil → Panorama:** só o essencial — cartões de crédito, empenhado, liquidado e pago; **composição do crédito por estágio de execução** (uma barra por ação e no total); **execução acumulada no ano**. Gráficos no estilo arredondado, com as novas cores dos estágios; cada indicador com **Gráfico** e **Tabela**.
-- **Assistência Estudantil → Execução** (tela nova): abas **Acumulado no ano · Por unidade · Por ação · Por natureza**. Por unidade, a Reitoria traz junto a execução das unidades que ela executa (Cabedelo Centro, Pedras de Fogo, Areia, João Pessoa Zona Sul, Soledade). A aba fica no endereço (`#assistExecucao/unidade`).
+- **Assistência Estudantil → Panorama:** virou um painel único de blocos, só com gráficos: execução do crédito (medidor com o % empenhado), composição por ação, pago do crédito, execução acumulada no ano, unidades (% do crédito pago, nas cores da escala de faixas), em que se gasta, estudantes atendidos, associado a benefício, pago a estudantes por mês e benefícios. Funciona também no celular (blocos em uma coluna).
+- A tela **Execução** da assistência, que chegou a ser proposta, não entra: o Panorama traz tudo.
 - **Pagamento de Benefícios** passou a se chamar **Benefícios**.
 - **Não é benefício:** no formulário de associação, "Estes pagamentos são: Benefício estudantil | Não é benefício". Os marcados saem de "A associar", dos indicadores e da exportação; para conferir ou desfazer, aba Pagamentos, filtro Benefício → Não é benefício.
 

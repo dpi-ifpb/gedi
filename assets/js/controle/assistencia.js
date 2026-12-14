@@ -1,6 +1,6 @@
 /* ================= Assistência Estudantil — estado e eventos =================
- * Telas: Assistência Estudantil → Panorama (assistPanorama), Execução (assistExecucao) e Benefícios (beneficios).
- * Panorama e Execução leem a dotação, os créditos e as execuções do Tesouro Gerencial; Benefícios, os pagamentos.
+ * Telas: Assistência Estudantil → Panorama (assistPanorama) e Benefícios (beneficios).
+ * O Panorama lê a dotação, os créditos e as execuções do Tesouro Gerencial e os pagamentos; Benefícios, os pagamentos.
  * Base: os pagamentos do exercício (carregarBasePagamentos), filtrados pelas ações de Configurações e por CPF.
  * O gestor da assistência vê só as suas unidades; associa grupos de OBs (mesma observação) a um benefício e a um
  * mês de referência. O arquivo do MEC sai só com a permissão "Exportação para o MEC", depois do código por e-mail.
@@ -8,8 +8,7 @@
 const AS = {
   ano: null, cfg: null, assoc: null, erro: null, desenho: 0,
   aba: 'associar',                       // 'associados' | 'associar' (abre em A associar, onde está o trabalho)
-  abaEx: 'acumulado',                    // tela Execução: 'acumulado' | 'unidade' | 'acao' | 'natureza' (AS_EXEC_ABAS)
-  tg: null,                              // { ano, lotes, ex }: dotação, créditos e execuções do exercício (Panorama e Execução)
+  tg: null,                              // { ano, lotes, ex }: dotação, créditos e execuções do exercício (Panorama)
   f: { unidade: '', beneficio: '', mesRef: '', busca: '' },
   pagina: 1,
   grupo: null,                           // grupo em associação (formulário)
@@ -48,7 +47,7 @@ async function prepararTelaAssistencia(id, pagina){
   return el;
 }
 
-/* ---------- Panorama e Execução (Tesouro Gerencial; não dependem dos pagamentos) ---------- */
+/* ---------- Panorama (painel único: Tesouro Gerencial e pagamentos) ---------- */
 async function prepararTelaExecucao(id, pagina){
   const el = document.getElementById(id);
   if(!el || !podeVerPagina(pagina)) return null;
@@ -74,28 +73,8 @@ async function renderAssistPanorama(){
   t.el.innerHTML = htmlAssistPainel(vm);
   desenharAsPainel(vm);
 }
-async function renderAssistExecucao(){
-  const t = await prepararTelaExecucao('contentAssistExecucao', 'assistExecucao');
-  if(!t) return;
-  asEnderecoExecucao();
-  t.el.innerHTML = htmlAssistExecucao({ ex: t.ex, acoes: t.acoes, aba: AS.abaEx });
-  desenharAsExecucao(t.ex, AS.abaEx);
-}
-function asAbaExecucao(a){ AS.abaEx = a; renderAssistExecucao(); }
 // formulário de associação: benefício ou "não é benefício" (esconde benefício e mês)
 function asTipoAssociacao(v){ const c = document.getElementById('asCamposBeneficio'); if(c) c.hidden = v === 'nao'; }
-// a aba fica no endereço (#assistExecucao/unidade): dá para mandar o link já aberto
-function asEnderecoExecucao(){
-  const h = `#assistExecucao/${AS.abaEx}`;
-  if(location.hash !== h) history.replaceState(null, '', location.pathname + location.search + h);
-}
-function asAbrirPeloEndereco(){
-  const m = location.hash.match(/^#assistExecucao(?:\/(\w+))?$/);
-  if(!m || !podeVerPagina('assistExecucao')) return false;
-  if(m[1] && AS_EXEC_ABAS.some(x => x[0] === m[1])) AS.abaEx = m[1];
-  if(paginaAtual !== 'assistExecucao') switchPage('assistExecucao'); else renderAssistExecucao();
-  return true;
-}
 // dotação, créditos e execuções vigentes do exercício (Tesouro Gerencial), guardados enquanto nada muda
 async function execucaoDaAssistencia(ano, el){
   if(!AS.tg || AS.tg.ano !== ano){
