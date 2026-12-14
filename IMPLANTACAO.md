@@ -12,7 +12,6 @@ Faça o merge do pull request.
 ## O que mudou
 - **Layout de todo o GEDI:** a área principal ficou **branca**; o bege passou a ser o fundo das **caixas de conteúdo**, sem borda. Os títulos continuam como antes, e o conteúdo de cada título de nível 2 ou 3 fica numa caixa logo abaixo dele (montada sozinha em todas as telas). Notas ao pé ficam fora.
 - **Assistência Estudantil → Panorama:** virou um painel único de blocos, só com gráficos: execução do crédito (medidor com o % empenhado), composição por ação, pago do crédito, execução acumulada no ano, unidades (% do crédito pago, nas cores da escala de faixas), em que se gasta, estudantes atendidos, associado a benefício, pago a estudantes por mês e benefícios. Funciona também no celular (blocos em uma coluna).
-- A tela **Execução** da assistência, que chegou a ser proposta, não entra: o Panorama traz tudo.
 - **Pagamento de Benefícios** passou a se chamar **Benefícios**.
 - **Não é benefício:** no formulário de associação, "Estes pagamentos são: Benefício estudantil | Não é benefício". Os marcados saem de "A associar", dos indicadores e da exportação; para conferir ou desfazer, aba Pagamentos, filtro Benefício → Não é benefício.
 
