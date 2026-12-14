@@ -1,5 +1,4 @@
 /* ================= Assistência Estudantil — HTML ================= */
-const asFonte = (lote, cfg) => `<div class="aviso-box discreto"><span>Pagamentos a estudantes (CPF) nas ações ${escapeHtml((cfg.acoes || []).join(', '))}, até ${pgDia(lote.cobreAte)}</span></div>`;
 const nomeBeneficio = (cfg, c) => { const b = (cfg.beneficios || []).find(x => x.codigo === c); return b ? b.nome : ''; };
 const fmtP = v => `${(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
 const asSemExecucao = `<div class="aviso-box"><span>Sem dotação, créditos ou execuções importados do Tesouro Gerencial para este exercício.</span></div>`;
@@ -48,7 +47,7 @@ function htmlBeneficios(vm){
     </div>`;
   const corpo = vm.aba === 'associar' ? `
     <div class="result-count">${igNum(vm.nGrupos)} grupo(s) de observação · ${igNum(vm.nPendentes)} pagamento(s) a associar</div>
-    <div class="panel"><div class="tabela-wrap"><table class="sem-ordenacao as-grupos">
+    <div class="panel"><div class="tabela-wrap"><table class="sem-ordenacao as-grupos zebra">
       <thead><tr><th>Observação da OB</th><th>Ação</th><th class="num">Pagamentos</th><th class="num">Estudantes</th><th class="num">Valor</th><th>Pago entre</th><th></th></tr></thead>
       <tbody>${vm.grupos.map(g => `<tr>
         <td class="pg-obs">${escapeHtml(g.obs)}</td><td>${escapeHtml(g.acao)}</td>
@@ -58,17 +57,16 @@ function htmlBeneficios(vm){
         || '<tr><td colspan="7" class="muted">Nenhum pagamento a associar.</td></tr>'}</tbody></table></div></div>
     ${htmlRodapePaginado(vm.pagina, PAG_POR_PAGINA, vm.nGrupos, 'asPagina')}` : `
     <div class="result-count">${igNum(vm.nAssociados)} pagamento(s) associado(s) · ${igValor(vm.totalAssociados)}</div>
-    <div class="panel"><div class="tabela-wrap"><table class="sem-ordenacao">
+    <div class="panel"><div class="tabela-wrap"><table class="sem-ordenacao zebra">
       <thead><tr><th>Estudante</th><th>CPF</th><th>Unidade</th><th>Benefício</th><th>Mês de referência</th><th>Ação</th><th class="num">Valor</th><th>Pago em</th><th></th></tr></thead>
       <tbody>${vm.associados.map(l => `<tr>
         <td>${escapeHtml(l.favorecido)}</td><td class="pg-doc">${escapeHtml(l.doc)}</td><td>${escapeHtml(nomeUnidade(vm.unidadeDe(l)) || l.ug)}</td>
         <td title="${escapeAttr(nomeBeneficio(cfg, l.beneficio))}">${escapeHtml(l.beneficio)}</td><td>${mesRefTexto(l.mesRef)}</td><td>${escapeHtml(l.acao)}</td>
         <td class="num">${igValor(l.valor)}</td><td>${pgDia(l.dia)}</td>
-        <td><button type="button" class="link-tabela" onclick="asDesfazer('${escapeAttr(l.ob)}')">Desfazer</button></td></tr>`).join('')
+        <td><button type="button" class="linha-btn destaque" onclick="asDesfazer('${escapeAttr(l.ob)}')">Desfazer</button></td></tr>`).join('')
         || '<tr><td colspan="9" class="muted">Nenhum pagamento associado nos filtros.</td></tr>'}</tbody></table></div></div>
     ${htmlRodapePaginado(vm.pagina, PAG_POR_PAGINA, vm.nAssociados, 'asPagina')}`;
   return `
-    ${asFonte(vm.lote, cfg)}
     <div class="pg-cab-tabela">${abas}${vm.exporta && vm.aba === 'associados' ? `<button type="button" class="acao-btn" onclick="asExportarMEC()">Exportar pagamentos</button>` : ''}</div>
     ${filtros}
     ${corpo}`;
@@ -84,14 +82,7 @@ function htmlAssociarGrupo({ g, beneficios, programas, ano, unidadeDe }){
   const [aSug, mSug] = g.mesSugerido ? g.mesSugerido.split('-').map(Number) : [0, 0];
   const anos = [ano - 1, ano, ano + 1];
   return `
-    <p class="form-nota">Pagamentos da ação ${escapeHtml(g.acao)} com a observação:</p>
-    <blockquote class="as-obs">${escapeHtml(g.obs)}</blockquote>
-    <fieldset class="form-field"><legend class="form-legenda">Estes pagamentos são</legend>
-      <div class="as-tipo">
-        <label><input type="radio" name="asTipo" value="beneficio" checked onchange="asTipoAssociacao(this.value)"> Benefício estudantil</label>
-        <label><input type="radio" name="asTipo" value="nao" onchange="asTipoAssociacao(this.value)"> Não é benefício (ex.: pagamento a empregado de contratada, ressarcimento)</label>
-      </div></fieldset>
-    <div class="form-grid" id="asCamposBeneficio">
+    <div class="form-grid">
       <div class="form-field"><label for="asBeneficio">Benefício</label>
         ${htmlCombo({ id: 'asBeneficio', opcoes, placeholder: 'Digite o código, o nome ou o programa…' })}
         ${beneficios.length ? '' : '<span class="ajuda">Nenhum benefício cadastrado para esta ação: cadastre em Administração → Configurações.</span>'}</div>
@@ -102,14 +93,26 @@ function htmlAssociarGrupo({ g, beneficios, programas, ano, unidadeDe }){
         </div>
         <span class="ajuda">${g.mesSugerido ? 'Sugerido pela observação; confira.' : 'O mês a que o benefício se refere, que pode não ser o do pagamento.'}</span></div>
     </div>
-    <div class="as-lista-cab"><span id="asMarcados">${igNum(g.linhas.length)} pagamento(s) marcado(s) · ${fmtBRL(g.total)}</span>
-      <span><button type="button" class="link-tabela" onclick="asMarcarTodos(true)">Marcar todos</button> · <button type="button" class="link-tabela" onclick="asMarcarTodos(false)">Desmarcar todos</button></span></div>
-    <div class="panel"><div class="tabela-wrap as-lista"><table class="ordena-com-marcas" id="asObs">
-      <thead><tr><th></th><th>Estudante</th><th>CPF</th><th>Unidade</th><th class="num">Valor</th><th>Pago em</th></tr></thead>
+    <h3 class="form-secao-titulo as-lista-tit">Pagamentos do grupo</h3>
+    <div class="as-lista"><table class="ordena-com-marcas zebra" id="asObs">
+      <thead><tr><th class="as-marca"><input type="checkbox" id="asTodos" checked onchange="asMarcarTodos(this.checked)" aria-label="Marcar ou desmarcar todos"></th><th>Estudante</th><th>CPF</th><th>Unidade</th><th class="num">Valor</th><th>Pago em</th></tr></thead>
       <tbody>${g.linhas.slice().sort((a, b) => a.favorecido.localeCompare(b.favorecido)).map(l => `<tr>
-        <td><input type="checkbox" value="${escapeAttr(l.ob)}" data-valor="${l.valor}" checked onchange="asContarMarcados()" aria-label="Associar o pagamento de ${escapeAttr(l.favorecido)}"></td>
+        <td class="as-marca"><input type="checkbox" value="${escapeAttr(l.ob)}" data-valor="${l.valor}" data-est="${escapeAttr(chaveEstudante(l))}" checked onchange="asContarMarcados()" aria-label="Associar o pagamento de ${escapeAttr(l.favorecido)}"></td>
         <td>${escapeHtml(l.favorecido)}</td><td class="pg-doc">${escapeHtml(l.doc)}</td><td>${escapeHtml(nomeUnidade(unidadeDe(l)) || l.ug)}</td>
-        <td class="num">${igValor(l.valor)}</td><td>${pgDia(l.dia)}</td></tr>`).join('')}</tbody></table></div></div>`;
+        <td class="num">${igValor(l.valor)}</td><td>${pgDia(l.dia)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+// resumo do grupo (a linha clicada em "A associar"), numa caixa acima do formulário; os números seguem as marcas
+function htmlResumoGrupo(g){
+  const est = new Set(g.linhas.map(chaveEstudante)).size;
+  return `<div class="form-cartao as-resumo">
+    <div class="as-resumo-obs"><span class="as-resumo-rot">Observação da OB</span><blockquote class="as-obs">${escapeHtml(g.obs)}</blockquote></div>
+    <dl class="as-resumo-dl">
+      <div><dt>Ação</dt><dd>${escapeHtml(g.acao)}</dd></div>
+      <div><dt>Pagamentos marcados</dt><dd id="asResPag">${igNum(g.linhas.length)} de ${igNum(g.linhas.length)}</dd></div>
+      <div><dt>Estudantes</dt><dd id="asResEst">${igNum(est)}</dd></div>
+      <div><dt>Valor marcado</dt><dd id="asResValor">${fmtBRL(g.total)}</dd></div>
+      <div><dt>Pago entre</dt><dd>${pgDia(g.de)}${g.ate !== g.de ? ` e ${pgDia(g.ate)}` : ''}</dd></div>
+    </dl></div>`;
 }
 
 // exportação para o MEC: o mês de referência → código → arquivo no layout do MEC

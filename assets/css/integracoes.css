@@ -349,7 +349,12 @@
 .pg-doc{white-space:nowrap; font-variant-numeric:tabular-nums;}
 .as-obs{margin:4px 0 14px; padding:10px 14px; border-left:3px solid var(--c2); background:#FBF6F1; color:var(--ink); font-size:15px;}
 .as-lista-cab{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin:14px 0 8px; color:var(--c1);}
-.as-lista{max-height:420px; overflow:auto;}
+.as-lista{max-height:440px; overflow-y:scroll; overflow-x:auto; border:1px solid var(--border); border-radius:12px; scrollbar-gutter:stable;}   /* borda e rolagem sempre visíveis */
+.as-lista table{border-radius:0;}
+.as-lista thead th{position:sticky; top:0; z-index:2;}
+.as-marca{width:44px; text-align:center !important; padding-left:16px !important; padding-right:8px !important;}
+.as-marca input{width:17px; height:17px; accent-color:var(--c2); cursor:pointer; vertical-align:middle;}
+.as-lista-tit{margin:26px 0 10px;}
 .cfg-bloco{padding:16px 18px;}
 .cfg-linha{display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap;}
 .cfg-campo{flex:1 1 420px; min-width:0;}
@@ -520,3 +525,17 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .bt-gasto .bt-col-barra.cheia span{background:#8E1774; color:#FFFFFF;}
 /* Em que se gasta em magenta sólido (v6.26.1) */
 .bt-gasto{background:var(--c2);}
+
+/* Benefícios (v6.27): tabelas zebradas; resumo do grupo numa caixa acima do formulário de associação */
+.tb-cartao table.zebra tbody tr:nth-child(even), table.zebra tbody tr:nth-child(even){background:#FAF6F2;}
+#formModalAntes{margin:0 0 18px;}
+.as-resumo{padding:20px 26px; display:grid; grid-template-columns:minmax(0, 1.4fr) minmax(0, 1fr); gap:14px 32px; align-items:start;}
+.as-resumo-rot{display:block; font-family:var(--mono); font-size:11.5px; letter-spacing:.1em; text-transform:uppercase; color:#6B5F69; margin-bottom:6px;}
+.as-resumo .as-obs{margin:0;}
+.as-resumo-dl{margin:0; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px 20px;}
+.as-resumo-dl dt{font-family:var(--mono); font-size:11.5px; letter-spacing:.1em; text-transform:uppercase; color:#6B5F69;}
+.as-resumo-dl dd{margin:3px 0 0; font-size:17px; font-weight:700; color:var(--c1); font-variant-numeric:tabular-nums;}
+@media (max-width:760px){ .as-resumo{grid-template-columns:minmax(0, 1fr); padding:16px;} }
+/* Benefícios: colunas mais justas, para a coluna do botão caber sem rolar */
+#contentBeneficios table thead th, #contentBeneficios table tbody td{padding-left:14px; padding-right:14px;}
+#contentBeneficios table td:first-child{min-width:170px;}

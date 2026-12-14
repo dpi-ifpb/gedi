@@ -23,7 +23,8 @@ document.addEventListener('input', e => {
   const x = e.target;
   if(x && x.id && x.closest && x.closest('.filter-bar') && /^(text|search)$/.test(x.type || 'text')) DIGITANDO = { id: x.id, inicio: x.selectionStart, fim: x.selectionEnd, t: Date.now() };
 }, true);
-const ICONE_FILTROS = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>';
+// ícone de filtro (v6.27): três trilhos com o botão em posições diferentes, como controles deslizantes
+const ICONE_FILTROS = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M3 6h3.5M11.5 6H21M3 12h10.5M18.5 12H21M3 18h5.5M13.5 18H21"/><circle cx="9" cy="6" r="2.5"/><circle cx="16" cy="12" r="2.5"/><circle cx="11" cy="18" r="2.5"/></svg>';
 
 // filtros em uso numa caixa: [{ rotulo, valor }]. Seleção diferente da primeira opção, texto preenchido,
 // caixas de seleção múltipla com algo marcado. O campo de busca conta à parte (fica no cabeçalho).
@@ -90,6 +91,7 @@ function buscarNasLinhas(cartao, texto){
   let n = 0;
   linhas.forEach(r => { const ok = !t || normalizarTexto(r.textContent).includes(t); r.hidden = !ok; if(ok) n++; });
   if(info) info.textContent = t ? `${n} de ${linhas.length} linha(s) com “${texto.trim()}”` : '';
+  if(typeof paginarTabelaDe === 'function') paginarTabelaDe(corpo.closest('table'), 1);
 }
 
 /* ---------- montagem do cartão ---------- */
