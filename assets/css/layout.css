@@ -81,7 +81,7 @@ body{font-size:15.5px; line-height:1.55;}
 
 /* ---------- página ---------- */
 .main > [id^="page-"], .form-pagina{box-sizing:border-box; width:100%; max-width:1440px; margin:0 auto;}
-.topbar{padding:28px 32px 6px; align-items:flex-end;}
+.topbar{padding:48px 32px 6px; align-items:flex-end;}   /* v6.27: mais espaço antes do título de nível 1 */
 .topbar h1{font-family:'Oswald', 'Plus Jakarta Sans', system-ui, sans-serif; font-size:44px; line-height:1.1; font-weight:700; text-transform:uppercase; letter-spacing:.005em; color:var(--c1); margin-top:0;}
 @media (max-width:768px){ .topbar h1{font-size:32px;} }
 .topbar p{font-size:15.5px; color:#5E5160; margin-top:4px; max-width:none;}
@@ -153,7 +153,7 @@ body{font-size:15.5px; line-height:1.55;}
   border:0; background:none; font-family:inherit; font-size:14.5px; font-weight:600; color:var(--c2); cursor:pointer;
 }
 .form-voltar:hover{color:var(--c1); text-decoration:underline;}
-.form-pagina{padding-top:28px !important;}   /* o mesmo espaço antes do título das telas (.topbar) */
+.form-pagina{padding-top:48px !important;}   /* o mesmo espaço antes do título das telas (.topbar) */
 .form-topo .trilha{margin:8px 0 0;}
 /* título do formulário = N1 (o mesmo das telas) */
 .form-topo h1{font-family:'Oswald', 'Plus Jakarta Sans', system-ui, sans-serif; font-size:44px; line-height:1.1; font-weight:700; text-transform:uppercase; letter-spacing:.005em; color:var(--c1);}
@@ -187,7 +187,7 @@ body{font-size:15.5px; line-height:1.55;}
   #appRoot:has(.sidebar:not(.collapsed))::before{display:none;}
   .faixa{padding:10px 14px; gap:12px;}
   .faixa-divisor, .faixa-escopo{display:none;}
-  .topbar{padding:20px 16px 6px !important;}
+  .topbar{padding:32px 16px 6px !important;}
   .content{padding:12px 16px 40px;}
   .form-pagina{padding:18px 14px 40px;}
   .form-pagina .form-grid{grid-template-columns:1fr;}
@@ -451,3 +451,8 @@ tr.linha-sub td:first-child{padding-left:30px;}
 /* menu recolhido (só ícones): o agrupador volta a ser um fio fino, sem seta nem ponto (os contadores das telas aparecem) */
 .sidebar.collapsed .nav-section-toggle{display:block; width:auto; height:1px; min-height:0; padding:0; border-radius:0; background:rgba(255,255,255,.16);}
 .sidebar.collapsed .nav-section-toggle > *{display:none !important;}
+
+/* menu recolhido: todos os fios com o mesmo espaço, aberto ou fechado o módulo (v6.27) */
+.sidebar.collapsed .nav-list-wrap .nav-modulo .nav-section-label,
+.sidebar.collapsed .nav-list-wrap .nav-modulo.min .nav-section-label,
+.sidebar.collapsed .nav-list-wrap .nav-modulo.min + .nav-modulo:not(.min) .nav-section-label{margin:14px 8px !important;}

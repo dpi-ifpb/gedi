@@ -22,6 +22,7 @@ function abrirFormModal(opcoes){
   extra.style.display = formModalExtra ? '' : 'none';
   extra.textContent = formModalExtra ? formModalExtra.texto : '';
   extra.classList.toggle('perigo', !!(formModalExtra && formModalExtra.perigo));
+  extra.classList.toggle('secundario', !!(formModalExtra && formModalExtra.secundario));
   extra.disabled = false;
   document.getElementById('formModalSec').innerHTML = formModalSec.map((b, i) =>
     `<button type="button" class="acao-btn secundario" onclick="executarSecundarioModal(${i}, this)">${escapeHtml(b.texto)}</button>`).join('');
@@ -33,6 +34,8 @@ function abrirFormModal(opcoes){
   const m = pag && MODULO_DA_PAGINA[pag], t = pag && TELA_DA_PAGINA[pag];
   // trilha no padrão das telas: módulo › tela (o clique na tela volta para ela)
   document.getElementById('formModalTrilha').innerHTML = htmlTrilha([...(m && m.titulo ? [{ rotulo: m.titulo }] : []), { rotulo: t ? t.nome : 'Voltar', onclick: 'fecharFormModal()' }, { rotulo: opcoes.trilha || opcoes.titulo || 'Formulário' }]);
+  // caixa opcional acima do cartão do formulário (ex.: o resumo do que está sendo associado)
+  const antes = document.getElementById('formModalAntes'); if(antes){ antes.innerHTML = opcoes.antes || ''; antes.hidden = !opcoes.antes; }
   document.getElementById('formModalBody').innerHTML = opcoes.corpo || '';
   iniciarCombos(document.getElementById('formModalBody'));
   // formulário com tabela larga (ex.: associar pagamentos): o cartão ocupa a largura toda

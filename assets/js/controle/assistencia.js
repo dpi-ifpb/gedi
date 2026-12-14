@@ -73,8 +73,6 @@ async function renderAssistPanorama(){
   t.el.innerHTML = htmlAssistPainel(vm);
   desenharAsPainel(vm);
 }
-// formulário de associação: benefício ou "não é benefício" (esconde benefício e mês)
-function asTipoAssociacao(v){ const c = document.getElementById('asCamposBeneficio'); if(c) c.hidden = v === 'nao'; }
 // dotação, créditos e execuções vigentes do exercício (Tesouro Gerencial), guardados enquanto nada muda
 async function execucaoDaAssistencia(ano, el){
   if(!AS.tg || AS.tg.ano !== ano){
@@ -139,25 +137,25 @@ function asAssociarGrupo(chave){
   abrirFormModal({
     titulo: 'Associar pagamentos ao benefício', trilha: 'Associar',
     largo: true,
+    antes: htmlResumoGrupo(g),
     corpo: htmlAssociarGrupo({ g, ano: AS.ano, unidadeDe: unidadeDoPagamento, programas: (AS.cfg.programas || []).filter(p => p.ativo !== false),
       beneficios: (AS.cfg.beneficios || []).filter(b => b.ativo !== false && (!b.acoes || !b.acoes.length || b.acoes.includes(g.acao))
         && !(AS.cfg.programas || []).some(p => p.codigo === programaDoBeneficio(b) && p.ativo === false)) }),
     textoSalvar: 'Associar',
+    // "Não é benefício": sai de "A associar", dos indicadores e da exportação; o mês é o do último pagamento marcado
+    acaoExtra: { texto: 'Não é benefício', secundario: true, fn: async () => {
+      const obs = [...document.querySelectorAll('#asObs tbody input[type=checkbox]:checked')].map(c => c.value);
+      if(!obs.length) throw new Error('Marque ao menos um pagamento.');
+      const dias = AS.grupo.linhas.filter(l => obs.includes(l.ob)).map(l => l.dia).sort();
+      const mesPg = (dias[dias.length - 1] || `${AS.ano}-01`).slice(0, 7);
+      await Repo.assistencia.associar(AS.ano, [...new Set(obs)], NAO_BENEFICIO, mesPg);
+      obs.forEach(ob => AS.assoc.set(ob, { ob, ano: AS.ano, beneficio: NAO_BENEFICIO, mesRef: mesPg, associadoPor: Repo.emailAtual() }));
+      fecharFormModal();
+      mostrarToast(`${obs.length} pagamento(s) marcado(s) como não benefício. Para conferir ou desfazer: aba Pagamentos, filtro Benefício → Não é benefício.`);
+      renderBeneficios();
+    } },
     aoSalvar: async () => {
-      const naoBen = !!(document.querySelector('input[name="asTipo"]:checked') || {}).value && document.querySelector('input[name="asTipo"]:checked').value === 'nao';
-      const obs = [...document.querySelectorAll('#asObs input[type=checkbox]:checked')].map(c => c.value);
-      if(naoBen){
-        // não é benefício: sai de "A associar", dos indicadores e da exportação; o mês é o do último pagamento marcado
-        if(!obs.length) throw new Error('Marque ao menos um pagamento.');
-        const dias = AS.grupo.linhas.filter(l => obs.includes(l.ob)).map(l => l.dia).sort();
-        const mesPg = (dias[dias.length - 1] || `${AS.ano}-01`).slice(0, 7);
-        await Repo.assistencia.associar(AS.ano, [...new Set(obs)], NAO_BENEFICIO, mesPg);
-        obs.forEach(ob => AS.assoc.set(ob, { ob, ano: AS.ano, beneficio: NAO_BENEFICIO, mesRef: mesPg, associadoPor: Repo.emailAtual() }));
-        fecharFormModal();
-        mostrarToast(`${obs.length} pagamento(s) marcado(s) como não benefício. Para conferir ou desfazer: aba Pagamentos, filtro Benefício → Não é benefício.`);
-        renderBeneficios();
-        return;
-      }
+      const obs = [...document.querySelectorAll('#asObs tbody input[type=checkbox]:checked')].map(c => c.value);
       const ben = valorCombo('asBeneficio') || '';
       const m = document.getElementById('asMesRefMes').value, a = document.getElementById('asMesRefAno').value;
       const mes = m && a ? `${a}-${String(m).padStart(2, '0')}` : '';
@@ -173,12 +171,16 @@ function asAssociarGrupo(chave){
     },
   });
 }
-// marcar/desmarcar todos os pagamentos do grupo
-function asMarcarTodos(m){ document.querySelectorAll('#asObs input[type=checkbox]').forEach(c => { c.checked = m; }); asContarMarcados(); }
+// marcar/desmarcar todos (caixa na linha de títulos); o resumo acima do formulário acompanha as marcas
+function asMarcarTodos(m){ document.querySelectorAll('#asObs tbody input[type=checkbox]').forEach(c => { c.checked = m; }); asContarMarcados(); }
 function asContarMarcados(){
-  const c = [...document.querySelectorAll('#asObs input[type=checkbox]:checked')];
-  const el = document.getElementById('asMarcados');
-  if(el) el.textContent = `${c.length} pagamento(s) marcado(s) · ${fmtBRL(c.reduce((s, x) => s + Number(x.dataset.valor || 0), 0))}`;
+  const todas = [...document.querySelectorAll('#asObs tbody input[type=checkbox]')], c = todas.filter(x => x.checked);
+  const set = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = v; };
+  set('asResPag', `${igNum(c.length)} de ${igNum(todas.length)}`);
+  set('asResEst', igNum(new Set(c.map(x => x.dataset.est)).size));
+  set('asResValor', fmtBRL(c.reduce((s, x) => s + Number(x.dataset.valor || 0), 0)));
+  const t = document.getElementById('asTodos');
+  if(t){ t.checked = c.length === todas.length; t.indeterminate = c.length > 0 && c.length < todas.length; }
 }
 async function asDesfazer(ob){
   await Repo.assistencia.desassociar([ob]);
