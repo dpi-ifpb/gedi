@@ -573,7 +573,7 @@ function emailDoToken(token){
   if(r.getResponseCode() !== 200) throw new Error('Sessão expirada: entre no GEDI de novo.');
   var u = (JSON.parse(r.getContentText()).users || [])[0] || {};
   var email = String(u.email || '').toLowerCase();
-  if(!u.emailVerified || !/@ifpb\.edu\.br$/.test(email)) throw new Error('Login não reconhecido.');
+  if(!u.emailVerified || !/@(academico\.)?ifpb\.edu\.br$/.test(email)) throw new Error('Login não reconhecido.');
   return email;
 }
 var hex = function(texto){ return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, texto, Utilities.Charset.UTF_8)

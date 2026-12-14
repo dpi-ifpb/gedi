@@ -193,7 +193,7 @@ function htmlAssistPainel(vm){
         <em>${escapeHtml(capitalizarNome(n.nome || n.natureza).split(' ').slice(0, 2).join(' '))}</em></div>`).join('')}</div></section>`);
   }
   if(b){
-    bl.push(`<section class="bt bt-c3">
+    bl.push(`<section class="bt bt-c3 bt-cor">
       <div class="bt-cab"><h3>Estudantes atendidos</h3></div>
       <div class="bt-num">${igNum(b.estudantes)}</div>
       <div class="bt-sub">${igNum(b.pagamentos)} pagamentos</div>
@@ -211,7 +211,7 @@ function htmlAssistPainel(vm){
       <div class="bt-cab"><h3>Benefícios</h3><span class="bt-mini">valor pago e estudantes</span></div>
       <div class="bt-bens">${bens.map(x => `<div class="bt-ben ${x.beneficio ? '' : 'sem'}"><div class="bt-ben-r"><span>${escapeHtml(x.nome)}</span><b>${asMi(x.valor)} · ${igNum(x.estudantes)} estudantes</b></div><div class="bt-ben-trilho"><i style="width:${Math.max(3, x.valor / maxB * 100).toFixed(1)}%"></i></div></div>`).join('')}</div></section>`);
   }
-  return `<div class="caixa bento">${bl.join('')}</div>`;
+  return `<div class="bento">${bl.join('')}</div>`;   // sem caixa bege: os blocos ficam direto no fundo branco
 }
 function desenharAsPainel(vm){
   const e = vm.ex; if(!e) return;

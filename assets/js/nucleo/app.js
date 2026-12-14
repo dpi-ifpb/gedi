@@ -6,14 +6,29 @@ const idNav = p => 'nav' + p.charAt(0).toUpperCase() + p.slice(1);
 let paginaAtual = 'sobre';
 
 // monta o menu com os módulos e telas que os perfis do usuário liberam
+// Com mais de dois módulos no menu, cada agrupador minimiza (esconde as telas do módulo); a escolha fica neste
+// navegador. Minimizado, o módulo ainda mostra a tela aberta, se ela for dele.
+const CHAVE_MENU_MIN = 'gedi.menuMinimizados';
+function modulosMinimizados(){ try { return JSON.parse(localStorage.getItem(CHAVE_MENU_MIN) || '[]'); } catch(e){ return []; } }
+function alternarModulo(id){
+  const min = new Set(modulosMinimizados());
+  min.has(id) ? min.delete(id) : min.add(id);
+  try { localStorage.setItem(CHAVE_MENU_MIN, JSON.stringify([...min])); } catch(e){}
+  const el = document.querySelector(`.nav-modulo[data-modulo="${id}"]`);
+  if(el){ el.classList.toggle('min', min.has(id)); const b = el.querySelector('.nav-section-toggle'); if(b) b.setAttribute('aria-expanded', String(!min.has(id))); }
+}
+const ICONE_SETA_MENU = '<svg class="nav-seta" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 function montarMenu(){
   const nav = document.getElementById('railNav');
   if(!nav) return;
-  nav.innerHTML = MODULOS.map(m => {
-    const telas = m.telas.filter(t => !t.oculta && podeVerPagina(t.pagina));
-    if(!telas.length) return '';
-    return `<div class="nav-modulo" data-modulo="${m.id}">
-      ${m.titulo ? `<div class="nav-section-label">${m.titulo}</div>` : ''}
+  const visiveis = MODULOS.map(m => ({ m, telas: m.telas.filter(t => !t.oculta && podeVerPagina(t.pagina)) })).filter(x => x.telas.length);
+  const minimiza = visiveis.filter(x => x.m.titulo).length > 2, min = new Set(modulosMinimizados());
+  nav.innerHTML = visiveis.map(({ m, telas }) => {
+    const pode = minimiza && m.titulo, fechado = pode && min.has(m.id);
+    return `<div class="nav-modulo${fechado ? ' min' : ''}" data-modulo="${m.id}">
+      ${!m.titulo ? '' : pode
+        ? `<button type="button" class="nav-section-label nav-section-toggle" aria-expanded="${!fechado}" onclick="alternarModulo('${m.id}')" title="Minimizar ou expandir ${escapeAttr(m.titulo)}"><span>${m.titulo}</span><small class="nav-qtd">${telas.length}</small>${ICONE_SETA_MENU}</button>`
+        : `<div class="nav-section-label">${m.titulo}</div>`}
       ${telas.map(t => `<button type="button" class="nav-item" id="${idNav(t.pagina)}" onclick="switchPage('${t.pagina}')" title="${t.nome}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONES_MENU[t.icone] || ''}"/></svg>
         <span class="nav-label">${t.nome}</span>

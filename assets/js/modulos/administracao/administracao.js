@@ -543,9 +543,9 @@ function abrirFormUsuario(email){
       </div>`,
     aoSalvar: async () => {
       const mail = u ? u.email : document.getElementById('fuEmail').value.trim().toLowerCase();
-      const okMail = /^[^\s@]+@ifpb\.edu\.br$/.test(mail);
+      const okMail = /^[^\s@]+@(academico\.)?ifpb\.edu\.br$/.test(mail);
       marcarInvalido('fuEmail', !okMail);
-      if(!okMail) throw new Error('Informe um e-mail @ifpb.edu.br válido.');
+      if(!okMail) throw new Error('Informe um e-mail @ifpb.edu.br ou @academico.ifpb.edu.br válido.');
       if(!u && TABELAS.usuarios.some(x => x.email === mail)) throw new Error('Este e-mail já está cadastrado.');
       const perfis = [...document.querySelectorAll('input[name="fuPerfil"]')].filter(c => c.checked).map(c => c.value);
       if(!perfis.length) throw new Error('Marque pelo menos um perfil.');
