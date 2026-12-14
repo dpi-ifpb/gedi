@@ -1,4 +1,4 @@
-/* ================= Autenticação (Firebase Auth + Google, restrita a @ifpb.edu.br) =================
+/* ================= Autenticação (Firebase Auth + Google, restrita a @ifpb.edu.br e @academico.ifpb.edu.br) =================
  * Agora a checagem de identidade é feita pelo Firebase, não só decodificando o
  * token no navegador — e os perfis de acesso (acumuláveis) vêm do Firestore
  * (coleção "usuarios", campo "perfis"), protegidos pelas regras em
@@ -6,6 +6,10 @@
  * perfil necessário não consegue baixar os dados, mesmo burlando a interface.
  */
 const ALLOWED_DOMAIN = 'ifpb.edu.br';
+// domínios aceitos no login (v6.26): servidores (@ifpb.edu.br) e contas acadêmicas (@academico.ifpb.edu.br).
+// Entrar não dá acesso a nada: só quem a DPI cadastrou em Usuários vê as telas do seu perfil.
+const DOMINIOS_ACEITOS = ['ifpb.edu.br', 'academico.ifpb.edu.br'];
+const dominioAceito = email => DOMINIOS_ACEITOS.some(d => String(email || '').toLowerCase().endsWith('@' + d));
 // Quem vê cada tela agora é definido por perfil em PAGINAS_PERFIS (config.js).
 /* Sessão (regras de segurança):
  *  - o login vale só enquanto o navegador estiver aberto (persistência SESSION do Firebase): fechou, entra de novo;
@@ -62,7 +66,7 @@ function esconderAuthLoading(){
 function entrarComGoogle(){
   esconderAuthError();
   const provider = new firebase.auth.GoogleAuthProvider();
-  provider.setCustomParameters({ hd: ALLOWED_DOMAIN }); // sugere já filtrar contas @ifpb.edu.br na tela do Google
+  provider.setCustomParameters({ hd: '*' }); // só contas institucionais (Google Workspace) na tela do Google; o domínio é conferido depois
   auth.signInWithPopup(provider).catch(err => {
     if(err.code === 'auth/popup-closed-by-user') return; // usuário só fechou a janela, não é erro de verdade
     showAuthError('Não foi possível fazer login. Tente novamente.');
@@ -117,9 +121,9 @@ auth.onAuthStateChanged(async (user) => {
     const motivo = motivoFimDaSessao(Date.now());
     if(motivo){ gravar(sessionStorage, CHAVE_MOTIVO, motivo); gravar(sessionStorage, CHAVE_INICIO, null); await auth.signOut(); return; }
   }
-  const domainOk = email.endsWith('@' + ALLOWED_DOMAIN);
+  const domainOk = dominioAceito(email);
   if(!domainOk){
-    showAuthError(`A conta ${user.email} não é do domínio @${ALLOWED_DOMAIN}.`);
+    showAuthError(`A conta ${user.email} não é do IFPB (@ifpb.edu.br ou @academico.ifpb.edu.br).`);
     await auth.signOut();
     return;
   }

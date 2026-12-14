@@ -6,7 +6,7 @@
 const FAQ_SECOES = [
   { id: 'acesso', titulo: 'Acesso e navegação', pagina: null, perguntas: [
     { p: 'Como entro no GEDI?',
-      r: 'Use o botão <b>Entrar com Google</b> e escolha a sua conta institucional <b>@ifpb.edu.br</b>. Outras contas não são aceitas. No primeiro acesso, o GEDI só mostra as telas depois que o administrador (DPI) libera os seus perfis.' },
+      r: 'Use o botão <b>Entrar com Google</b> e escolha a sua conta institucional <b>@ifpb.edu.br</b> ou <b>@academico.ifpb.edu.br</b>. Outras contas não são aceitas. No primeiro acesso, o GEDI só mostra as telas depois que o administrador (DPI) libera os seus perfis.' },
     { p: 'O que mostra a tela inicial?',
       r: 'Um resumo de cada módulo que você acessa, em cards: no <b>Orçamento</b>, crédito disponível, sem direcionamento, apropriado e pago do exercício escolhido no topo; em <b>Obras</b>, o investido nas obras em execução, a execução física em valores e as obras sem atualização há mais de 45 dias. Por último, <b>Integrações</b> mostra até quando vão os dados de cada fonte (verde: em dia; laranja: atrasado ou sem importação). Clique num card ou numa etiqueta para abrir a tela com os detalhes.' },
     { p: 'Por que não vejo alguns módulos no menu?',

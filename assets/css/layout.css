@@ -431,3 +431,19 @@ tr.linha-sub td:first-child{padding-left:30px;}
 .caixa > .panel:last-child, .caixa > .tabela-wrap:last-child, .caixa > .tb-cartao:last-child{margin-bottom:0;}
 .caixa > :first-child{margin-top:0;}
 @media (max-width:640px){ .caixa{padding:14px; border-radius:14px;} }
+
+/* menu: módulo minimizado (com mais de dois módulos) — o agrupador vira botão com seta; minimizado, só a tela aberta */
+.nav-section-toggle{display:flex; align-items:center; gap:8px; width:calc(100% - 12px); padding:4px 0; border:0; background:none; cursor:pointer; text-align:left; border-radius:6px;}
+.nav-section-toggle:hover{color:#FFFFFF;}
+.nav-section-toggle:focus-visible{outline:2px solid var(--c3); outline-offset:2px;}
+.nav-section-toggle span{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis;}
+.nav-seta{flex:none; transition:transform .15s ease;}
+/* minimizado, um ponto avisa que alguma tela do módulo tem contador (ex.: Demandas com pendências) */
+.nav-alerta{display:none; flex:none; width:8px; height:8px; border-radius:50%; background:var(--c3); box-shadow:0 0 0 3px rgba(232,152,138,.22);}
+.nav-modulo.min .nav-seta{transform:rotate(-90deg);}
+.nav-modulo.min:has(.nav-badge:not([style*="none"]):not(:empty)) .nav-alerta{display:inline-block;}
+.nav-modulo.min .nav-item:not(.active){display:none;}
+.sidebar.collapsed .nav-section-toggle{pointer-events:none;} .sidebar.collapsed .nav-section-toggle > *{display:none;}
+.sidebar.collapsed .nav-modulo.min .nav-item{display:flex;}
+.nav-list-wrap .nav-modulo.min .nav-section-label{margin:14px 12px 0 !important;}
+.nav-list-wrap .nav-modulo.min + .nav-modulo:not(.min) .nav-section-label{margin-top:24px !important;}

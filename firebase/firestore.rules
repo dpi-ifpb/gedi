@@ -27,7 +27,7 @@ service cloud.firestore {
     function logado() {
       return request.auth != null
         && request.auth.token.email_verified == true
-        && request.auth.token.email.lower().matches('.*@ifpb[.]edu[.]br$');
+        && request.auth.token.email.lower().matches('.*@(academico[.])?ifpb[.]edu[.]br$');   // servidores e contas acadêmicas
     }
     function emailAtual() { return request.auth.token.email.lower(); }
     function caminhoUsuario() { return /databases/$(database)/documents/usuarios/$(emailAtual()); }
@@ -133,7 +133,7 @@ service cloud.firestore {
       // a conta do GEDI lê o cadastro de quem pede uma exportação (perfil e permissão), no serviço de exportação
       allow get: if logado() && (email == emailAtual() || admin() || importador());
       allow list: if admin();
-      allow create: if admin() && email == email.lower() && email.matches('.*@ifpb[.]edu[.]br$')
+      allow create: if admin() && email == email.lower() && email.matches('.*@(academico[.])?ifpb[.]edu[.]br$')
         && perfisValidos(novo().perfis) && escoposValidos(novo())
         && auditadoCriar('usuarios', email);
       allow update: if admin() && perfisValidos(novo().perfis) && escoposValidos(novo())

@@ -6,14 +6,32 @@ const idNav = p => 'nav' + p.charAt(0).toUpperCase() + p.slice(1);
 let paginaAtual = 'sobre';
 
 // monta o menu com os módulos e telas que os perfis do usuário liberam
+// Todo agrupador minimiza (esconde as telas do módulo) e expande pela seta. Por padrão, com mais de dois módulos
+// no menu, eles vêm fechados; com até dois, abertos. O que a pessoa abre ou fecha fica neste navegador.
+// Fechado, o módulo ainda mostra a tela aberta, se ela for dele, e um ponto quando alguma tela tem aviso.
+const CHAVE_MENU_MIN = 'gedi.menuModulos';
+function escolhasDoMenu(){ try { return JSON.parse(localStorage.getItem(CHAVE_MENU_MIN) || '{}') || {}; } catch(e){ return {}; } }
+let MENU_FECHADO_PADRAO = false;
+const moduloFechado = id => { const c = escolhasDoMenu(); return id in c ? c[id] === 'fechado' : MENU_FECHADO_PADRAO; };
+function alternarModulo(id){
+  const fechar = !moduloFechado(id), c = escolhasDoMenu();
+  c[id] = fechar ? 'fechado' : 'aberto';
+  try { localStorage.setItem(CHAVE_MENU_MIN, JSON.stringify(c)); } catch(e){}
+  const el = document.querySelector(`.nav-modulo[data-modulo="${id}"]`);
+  if(el){ el.classList.toggle('min', fechar); const b = el.querySelector('.nav-section-toggle'); if(b) b.setAttribute('aria-expanded', String(!fechar)); }
+}
+const ICONE_SETA_MENU = '<svg class="nav-seta" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 function montarMenu(){
   const nav = document.getElementById('railNav');
   if(!nav) return;
-  nav.innerHTML = MODULOS.map(m => {
-    const telas = m.telas.filter(t => !t.oculta && podeVerPagina(t.pagina));
-    if(!telas.length) return '';
-    return `<div class="nav-modulo" data-modulo="${m.id}">
-      ${m.titulo ? `<div class="nav-section-label">${m.titulo}</div>` : ''}
+  const visiveis = MODULOS.map(m => ({ m, telas: m.telas.filter(t => !t.oculta && podeVerPagina(t.pagina)) })).filter(x => x.telas.length);
+  MENU_FECHADO_PADRAO = visiveis.filter(x => x.m.titulo).length > 2;
+  nav.innerHTML = visiveis.map(({ m, telas }) => {
+    const pode = !!m.titulo, fechado = pode && moduloFechado(m.id);
+    return `<div class="nav-modulo${fechado ? ' min' : ''}" data-modulo="${m.id}">
+      ${!m.titulo ? '' : pode
+        ? `<button type="button" class="nav-section-label nav-section-toggle" aria-expanded="${!fechado}" onclick="alternarModulo('${m.id}')" title="Minimizar ou expandir ${escapeAttr(m.titulo)}"><span>${m.titulo}</span><i class="nav-alerta" title="Há avisos neste módulo"></i>${ICONE_SETA_MENU}</button>`
+        : `<div class="nav-section-label">${m.titulo}</div>`}
       ${telas.map(t => `<button type="button" class="nav-item" id="${idNav(t.pagina)}" onclick="switchPage('${t.pagina}')" title="${t.nome}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONES_MENU[t.icone] || ''}"/></svg>
         <span class="nav-label">${t.nome}</span>
@@ -22,6 +40,8 @@ function montarMenu(){
     </div>`;
   }).join('');
   marcarMenuAtivo();
+  // o menu novo nasce com os contadores ocultos: refaz o de Demandas (e o ponto do módulo minimizado)
+  if(typeof atualizarContadorPendencias === 'function'){ try { atualizarContadorPendencias(); } catch(e){} }
   ligarSetaRolar(nav, document.getElementById('setaMenu'));
 }
 
