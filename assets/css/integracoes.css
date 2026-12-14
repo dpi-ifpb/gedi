@@ -362,7 +362,7 @@
 .ind{padding:18px 24px 24px;}
 .ind-bloco{margin:0 0 8px;}
 .ind-h3{margin-top:var(--esp-antes-titulo);}
-.ind-painel{background:#FFFFFF; border:1px solid var(--border); border-radius:14px; padding:18px 20px;}
+.ind-painel{background:transparent; border:0; padding:4px 0 0;}   /* o gráfico fica direto no fundo da caixa */
 .ind-cab{display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:16px;}
 .ind-cab .ig-h3{margin:0;}
 .ind-desc{margin:0; font-size:14.5px; line-height:1.55; color:#5E5160; max-width:86ch;}
