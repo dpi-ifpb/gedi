@@ -58,8 +58,12 @@ async function renderBeneficios(){
   const el = await prepararTelaAssistencia('contentBeneficios', 'beneficios');
   if(!el) return;
   const base = baseAssistencia();
-  const noFiltro = l => (!AS.f.unidade || unidadeDoPagamento(l) === AS.f.unidade)
-    && (!AS.f.busca || normalizarTexto(l.favorecido).includes(normalizarTexto(AS.f.busca)) || casaDocumento(l, AS.f.busca));
+  // busca livre: estudante, CPF (dígitos visíveis), unidade, OB, observação e — nos associados — benefício e mês
+  const t = normalizarTexto(AS.f.busca || '').trim();
+  const casa = l => { const a = AS.assoc.get(l.ob);
+    return [l.favorecido, nomeUnidade(unidadeDoPagamento(l)), l.ob, l.obs, l.acao, a && a.beneficio, a && mesRefTexto(a.mesRef)].some(x => x && normalizarTexto(String(x)).includes(t))
+      || (/^[\d.\-\s]+$/.test(AS.f.busca) && pagDigitos(AS.f.busca).length >= 3 && casaDocumento(l, AS.f.busca)); };
+  const noFiltro = l => (!AS.f.unidade || unidadeDoPagamento(l) === AS.f.unidade) && (!t || casa(l));
   const filtrada = base.filter(noFiltro);
   const grupos = gruposAAssociar(filtrada, AS.assoc, AS.ano);
   let assoc = pagamentosAssociados(filtrada, AS.assoc);
@@ -82,6 +86,9 @@ async function renderBeneficios(){
   });
 }
 function asAba(a){ AS.aba = a; AS.pagina = 1; renderBeneficios(); }
+// busca da faixa de filtros: filtra a cada letra, com uma pequena espera
+let asBuscaEspera = null;
+function asBuscar(el){ clearTimeout(asBuscaEspera); const v = el.value; asBuscaEspera = setTimeout(() => { if(AS.f.busca !== v.trim()) asFiltro('busca', v.trim()); }, 250); }
 function asFiltro(campo, valor){ AS.f[campo] = valor; AS.pagina = 1; renderBeneficios(); }
 function asLimpar(){ AS.f = { unidade: '', beneficio: '', mesRef: '', busca: '' }; AS.pagina = 1; renderBeneficios(); }
 function asPagina(n){ AS.pagina = n; renderBeneficios(); }
@@ -94,14 +101,16 @@ function asAssociarGrupo(chave){
   abrirFormModal({
     titulo: 'Associar pagamentos ao benefício', trilha: 'Associar',
     largo: true,
-    corpo: htmlAssociarGrupo({ g, unidadeDe: unidadeDoPagamento, programas: (AS.cfg.programas || []).filter(p => p.ativo !== false),
+    corpo: htmlAssociarGrupo({ g, ano: AS.ano, unidadeDe: unidadeDoPagamento, programas: (AS.cfg.programas || []).filter(p => p.ativo !== false),
       beneficios: (AS.cfg.beneficios || []).filter(b => b.ativo !== false && (!b.acoes || !b.acoes.length || b.acoes.includes(g.acao))
         && !(AS.cfg.programas || []).some(p => p.codigo === programaDoBeneficio(b) && p.ativo === false)) }),
     textoSalvar: 'Associar',
     aoSalvar: async () => {
-      const ben = document.getElementById('asBeneficio').value, mes = document.getElementById('asMesRef').value;
+      const ben = valorCombo('asBeneficio') || '';
+      const m = document.getElementById('asMesRefMes').value, a = document.getElementById('asMesRefAno').value;
+      const mes = m && a ? `${a}-${String(m).padStart(2, '0')}` : '';
       const obs = [...document.querySelectorAll('#asObs input[type=checkbox]:checked')].map(c => c.value);
-      marcarInvalido('asBeneficio', !ben); marcarInvalido('asMesRef', !mes);
+      marcarInvalido('asBeneficio', !ben); marcarInvalido('asMesRefMes', !m);
       if(!ben) throw new Error('Escolha o benefício.');
       if(!/^\d{4}-\d{2}$/.test(mes)) throw new Error('Informe o mês de referência.');
       if(!obs.length) throw new Error('Marque ao menos um pagamento.');

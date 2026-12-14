@@ -1,33 +1,35 @@
 /* ================= Cartão das tabelas (estrutura base das listas, v6.21) =================
  * Toda caixa de filtros (.filter-bar) vira um cartão com a tabela que vem depois dela:
  *   cabeçalho  — à esquerda, o resumo do conteúdo (.result-count: "25 grupos de observação · 924 pagamentos…");
- *                à direita, os botões Filtro (com o número de filtros em uso) e Busca;
+ *                à direita, o botão Filtro (com o número de filtros em uso);
  *   filtros    — a caixa, numa faixa dentro do cartão, com os campos no estilo dos formulários ocupando a largura
  *                toda; abre e fecha pelo botão Filtro; começa oculta, a menos que já tenha filtro em uso (ex.: um
  *                filtro que vem da tela anterior); oculta, o cabeçalho mostra o resumo dos filtros em uso;
  *   tabela     — o .panel / .tabela-wrap que vem logo depois (a linha de títulos é a de sempre);
  *   rodapé     — a paginação da tela (.tb-rodape: "1 – 100 de 924 ‹ ›"), quando há.
- * Busca: o botão abre um campo no cabeçalho. Se a caixa de filtros tem um campo de busca da própria tela (um
- * input cujo id termina em "Busca"), ele sai da faixa e o campo do cabeçalho passa a preenchê-lo — a busca vale
- * para todos os dados, não só para a página aberta. Sem esse campo, a busca esconde as linhas da tabela que não
- * têm o texto (sem diferenciar acentos e maiúsculas).
+ * Busca (v6.23): fica na faixa de filtros, como primeiro campo. Se a tela tem o seu campo de busca (um input cujo id
+ * termina em "Busca"), é ele — e a busca vale para todos os dados, não só para a página aberta. Se não tem, o cartão
+ * acrescenta um campo "Buscar" que esconde as linhas da tabela sem o texto (sem diferenciar acentos e maiúsculas).
+ * Ao digitar, a tela pode redesenhar: o foco e o cursor voltam ao campo.
  * Caixas que não são filtros (ex.: acrescentar coluna na Peça) levam .filtro-fixo e ficam como estão.
  * Funciona para qualquer tela, sem mudar o código dela: um observador monta os cartões a cada desenho. A escolha
  * de mostrar os filtros e o texto buscado valem enquanto a pessoa estiver na tela; ao entrar de novo, voltam ao padrão.
  */
 const FILTROS_ESCOLHA = {};   // chave da caixa → true (mostrar) / false (ocultar), escolhida pela pessoa nesta tela
 const BUSCA_TEXTO = {};       // chave da caixa → texto da busca nas linhas (quando a tela não tem campo de busca)
-let BUSCA_FOCO = null;        // { k, t }: a busca que estava sendo digitada (volta o foco se a tela redesenhar logo em seguida)
-const buscaEmFoco = k => !!BUSCA_FOCO && BUSCA_FOCO.k === k && Date.now() - BUSCA_FOCO.t < 2000;
+// campo de filtro que estava sendo digitado: se a tela redesenhar logo em seguida, o foco e o cursor voltam a ele
+let DIGITANDO = null;   // { id, inicio, fim, t }
+document.addEventListener('input', e => {
+  const x = e.target;
+  if(x && x.id && x.closest && x.closest('.filter-bar') && /^(text|search)$/.test(x.type || 'text')) DIGITANDO = { id: x.id, inicio: x.selectionStart, fim: x.selectionEnd, t: Date.now() };
+}, true);
 const ICONE_FILTROS = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>';
-const ICONE_BUSCA = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>';
 
 // filtros em uso numa caixa: [{ rotulo, valor }]. Seleção diferente da primeira opção, texto preenchido,
 // caixas de seleção múltipla com algo marcado. O campo de busca conta à parte (fica no cabeçalho).
 function filtrosEmUso(bar){
   const usados = [];
   bar.querySelectorAll('.filter-field').forEach(campo => {
-    if(campo.classList.contains('tb-busca-campo')) return;
     const rot = (campo.querySelector('label') || {}).textContent || '';
     const sel = campo.querySelector('select'), txt = campo.querySelector('input[type="search"], input[type="text"], input:not([type])');
     const marcados = [...campo.querySelectorAll('.multiselect input[type="checkbox"]:checked')];
@@ -45,6 +47,7 @@ function filtrosEmUso(bar){
 }
 // a mesma caixa, de um desenho para outro: a tela e os campos que ela tem
 function chaveDaCaixa(bar){
+  if(bar.dataset.chave) return bar.dataset.chave;   // fixada ao montar o cartão (antes de a busca ir para o começo)
   const ids = [...bar.querySelectorAll('select, input')].map(x => x.id).filter(Boolean).slice(0, 4).join(',');
   return `${typeof paginaAtual !== 'undefined' ? paginaAtual : ''}:${ids}`;
 }
@@ -68,37 +71,16 @@ function alternarFiltros(bt){
   bar.hidden = !bar.hidden;
   FILTROS_ESCOLHA[chaveDaCaixa(bar)] = !bar.hidden;
   desenharCabFiltros(bar);
-  if(!bar.hidden){ const c = bar.querySelector('.filter-field:not(.tb-busca-campo) select, .filter-field:not(.tb-busca-campo) input, button'); if(c) c.focus({ preventScroll: true }); }
+  if(!bar.hidden){ const c = bar.querySelector('.filter-field select, .filter-field input, button'); if(c) c.focus({ preventScroll: true }); }
 }
 
-/* ---------- busca ---------- */
-function abrirBusca(bt){
-  const cartao = bt.closest('.tb-cartao'), caixa = cartao.querySelector('.tb-busca');
-  if(!caixa.hidden){ fecharBusca(caixa.querySelector('.tb-busca-x')); return; }
-  caixa.hidden = false; bt.classList.add('on');
-  caixa.querySelector('input').focus();
-}
-function fecharBusca(x){
-  const cartao = x.closest('.tb-cartao'), input = cartao.querySelector('.tb-busca input');
-  cartao.querySelector('.tb-busca').hidden = true; cartao.querySelector('.tb-bt-busca').classList.remove('on');
-  BUSCA_FOCO = null;
-  if(input.value){ input.value = ''; aoBuscar(input, true); }
-}
-function aoBuscar(input, final){
-  const cartao = input.closest('.tb-cartao'), bar = cartao.querySelector('.filter-bar'), k = chaveDaCaixa(bar);
-  const campo = campoDeBusca(bar);
-  if(campo){
-    // a tela filtra os dados (e redesenha): o cabeçalho só preenche o campo dela
-    BUSCA_FOCO = final ? null : { k, t: Date.now() };
-    campo.value = input.value;
-    campo.dispatchEvent(new Event('input', { bubbles: true }));
-    campo.dispatchEvent(new Event('change', { bubbles: true }));
-    return;
-  }
-  BUSCA_TEXTO[k] = input.value;
+/* ---------- busca nas linhas (telas sem campo de busca próprio) ---------- */
+function aoBuscarNasLinhas(input){
+  const cartao = input.closest('.tb-cartao'), bar = cartao.querySelector('.filter-bar');
+  BUSCA_TEXTO[chaveDaCaixa(bar)] = input.value;
   buscarNasLinhas(cartao, input.value);
 }
-// sem campo de busca da tela: esconde as linhas que não têm o texto (as de total ficam)
+// esconde as linhas que não têm o texto (as de total ficam)
 function buscarNasLinhas(cartao, texto){
   const t = normalizarTexto(texto || '').trim();
   const corpo = cartao.querySelector('table tbody');
@@ -118,6 +100,7 @@ function prepararFiltros(raiz){
     bar.dataset.recolhivel = '1';
     if(!bar.id) bar.id = 'filtros' + (++filtrosSeq);
     const k = chaveDaCaixa(bar);
+    bar.dataset.chave = k;
     const cartao = document.createElement('section');
     cartao.className = 'tb-cartao';
     bar.before(cartao);
@@ -129,32 +112,37 @@ function prepararFiltros(raiz){
     const ehTabela = e => !!e && (e.classList.contains('panel') || e.classList.contains('tabela-wrap')) && !!e.querySelector('table');
     const tabela = ehTabela(prox) || (prox && prox.tagName === 'DIV' && !prox.className && ehTabela(prox.firstElementChild)) ? prox : null;
     const rodape = tabela && tabela.nextElementSibling && tabela.nextElementSibling.classList.contains('tb-rodape') ? tabela.nextElementSibling : null;
-    const campo = campoDeBusca(bar);
-    const temBusca = !!(campo || tabela);
-    const texto = campo ? campo.value : (BUSCA_TEXTO[k] || '');
+    let campo = campoDeBusca(bar);
     cartao.innerHTML = `<div class="tb-cab">
         <div class="tb-resumo"></div>
-        <div class="tb-busca"${texto || buscaEmFoco(k) ? '' : ' hidden'}>${ICONE_BUSCA}<input type="search" aria-label="Buscar na tabela" placeholder="Buscar em todas as colunas" autocomplete="off">
-          <button type="button" class="tb-busca-x" title="Fechar a busca" aria-label="Fechar a busca" onclick="fecharBusca(this)">×</button></div>
         <span class="filtros-resumo"></span>
         <button type="button" class="tb-bt tb-bt-filtro" aria-label="Filtros" aria-controls="${bar.id}" onclick="alternarFiltros(this)">${ICONE_FILTROS}<span class="filtros-n" hidden></span></button>
-        ${temBusca ? `<button type="button" class="tb-bt tb-bt-busca${texto ? ' on' : ''}" aria-label="Busca" title="Buscar na tabela" onclick="abrirBusca(this)">${ICONE_BUSCA}</button>` : ''}
       </div><div class="tb-busca-info"></div>`;
+    // a busca é o primeiro campo da faixa: o da tela ou, sem ele, um campo que busca nas linhas da tabela
+    if(!campo && tabela){
+      const f = document.createElement('div');
+      f.className = 'filter-field filter-field-largo tb-busca-livre';
+      f.innerHTML = `<label for="${bar.id}Busca">Buscar</label><input type="search" id="${bar.id}Busca" autocomplete="off" placeholder="Texto em qualquer coluna">`;
+      bar.prepend(f);
+      const input = f.querySelector('input');
+      input.value = BUSCA_TEXTO[k] || '';
+      input.addEventListener('input', () => aoBuscarNasLinhas(input));
+    } else if(campo){
+      const f = campo.closest('.filter-field');
+      if(f){ f.classList.add('filter-field-largo'); bar.prepend(f); }
+      campo = null;
+    }
     if(cont) cartao.querySelector('.tb-resumo').appendChild(cont);
     cartao.appendChild(bar);
     if(tabela) cartao.appendChild(tabela);
     if(rodape) cartao.appendChild(rodape);
     if(!tabela) cartao.classList.add('tb-cartao-sem-tabela');
-    // o campo de busca da tela sai da faixa (continua lá, oculto, para a tela ler o valor)
-    if(campo){ const f = campo.closest('.filter-field') || campo.parentElement; f.classList.add('tb-busca-campo'); }
-    const input = cartao.querySelector('.tb-busca input');
-    input.value = texto;
-    input.addEventListener('input', () => aoBuscar(input, false));
-    input.addEventListener('blur', () => setTimeout(() => { if(document.activeElement !== input && input.isConnected) BUSCA_FOCO = null; }, 0));
-    input.addEventListener('keydown', e => { if(e.key === 'Escape') fecharBusca(input); });
-    if(!campo && texto) buscarNasLinhas(cartao, texto);
-    if(campo && campo.placeholder) input.placeholder = campo.placeholder;
-    if(buscaEmFoco(k)){ BUSCA_FOCO.t = Date.now(); input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+    if(tabela && BUSCA_TEXTO[k] && bar.querySelector('.tb-busca-livre')) buscarNasLinhas(cartao, BUSCA_TEXTO[k]);
+    // a tela redesenhou enquanto se digitava num campo da faixa: o foco e o cursor voltam a ele
+    if(DIGITANDO && Date.now() - DIGITANDO.t < 2000 && (!document.activeElement || document.activeElement === document.body)){
+      const x = bar.querySelector('#' + CSS.escape(DIGITANDO.id));
+      if(x){ x.focus({ preventScroll: true }); try { x.setSelectionRange(DIGITANDO.inicio, DIGITANDO.fim); } catch(e){} }
+    }
     const escolha = FILTROS_ESCOLHA[k];
     bar.hidden = escolha === undefined ? !filtrosEmUso(bar).length : !escolha;
     desenharCabFiltros(bar);
@@ -165,7 +153,7 @@ function prepararFiltros(raiz){
 // ao entrar numa tela, as caixas voltam ao padrão (ocultas, ou abertas se já houver filtro em uso) e a busca é limpa
 function filtrosNovaTela(pagina){
   [FILTROS_ESCOLHA, BUSCA_TEXTO].forEach(o => Object.keys(o).filter(k => k.startsWith(pagina + ':')).forEach(k => delete o[k]));
-  BUSCA_FOCO = null;
+  DIGITANDO = null;
 }
 
 // rodapé paginado das listas longas: "1 – 100 de 924 ‹ ›" (fn: a função da tela que troca a página)
