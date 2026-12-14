@@ -93,7 +93,6 @@ function htmlAssociarGrupo({ g, beneficios, programas, ano, unidadeDe }){
         </div>
         <span class="ajuda">${g.mesSugerido ? 'Sugerido pela observação; confira.' : 'O mês a que o benefício se refere, que pode não ser o do pagamento.'}</span></div>
     </div>
-    <h3 class="form-secao-titulo as-lista-tit">Pagamentos do grupo</h3>
     <div class="as-lista"><table class="ordena-com-marcas zebra" id="asObs">
       <thead><tr><th class="as-marca"><input type="checkbox" id="asTodos" checked onchange="asMarcarTodos(this.checked)" aria-label="Marcar ou desmarcar todos"></th><th>Estudante</th><th>CPF</th><th>Unidade</th><th class="num">Valor</th><th>Pago em</th></tr></thead>
       <tbody>${g.linhas.slice().sort((a, b) => a.favorecido.localeCompare(b.favorecido)).map(l => `<tr>
