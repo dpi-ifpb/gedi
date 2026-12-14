@@ -103,16 +103,17 @@ function htmlAssociarGrupo({ g, beneficios, programas, ano, unidadeDe }){
 }
 // resumo do grupo (a linha clicada em "A associar"), numa caixa acima do formulário; os números seguem as marcas
 function htmlResumoGrupo(g){
+  // caixa bege (a das telas) com rótulos e valores no estilo dos formulários
   const est = new Set(g.linhas.map(chaveEstudante)).size;
-  return `<div class="form-cartao as-resumo">
-    <div class="as-resumo-obs"><span class="as-resumo-rot">Observação da OB</span><blockquote class="as-obs">${escapeHtml(g.obs)}</blockquote></div>
-    <dl class="as-resumo-dl">
-      <div><dt>Ação</dt><dd>${escapeHtml(g.acao)}</dd></div>
-      <div><dt>Pagamentos marcados</dt><dd id="asResPag">${igNum(g.linhas.length)} de ${igNum(g.linhas.length)}</dd></div>
-      <div><dt>Estudantes</dt><dd id="asResEst">${igNum(est)}</dd></div>
-      <div><dt>Valor marcado</dt><dd id="asResValor">${fmtBRL(g.total)}</dd></div>
-      <div><dt>Pago entre</dt><dd>${pgDia(g.de)}${g.ate !== g.de ? ` e ${pgDia(g.ate)}` : ''}</dd></div>
-    </dl></div>`;
+  const campo = (rot, val, id, largo) => `<div class="form-field${largo ? ' span-2' : ''}"><label>${rot}</label><span class="as-val"${id ? ` id="${id}"` : ''}>${val}</span></div>`;
+  return `<div class="caixa as-resumo"><div class="form-grid as-resumo-grade">
+    ${campo('Observação da OB', escapeHtml(g.obs), '', true)}
+    ${campo('Ação', escapeHtml(g.acao))}
+    ${campo('Pago entre', `${pgDia(g.de)}${g.ate !== g.de ? ` e ${pgDia(g.ate)}` : ''}`)}
+    ${campo('Pagamentos marcados', `${igNum(g.linhas.length)} de ${igNum(g.linhas.length)}`, 'asResPag')}
+    ${campo('Estudantes', igNum(est), 'asResEst')}
+    ${campo('Valor marcado', fmtBRL(g.total), 'asResValor')}
+  </div></div>`;
 }
 
 // exportação para o MEC: o mês de referência → código → arquivo no layout do MEC

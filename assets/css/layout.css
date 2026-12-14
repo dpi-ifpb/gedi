@@ -137,7 +137,8 @@ body{font-size:15.5px; line-height:1.55;}
 .kpi-value{font-family:var(--mono); font-weight:700; letter-spacing:-.03em;}
 .panel{border-radius:16px;}
 /* tabelas com cantos retos */
-.panel:has(table){border-radius:0;}
+.panel:has(table){border-radius:12px; border:1px solid var(--border); overflow-x:auto; overflow-y:clip;}   /* v6.27: toda tabela com borda simples de 1px e cantos arredondados */
+.panel:has(table) > .tabela-wrap{overflow-x:auto;}
 .filter-bar{background:#FFFFFF; border:1px solid var(--border); border-radius:14px;}
 .acao-btn{border-radius:10px; min-height:42px; padding:9px 16px; font-size:14.5px;}
 .linha-btn{border-radius:8px;}
@@ -456,3 +457,7 @@ tr.linha-sub td:first-child{padding-left:30px;}
 .sidebar.collapsed .nav-list-wrap .nav-modulo .nav-section-label,
 .sidebar.collapsed .nav-list-wrap .nav-modulo.min .nav-section-label,
 .sidebar.collapsed .nav-list-wrap .nav-modulo.min + .nav-modulo:not(.min) .nav-section-label{margin:14px 8px !important;}
+/* cantos do título da tabela acompanham a borda arredondada (o título fixo ao rolar não é recortado pelo navegador) */
+.panel:has(table) thead tr:first-child th:first-child, .as-lista thead tr:first-child th:first-child{border-top-left-radius:11px;}
+.panel:has(table) thead tr:first-child th:last-child, .as-lista thead tr:first-child th:last-child{border-top-right-radius:11px;}
+.tb-cartao .panel thead tr:first-child th{border-radius:0;}
