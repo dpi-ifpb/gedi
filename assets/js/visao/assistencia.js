@@ -48,9 +48,10 @@ function htmlAssistPanorama(vm){
     <div class="caixa">${htmlAsKpis(e, vm.acoes)}</div>
     ${htmlIndicador({ id: 'asComp', titulo: 'Composição do crédito por estágio de execução',
       grafico: htmlAsComposicao(e),
-      tabela: `<table><thead><tr><th>Ação</th><th class="num">Crédito</th>${AS_ESTAGIOS.map(([, r]) => `<th class="num">${r}</th>`).join('')}</tr></thead>
-        <tbody>${e.acoes.map(a => `<tr><td>${escapeHtml(`${a.acao}${a.nome ? ' · ' + capitalizarNome(a.nome) : ''}`)}</td><td class="num">${igValor(a.credito)}</td>${asEstagios(a).map(s => `<td class="num">${igValor(s.valor)}</td>`).join('')}</tr>`).join('')}</tbody>
-        <tfoot><tr><td>Total</td><td class="num">${igValor(e.credito)}</td>${asEstagios(e).map(s => `<td class="num">${igValor(s.valor)}</td>`).join('')}</tr></tfoot></table>` })}
+      // a tabela mostra o que foi feito: crédito, empenhado, liquidado e pago (o gráfico mostra a composição)
+      tabela: `<table><thead><tr><th>Ação</th><th class="num">Crédito</th><th class="num">Empenhado</th><th class="num">Liquidado</th><th class="num">Pago</th></tr></thead>
+        <tbody>${e.acoes.map(a => `<tr><td>${escapeHtml(`${a.acao}${a.nome ? ' · ' + capitalizarNome(a.nome) : ''}`)}</td>${['credito', 'empenhado', 'liquidado', 'pago'].map(k => `<td class="num">${igValor(a[k])}</td>`).join('')}</tr>`).join('')}</tbody>
+        <tfoot><tr><td>Total</td>${['credito', 'empenhado', 'liquidado', 'pago'].map(k => `<td class="num">${igValor(e[k])}</td>`).join('')}</tr></tfoot></table>` })}
     ${htmlAsIndAcumulado(e)}`;
 }
 function htmlAsIndAcumulado(e, nivel, id){   // id próprio em cada tela: Panorama e Execução ficam no DOM ao mesmo tempo

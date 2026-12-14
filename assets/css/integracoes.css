@@ -395,7 +395,7 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .comp-pct{display:block; font-size:12.5px; color:#6B5F69;}
 
 /* cartões da execução (v6.24): crédito em azul; empenhado, liquidado e pago pela faixa do percentual */
-.kpi-ex{--k-fundo:#FFFFFF; --k-borda:var(--border); --k-forte:var(--c1); --k-barra:var(--c1); background:var(--k-fundo); border-color:var(--k-borda);}
+.kpi-ex{--k-fundo:#FFFFFF; --k-forte:var(--c1); --k-barra:var(--c1); background:var(--k-fundo); border:0; box-shadow:0 1px 2px rgba(42,20,88,.05), 0 6px 18px rgba(42,20,88,.07);}
 .kpi-ex .kpi-value{color:var(--k-forte);}
 .kpi-trilho{height:6px; margin:10px 0 2px; border-radius:99px; background:rgba(0,0,0,.07); overflow:hidden;}
 .kpi-trilho i{display:block; height:100%; border-radius:99px; background:var(--k-barra);}
