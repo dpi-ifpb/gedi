@@ -63,8 +63,16 @@ async function prepararTelaExecucao(id, pagina){
 async function renderAssistPanorama(){
   const t = await prepararTelaExecucao('contentAssistPanorama', 'assistPanorama');
   if(!t) return;
-  t.el.innerHTML = htmlAssistPanorama({ ex: t.ex, acoes: t.acoes });
-  desenharAsPanorama(t.ex);
+  // painel único: a execução (Tesouro Gerencial) e, se houver, os pagamentos (estudantes, associação, meses, benefícios)
+  let ben = null; const tok = AS.desenho;
+  try {
+    if(PG.ano !== EXERCICIO.ano || PG.lote === undefined || AS.ano !== EXERCICIO.ano || !AS.assoc) await carregarAssistencia(EXERCICIO.ano);
+    if(PG.lote) ben = panoramaAssistencia(baseAssistencia(), AS.assoc, unidadeDoPagamento, AS.cfg.beneficios);
+  } catch(e){ console.warn('Panorama da assistência (pagamentos):', e); }
+  if(tok !== AS.desenho || paginaAtual !== 'assistPanorama') return;
+  const vm = { ex: t.ex, ben, acoes: t.acoes };
+  t.el.innerHTML = htmlAssistPainel(vm);
+  desenharAsPainel(vm);
 }
 async function renderAssistExecucao(){
   const t = await prepararTelaExecucao('contentAssistExecucao', 'assistExecucao');

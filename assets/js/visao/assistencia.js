@@ -231,3 +231,105 @@ function htmlExportacaoMEC({ exp, linhas, pendentes }){
     ${pendentes ? `<div class="aviso-box"><span>Há ${igNum(pendentes)} pagamento(s) ainda sem benefício. Eles ficam fora do arquivo até serem associados.</span></div>` : ''}
     <p class="form-nota">Para exportar, confirme um código enviado ao seu e-mail institucional. O arquivo é gerado pelo serviço do GEDI, que confere a sua permissão e o código.</p>`;
 }
+
+/* ---------- Panorama em painel único (proposta v6.24): blocos de tamanhos diferentes numa grade ----------
+ * Todos os dados do panorama em elementos gráficos (sem tabelas): execução do crédito, composição por ação, pago do
+ * crédito, execução acumulada, unidades, naturezas e, dos pagamentos, estudantes, associação, meses e benefícios. */
+const asMi = v => { const a = Math.abs(v || 0); return a >= 1e6 ? `R$ ${(v / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mi`
+  : a >= 1e3 ? `R$ ${(v / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: 0 })} mil` : `R$ ${Math.round(v || 0)}`; };
+const asP0 = v => `${(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
+const asChip = (pct, txt) => `<span class="bt-chip bt-${faixaExecucao(pct)}">${txt || asP0(pct)}</span>`;
+// semicírculo em segmentos arredondados (como um medidor): os preenchidos na cor da faixa, em degradê
+function svgMedidor(pct, cor){
+  // 17 blocos arredondados ao longo de meia-volta, cada um girado para o centro
+  const N = 17, R = 112, cx = 140, cy = 140, on = Math.round(Math.min(100, Math.max(0, pct)) / 100 * N);
+  const bloco = i => { const a = Math.PI - (i + .5) * Math.PI / N, x = cx + R * Math.cos(a), y = cy - R * Math.sin(a), rot = 90 - a * 180 / Math.PI;
+    return `<rect x="${(x - 7.5).toFixed(1)}" y="${(y - 17).toFixed(1)}" width="15" height="34" rx="7" transform="rotate(${rot.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})"
+      fill="${i < on ? cor : '#EEE8E4'}" fill-opacity="${i < on ? (.5 + .5 * (i + 1) / Math.max(on, 1)).toFixed(2) : 1}"/>`; };
+  return `<svg viewBox="0 0 280 156" class="bt-medidor" aria-hidden="true">${Array.from({ length: N }, (_, i) => bloco(i)).join('')}</svg>`;
+}
+// anel com o arco do percentual e pontos no restante (bloco escuro)
+function svgAnel(pct, cor){
+  const r = 62, c = 80, f = Math.min(100, Math.max(0, pct)) / 100, ang = f * 2 * Math.PI;
+  const pt = a => [c + r * Math.sin(a), c - r * Math.cos(a)];
+  const [x1, y1] = pt(ang), arco = f >= .999 ? `<circle cx="${c}" cy="${c}" r="${r}" stroke="${cor}" stroke-width="12" fill="none"/>`
+    : `<path d="M ${c} ${c - r} A ${r} ${r} 0 ${ang > Math.PI ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="${cor}" stroke-width="12" stroke-linecap="round" fill="none"/>`;
+  const nPontos = Math.round((1 - f) * 22), pontos = Array.from({ length: nPontos }, (_, i) => { const a = ang + (i + 1) * (2 * Math.PI - ang) / (nPontos + 1); const [x, y] = pt(a); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="#FFFFFF" fill-opacity=".9"/>`; }).join('');
+  return `<svg viewBox="0 0 160 160" class="bt-anel" aria-hidden="true">${arco}${pontos}</svg>`;
+}
+function htmlAssistPainel(vm){
+  const e = vm.ex, b = vm.ben, cores = asCores();
+  if(!e && !b) return asSemExecucao;
+  const fx = { laranja: '#E18C5C', amarelo: '#E9B930', 'verde-claro': '#7FC487', verde: '#4DA157' };
+  const bl = [];
+  if(e){
+    const pctPagoCred = e.credito ? e.pago / e.credito * 100 : 0;
+    bl.push(`<section class="bt bt-c4 bt-r2">
+      <div class="bt-cab"><h3>Execução do crédito</h3><span class="bt-mini">crédito ${asMi(e.credito)}</span></div>
+      <div class="bt-medidor-caixa">${svgMedidor(e.pctEmpenhado, fx[faixaExecucao(e.pctEmpenhado)])}
+        <div class="bt-medidor-txt"><b>${asP0(e.pctEmpenhado)}</b><span>do crédito empenhado</span></div></div>
+      <div class="bt-eixo"><span>0%</span>${asChip(e.pctEmpenhado, `${asMi(e.empenhado)} de ${asMi(e.credito)}`)}<span>100%</span></div>
+      <dl class="bt-lista"><div><dt>Crédito</dt><dd>${asMi(e.credito)}</dd></div><div><dt>Empenhado</dt><dd>${asMi(e.empenhado)}</dd></div><div><dt>Saldo a empenhar</dt><dd>${asMi(e.saldo)}</dd></div></dl>
+      <div class="bt-pares">
+        <div class="bt-par"><div class="bt-par-cab"><span>Liquidado</span>${asChip(e.pctLiquidado)}</div><b>${asMi(e.liquidado)}</b><small>do empenhado</small></div>
+        <div class="bt-par"><div class="bt-par-cab"><span>Pago</span>${asChip(e.pctPago)}</div><b>${asMi(e.pago)}</b><small>do liquidado</small></div>
+      </div></section>`);
+    bl.push(`<section class="bt bt-c5">
+      <div class="bt-cab"><h3>Composição por ação</h3><span class="bt-mini">em % do crédito</span></div>
+      <div class="bt-comp">${e.acoes.filter(a => a.credito > 0.005).map(a => `<div class="bt-comp-l"><div class="bt-comp-r"><span title="${escapeAttr(capitalizarNome(a.nome || ''))}">${escapeHtml(a.acao)} · ${escapeHtml(capitalizarNome(a.nome || '').split(' ').slice(0, 4).join(' '))}</span><b>${asMi(a.credito)}</b></div>
+        <div class="comp-barra bt-comp-barra">${asEstagios(a).filter(s => s.pct >= .05).map(s => `<span class="comp-${s.k}" style="flex-basis:${s.pct.toFixed(2)}%" title="${escapeAttr(`${s.rot}: ${fmtBRL(s.valor)} (${fmtP(s.pct)})`)}">${s.pct >= 9 ? Math.round(s.pct) + '%' : ''}</span>`).join('')}</div></div>`).join('')}</div>
+      <ul class="comp-legenda bt-leg">${AS_ESTAGIOS.map(([k, rot]) => `<li><i class="comp-${k}"></i>${rot}</li>`).join('')}</ul></section>`);
+    bl.push(`<section class="bt bt-c3 bt-escuro">
+      <div class="bt-cab"><h3>Pago do crédito</h3></div>
+      <div class="bt-anel-caixa">${svgAnel(pctPagoCred, fx[faixaExecucao(pctPagoCred)])}<div class="bt-anel-txt"><b>${asP0(pctPagoCred)}</b><span>${asMi(e.pago)}</span></div></div></section>`);
+    bl.push(`<section class="bt bt-c8">
+      <div class="bt-cab"><h3>Execução acumulada no ano</h3><span class="bt-mini">${nomeMes(e.meses[e.meses.length - 1].mes).toLowerCase()}: ${asP0(e.pctEmpenhado)} empenhado</span></div>
+      <div class="bt-grafico" style="height:210px"><canvas id="cv-btAcum"></canvas></div></section>`);
+    const maxU = Math.max(...e.unidades.map(u => u.credito), 1);
+    bl.push(`<section class="bt bt-c7">
+      <div class="bt-cab"><h3>Unidades</h3><span class="bt-mini">% do crédito empenhado</span></div>
+      <div class="bt-unis">${e.unidades.filter(u => u.credito > 0.005).map(u => { const f = faixaExecucao(u.pctEmpenhado);
+        return `<div class="bt-uni bt-${f}" title="${escapeAttr(`${nomeUnidade(u.unidade)}: crédito ${fmtBRL(u.credito)} · empenhado ${fmtBRL(u.empenhado)} · pago ${fmtBRL(u.pago)}${u.sub.length ? ' · executa também ' + u.sub.map(s => nomeUnidade(s.unidade)).join(', ') : ''}`)}">
+          <span>${escapeHtml(nomeUnidade(u.unidade) || 'Sem unidade')}${u.sub.length ? ` <em>+${u.sub.filter(s => s.unidade !== u.unidade).length}</em>` : ''}</span><b>${asP0(u.pctEmpenhado)}</b><i style="width:${Math.max(6, u.credito / maxU * 100).toFixed(0)}%"></i></div>`; }).join('')}</div>
+      <ul class="bt-escala">${AS_FAIXAS.slice().reverse().map(([, f, rot]) => `<li><i class="bt-${f}"></i>${rot}</li>`).join('')}<li class="bt-escala-nota">a barrinha é o tamanho do crédito</li></ul></section>`);
+    const nats = e.naturezas.slice(0, 5), maxN = Math.max(...nats.map(n => n.empenhado), 1);
+    bl.push(`<section class="bt bt-c5">
+      <div class="bt-cab"><h3>Em que se gasta</h3><span class="bt-mini">empenhado por natureza</span></div>
+      <div class="bt-cols">${nats.map((n, i) => `<div class="bt-col" title="${escapeAttr(`${n.natureza} · ${capitalizarNome(n.nome || '')}: ${fmtBRL(n.empenhado)}`)}">
+        <small>${asP0(e.empenhado ? n.empenhado / e.empenhado * 100 : 0)}</small>
+        <div class="bt-col-trilho"><div class="bt-col-barra ${i === 0 ? 'cheia' : ''}" style="height:${Math.max(8, n.empenhado / maxN * 100).toFixed(0)}%"><span>${asMi(n.empenhado).replace('R$ ', '')}</span></div></div>
+        <em>${escapeHtml(capitalizarNome(n.nome || n.natureza).split(' ').slice(0, 2).join(' '))}</em></div>`).join('')}</div></section>`);
+  }
+  if(b){
+    bl.push(`<section class="bt bt-c3">
+      <div class="bt-cab"><h3>Estudantes atendidos</h3></div>
+      <div class="bt-num">${igNum(b.estudantes)}</div>
+      <div class="bt-sub">${igNum(b.pagamentos)} pagamentos</div>
+      <dl class="bt-lista bt-lista-fim"><div><dt>Pago</dt><dd>${asMi(b.total)}</dd></div><div><dt>Média por estudante</dt><dd>${fmtBRL(b.estudantes ? b.total / b.estudantes : 0)}</dd></div></dl></section>`);
+    bl.push(`<section class="bt bt-c3">
+      <div class="bt-cab"><h3>Associado a benefício</h3></div>
+      <div class="bt-anel-caixa bt-anel-claro">${svgAnel(b.assocPct, fx[faixaExecucao(b.assocPct)])}<div class="bt-anel-txt"><b>${asP0(b.assocPct)}</b><span>do valor pago</span></div></div>
+      <div class="bt-sub bt-centro">${igNum(b.pendentes)} pagamento(s) a associar</div></section>`);
+    const maxM = Math.max(...b.porMes.map(m => m.valor), 1), ult = b.porMes.length - 1;
+    bl.push(`<section class="bt bt-c6">
+      <div class="bt-cab"><h3>Pago a estudantes por mês</h3><span class="bt-mini">estudantes no mês</span></div>
+      <div class="bt-meses">${b.porMes.map((m, i) => `<div class="bt-mes" title="${escapeAttr(`${nomeMes(m.mes)}: ${fmtBRL(m.valor)} · ${m.estudantes} estudantes`)}"><small>${m.estudantes}</small><div class="bt-mes-trilho"><i class="${i === ult ? 'atual' : ''}" style="height:${Math.max(6, m.valor / maxM * 100).toFixed(0)}%"></i></div><em>${nomeMes(m.mes).slice(0, 3)}</em></div>`).join('')}</div></section>`);
+    const bens = b.porBeneficio.slice(0, 6), maxB = Math.max(...bens.map(x => x.valor), 1);
+    bl.push(`<section class="bt bt-c12">
+      <div class="bt-cab"><h3>Benefícios</h3><span class="bt-mini">valor pago e estudantes</span></div>
+      <div class="bt-bens">${bens.map(x => `<div class="bt-ben ${x.beneficio ? '' : 'sem'}"><div class="bt-ben-r"><span>${escapeHtml(x.nome)}</span><b>${asMi(x.valor)} · ${igNum(x.estudantes)} estudantes</b></div><div class="bt-ben-trilho"><i style="width:${Math.max(3, x.valor / maxB * 100).toFixed(1)}%"></i></div></div>`).join('')}</div></section>`);
+  }
+  return `<div class="caixa bento">${bl.join('')}</div>`;
+}
+function desenharAsPainel(vm){
+  const e = vm.ex; if(!e) return;
+  const cor = asCores(), rot = { credito: 'Crédito', empenhado: 'Empenhado', liquidado: 'Liquidado', pago: 'Pago' };
+  const op = asOpcoesRedondas(false); op.interaction = { mode: 'index', intersect: false };
+  op.plugins.legend.align = 'start'; op.plugins.legend.labels.padding = 14; op.plugins.legend.labels.font = { size: 12.5 };
+  op.scales.y.ticks.maxTicksLimit = 4; op.layout = { padding: { top: 4 } };
+  novoGrafico('btAcum', { type: 'line',
+    data: { labels: e.meses.map(m => nomeMes(m.mes).slice(0, 3)), datasets: ['credito', 'empenhado', 'liquidado', 'pago'].map(k => ({ label: rot[k], data: e.meses.map(m => m[k]),
+      borderColor: cor[k], backgroundColor: cor[k], borderWidth: 2.5, tension: .3, pointRadius: 0, pointHoverRadius: 5, pointBackgroundColor: cor[k], pointBorderColor: '#FFFFFF', pointBorderWidth: 1.5,
+      fill: k === 'credito' ? { target: 'origin', above: 'rgba(110,156,240,.08)' } : false })) },
+    options: op });
+}
