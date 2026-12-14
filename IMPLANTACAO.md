@@ -1,3 +1,26 @@
+# Atualização v6.27.0 · Benefícios, ícone de filtro, paginação de 50 e espaço antes do título (14/12/2026)
+
+## 1 · GitHub
+Faça o merge do pull request. Não há mudança nas regras do Firebase nem no Apps Script.
+
+## O que mudou
+- **Benefícios:**
+  - saiu a mensagem "Pagamentos a estudantes (CPF) nas ações…";
+  - as tabelas são zebradas;
+  - **Desfazer** no mesmo formato do botão Associar.
+- **Associar pagamentos:**
+  - resumo do grupo numa caixa bege acima do formulário, com os números acompanhando as marcas;
+  - o campo "Estes pagamentos são" virou o botão **Não é benefício**;
+  - marcar todos na linha de títulos da tabela;
+  - a lista tem borda e rolagem sempre visível.
+- **Filtro:** novo ícone (três trilhos com botões deslizantes) em todos os cartões de tabela.
+- **Paginação:** 50 linhas por página em todo o GEDI. As tabelas longas sem paginação própria passam a ser paginadas sozinhas. Tabelas em formulários não são paginadas.
+- **Menu recolhido:** os fios entre os módulos com o mesmo espaço.
+- **Título de nível 1:** mais espaço acima (48 px; 32 px no celular).
+
+---
+
+
 # Atualização v6.26.2 · Em que se gasta em magenta sólido (14/12/2026)
 
 ## 1 · GitHub
