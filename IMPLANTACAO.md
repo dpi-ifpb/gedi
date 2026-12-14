@@ -11,7 +11,8 @@ Faça o merge do pull request.
 
 ## O que mudou
 - **Panorama da Assistência Estudantil** em três seções (abas): **Execução orçamentária**, **Benefícios** e **Regularidade**, cada uma com o seu objetivo no topo. Nesta versão, a seção Execução está completa; Benefícios mantém o resumo de antes e Regularidade aguarda a regra de prazo.
-- **Execução orçamentária:** cartões de crédito, empenhado, liquidado e pago; execução acumulada no ano; crédito, empenhado e pago por unidade; composição do crédito por ação; empenho por natureza. Cada indicador tem **Gráfico** e **Tabela**.
+- **Execução orçamentária:** cartões de crédito, empenhado, liquidado e pago, sempre visíveis; abaixo, as sub-abas **Acumulado no ano · Por unidade · Por ação · Por natureza**, um indicador por vez, cada um com **Gráfico** e **Tabela**. Por unidade, a Reitoria traz junto a execução das unidades que ela executa (Cabedelo Centro, Pedras de Fogo, Areia, João Pessoa Zona Sul, Soledade), detalhadas na tabela.
+- **Navegação em níveis:** seção (seletor) → sub-aba (sublinhado) → Gráfico | Tabela. A seção e a sub-aba ficam no endereço (`#assistPanorama/execucao/unidade`), para mandar o link já aberto.
 - **Não é benefício:** no formulário de associação, "Estes pagamentos são: Benefício estudantil | Não é benefício". Os marcados saem de "A associar", dos indicadores e da exportação; para conferir ou desfazer, aba Pagamentos, filtro Benefício → Não é benefício.
 
 ---

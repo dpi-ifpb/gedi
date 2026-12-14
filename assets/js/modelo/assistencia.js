@@ -142,6 +142,8 @@ function panoramaAssistencia(todas, assoc, unidadeDe, beneficios){
  * pago — no IFPB, mês a mês e por unidade —, para antecipar sobra ou falta de recurso.
  * Crédito: no IFPB, a dotação atualizada das ações; por unidade, o crédito recebido (provisões das NCs, líquidas
  * do que a unidade repassou), e na Reitoria (setorial) a dotação menos o que ela descentralizou.
+ * Por unidade, a execução fica com quem tem o crédito: a unidade da UG que empenha. Unidades sem UG própria (ex.:
+ * campus avançado executado pela Reitoria) aparecem dentro dela, com o seu empenhado e pago (sub).
  * Execução: empenhado, liquidado e pago do exercício (NEs do ano), pelo relatório de Execuções.
  * l = { dot, nc, ex } (linhas do Tesouro Gerencial); unidadeDe(ug, ugr) → código da unidade */
 function execucaoAssistencia(l, acoes, ano, unidadeDe){
@@ -155,21 +157,24 @@ function execucaoAssistencia(l, acoes, ano, unidadeDe){
   // setorial: a UG que guarda a dotação
   const contUG = {}; dot.forEach(x => { contUG[x.ug] = (contUG[x.ug] || 0) + 1; });
   const ugSet = (Object.entries(contUG).sort((a, b) => b[1] - a[1])[0] || [''])[0];
-  const uni = new Map(), U = c => { if(!uni.has(c)) uni.set(c, { unidade: c, credito: 0, empenhado: 0, liquidado: 0, pago: 0 }); return uni.get(c); };
+  const uni = new Map(), U = c => { if(!uni.has(c)) uni.set(c, { unidade: c, credito: 0, empenhado: 0, liquidado: 0, pago: 0, sub: new Map() }); return uni.get(c); };
   if(ugSet) U(unidadeDe(ugSet, '') || '').credito += credito;
-  nc.forEach(x => { U(unidadeDe(x.ug, x.ugr) || '').credito += TG.ehRecebido(x.conta) ? x.valor : -x.valor; });
+  nc.forEach(x => { U(unidadeDe(x.ug, '') || '').credito += TG.ehRecebido(x.conta) ? x.valor : -x.valor; });
   // execução: total, por mês, por unidade, por ação e por natureza
   const T = { empenhado: 0, liquidado: 0, pago: 0 }, porMes = Array.from({ length: 13 }, () => ({ empenhado: 0, liquidado: 0, pago: 0 }));
   const acao = new Map(), nat = new Map();
   dot.forEach(x => { if(!acao.has(x.acao)) acao.set(x.acao, { acao: x.acao, nome: x.acaoNome || '', credito: 0, empenhado: 0, liquidado: 0, pago: 0 }); acao.get(x.acao).credito += TG.atualizada(x); });
   ex.forEach(x => {
-    const u = U(unidadeDe(x.ug, x.ugr) || ''), m = porMes[mes(x.dia)];
+    const u = U(unidadeDe(x.ug, '') || ''), m = porMes[mes(x.dia)];
+    const quem = unidadeDe(x.ug, x.ugr) || u.unidade;   // a unidade que executou (pela UGR), dentro da dona do crédito
+    if(!u.sub.has(quem)) u.sub.set(quem, { unidade: quem, empenhado: 0, liquidado: 0, pago: 0 });
+    const su = u.sub.get(quem);
     if(!acao.has(x.acao)) acao.set(x.acao, { acao: x.acao, nome: x.acaoNome || '', credito: 0, empenhado: 0, liquidado: 0, pago: 0 });
     const a = acao.get(x.acao);
     if(!a.nome && x.acaoNome) a.nome = x.acaoNome;
     if(!nat.has(x.natureza)) nat.set(x.natureza, { natureza: x.natureza, nome: x.naturezaNome || '', empenhado: 0, liquidado: 0, pago: 0 });
     const n = nat.get(x.natureza);
-    ['empenhado', 'liquidado', 'pago'].forEach(k => { const v = x[k] || 0; T[k] += v; m[k] += v; u[k] += v; a[k] += v; n[k] += v; });
+    ['empenhado', 'liquidado', 'pago'].forEach(k => { const v = x[k] || 0; T[k] += v; m[k] += v; u[k] += v; su[k] += v; a[k] += v; n[k] += v; });
   });
   // acumulados (até o último mês com movimento)
   const ultimo = Math.max(0, ...porMes.map((m, i) => (m.empenhado || m.liquidado || m.pago) ? i : 0), ...credMes.map((v, i) => v ? i : 0));
@@ -184,7 +189,9 @@ function execucaoAssistencia(l, acoes, ano, unidadeDe){
     pctEmpenhado: pct(T.empenhado, credito), pctLiquidado: pct(T.liquidado, T.empenhado), pctPago: pct(T.pago, T.liquidado),
     saldo: r2(credito - T.empenhado), meses,
     unidades: [...uni.values()].filter(u => Math.abs(u.credito) >= 0.005 || u.empenhado >= 0.005)
-      .map(u => ({ ...u, pctEmpenhado: pct(u.empenhado, u.credito), pctLiquidado: pct(u.liquidado, u.credito), pctPago: pct(u.pago, u.credito) }))
+      .map(u => ({ ...u, pctEmpenhado: pct(u.empenhado, u.credito), pctLiquidado: pct(u.liquidado, u.credito), pctPago: pct(u.pago, u.credito),
+        // as unidades executadas por esta (só quando há outra além dela mesma)
+        sub: [...u.sub.values()].length > 1 || ([...u.sub.keys()][0] || u.unidade) !== u.unidade ? [...u.sub.values()].sort((a, b) => (a.unidade === u.unidade ? -1 : b.unidade === u.unidade ? 1 : b.empenhado - a.empenhado)) : [] }))
       .sort((a, b) => b.credito - a.credito),
     acoes: [...acao.values()].sort((a, b) => b.credito - a.credito || b.empenhado - a.empenhado),
     naturezas: [...nat.values()].filter(n => n.empenhado >= 0.005).sort((a, b) => b.empenhado - a.empenhado),

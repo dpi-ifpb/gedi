@@ -106,6 +106,7 @@ function switchPage(page){
   marcarMenuAtivo();
   atualizarFaixa();
   if(page !== 'auditoria' && audAberta && location.hash === '#auditoria') history.replaceState(null, '', location.pathname + location.search);
+  if(page !== 'assistPanorama' && location.hash.startsWith('#assistPanorama')) history.replaceState(null, '', location.pathname + location.search);
   const main = document.querySelector('.main'); if(main) main.scrollTop = 0;
   window.scrollTo(0, 0);
   // no celular, o menu fecha ao escolher uma tela

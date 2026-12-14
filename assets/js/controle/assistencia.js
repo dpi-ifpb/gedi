@@ -8,6 +8,7 @@ const AS = {
   ano: null, cfg: null, assoc: null, erro: null, desenho: 0,
   aba: 'associar',                       // 'associados' | 'associar' (abre em A associar, onde está o trabalho)
   secao: 'execucao',                     // panorama: 'execucao' | 'beneficios' | 'regularidade'
+  sub: { execucao: 'acumulado' },        // sub-aba de cada seção (AS_SUB)
   tg: null,                              // { ano, lotes, ex }: dotação, créditos e execuções do exercício (seção Execução)
   f: { unidade: '', beneficio: '', mesRef: '', busca: '' },
   pagina: 1,
@@ -57,13 +58,28 @@ async function renderAssistPanorama(){
     try { ex = await execucaoDaAssistencia(EXERCICIO.ano, el); } catch(e){ el.innerHTML = estadoErro(traduzirErro(e)); return; }
     if(tok !== AS.desenho || paginaAtual !== 'assistPanorama') return;
   }
-  el.innerHTML = htmlAssistPanorama({ ano: AS.ano, lote: PG.lote, cfg: AS.cfg, secao: AS.secao, ex, acoes: AS.cfg.acoes || ASSIST_ACOES_PADRAO,
+  asEnderecoPanorama();
+  el.innerHTML = htmlAssistPanorama({ ano: AS.ano, lote: PG.lote, cfg: AS.cfg, secao: AS.secao, sub: AS.sub[AS.secao], ex, acoes: AS.cfg.acoes || ASSIST_ACOES_PADRAO,
     p: AS.secao === 'beneficios' ? panoramaAssistencia(baseAssistencia(), AS.assoc, unidadeDoPagamento, AS.cfg.beneficios) : null });
   if(ex) desenharAsExecucao(ex);
 }
 // formulário de associação: benefício ou "não é benefício" (esconde benefício e mês)
 function asTipoAssociacao(v){ const c = document.getElementById('asCamposBeneficio'); if(c) c.hidden = v === 'nao'; }
 function asSecao(s){ AS.secao = s; renderAssistPanorama(); }
+function asSubsecao(s){ AS.sub[AS.secao] = s; renderAssistPanorama(); }
+// a seção e a sub-aba ficam no endereço (#assistPanorama/execucao/unidade): dá para mandar o link já aberto
+function asEnderecoPanorama(){
+  const h = `#assistPanorama/${AS.secao}${AS.sub[AS.secao] ? '/' + AS.sub[AS.secao] : ''}`;
+  if(location.hash !== h) history.replaceState(null, '', location.pathname + location.search + h);
+}
+function asAbrirPeloEndereco(){
+  const m = location.hash.match(/^#assistPanorama(?:\/(\w+))?(?:\/(\w+))?$/);
+  if(!m || !podeVerPagina('assistPanorama')) return false;
+  if(m[1] && AS_SECOES.some(x => x[0] === m[1])) AS.secao = m[1];
+  if(m[2] && (AS_SUB[AS.secao] || []).some(x => x[0] === m[2])) AS.sub[AS.secao] = m[2];
+  if(paginaAtual !== 'assistPanorama') switchPage('assistPanorama'); else renderAssistPanorama();
+  return true;
+}
 // seção Execução: dotação, créditos e execuções vigentes do exercício (Tesouro Gerencial), guardados enquanto nada muda
 async function execucaoDaAssistencia(ano, el){
   if(!AS.tg || AS.tg.ano !== ano){
