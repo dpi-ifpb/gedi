@@ -488,3 +488,13 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .bt-cor{background:var(--grad); color:#FFFFFF;}
 .bt-cor .bt-cab h3, .bt-cor .bt-num{color:#FFFFFF;} .bt-cor .bt-sub{color:rgba(255,255,255,.85);}
 .bt-cor .bt-lista div{border-bottom-color:rgba(255,255,255,.3);} .bt-cor .bt-lista dt{color:rgba(255,255,255,.85);} .bt-cor .bt-lista dd{color:#FFFFFF;}
+
+/* blocos em cor (v6.26): Execução do crédito em azul (cor do crédito); Associado a benefício em coral suave */
+.bt-azul{background:linear-gradient(145deg, #2E5BD8 0%, #5B8DEF 100%); color:#FFFFFF;}
+.bt-azul .bt-cab h3, .bt-azul .bt-medidor-txt b, .bt-azul .bt-lista dd{color:#FFFFFF;}
+.bt-azul .bt-mini, .bt-azul .bt-medidor-txt span, .bt-azul .bt-eixo, .bt-azul .bt-lista dt{color:rgba(255,255,255,.82);}
+.bt-azul .bt-lista div{border-bottom-color:rgba(255,255,255,.28);}
+.bt-azul .bt-par{background:rgba(255,255,255,.14);} .bt-azul .bt-par-cab{color:rgba(255,255,255,.88);} .bt-azul .bt-par b{color:#FFFFFF;} .bt-azul .bt-par small{color:rgba(255,255,255,.7);}
+.bt-azul .bt-chip{background:#FFFFFF;}
+.bt-suave{background:#FCEBE5;}
+.bt-suave .bt-anel-claro .bt-anel circle[fill="#FFFFFF"]{fill:#E8C9BE;}

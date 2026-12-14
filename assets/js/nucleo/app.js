@@ -27,7 +27,7 @@ function montarMenu(){
     const pode = minimiza && m.titulo, fechado = pode && min.has(m.id);
     return `<div class="nav-modulo${fechado ? ' min' : ''}" data-modulo="${m.id}">
       ${!m.titulo ? '' : pode
-        ? `<button type="button" class="nav-section-label nav-section-toggle" aria-expanded="${!fechado}" onclick="alternarModulo('${m.id}')" title="Minimizar ou expandir ${escapeAttr(m.titulo)}"><span>${m.titulo}</span><small class="nav-qtd">${telas.length}</small>${ICONE_SETA_MENU}</button>`
+        ? `<button type="button" class="nav-section-label nav-section-toggle" aria-expanded="${!fechado}" onclick="alternarModulo('${m.id}')" title="Minimizar ou expandir ${escapeAttr(m.titulo)}"><span>${m.titulo}</span><i class="nav-alerta" title="Há avisos neste módulo"></i>${ICONE_SETA_MENU}</button>`
         : `<div class="nav-section-label">${m.titulo}</div>`}
       ${telas.map(t => `<button type="button" class="nav-item" id="${idNav(t.pagina)}" onclick="switchPage('${t.pagina}')" title="${t.nome}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONES_MENU[t.icone] || ''}"/></svg>
@@ -37,6 +37,8 @@ function montarMenu(){
     </div>`;
   }).join('');
   marcarMenuAtivo();
+  // o menu novo nasce com os contadores ocultos: refaz o de Demandas (e o ponto do módulo minimizado)
+  if(typeof atualizarContadorPendencias === 'function'){ try { atualizarContadorPendencias(); } catch(e){} }
   ligarSetaRolar(nav, document.getElementById('setaMenu'));
 }
 

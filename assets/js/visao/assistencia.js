@@ -132,12 +132,12 @@ const asMi = v => { const a = Math.abs(v || 0); return a >= 1e6 ? `R$ ${(v / 1e6
 const asP0 = v => `${(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
 const asChip = (pct, txt) => `<span class="bt-chip bt-${faixaExecucao(pct)}">${txt || asP0(pct)}</span>`;
 // semicírculo em segmentos arredondados (como um medidor): os preenchidos na cor da faixa, em degradê
-function svgMedidor(pct, cor){
+function svgMedidor(pct, cor, vazio){
   // 17 blocos arredondados ao longo de meia-volta, cada um girado para o centro
   const N = 17, R = 112, cx = 140, cy = 140, on = Math.round(Math.min(100, Math.max(0, pct)) / 100 * N);
   const bloco = i => { const a = Math.PI - (i + .5) * Math.PI / N, x = cx + R * Math.cos(a), y = cy - R * Math.sin(a), rot = 90 - a * 180 / Math.PI;
     return `<rect x="${(x - 7.5).toFixed(1)}" y="${(y - 17).toFixed(1)}" width="15" height="34" rx="7" transform="rotate(${rot.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})"
-      fill="${i < on ? cor : '#EEE8E4'}" fill-opacity="${i < on ? (.5 + .5 * (i + 1) / Math.max(on, 1)).toFixed(2) : 1}"/>`; };
+      fill="${i < on ? cor : (vazio || '#EEE8E4')}" fill-opacity="${i < on ? (.5 + .5 * (i + 1) / Math.max(on, 1)).toFixed(2) : 1}"/>`; };
   return `<svg viewBox="0 0 280 156" class="bt-medidor" aria-hidden="true">${Array.from({ length: N }, (_, i) => bloco(i)).join('')}</svg>`;
 }
 // anel com o arco do percentual e pontos no restante (bloco escuro)
@@ -156,9 +156,9 @@ function htmlAssistPainel(vm){
   const bl = [];
   if(e){
     const pctPagoCred = e.credito ? e.pago / e.credito * 100 : 0;
-    bl.push(`<section class="bt bt-c4 bt-r2">
+    bl.push(`<section class="bt bt-c4 bt-r2 bt-azul">
       <div class="bt-cab"><h3>Execução do crédito</h3><span class="bt-mini">crédito ${asMi(e.credito)}</span></div>
-      <div class="bt-medidor-caixa">${svgMedidor(e.pctEmpenhado, fx[faixaExecucao(e.pctEmpenhado)])}
+      <div class="bt-medidor-caixa">${svgMedidor(e.pctEmpenhado, fx[faixaExecucao(e.pctEmpenhado)], 'rgba(255,255,255,.22)')}
         <div class="bt-medidor-txt"><b>${asP0(e.pctEmpenhado)}</b><span>do crédito empenhado</span></div></div>
       <div class="bt-eixo"><span>0%</span>${asChip(e.pctEmpenhado, `${asMi(e.empenhado)} de ${asMi(e.credito)}`)}<span>100%</span></div>
       <dl class="bt-lista"><div><dt>Crédito</dt><dd>${asMi(e.credito)}</dd></div><div><dt>Empenhado</dt><dd>${asMi(e.empenhado)}</dd></div><div><dt>Saldo a empenhar</dt><dd>${asMi(e.saldo)}</dd></div></dl>
@@ -198,7 +198,7 @@ function htmlAssistPainel(vm){
       <div class="bt-num">${igNum(b.estudantes)}</div>
       <div class="bt-sub">${igNum(b.pagamentos)} pagamentos</div>
       <dl class="bt-lista bt-lista-fim"><div><dt>Pago</dt><dd>${asMi(b.total)}</dd></div><div><dt>Média por estudante</dt><dd>${fmtBRL(b.estudantes ? b.total / b.estudantes : 0)}</dd></div></dl></section>`);
-    bl.push(`<section class="bt bt-c3">
+    bl.push(`<section class="bt bt-c3 bt-suave">
       <div class="bt-cab"><h3>Associado a benefício</h3></div>
       <div class="bt-anel-caixa bt-anel-claro">${svgAnel(b.assocPct, fx[faixaExecucao(b.assocPct)])}<div class="bt-anel-txt"><b>${asP0(b.assocPct)}</b><span>do valor pago</span></div></div>
       <div class="bt-sub bt-centro">${igNum(b.pendentes)} pagamento(s) a associar</div></section>`);

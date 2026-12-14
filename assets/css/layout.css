@@ -438,9 +438,10 @@ tr.linha-sub td:first-child{padding-left:30px;}
 .nav-section-toggle:focus-visible{outline:2px solid var(--c3); outline-offset:2px;}
 .nav-section-toggle span{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis;}
 .nav-seta{flex:none; transition:transform .15s ease;}
-.nav-qtd{display:none; font-size:10.5px; letter-spacing:0; padding:0 6px; border-radius:99px; background:rgba(255,255,255,.14); color:rgba(255,255,255,.8);}
+/* minimizado, um ponto avisa que alguma tela do módulo tem contador (ex.: Demandas com pendências) */
+.nav-alerta{display:none; flex:none; width:8px; height:8px; border-radius:50%; background:var(--c3); box-shadow:0 0 0 3px rgba(232,152,138,.22);}
 .nav-modulo.min .nav-seta{transform:rotate(-90deg);}
-.nav-modulo.min .nav-qtd{display:inline-block;}
+.nav-modulo.min:has(.nav-badge:not([style*="none"]):not(:empty)) .nav-alerta{display:inline-block;}
 .nav-modulo.min .nav-item:not(.active){display:none;}
 .sidebar.collapsed .nav-section-toggle{pointer-events:none;} .sidebar.collapsed .nav-section-toggle > *{display:none;}
 .sidebar.collapsed .nav-modulo.min .nav-item{display:flex;}
