@@ -1,3 +1,25 @@
+# Atualização v6.25.0 · Panorama da Assistência em painel único de blocos (14/12/2026)
+
+## 1 · GitHub
+Faça o merge do pull request. Não há mudança nas regras do Firebase nem no Apps Script (as regras da 6.24.0 já dão ao gestor da assistência a leitura de dotação, créditos e execuções).
+
+## O que mudou
+- **Assistência Estudantil → Panorama:** virou um painel único de blocos, só com gráficos:
+  - execução do crédito (medidor com o % empenhado, crédito, empenhado, saldo, liquidado e pago);
+  - composição por ação;
+  - pago do crédito (anel);
+  - execução acumulada no ano;
+  - unidades (% do crédito pago, nas cores da escala de faixas);
+  - em que se gasta (naturezas);
+  - estudantes atendidos, associado a benefício, pago a estudantes por mês e benefícios.
+- **Escala de faixas:** laranja abaixo de 50%, amarelo de 50% a 75%, verde-claro de 75% a 90%, verde de 90% em diante.
+- **Celular:** os blocos ficam em uma coluna, sem rolagem para o lado; em telas médias, em duas.
+- A tela **Execução** da assistência saiu: o Panorama traz tudo.
+- Totais das tabelas alinhados à direita em todo o GEDI.
+
+---
+
+
 # Atualização v6.24.0 · Panorama e Execução da assistência, Benefícios, "Não é benefício" e caixas de conteúdo (14/12/2026)
 
 ## 1 · Firebase (regras)

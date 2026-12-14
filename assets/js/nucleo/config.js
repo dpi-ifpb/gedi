@@ -115,7 +115,6 @@ const MODULOS = [
   ]},
   { id: 'assistencia', titulo: 'Assistência Estudantil', telas: [
     { pagina: 'assistPanorama', nome: 'Panorama', icone: 'panorama', perfis: P_ASSIST },
-    { pagina: 'assistExecucao', nome: 'Execução', icone: 'execucoes', perfis: P_ASSIST },
     { pagina: 'beneficios', nome: 'Benefícios', icone: 'beneficios', perfis: P_ASSIST },
   ]},
   { id: 'obras', titulo: 'Obras', telas: [
