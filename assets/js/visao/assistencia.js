@@ -47,8 +47,8 @@ function htmlAssistPanorama(vm){
           `<tr><td>${escapeHtml(l.rot)}</td><td class="num">${igValor(l.x.credito)}</td>${asEstagios(l.x).map(s => `<td class="num">${igValor(s.valor)}<span class="comp-pct">${fmtP(s.pct)}</span></td>`).join('')}</tr>`).join('')}</tbody></table>` })}
     ${htmlAsIndAcumulado(e)}`;
 }
-function htmlAsIndAcumulado(e, nivel){
-  return htmlIndicador({ id: 'asExMes', nivel, titulo: 'Execução acumulada no ano', descricao: 'Crédito, empenhado, liquidado e pago somados mês a mês. A distância entre o crédito e o empenhado é o que ainda pode ser empenhado.', altura: 340,
+function htmlAsIndAcumulado(e, nivel, id){   // id próprio em cada tela: Panorama e Execução ficam no DOM ao mesmo tempo
+  return htmlIndicador({ id: id || 'asExMes', nivel, titulo: 'Execução acumulada no ano', descricao: 'Crédito, empenhado, liquidado e pago somados mês a mês. A distância entre o crédito e o empenhado é o que ainda pode ser empenhado.', altura: 340,
     tabela: `<table><thead><tr><th>Mês</th><th class="num">Crédito</th><th class="num">Empenhado</th><th class="num">Liquidado</th><th class="num">Pago</th><th class="num">Pago no mês</th></tr></thead>
       <tbody>${e.meses.map(m => `<tr><td>${nomeMes(m.mes)}</td><td class="num">${igValor(m.credito)}</td><td class="num">${igValor(m.empenhado)}</td><td class="num">${igValor(m.liquidado)}</td><td class="num">${igValor(m.pago)}</td><td class="num">${igValor(m.noMes.pago)}</td></tr>`).join('')}</tbody></table>` });
 }
@@ -60,7 +60,7 @@ function htmlAssistExecucao(vm){
   const abas = `<div class="seg as-secoes" role="tablist" aria-label="Indicadores da execução">${AS_EXEC_ABAS.map(([id, rot]) =>
     `<button type="button" role="tab" class="seg-b ${aba === id ? 'ativa' : ''}" aria-selected="${aba === id}" onclick="asAbaExecucao('${id}')">${rot}</button>`).join('')}</div>`;
   if(!e) return `${asFonteTG(vm.acoes)}${abas}${asSemExecucao}`;
-  const corpo = aba === 'acumulado' ? htmlAsIndAcumulado(e, 2)
+  const corpo = aba === 'acumulado' ? htmlAsIndAcumulado(e, 2, 'asExAcum')
     : aba === 'unidade' ? htmlIndicador({ id: 'asExUni', nivel: 2, titulo: 'Execução por unidade', descricao: 'Crédito, empenhado e pago de cada unidade que recebe crédito. Na Reitoria, o crédito é a dotação menos o que ela descentralizou, e a execução inclui as unidades que ela executa (ex.: campus avançado sem UG própria), detalhadas na tabela.',
       altura: Math.max(260, 40 * e.unidades.length + 80),
       tabela: `<table><thead><tr><th>Unidade</th><th class="num">Crédito</th><th class="num">Empenhado</th><th class="num">% do crédito</th><th class="num">Liquidado</th><th class="num">Pago</th><th class="num">% pago</th></tr></thead>
@@ -94,10 +94,10 @@ function asOpcoesRedondas(horizontal){
       tooltip: { usePointStyle: true, cornerRadius: 10, padding: 12, boxPadding: 4, callbacks: { label: c => `${c.dataset.label}: ${fmtBRL(horizontal ? c.parsed.x : c.parsed.y)}` } } },
     scales: horizontal ? { x: eixoValor, y: eixoCat } : { x: eixoCat, y: eixoValor } };
 }
-function desenharAsAcumulado(e){
+function desenharAsAcumulado(e, id){
   const cor = asCores(), rot = { credito: 'Crédito', empenhado: 'Empenhado', liquidado: 'Liquidado', pago: 'Pago' };
   const op = asOpcoesRedondas(false); op.interaction = { mode: 'index', intersect: false };
-  novoGrafico('asExMes', { type: 'line',
+  novoGrafico(id || 'asExMes', { type: 'line',
     data: { labels: e.meses.map(m => nomeMes(m.mes).slice(0, 3)), datasets: ['credito', 'empenhado', 'liquidado', 'pago'].map(k => ({ label: rot[k], data: e.meses.map(m => m[k]),
       borderColor: cor[k], backgroundColor: cor[k], borderWidth: 2.5, tension: 0, borderCapStyle: 'round', borderJoinStyle: 'round',
       pointRadius: 4.5, pointHoverRadius: 6.5, pointBackgroundColor: cor[k], pointBorderColor: '#FFFFFF', pointBorderWidth: 1.5 })) },
@@ -107,7 +107,7 @@ function desenharAsPanorama(e){ if(e) desenharAsAcumulado(e); }
 function desenharAsExecucao(e, aba){
   if(!e) return;
   const cor = asCores();
-  if(aba === 'acumulado') return desenharAsAcumulado(e);
+  if(aba === 'acumulado') return desenharAsAcumulado(e, 'asExAcum');
   if(aba === 'unidade'){
     const op = asOpcoesRedondas(true);
     op.plugins.tooltip.callbacks = { label: c => { const u = e.unidades[c.dataIndex];

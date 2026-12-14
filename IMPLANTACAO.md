@@ -1,7 +1,7 @@
-# Atualização v6.24.0 · Panorama da assistência em seções (Execução orçamentária) e "Não é benefício" (13/12/2026)
+# Atualização v6.24.0 · Panorama e Execução da assistência, Benefícios, "Não é benefício" e caixas de conteúdo (14/12/2026)
 
 ## 1 · Firebase (regras)
-Publique o `firebase/firestore.rules` novo. O gestor da assistência passa a ler dotação, créditos e execuções (a seção Execução orçamentária do panorama usa esses relatórios).
+Publique o `firebase/firestore.rules` novo. O gestor da assistência passa a ler dotação, créditos e execuções (Panorama e Execução da assistência usam esses relatórios).
 
 ## 2 · Apps Script
 Cole o `automacao/importacao-automatica/Codigo.js` novo e salve; em **Implantar → Gerenciar implantações → Editar → Versão: Nova versão → Implantar** (o endereço `/exec` não muda). A exportação passa a deixar de fora os pagamentos marcados como "Não é benefício".
@@ -10,9 +10,10 @@ Cole o `automacao/importacao-automatica/Codigo.js` novo e salve; em **Implantar 
 Faça o merge do pull request.
 
 ## O que mudou
-- **Panorama da Assistência Estudantil** em três seções (abas): **Execução orçamentária**, **Benefícios** e **Regularidade**, cada uma com o seu objetivo no topo. Nesta versão, a seção Execução está completa; Benefícios mantém o resumo de antes e Regularidade aguarda a regra de prazo.
-- **Execução orçamentária:** cartões de crédito, empenhado, liquidado e pago, sempre visíveis; abaixo, as sub-abas **Acumulado no ano · Por unidade · Por ação · Por natureza**, um indicador por vez, cada um com **Gráfico** e **Tabela**. Por unidade, a Reitoria traz junto a execução das unidades que ela executa (Cabedelo Centro, Pedras de Fogo, Areia, João Pessoa Zona Sul, Soledade), detalhadas na tabela.
-- **Navegação em níveis:** seção (seletor) → sub-aba (sublinhado) → Gráfico | Tabela. A seção e a sub-aba ficam no endereço (`#assistPanorama/execucao/unidade`), para mandar o link já aberto.
+- **Layout de todo o GEDI:** a área principal ficou **branca**; o bege passou a ser o fundo das **caixas de conteúdo**, sem borda. Os títulos continuam como antes, e o conteúdo de cada título de nível 2 ou 3 fica numa caixa logo abaixo dele (montada sozinha em todas as telas). Notas ao pé ficam fora.
+- **Assistência Estudantil → Panorama:** só o essencial — cartões de crédito, empenhado, liquidado e pago; **composição do crédito por estágio de execução** (uma barra por ação e no total); **execução acumulada no ano**. Gráficos no estilo arredondado, com as novas cores dos estágios; cada indicador com **Gráfico** e **Tabela**.
+- **Assistência Estudantil → Execução** (tela nova): abas **Acumulado no ano · Por unidade · Por ação · Por natureza**. Por unidade, a Reitoria traz junto a execução das unidades que ela executa (Cabedelo Centro, Pedras de Fogo, Areia, João Pessoa Zona Sul, Soledade). A aba fica no endereço (`#assistExecucao/unidade`).
+- **Pagamento de Benefícios** passou a se chamar **Benefícios**.
 - **Não é benefício:** no formulário de associação, "Estes pagamentos são: Benefício estudantil | Não é benefício". Os marcados saem de "A associar", dos indicadores e da exportação; para conferir ou desfazer, aba Pagamentos, filtro Benefício → Não é benefício.
 
 ---

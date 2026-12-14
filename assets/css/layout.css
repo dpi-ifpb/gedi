@@ -417,11 +417,6 @@ button.tm-bloco:focus-visible{outline:none;} button.tm-bloco:focus-visible .tm-i
 }
 
 /* v6.24 · sub-abas (segundo nível de uma seção): texto com sublinhado na cor de destaque */
-.subabas{display:flex; flex-wrap:wrap; gap:4px 26px; margin:4px 0 18px; border-bottom:1px solid var(--border);}
-.subabas button{border:0; background:none; padding:10px 0 9px; margin-bottom:-1px; border-bottom:3px solid transparent; font:600 14.5px 'Plus Jakarta Sans', system-ui, sans-serif; color:#6B5F69; cursor:pointer;}
-.subabas button:hover{color:var(--c1);}
-.subabas button.on{color:var(--c1); border-bottom-color:var(--c2);}
-.subabas button:focus-visible{outline:2px solid var(--c2); outline-offset:2px;}
 tr.linha-sub td{background:#FBF8F6; font-size:14px; color:#5E5160;}
 tr.linha-sub td:first-child{padding-left:30px;}
 
@@ -433,3 +428,6 @@ tr.linha-sub td:first-child{padding-left:30px;}
 .caixa > .kpi-row, .caixa > :last-child{margin-bottom:0;}
 .caixa .kpi-row{margin-top:0;}
 .caixa .pan-kpis .kpi-value{font-size:clamp(16px, 1.3vw, 22px);}
+.caixa > .panel:last-child, .caixa > .tabela-wrap:last-child, .caixa > .tb-cartao:last-child{margin-bottom:0;}
+.caixa > :first-child{margin-top:0;}
+@media (max-width:640px){ .caixa{padding:14px; border-radius:14px;} }

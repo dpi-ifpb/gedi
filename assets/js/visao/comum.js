@@ -169,10 +169,3 @@ function novoGrafico(id, config){
 }
 const eixoMilhoes = v => Math.abs(v) >= 1e6 ? `${(v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi` : Math.abs(v) >= 1e3 ? `${(v / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: 0 })} mil` : String(v);
 
-/* ---------- sub-abas: o segundo nível dentro de uma seção (v6.24) ----------
- * Primeiro nível: o seletor .seg (seções); segundo: sub-abas só com texto e sublinhado; terceiro, só dentro do
- * indicador: Gráfico | Tabela. itens = [[id, rótulo]]; fn = nome da função que recebe o id. */
-function htmlSubabas(itens, atual, fn, rotulo){
-  return `<nav class="subabas" role="tablist" aria-label="${escapeAttr(rotulo || 'Indicadores')}">${itens.map(([id, rot]) =>
-    `<button type="button" role="tab" class="${id === atual ? 'on' : ''}" aria-selected="${id === atual}" onclick="${fn}('${id}')">${escapeHtml(rot)}</button>`).join('')}</nav>`;
-}
