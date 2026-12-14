@@ -1,3 +1,14 @@
+# Atualização v6.27.1 · Foco nos campos dos filtros (14/12/2026)
+
+## 1 · GitHub
+Faça o merge do pull request. Não há mudança nas regras do Firebase nem no Apps Script.
+
+## O que mudou
+- Os campos dos filtros das tabelas (busca, seleções e caixas com etiquetas) ganham, no foco, a mesma borda magenta dos formulários.
+
+---
+
+
 # Atualização v6.27.0 · Benefícios, ícone de filtro, paginação de 50 e espaço antes do título (14/12/2026)
 
 ## 1 · GitHub
