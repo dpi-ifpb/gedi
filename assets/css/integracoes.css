@@ -518,3 +518,5 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .bt-gasto .bt-col-barra.cheia{background:#FFFFFF;}
 .bt-gasto .bt-col-barra span, .bt-gasto .bt-col-barra.cheia span{background:#FFFFFF; color:#8E1774;}
 .bt-gasto .bt-col-barra.cheia span{background:#8E1774; color:#FFFFFF;}
+/* Em que se gasta em magenta sólido (v6.26.1) */
+.bt-gasto{background:var(--c2);}

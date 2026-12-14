@@ -1,3 +1,14 @@
+# Atualização v6.26.2 · Em que se gasta em magenta sólido (14/12/2026)
+
+## 1 · GitHub
+Faça o merge do pull request. Não há mudança nas regras do Firebase nem no Apps Script.
+
+## O que mudou
+- **Panorama da Assistência → Em que se gasta:** fundo em magenta sólido da marca (#8E1774), no lugar do degradê magenta → coral. As barras continuam em tons de branco.
+
+---
+
+
 # Atualização v6.26.1 · Cores do Panorama da Assistência e menu recolhido (14/12/2026)
 
 ## 1 · GitHub
