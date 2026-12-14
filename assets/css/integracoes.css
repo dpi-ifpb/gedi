@@ -377,7 +377,7 @@
 .as-tipo label{display:flex; align-items:center; gap:8px; font-weight:500; cursor:pointer;}
 fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .form-legenda{padding:0; margin-bottom:8px; font-size:11.5px; font-weight:600; letter-spacing:.5px; text-transform:uppercase; color:var(--c1);}
-.ind-tabela td:first-child{min-width:220px;}
+.ind-tabela td:first-child{min-width:240px;}
 
 /* composição do crédito por estágio (v6.24): uma barra arredondada por linha, % dentro, legenda em quadradinhos */
 .comp{display:flex; flex-direction:column; gap:18px;}
@@ -389,8 +389,22 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .comp-barra span{display:flex; align-items:center; justify-content:center; min-width:0; flex-grow:0; flex-shrink:0; color:#FFFFFF; font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden;}
 .comp-barra span + span{box-shadow:inset 2px 0 0 #FFFFFF;}
 .comp-pago{background:var(--cp-pago);} .comp-liquidado{background:var(--cp-liquidado);} .comp-empenhado{background:var(--cp-empenhado);} .comp-saldo{background:var(--cp-saldo);}
-.comp-legenda{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px 24px; margin:6px 0 0; padding:0; list-style:none; font-size:14.5px; color:var(--ink);}
+.comp-legenda{display:flex; flex-wrap:wrap; gap:10px 28px; margin:16px 0 0; padding:0; list-style:none; font-size:14.5px; color:var(--ink);}
 .comp-legenda li{display:flex; align-items:center; gap:10px;}
 .comp-legenda i{width:14px; height:14px; border-radius:4px; flex:none;}
-@media (max-width:640px){ .comp-legenda{grid-template-columns:1fr;} }
 .comp-pct{display:block; font-size:12.5px; color:#6B5F69;}
+
+/* cartões da execução (v6.24): crédito em azul; empenhado, liquidado e pago pela faixa do percentual */
+.kpi-ex{--k-fundo:#FFFFFF; --k-borda:var(--border); --k-forte:var(--c1); --k-barra:var(--c1); background:var(--k-fundo); border-color:var(--k-borda);}
+.kpi-ex .kpi-value{color:var(--k-forte);}
+.kpi-trilho{height:6px; margin:10px 0 2px; border-radius:99px; background:rgba(0,0,0,.07); overflow:hidden;}
+.kpi-trilho i{display:block; height:100%; border-radius:99px; background:var(--k-barra);}
+.kpi-trilho-cheio{background:var(--k-barra);}
+.kpi-azul{--k-fundo:#EEF3FE; --k-borda:#C3D4F7; --k-forte:#2E5BD8; --k-barra:#6E9CF0;}
+.kpi-laranja{--k-fundo:#FDF1E7; --k-borda:#F2CBA8; --k-forte:#B4561A; --k-barra:#E18C5C;}
+.kpi-amarelo{--k-fundo:#FDF8E4; --k-borda:#EEDB92; --k-forte:#8F6B00; --k-barra:#F1CF66;}
+.kpi-verde-claro{--k-fundo:#F0F8EC; --k-borda:#C5E3B9; --k-forte:#4C8A37; --k-barra:#8BCB78;}
+.kpi-verde{--k-fundo:#E7F5EB; --k-borda:#A8D8B5; --k-forte:#1E7A3C; --k-barra:#4DA157;}
+/* tabelas dos indicadores: colunas mais justas, para caber na caixa sem rolar */
+.ind-tabela thead th, .ind-tabela tbody td, .ind-tabela tfoot td{padding-left:16px; padding-right:16px;}
+.ind-tabela thead th{white-space:normal; vertical-align:bottom;}

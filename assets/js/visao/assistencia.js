@@ -7,13 +7,19 @@ const asSemExecucao = `<div class="aviso-box"><span>Sem dotação, créditos ou 
 
 /* ---------- Panorama: só o que tem prioridade de visualização (v6.24) ----------
  * Cartões, composição do crédito por estágio (por ação) e execução acumulada no ano. O detalhe fica na tela Execução. */
+// faixas de execução (v6.24): cor do cartão pelo percentual — empenhado sobre o crédito, liquidado sobre o empenhado,
+// pago sobre o liquidado. Laranja (abaixo de 50%) → amarelo (50% a 75%) → verde-claro (75% a 90%) → verde (90% ou mais).
+const AS_FAIXAS = [[90, 'verde', '90% ou mais'], [75, 'verde-claro', '75% a 90%'], [50, 'amarelo', '50% a 75%'], [0, 'laranja', 'abaixo de 50%']];
+const faixaExecucao = pct => (AS_FAIXAS.find(([min]) => (pct || 0) >= min) || AS_FAIXAS[3])[1];
 function htmlAsKpis(e, acoes){
-  const kpi = (rot, v, sub) => `<div class="kpi-card"><div class="kpi-label">${rot}</div><div class="kpi-value">${igValor(v)}</div><div class="kpi-sub">${sub}</div></div>`;
+  const kpi = (rot, v, sub, cor, pct) => `<div class="kpi-card kpi-ex kpi-${cor}"><div class="kpi-label">${rot}</div><div class="kpi-value">${igValor(v)}</div>
+    ${pct == null ? '<div class="kpi-trilho kpi-trilho-cheio"></div>' : `<div class="kpi-trilho" role="img" aria-label="${fmtP(pct)}"><i style="width:${Math.min(100, Math.max(0, pct)).toFixed(1)}%"></i></div>`}
+    <div class="kpi-sub">${sub}</div></div>`;
   return `<div class="kpi-row">
-      ${kpi('Crédito', e.credito, `dotação atualizada · ações ${escapeHtml(acoes.join(', '))}`)}
-      ${kpi('Empenhado', e.empenhado, `${fmtP(e.pctEmpenhado)} do crédito · saldo ${igValor(e.saldo)}`)}
-      ${kpi('Liquidado', e.liquidado, `${fmtP(e.pctLiquidado)} do empenhado`)}
-      ${kpi('Pago', e.pago, `${fmtP(e.pctPago)} do liquidado`)}
+      ${kpi('Crédito', e.credito, `dotação atualizada · ações ${escapeHtml(acoes.join(', '))}`, 'azul', null)}
+      ${kpi('Empenhado', e.empenhado, `${fmtP(e.pctEmpenhado)} do crédito · saldo ${igValor(e.saldo)}`, faixaExecucao(e.pctEmpenhado), e.pctEmpenhado)}
+      ${kpi('Liquidado', e.liquidado, `${fmtP(e.pctLiquidado)} do empenhado`, faixaExecucao(e.pctLiquidado), e.pctLiquidado)}
+      ${kpi('Pago', e.pago, `${fmtP(e.pctPago)} do liquidado`, faixaExecucao(e.pctPago), e.pctPago)}
     </div>`;
 }
 // estágios do crédito: pago, liquidado não pago, empenhado não liquidado, não empenhado
@@ -35,22 +41,23 @@ function htmlAsComposicao(e){
     <ul class="comp-legenda">${AS_ESTAGIOS.map(([k, rot]) => `<li><i class="comp-${k}"></i>${rot}</li>`).join('')}</ul></div>`;
 }
 function htmlAssistPanorama(vm){
-  if(!vm.ex) return `${asFonteTG(vm.acoes)}${asSemExecucao}`;
+  if(!vm.ex) return asSemExecucao;
   const e = vm.ex;
-  return `${asFonteTG(vm.acoes)}
+  return `
     <h2 class="titulo-n2">Execução orçamentária</h2>
     <div class="caixa">${htmlAsKpis(e, vm.acoes)}</div>
-    ${htmlIndicador({ id: 'asComp', titulo: 'Composição do crédito por estágio de execução', descricao: 'Quanto do crédito de cada ação já foi pago, está liquidado e não pago, empenhado e não liquidado, ou ainda não foi empenhado.',
+    ${htmlIndicador({ id: 'asComp', titulo: 'Composição do crédito por estágio de execução',
       grafico: htmlAsComposicao(e),
       tabela: `<table><thead><tr><th>Ação</th><th class="num">Crédito</th>${AS_ESTAGIOS.map(([, r]) => `<th class="num">${r}</th>`).join('')}</tr></thead>
-        <tbody>${[{ rot: 'Total da assistência', x: e }, ...e.acoes.map(a => ({ rot: `${a.acao}${a.nome ? ' · ' + capitalizarNome(a.nome) : ''}`, x: a }))].map(l =>
-          `<tr><td>${escapeHtml(l.rot)}</td><td class="num">${igValor(l.x.credito)}</td>${asEstagios(l.x).map(s => `<td class="num">${igValor(s.valor)}<span class="comp-pct">${fmtP(s.pct)}</span></td>`).join('')}</tr>`).join('')}</tbody></table>` })}
+        <tbody>${e.acoes.map(a => `<tr><td>${escapeHtml(`${a.acao}${a.nome ? ' · ' + capitalizarNome(a.nome) : ''}`)}</td><td class="num">${igValor(a.credito)}</td>${asEstagios(a).map(s => `<td class="num">${igValor(s.valor)}</td>`).join('')}</tr>`).join('')}</tbody>
+        <tfoot><tr><td>Total</td><td class="num">${igValor(e.credito)}</td>${asEstagios(e).map(s => `<td class="num">${igValor(s.valor)}</td>`).join('')}</tr></tfoot></table>` })}
     ${htmlAsIndAcumulado(e)}`;
 }
 function htmlAsIndAcumulado(e, nivel, id){   // id próprio em cada tela: Panorama e Execução ficam no DOM ao mesmo tempo
-  return htmlIndicador({ id: id || 'asExMes', nivel, titulo: 'Execução acumulada no ano', descricao: 'Crédito, empenhado, liquidado e pago somados mês a mês. A distância entre o crédito e o empenhado é o que ainda pode ser empenhado.', altura: 340,
-    tabela: `<table><thead><tr><th>Mês</th><th class="num">Crédito</th><th class="num">Empenhado</th><th class="num">Liquidado</th><th class="num">Pago</th><th class="num">Pago no mês</th></tr></thead>
-      <tbody>${e.meses.map(m => `<tr><td>${nomeMes(m.mes)}</td><td class="num">${igValor(m.credito)}</td><td class="num">${igValor(m.empenhado)}</td><td class="num">${igValor(m.liquidado)}</td><td class="num">${igValor(m.pago)}</td><td class="num">${igValor(m.noMes.pago)}</td></tr>`).join('')}</tbody></table>` });
+  // no Panorama, sem descrição; na Execução (nível 2), com a descrição
+  return htmlIndicador({ id: id || 'asExMes', nivel, titulo: 'Execução acumulada no ano', descricao: nivel === 2 ? 'Crédito, empenhado, liquidado e pago somados mês a mês. A distância entre o crédito e o empenhado é o que ainda pode ser empenhado.' : '', altura: 340,
+    tabela: `<table><thead><tr><th>Mês</th><th class="num">Crédito</th><th class="num">Empenhado</th><th class="num">Liquidado</th><th class="num">Pago</th></tr></thead>
+      <tbody>${e.meses.map(m => `<tr><td>${nomeMes(m.mes)}</td><td class="num">${igValor(m.credito)}</td><td class="num">${igValor(m.empenhado)}</td><td class="num">${igValor(m.liquidado)}</td><td class="num">${igValor(m.pago)}</td></tr>`).join('')}</tbody></table>` });
 }
 
 /* ---------- Execução: tela própria, quatro abas no seletor (um nível só) ---------- */
@@ -97,6 +104,7 @@ function asOpcoesRedondas(horizontal){
 function desenharAsAcumulado(e, id){
   const cor = asCores(), rot = { credito: 'Crédito', empenhado: 'Empenhado', liquidado: 'Liquidado', pago: 'Pago' };
   const op = asOpcoesRedondas(false); op.interaction = { mode: 'index', intersect: false };
+  op.plugins.legend.align = 'start'; op.scales.x.afterFit = s => { s.height += 18; };   // legenda à esquerda, um pouco mais abaixo do eixo
   novoGrafico(id || 'asExMes', { type: 'line',
     data: { labels: e.meses.map(m => nomeMes(m.mes).slice(0, 3)), datasets: ['credito', 'empenhado', 'liquidado', 'pago'].map(k => ({ label: rot[k], data: e.meses.map(m => m[k]),
       borderColor: cor[k], backgroundColor: cor[k], borderWidth: 2.5, tension: 0, borderCapStyle: 'round', borderJoinStyle: 'round',
