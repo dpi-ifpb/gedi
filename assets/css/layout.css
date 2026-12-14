@@ -424,3 +424,12 @@ button.tm-bloco:focus-visible{outline:none;} button.tm-bloco:focus-visible .tm-i
 .subabas button:focus-visible{outline:2px solid var(--c2); outline-offset:2px;}
 tr.linha-sub td{background:#FBF8F6; font-size:14px; color:#5E5160;}
 tr.linha-sub td:first-child{padding-left:30px;}
+
+/* ---------- caixas de conteúdo (v6.24, protótipo) ----------
+   A área principal fica branca; o bege de antes passa a ser o fundo das caixas de conteúdo. A caixa só demarca a área
+   (sem borda colorida). Todo título (N2, N3) tem o seu conteúdo dentro de uma caixa; o título fica fora, com o fio de sempre. */
+.main{background:#FFFFFF;}
+.caixa{background:var(--bg); border:1px solid var(--border); border-radius:18px; padding:20px; margin:0 0 8px;}
+.caixa > .kpi-row, .caixa > :last-child{margin-bottom:0;}
+.caixa .kpi-row{margin-top:0;}
+.caixa .pan-kpis .kpi-value{font-size:clamp(16px, 1.3vw, 22px);}

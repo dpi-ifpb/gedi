@@ -359,10 +359,13 @@
 /* v6.23 · mês de referência: mês por extenso e ano, lado a lado */
 .as-mes-ano{display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); gap:10px;}
 /* v6.24 · indicador com gráfico e tabela (htmlIndicador) e seções do panorama da assistência */
-.ind{background:#FFFFFF; border:1px solid var(--border); border-radius:14px; padding:18px 20px 20px; margin:0 0 18px;}
-.ind-cab{display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:14px;}
+.ind{padding:18px 24px 24px;}
+.ind-bloco{margin:0 0 8px;}
+.ind-h3{margin-top:var(--esp-antes-titulo);}
+.ind-painel{background:#FFFFFF; border:1px solid var(--border); border-radius:14px; padding:18px 20px;}
+.ind-cab{display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:16px;}
 .ind-cab .ig-h3{margin:0;}
-.ind-desc{margin:4px 0 0; font-size:13.5px; color:#5E5160; max-width:80ch;}
+.ind-desc{margin:0; font-size:14.5px; line-height:1.55; color:#5E5160; max-width:86ch;}
 .ind-vis{display:inline-flex; flex:none; padding:3px; border:1px solid var(--border); border-radius:10px; background:var(--bg);}
 .ind-vis button{border:0; background:transparent; padding:6px 12px; border-radius:8px; font:600 13px 'Plus Jakarta Sans', system-ui, sans-serif; color:#5E5160; cursor:pointer;}
 .ind-vis button.on{background:var(--c1); color:#FFFFFF;}

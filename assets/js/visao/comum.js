@@ -134,14 +134,18 @@ function htmlTreemap(itens, opcoes){
  * Cada indicador traz os dois: o gráfico (um <canvas> que a tela desenha depois) e a tabela com os mesmos números.
  * A escolha vale enquanto a pessoa estiver na tela (VIS_IND). */
 const VIS_IND = {};
-function htmlIndicador({ id, titulo, descricao, tabela, altura, grafico }){   // grafico: HTML pronto no lugar do canvas
+function htmlIndicador({ id, titulo, descricao, tabela, altura, grafico, nivel }){   // grafico: HTML pronto no lugar do canvas
+  // v6.24: o título (N2 ou N3, com o fio de sempre) fica fora; o conteúdo vai numa caixa de conteúdo (.caixa, fundo bege),
+  // com a descrição e o seletor Gráfico | Tabela no alto. Nível 3 só dentro de um bloco de nível 2.
   const modo = VIS_IND[id] || 'grafico';
   const bt = (m, rot) => `<button type="button" role="tab" class="${modo === m ? 'on' : ''}" aria-selected="${modo === m}" onclick="visIndicador('${id}', '${m}')">${rot}</button>`;
-  return `<section class="ind" id="ind-${id}">
-    <div class="ind-cab"><div class="ind-tit"><h3 class="ig-h3">${titulo}</h3>${descricao ? `<p class="ind-desc">${descricao}</p>` : ''}</div>
-      <div class="ind-vis" role="tablist" aria-label="Forma de ver">${bt('grafico', 'Gráfico')}${bt('tabela', 'Tabela')}</div></div>
-    <div class="ind-grafico"${modo === 'tabela' ? ' hidden' : ''}>${grafico || `<div class="ind-canvas" style="height:${altura || 300}px"><canvas id="cv-${id}"></canvas></div>`}</div>
-    <div class="ind-tabela"${modo === 'grafico' ? ' hidden' : ''}><div class="panel"><div class="tabela-wrap">${tabela}</div></div></div>
+  const tit = nivel === 2 ? `<h2 class="titulo-n2">${titulo}</h2>` : `<h3 class="ig-h3 ind-h3">${titulo}</h3>`;
+  return `<section class="ind-bloco" id="ind-${id}">${tit}
+    <div class="caixa ind">
+      <div class="ind-cab"><p class="ind-desc">${descricao || ''}</p><div class="ind-vis" role="tablist" aria-label="Forma de ver">${bt('grafico', 'Gráfico')}${bt('tabela', 'Tabela')}</div></div>
+      <div class="ind-grafico"${modo === 'tabela' ? ' hidden' : ''}><div class="ind-painel">${grafico || `<div class="ind-canvas" style="height:${altura || 300}px"><canvas id="cv-${id}"></canvas></div>`}</div></div>
+      <div class="ind-tabela"${modo === 'grafico' ? ' hidden' : ''}><div class="panel"><div class="tabela-wrap">${tabela}</div></div></div>
+    </div>
   </section>`;
 }
 function visIndicador(id, modo){

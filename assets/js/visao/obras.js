@@ -286,23 +286,23 @@ function htmlInicio(vm){
     <h2 class="titulo-n2 pan-n2">Orçamento</h2>
     <div class="state-box ini-vazio"><h3>Nenhum relatório do Tesouro Gerencial de ${o.ano}</h3><p>Escolha outro exercício no alto da tela ou importe os relatórios em Integrações → Tesouro Gerencial.</p></div>` : `
     <h2 class="titulo-n2 pan-n2">Orçamento</h2>
-    <div class="kpi-row pan-kpis ini-kpis">
+    <div class="caixa"><div class="kpi-row pan-kpis ini-kpis">
       ${obCard('Crédito disponível', fmtBRL(o.origem.disponivel), `${igPct(o.origem.disponivel, o.origem.credito)} do crédito previsto (${fmtBRL(o.origem.credito)})`, '', "switchPage('panorama')")}
       ${obCard('Sem direcionamento', fmtBRL(o.origem.semDir), `${igPct(o.origem.semDir, o.origem.disponivel)} do disponível · ainda sem empenho ou pré-empenho`, o.origem.semDir >= 0.005 ? 'pan-semdir' : '', "switchPage('panorama'); panIr('semdir')")}
       ${obCard('Apropriado (liquidado)', fmtBRL(o.origem.liquidado), `${igPct(o.origem.liquidado, o.origem.empenhado)} do empenhado (${fmtBRL(o.origem.empenhado)})`, '', "switchPage('panorama')")}
       ${obCard('Pago', fmtBRL(o.origem.pago), `${igPct(o.origem.pago, o.origem.empenhado)} do empenhado`, '', "switchPage('panorama')")}
-    </div>`;
+    </div></div>`;
   const secObras = vm.obras ? `
     <h2 class="titulo-n2 pan-n2">Obras</h2>
-    <div class="kpi-row pan-kpis ini-kpis">${cardsObras(vm.obras, true)}</div>` : '';
+    <div class="caixa"><div class="kpi-row pan-kpis ini-kpis">${cardsObras(vm.obras, true)}</div></div>` : '';
   const secInt = vm.integracoes.length ? `
     <h2 class="titulo-n2 pan-n2">Integrações</h2>
-    <div class="ini-integracoes">${vm.integracoes.map(g => `
+    <div class="caixa"><div class="ini-integracoes">${vm.integracoes.map(g => `
       <div class="ini-int">
         <div class="ini-int-cab">${g.onclick ? `<button type="button" class="ini-int-nome" onclick="${g.onclick}">${escapeHtml(g.nome)}</button>` : `<span class="ini-int-nome ini-int-sem-link">${escapeHtml(g.nome)}</span>`}
           ${g.auto == null ? '' : `<span class="ini-int-auto">importação automática ${g.auto ? 'ativa' : 'desativada'}</span>`}</div>
         <div class="pan-fontes pan-fontes-secao" role="group" aria-label="${escapeAttr(g.nome)}">${g.tags.map(t => (t.onclick || g.onclick) ? `<button type="button" class="ig-chip pan-tag ${t.cls || ''}" onclick="${t.onclick || g.onclick}"${t.title ? ` title="${escapeAttr(t.title)}"` : ''}>${escapeHtml(t.rot)}</button>` : `<span class="ig-chip pan-tag ${t.cls || ''}"${t.title ? ` title="${escapeAttr(t.title)}"` : ''}>${escapeHtml(t.rot)}</span>`).join('')}</div>
-      </div>`).join('')}</div>` : '';
+      </div>`).join('')}</div></div>` : '';
   if(!secOrc && !secObras && !secInt) return `<div class="state-box"><h3>Bem-vindo ao GEDI</h3><p>Use o menu ao lado para abrir as telas do seu perfil.</p></div>`;
   return `${secOrc}${secObras}${secInt}
     <p class="form-nota ig-nota ini-nota">Clique num card${vm.integracoes.some(g => g.onclick) ? ' ou numa etiqueta' : ''} para abrir a tela com os detalhes.${secOrc ? ' O orçamento segue o exercício escolhido no alto da tela e as unidades do seu perfil.' : ''}${secObras && secOrc ? ' As obras não dependem do exercício.' : ''}</p>`;

@@ -111,3 +111,6 @@ span.pan-tag{cursor:default;}
 .ob-pop-emp th.num, .ob-pop-emp td.num{text-align:right;}
 .ob-pop-emp tbody td{background:none; padding:6px 10px 6px 0; border-bottom:1px solid #F1ECF4; font-family:'JetBrains Mono', monospace; font-size:13px;}
 .ob-pop-emp-tot td{font-weight:700; border-bottom:0;}
+.caixa .ini-int:first-child{padding-top:0;}
+.caixa .ini-int:last-child{border-bottom:0; padding-bottom:0;}
+.caixa .ini-kpis{grid-template-columns:repeat(auto-fit, minmax(210px, 1fr));}

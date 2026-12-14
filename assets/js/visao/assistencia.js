@@ -37,7 +37,9 @@ function htmlAsComposicao(e){
 function htmlAssistPanorama(vm){
   if(!vm.ex) return `${asFonteTG(vm.acoes)}${asSemExecucao}`;
   const e = vm.ex;
-  return `${asFonteTG(vm.acoes)}${htmlAsKpis(e, vm.acoes)}
+  return `${asFonteTG(vm.acoes)}
+    <h2 class="titulo-n2">Execução orçamentária</h2>
+    <div class="caixa">${htmlAsKpis(e, vm.acoes)}</div>
     ${htmlIndicador({ id: 'asComp', titulo: 'Composição do crédito por estágio de execução', descricao: 'Quanto do crédito de cada ação já foi pago, está liquidado e não pago, empenhado e não liquidado, ou ainda não foi empenhado.',
       grafico: htmlAsComposicao(e),
       tabela: `<table><thead><tr><th>Ação</th><th class="num">Crédito</th>${AS_ESTAGIOS.map(([, r]) => `<th class="num">${r}</th>`).join('')}</tr></thead>
@@ -45,8 +47,8 @@ function htmlAssistPanorama(vm){
           `<tr><td>${escapeHtml(l.rot)}</td><td class="num">${igValor(l.x.credito)}</td>${asEstagios(l.x).map(s => `<td class="num">${igValor(s.valor)}<span class="comp-pct">${fmtP(s.pct)}</span></td>`).join('')}</tr>`).join('')}</tbody></table>` })}
     ${htmlAsIndAcumulado(e)}`;
 }
-function htmlAsIndAcumulado(e){
-  return htmlIndicador({ id: 'asExMes', titulo: 'Execução acumulada no ano', descricao: 'Crédito, empenhado, liquidado e pago somados mês a mês. A distância entre o crédito e o empenhado é o que ainda pode ser empenhado.', altura: 340,
+function htmlAsIndAcumulado(e, nivel){
+  return htmlIndicador({ id: 'asExMes', nivel, titulo: 'Execução acumulada no ano', descricao: 'Crédito, empenhado, liquidado e pago somados mês a mês. A distância entre o crédito e o empenhado é o que ainda pode ser empenhado.', altura: 340,
     tabela: `<table><thead><tr><th>Mês</th><th class="num">Crédito</th><th class="num">Empenhado</th><th class="num">Liquidado</th><th class="num">Pago</th><th class="num">Pago no mês</th></tr></thead>
       <tbody>${e.meses.map(m => `<tr><td>${nomeMes(m.mes)}</td><td class="num">${igValor(m.credito)}</td><td class="num">${igValor(m.empenhado)}</td><td class="num">${igValor(m.liquidado)}</td><td class="num">${igValor(m.pago)}</td><td class="num">${igValor(m.noMes.pago)}</td></tr>`).join('')}</tbody></table>` });
 }
@@ -58,17 +60,17 @@ function htmlAssistExecucao(vm){
   const abas = `<div class="seg as-secoes" role="tablist" aria-label="Indicadores da execução">${AS_EXEC_ABAS.map(([id, rot]) =>
     `<button type="button" role="tab" class="seg-b ${aba === id ? 'ativa' : ''}" aria-selected="${aba === id}" onclick="asAbaExecucao('${id}')">${rot}</button>`).join('')}</div>`;
   if(!e) return `${asFonteTG(vm.acoes)}${abas}${asSemExecucao}`;
-  const corpo = aba === 'acumulado' ? htmlAsIndAcumulado(e)
-    : aba === 'unidade' ? htmlIndicador({ id: 'asExUni', titulo: 'Execução por unidade', descricao: 'Crédito, empenhado e pago de cada unidade que recebe crédito. Na Reitoria, o crédito é a dotação menos o que ela descentralizou, e a execução inclui as unidades que ela executa (ex.: campus avançado sem UG própria), detalhadas na tabela.',
+  const corpo = aba === 'acumulado' ? htmlAsIndAcumulado(e, 2)
+    : aba === 'unidade' ? htmlIndicador({ id: 'asExUni', nivel: 2, titulo: 'Execução por unidade', descricao: 'Crédito, empenhado e pago de cada unidade que recebe crédito. Na Reitoria, o crédito é a dotação menos o que ela descentralizou, e a execução inclui as unidades que ela executa (ex.: campus avançado sem UG própria), detalhadas na tabela.',
       altura: Math.max(260, 40 * e.unidades.length + 80),
       tabela: `<table><thead><tr><th>Unidade</th><th class="num">Crédito</th><th class="num">Empenhado</th><th class="num">% do crédito</th><th class="num">Liquidado</th><th class="num">Pago</th><th class="num">% pago</th></tr></thead>
         <tbody>${e.unidades.map(u => `<tr><td>${escapeHtml(nomeUnidade(u.unidade) || 'Sem unidade')}${u.sub.length ? ' (e unidades executadas por ela)' : ''}</td><td class="num">${igValor(u.credito)}</td><td class="num">${igValor(u.empenhado)}</td><td class="num">${u.credito > 0.005 ? fmtP(u.pctEmpenhado) : '—'}</td><td class="num">${igValor(u.liquidado)}</td><td class="num">${igValor(u.pago)}</td><td class="num">${u.credito > 0.005 ? fmtP(u.pctPago) : '—'}</td></tr>`
           + u.sub.map(s => `<tr class="linha-sub"><td>${escapeHtml(nomeUnidade(s.unidade) || 'Sem unidade')}</td><td class="num"></td><td class="num">${igValor(s.empenhado)}</td><td class="num"></td><td class="num">${igValor(s.liquidado)}</td><td class="num">${igValor(s.pago)}</td><td class="num"></td></tr>`).join('')).join('')}</tbody></table>` })
-    : aba === 'acao' ? htmlIndicador({ id: 'asExAcao', titulo: 'Execução por ação, em reais', descricao: 'Em cada ação, os mesmos estágios da composição do Panorama, em valores: pago, liquidado não pago, empenhado não liquidado e não empenhado.',
+    : aba === 'acao' ? htmlIndicador({ id: 'asExAcao', nivel: 2, titulo: 'Execução por ação, em reais', descricao: 'Em cada ação, os mesmos estágios da composição do Panorama, em valores: pago, liquidado não pago, empenhado não liquidado e não empenhado.',
       altura: Math.max(200, 64 * e.acoes.length + 80),
       tabela: `<table><thead><tr><th>Ação</th><th class="num">Crédito</th>${AS_ESTAGIOS.map(([, r]) => `<th class="num">${r}</th>`).join('')}</tr></thead>
         <tbody>${e.acoes.map(a => `<tr><td>${escapeHtml(a.acao)}${a.nome ? ` · ${escapeHtml(capitalizarNome(a.nome))}` : ''}</td><td class="num">${igValor(a.credito)}</td>${asEstagios(a).map(s => `<td class="num">${igValor(s.valor)}</td>`).join('')}</tr>`).join('')}</tbody></table>` })
-    : htmlIndicador({ id: 'asExNat', titulo: 'Empenho por natureza da despesa', descricao: 'Em que o crédito da assistência está sendo gasto: auxílio financeiro direto aos estudantes, serviços, material etc.',
+    : htmlIndicador({ id: 'asExNat', nivel: 2, titulo: 'Empenho por natureza da despesa', descricao: 'Em que o crédito da assistência está sendo gasto: auxílio financeiro direto aos estudantes, serviços, material etc.',
       altura: Math.max(220, 40 * Math.min(e.naturezas.length, 10) + 80),
       tabela: `<table><thead><tr><th>Natureza</th><th class="num">Empenhado</th><th class="num">% do empenhado</th><th class="num">Liquidado</th><th class="num">Pago</th></tr></thead>
         <tbody>${e.naturezas.map(n => `<tr><td>${escapeHtml(n.natureza)}${n.nome ? ` · ${escapeHtml(capitalizarNome(n.nome))}` : ''}</td><td class="num">${igValor(n.empenhado)}</td><td class="num">${fmtP(e.empenhado ? n.empenhado / e.empenhado * 100 : 0)}</td><td class="num">${igValor(n.liquidado)}</td><td class="num">${igValor(n.pago)}</td></tr>`).join('')}</tbody></table>` });
