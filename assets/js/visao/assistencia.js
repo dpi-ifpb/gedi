@@ -190,7 +190,7 @@ function htmlAssistPainel(vm){
           <span>${escapeHtml(nomeUnidade(u.unidade) || 'Sem unidade')}${u.sub.length ? ` <em>+${u.sub.filter(s => s.unidade !== u.unidade).length}</em>` : ''}</span><b>${asP0(pp)}</b><i style="width:${Math.max(6, u.credito / maxU * 100).toFixed(0)}%"></i></div>`; }).join('')}</div>
       <ul class="bt-escala">${AS_FAIXAS.slice().reverse().map(([, f, rot]) => `<li><i class="bt-${f}"></i>${rot}</li>`).join('')}<li class="bt-escala-nota">a barrinha é o tamanho do crédito</li></ul></section>`);
     const nats = e.naturezas.slice(0, 5), maxN = Math.max(...nats.map(n => n.empenhado), 1);
-    bl.push(`<section class="bt bt-c5">
+    bl.push(`<section class="bt bt-c5 bt-cor bt-gasto">
       <div class="bt-cab"><h3>Em que se gasta</h3><span class="bt-mini">empenhado por natureza</span></div>
       <div class="bt-cols">${nats.map((n, i) => `<div class="bt-col" title="${escapeAttr(`${n.natureza} · ${capitalizarNome(n.nome || '')}: ${fmtBRL(n.empenhado)}`)}">
         <small>${asP0(e.empenhado ? n.empenhado / e.empenhado * 100 : 0)}</small>
@@ -198,7 +198,7 @@ function htmlAssistPainel(vm){
         <em>${escapeHtml(capitalizarNome(n.nome || n.natureza).split(' ').slice(0, 2).join(' '))}</em></div>`).join('')}</div></section>`);
   }
   if(b){
-    bl.push(`<section class="bt bt-c3 bt-cor">
+    bl.push(`<section class="bt bt-c3 bt-cor-azul">
       <div class="bt-cab"><h3>Estudantes atendidos</h3></div>
       <div class="bt-num">${igNum(b.estudantes)}</div>
       <div class="bt-sub">${igNum(b.pagamentos)} pagamentos</div>

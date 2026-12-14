@@ -1,3 +1,15 @@
+# Atualização v6.26.1 · Cores do Panorama da Assistência e menu recolhido (14/12/2026)
+
+## 1 · GitHub
+Faça o merge do pull request. Não há mudança nas regras do Firebase nem no Apps Script.
+
+## O que mudou
+- **Panorama da Assistência:** **Em que se gasta** passou para o degradê magenta → coral, com as barras em tons de branco; **Estudantes atendidos** ficou em azul.
+- **Menu recolhido (só ícones):** os módulos voltam a ser um fio fino entre os grupos de ícones (antes apareciam como pílulas com a seta e o ponto cortados).
+
+---
+
+
 # Atualização v6.26.0 · Panorama com blocos em cor, menu por módulos e contas @academico.ifpb.edu.br (14/12/2026)
 
 ## 1 · Firebase (regras)
