@@ -7,6 +7,8 @@
 const AS = {
   ano: null, cfg: null, assoc: null, erro: null, desenho: 0,
   aba: 'associar',                       // 'associados' | 'associar' (abre em A associar, onde está o trabalho)
+  secao: 'execucao',                     // panorama: 'execucao' | 'beneficios' | 'regularidade'
+  tg: null,                              // { ano, lotes, ex }: dotação, créditos e execuções do exercício (seção Execução)
   f: { unidade: '', beneficio: '', mesRef: '', busca: '' },
   pagina: 1,
   grupo: null,                           // grupo em associação (formulário)
@@ -49,8 +51,32 @@ async function prepararTelaAssistencia(id, pagina){
 async function renderAssistPanorama(){
   const el = await prepararTelaAssistencia('contentAssistPanorama', 'assistPanorama');
   if(!el) return;
-  el.innerHTML = htmlAssistPanorama({ ano: AS.ano, lote: PG.lote, cfg: AS.cfg,
-    p: panoramaAssistencia(baseAssistencia(), AS.assoc, unidadeDoPagamento, AS.cfg.beneficios) });
+  let ex = null;
+  if(AS.secao === 'execucao'){
+    const tok = AS.desenho;
+    try { ex = await execucaoDaAssistencia(EXERCICIO.ano, el); } catch(e){ el.innerHTML = estadoErro(traduzirErro(e)); return; }
+    if(tok !== AS.desenho || paginaAtual !== 'assistPanorama') return;
+  }
+  el.innerHTML = htmlAssistPanorama({ ano: AS.ano, lote: PG.lote, cfg: AS.cfg, secao: AS.secao, ex, acoes: AS.cfg.acoes || ASSIST_ACOES_PADRAO,
+    p: AS.secao === 'beneficios' ? panoramaAssistencia(baseAssistencia(), AS.assoc, unidadeDoPagamento, AS.cfg.beneficios) : null });
+  if(ex) desenharAsExecucao(ex);
+}
+// formulário de associação: benefício ou "não é benefício" (esconde benefício e mês)
+function asTipoAssociacao(v){ const c = document.getElementById('asCamposBeneficio'); if(c) c.hidden = v === 'nao'; }
+function asSecao(s){ AS.secao = s; renderAssistPanorama(); }
+// seção Execução: dotação, créditos e execuções vigentes do exercício (Tesouro Gerencial), guardados enquanto nada muda
+async function execucaoDaAssistencia(ano, el){
+  if(!AS.tg || AS.tg.ano !== ano){
+    el.innerHTML = estadoCarregando('Carregando a execução orçamentária…');
+    AS.tg = { ano, lotes: await Repo.integracoes.lotesDosTipos(['dotacao', 'nc', 'execucao']), ex: null };
+  }
+  if(!AS.tg.ex){
+    const v = t => loteVigenteEm(AS.tg.lotes, t, ano);
+    if(!v('dotacao') && !v('execucao')) return null;
+    const l = { dot: await linhasDoLote(v('dotacao')), nc: await linhasDoLote(v('nc')), ex: await linhasDoLote(v('execucao')) };
+    AS.tg.ex = execucaoAssistencia(l, AS.cfg.acoes || ASSIST_ACOES_PADRAO, ano, (ug, ugr) => (unidadeDaExecucao(ug, ugr, ano) || {}).unidade || '');
+  }
+  return AS.tg.ex;
 }
 
 /* ---------- Pagamento de Benefícios ---------- */
@@ -67,7 +93,8 @@ async function renderBeneficios(){
   const filtrada = base.filter(noFiltro);
   const grupos = gruposAAssociar(filtrada, AS.assoc, AS.ano);
   let assoc = pagamentosAssociados(filtrada, AS.assoc);
-  if(AS.f.beneficio) assoc = assoc.filter(l => l.beneficio === AS.f.beneficio);
+  // "Não é benefício" só aparece quando escolhido no filtro (para conferir ou desfazer)
+  assoc = AS.f.beneficio ? assoc.filter(l => l.beneficio === AS.f.beneficio) : assoc.filter(l => l.beneficio !== NAO_BENEFICIO);
   if(AS.f.mesRef) assoc = assoc.filter(l => l.mesRef === AS.f.mesRef);
   const lista = AS.aba === 'associar' ? grupos : assoc;
   const paginas = Math.max(1, Math.ceil(lista.length / PAG_POR_PAGINA));
@@ -76,7 +103,7 @@ async function renderBeneficios(){
     ano: AS.ano, lote: PG.lote, aba: AS.aba, f: AS.f, cfg: AS.cfg,
     grupos: AS.aba === 'associar' ? grupos.slice((AS.pagina - 1) * PAG_POR_PAGINA, AS.pagina * PAG_POR_PAGINA) : [],
     associados: AS.aba === 'associados' ? assoc.slice((AS.pagina - 1) * PAG_POR_PAGINA, AS.pagina * PAG_POR_PAGINA) : [],
-    nAssocTotal: pagamentosAssociados(base, AS.assoc).length,
+    nAssocTotal: pagamentosAssociados(base, AS.assoc).filter(l => l.beneficio !== NAO_BENEFICIO).length,
     nGrupos: grupos.length, nPendentes: grupos.reduce((s, g) => s + g.obs_n, 0), nAssociados: assoc.length, totalAssociados: assoc.reduce((s, l) => s + l.valor, 0),
     pagina: AS.pagina, paginas,
     unidades: [...new Set(base.map(unidadeDoPagamento).filter(Boolean))].sort((a, b) => nomeUnidade(a).localeCompare(nomeUnidade(b))),
@@ -106,10 +133,23 @@ function asAssociarGrupo(chave){
         && !(AS.cfg.programas || []).some(p => p.codigo === programaDoBeneficio(b) && p.ativo === false)) }),
     textoSalvar: 'Associar',
     aoSalvar: async () => {
+      const naoBen = !!(document.querySelector('input[name="asTipo"]:checked') || {}).value && document.querySelector('input[name="asTipo"]:checked').value === 'nao';
+      const obs = [...document.querySelectorAll('#asObs input[type=checkbox]:checked')].map(c => c.value);
+      if(naoBen){
+        // não é benefício: sai de "A associar", dos indicadores e da exportação; o mês é o do último pagamento marcado
+        if(!obs.length) throw new Error('Marque ao menos um pagamento.');
+        const dias = AS.grupo.linhas.filter(l => obs.includes(l.ob)).map(l => l.dia).sort();
+        const mesPg = (dias[dias.length - 1] || `${AS.ano}-01`).slice(0, 7);
+        await Repo.assistencia.associar(AS.ano, [...new Set(obs)], NAO_BENEFICIO, mesPg);
+        obs.forEach(ob => AS.assoc.set(ob, { ob, ano: AS.ano, beneficio: NAO_BENEFICIO, mesRef: mesPg, associadoPor: Repo.emailAtual() }));
+        fecharFormModal();
+        mostrarToast(`${obs.length} pagamento(s) marcado(s) como não benefício. Para conferir ou desfazer: aba Pagamentos, filtro Benefício → Não é benefício.`);
+        renderBeneficios();
+        return;
+      }
       const ben = valorCombo('asBeneficio') || '';
       const m = document.getElementById('asMesRefMes').value, a = document.getElementById('asMesRefAno').value;
       const mes = m && a ? `${a}-${String(m).padStart(2, '0')}` : '';
-      const obs = [...document.querySelectorAll('#asObs input[type=checkbox]:checked')].map(c => c.value);
       marcarInvalido('asBeneficio', !ben); marcarInvalido('asMesRefMes', !m);
       if(!ben) throw new Error('Escolha o benefício.');
       if(!/^\d{4}-\d{2}$/.test(mes)) throw new Error('Informe o mês de referência.');
@@ -139,7 +179,7 @@ async function asDesfazer(ob){
 /* ---------- exportação para o MEC (permissão "Exportação para o MEC") ---------- */
 function asExportarMEC(){
   if(!podeExportarMEC()) return;
-  const meses = [...new Set(pagamentosAssociados(baseAssistencia(), AS.assoc).map(l => l.mesRef))].sort().reverse();
+  const meses = [...new Set(pagamentosAssociados(baseAssistencia(), AS.assoc).filter(l => l.beneficio !== NAO_BENEFICIO).map(l => l.mesRef))].sort().reverse();
   AS.exp = { etapa: 'mes', email: Repo.emailAtual(), meses, mesRef: AS.f.mesRef || meses[0] || '' };
   abrirExportacaoMEC();
 }

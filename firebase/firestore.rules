@@ -382,9 +382,10 @@ service cloud.firestore {
     // Importação automática (conta do GEDI, perfil importador_automatico): cria com origem "automatica", autoria
     // "Importação automática" e a conta que importou; com diferença forte, fica "revisao" até alguém aprovar ou descartar.
     match /tg_lotes/{id} {
-      // ordens bancárias (pagamentos, CPF mascarado): quem lê o orçamento e o gestor da assistência
+      // ordens bancárias (pagamentos, CPF mascarado): quem lê o orçamento e o gestor da assistência, que lê também
+      // dotação, créditos e execuções (o panorama da assistência mostra a execução das ações dela)
       allow read: if importador() || (leitorOrc() && (resource.data.tipo in ['nc', 'execucao', 'eventos', 'pagamentos'] || visaoSistemica()))
-        || (assistencia() && resource.data.tipo == 'pagamentos');
+        || (assistencia() && resource.data.tipo in ['pagamentos', 'dotacao', 'nc', 'execucao']);
       allow create: if novo().tipo in ['dotacao', 'nc', 'execucao', 'eventos', 'pagamentos'] && novo().ano is int && novo().ano >= 2000 && novo().ano <= 2100
         && novo().arquivo is string && novo().digital is string
         && novo().resumo is map && novo().partes is int && novo().partes > 0 && novo().partes <= 200
@@ -416,7 +417,7 @@ service cloud.firestore {
       match /partes/{parte} {
         allow read: if importador() || (leitorOrc() && (visaoSistemica()
           || get(/databases/$(database)/documents/tg_lotes/$(id)).data.tipo in ['nc', 'execucao', 'eventos', 'pagamentos']))
-          || (assistencia() && get(/databases/$(database)/documents/tg_lotes/$(id)).data.tipo == 'pagamentos');
+          || (assistencia() && get(/databases/$(database)/documents/tg_lotes/$(id)).data.tipo in ['pagamentos', 'dotacao', 'nc', 'execucao']);
         allow create: if (orcaSistemico() || importador()) && parte.matches('^p[0-9]{3}$')
           && request.resource.data.keys().hasOnly(['linhas']) && request.resource.data.linhas is list
           && request.resource.data.linhas.size() <= 1000

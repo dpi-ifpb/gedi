@@ -129,3 +129,38 @@ function htmlTreemap(itens, opcoes){
   return `<div class="treemap" style="aspect-ratio:${W} / ${H};" role="group" aria-label="${escapeAttr(o.rotulo || 'Distribuição dos valores')}">${blocos}</div>
     <div class="sr-only"><table><caption>${escapeHtml(o.rotulo || 'Distribuição dos valores')}</caption><tbody>${lista.map(x => `<tr><th scope="row">${escapeHtml(x.rotulo)}</th><td>${fmtBRL(x.valor)}</td><td>${pctTxt(x.valor)}</td></tr>`).join('')}</tbody></table></div>`;
 }
+
+/* ---------- indicador com duas formas de ver: gráfico e tabela (v6.24) ----------
+ * Cada indicador traz os dois: o gráfico (um <canvas> que a tela desenha depois) e a tabela com os mesmos números.
+ * A escolha vale enquanto a pessoa estiver na tela (VIS_IND). */
+const VIS_IND = {};
+function htmlIndicador({ id, titulo, descricao, tabela, altura }){
+  const modo = VIS_IND[id] || 'grafico';
+  const bt = (m, rot) => `<button type="button" role="tab" class="${modo === m ? 'on' : ''}" aria-selected="${modo === m}" onclick="visIndicador('${id}', '${m}')">${rot}</button>`;
+  return `<section class="ind" id="ind-${id}">
+    <div class="ind-cab"><div class="ind-tit"><h3 class="ig-h3">${titulo}</h3>${descricao ? `<p class="ind-desc">${descricao}</p>` : ''}</div>
+      <div class="ind-vis" role="tablist" aria-label="Forma de ver">${bt('grafico', 'Gráfico')}${bt('tabela', 'Tabela')}</div></div>
+    <div class="ind-grafico"${modo === 'tabela' ? ' hidden' : ''}><div class="ind-canvas" style="height:${altura || 300}px"><canvas id="cv-${id}"></canvas></div></div>
+    <div class="ind-tabela"${modo === 'grafico' ? ' hidden' : ''}><div class="panel"><div class="tabela-wrap">${tabela}</div></div></div>
+  </section>`;
+}
+function visIndicador(id, modo){
+  VIS_IND[id] = modo;
+  const s = document.getElementById('ind-' + id);
+  if(!s) return;
+  s.querySelector('.ind-grafico').hidden = modo !== 'grafico';
+  s.querySelector('.ind-tabela').hidden = modo !== 'tabela';
+  s.querySelectorAll('.ind-vis button').forEach((b, i) => { const on = (i === 0) === (modo === 'grafico'); b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+  const cv = document.getElementById('cv-' + id);
+  if(modo === 'grafico' && cv && typeof Chart !== 'undefined' && Chart.getChart(cv)) Chart.getChart(cv).resize();
+}
+// cores dos gráficos (base.css, --gf1…--gf8) e um gráfico novo num canvas (o anterior, se houver, sai)
+function corGrafico(n, padrao){ return (getComputedStyle(document.documentElement).getPropertyValue('--gf' + n) || padrao || '#442F73').trim(); }
+function novoGrafico(id, config){
+  const cv = document.getElementById('cv-' + id);
+  if(!cv || typeof Chart === 'undefined') return null;
+  const antes = Chart.getChart(cv); if(antes) antes.destroy();
+  config.options = Object.assign({ responsive: true, maintainAspectRatio: false, animation: false }, config.options || {});
+  return new Chart(cv.getContext('2d'), config);
+}
+const eixoMilhoes = v => Math.abs(v) >= 1e6 ? `${(v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi` : Math.abs(v) >= 1e3 ? `${(v / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: 0 })} mil` : String(v);

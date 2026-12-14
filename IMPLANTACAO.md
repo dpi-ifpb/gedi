@@ -1,3 +1,22 @@
+# Atualização v6.24.0 · Panorama da assistência em seções (Execução orçamentária) e "Não é benefício" (13/12/2026)
+
+## 1 · Firebase (regras)
+Publique o `firebase/firestore.rules` novo. O gestor da assistência passa a ler dotação, créditos e execuções (a seção Execução orçamentária do panorama usa esses relatórios).
+
+## 2 · Apps Script
+Cole o `automacao/importacao-automatica/Codigo.js` novo e salve; em **Implantar → Gerenciar implantações → Editar → Versão: Nova versão → Implantar** (o endereço `/exec` não muda). A exportação passa a deixar de fora os pagamentos marcados como "Não é benefício".
+
+## 3 · GitHub
+Faça o merge do pull request.
+
+## O que mudou
+- **Panorama da Assistência Estudantil** em três seções (abas): **Execução orçamentária**, **Benefícios** e **Regularidade**, cada uma com o seu objetivo no topo. Nesta versão, a seção Execução está completa; Benefícios mantém o resumo de antes e Regularidade aguarda a regra de prazo.
+- **Execução orçamentária:** cartões de crédito, empenhado, liquidado e pago; execução acumulada no ano; crédito, empenhado e pago por unidade; composição do crédito por ação; empenho por natureza. Cada indicador tem **Gráfico** e **Tabela**.
+- **Não é benefício:** no formulário de associação, "Estes pagamentos são: Benefício estudantil | Não é benefício". Os marcados saem de "A associar", dos indicadores e da exportação; para conferir ou desfazer, aba Pagamentos, filtro Benefício → Não é benefício.
+
+---
+
+
 # Atualização v6.23.0 · Busca na faixa de filtros, Exportar pagamentos e formulário de associação (13/12/2026)
 
 ## 1 · GitHub

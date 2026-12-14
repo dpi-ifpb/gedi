@@ -77,7 +77,7 @@ async function cfgSalvarServico(){
 async function cfgSalvarAcoes(){
   const acoes = (valorCombo('cfgAcoesAssist') || []).slice().sort();
   if(!acoes.length){ mostrarToast('Indique ao menos uma ação.', true); return; }
-  try { await Repo.config.salvar('assistencia', { acoes }); CFG.assist.acoes = acoes; if(typeof AS !== 'undefined') AS.cfg = null; mostrarToast('Ações da assistência salvas.'); renderConfiguracoes(); }
+  try { await Repo.config.salvar('assistencia', { acoes }); CFG.assist.acoes = acoes; if(typeof AS !== 'undefined'){ AS.cfg = null; AS.tg = null; } mostrarToast('Ações da assistência salvas.'); renderConfiguracoes(); }
   catch(e){ mostrarToast(traduzirErro(e), true); }
 }
 
@@ -86,7 +86,7 @@ const cfgSituacao = x => x.ativo === false ? '<span class="ig-chip pan-tag pan-t
 async function cfgSalvarCadastro(programas, beneficios){
   await Repo.config.salvar('assistencia', { programas, beneficios });
   CFG.assist.programas = programas; CFG.assist.beneficios = beneficios;
-  if(typeof AS !== 'undefined') AS.cfg = null;
+  if(typeof AS !== 'undefined'){ AS.cfg = null; AS.tg = null; }
 }
 // carga inicial: os programas e benefícios diretos do PNAES que faltam (os já cadastrados ficam como estão)
 async function cfgCargaPNAES(){
@@ -141,6 +141,7 @@ function cfgBeneficio(i){
       const okCod = /^[A-Z0-9]+_[A-Z0-9]+$/.test(codigo) && (!programa || codigo.startsWith(programa + '_'));
       marcarInvalido('cfgBenProg', !programa); marcarInvalido('cfgBenCod', !okCod); marcarInvalido('cfgBenNome', !nome);
       if(!programa) throw new Error('Escolha o programa do benefício.');
+      if(codigo === NAO_BENEFICIO) throw new Error('Este código é reservado aos pagamentos que não são benefício.');
       if(!okCod) throw new Error(`Informe o código no formato PROGRAMA_NÚMERO, começando pelo código do programa (ex.: ${programa}_01).`);
       if(!nome) throw new Error('Informe o nome do benefício.');
       if(!b && CFG.assist.beneficios.some(x => x.codigo === codigo)) throw new Error('Este código já está cadastrado.');
