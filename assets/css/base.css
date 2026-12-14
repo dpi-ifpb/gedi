@@ -21,7 +21,7 @@
   html,body{height:100%;}
   body{
     font-family:'Plus Jakarta Sans', system-ui, sans-serif;
-    background:var(--bg);
+    background:#FFFFFF;
     color:var(--ink);
     display:flex;
     min-height:100vh;
@@ -284,4 +284,7 @@ select:not([multiple]):not([size]):disabled{
   --gf-trilho:#ECEEEC;          /* fundo neutro de barra */
   --gf-ok:#526863;              /* parte feita (direcionado, recebido, pago…) */
   --gf-falta:#F2BB13;           /* parte que falta (sem direcionamento…) */
+  /* estágios da execução orçamentária (v6.24): linhas acumuladas e composição do crédito */
+  --ex-credito:#6E9CF0; --ex-empenhado:#7FC487; --ex-liquidado:#E18C5C; --ex-pago:#F1CF66;
+  --cp-pago:#4DA157; --cp-liquidado:#CB7C2F; --cp-empenhado:#3D63E0; --cp-saldo:#98A4B6;
 }

@@ -61,7 +61,7 @@ body{font-size:15.5px; line-height:1.55;}
 
 /* ---------- área principal e faixa do topo ---------- */
 /* contém os elementos absolutos do conteúdo (ex.: tabelas só para leitores de tela): sem isso, eles ficam presos ao body e esticam a página abaixo do menu */
-.main{background:var(--bg); position:relative;}
+.main{background:#FFFFFF; position:relative;}   /* v6.24: área principal branca; o bege (--bg) é o fundo das caixas de conteúdo */
 .faixa{
   position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:20px; flex-wrap:wrap;
   padding:12px 32px; background:#FFFFFF; border-bottom:1px solid var(--border);
@@ -415,3 +415,19 @@ button.tm-bloco:focus-visible{outline:none;} button.tm-bloco:focus-visible .tm-i
   .tb-cab .filtros-resumo{max-width:none; flex-basis:100%; text-align:left; order:6;}
   .tb-cartao .filter-bar .filter-field{flex-basis:100%;}
 }
+
+/* v6.24 · sub-abas (segundo nível de uma seção): texto com sublinhado na cor de destaque */
+tr.linha-sub td{background:#FBF8F6; font-size:14px; color:#5E5160;}
+tr.linha-sub td:first-child{padding-left:30px;}
+
+/* ---------- caixas de conteúdo (v6.24, protótipo) ----------
+   A área principal fica branca; o bege de antes passa a ser o fundo das caixas de conteúdo. A caixa só demarca a área
+   (sem borda colorida). Todo título (N2, N3) tem o seu conteúdo dentro de uma caixa; o título fica fora, com o fio de sempre. */
+
+.caixa{background:var(--bg); border:0; border-radius:18px; padding:20px; margin:0 0 8px;}
+.caixa > .kpi-row, .caixa > :last-child{margin-bottom:0;}
+.caixa .kpi-row{margin-top:0;}
+.caixa .pan-kpis .kpi-value{font-size:clamp(16px, 1.3vw, 22px);}
+.caixa > .panel:last-child, .caixa > .tabela-wrap:last-child, .caixa > .tb-cartao:last-child{margin-bottom:0;}
+.caixa > :first-child{margin-top:0;}
+@media (max-width:640px){ .caixa{padding:14px; border-radius:14px;} }

@@ -634,7 +634,8 @@ function gerarExportacao(fb, email, tipo, p){
     var assoc = {};
     fb.listarDocs('assist_associacoes').forEach(function(d){
       var a = d.dados;
-      if(Number(a.ano) === Number(p.ano) && a.beneficio && /^\d{4}-\d{2}$/.test(a.mesRef || '') && (!p.mesRef || a.mesRef === p.mesRef)) assoc[d.id] = a;
+      // "não é benefício" (código reservado) não vai para o MEC
+      if(Number(a.ano) === Number(p.ano) && a.beneficio && a.beneficio !== 'NAO_BENEFICIO' && /^\d{4}-\d{2}$/.test(a.mesRef || '') && (!p.mesRef || a.mesRef === p.mesRef)) assoc[d.id] = a;
     });
     var grupos = {}, ordem = [];
     linhas.forEach(function(l){

@@ -774,6 +774,11 @@ const Repo = (() => {
   const integracoes = {
     PARTES_POR_DOC,
     // sem a visão sistêmica, a consulta exclui a dotação (as regras do Firestore exigem esse filtro)
+    // importações de alguns tipos (o panorama da assistência lê dotação, créditos e execuções)
+    async lotesDosTipos(tipos){
+      const s = await db().collection('tg_lotes').where('tipo', 'in', tipos).get();
+      return s.docs.map(d => mapearLote(d.id, d.data())).sort((a, b) => (b.em || 0) - (a.em || 0));
+    },
     async listarLotes(incluirDotacao){
       const col = db().collection('tg_lotes');
       const s = await (incluirDotacao ? col : col.where('tipo', 'in', ['nc', 'execucao', 'eventos'])).get();

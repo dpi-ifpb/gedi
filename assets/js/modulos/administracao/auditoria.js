@@ -93,6 +93,7 @@ function renderAuditoriaTabela(){
 
 // abrir pela URL (#auditoria) depois do login, e também ao mudar o endereço
 function abrirPaginaPelaUrl(){
+  if(typeof asAbrirPeloEndereco === 'function' && asAbrirPeloEndereco()) return;   // #assistExecucao/aba
   if(location.hash === '#auditoria' && podeVerPagina('auditoria')){
     switchPage('auditoria');
     carregarAuditoria();
