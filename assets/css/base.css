@@ -21,7 +21,7 @@
   html,body{height:100%;}
   body{
     font-family:'Plus Jakarta Sans', system-ui, sans-serif;
-    background:var(--bg);
+    background:#FFFFFF;
     color:var(--ink);
     display:flex;
     min-height:100vh;
