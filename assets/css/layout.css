@@ -447,3 +447,7 @@ tr.linha-sub td:first-child{padding-left:30px;}
 .sidebar.collapsed .nav-modulo.min .nav-item{display:flex;}
 .nav-list-wrap .nav-modulo.min .nav-section-label{margin:14px 12px 0 !important;}
 .nav-list-wrap .nav-modulo.min + .nav-modulo:not(.min) .nav-section-label{margin-top:24px !important;}
+
+/* menu recolhido (só ícones): o agrupador volta a ser um fio fino, sem seta nem ponto (os contadores das telas aparecem) */
+.sidebar.collapsed .nav-section-toggle{display:block; width:auto; height:1px; min-height:0; padding:0; border-radius:0; background:rgba(255,255,255,.16);}
+.sidebar.collapsed .nav-section-toggle > *{display:none !important;}

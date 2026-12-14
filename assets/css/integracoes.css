@@ -506,3 +506,15 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .bt-suave{background:#FCEBE5;}
 .bt-suave .bt-anel-claro .bt-anel circle[fill="#FFFFFF"]{fill:#E8C9BE;}
 .bt-col-barra.cheia span{background:#FFFFFF; color:#6A040F;}
+
+/* v6.26: Estudantes atendidos em azul (o degradê do crédito); Em que se gasta no degradê magenta → coral, barras em branco */
+.bt-cor-azul{background:linear-gradient(145deg, #2E5BD8 0%, #5B8DEF 100%); color:#FFFFFF;}
+.bt-cor-azul .bt-cab h3, .bt-cor-azul .bt-num, .bt-cor-azul .bt-lista dd{color:#FFFFFF;}
+.bt-cor-azul .bt-sub, .bt-cor-azul .bt-lista dt{color:rgba(255,255,255,.85);}
+.bt-cor-azul .bt-lista div{border-bottom-color:rgba(255,255,255,.3);}
+.bt-cor .bt-mini, .bt-gasto .bt-col small, .bt-gasto .bt-col em{color:rgba(255,255,255,.85);}
+.bt-gasto .bt-col-trilho{background:rgba(255,255,255,.14);}
+.bt-gasto .bt-col-barra{background:repeating-linear-gradient(135deg, rgba(255,255,255,.55) 0 3px, rgba(255,255,255,.2) 3px 7px);}
+.bt-gasto .bt-col-barra.cheia{background:#FFFFFF;}
+.bt-gasto .bt-col-barra span, .bt-gasto .bt-col-barra.cheia span{background:#FFFFFF; color:#8E1774;}
+.bt-gasto .bt-col-barra.cheia span{background:#8E1774; color:#FFFFFF;}
