@@ -456,3 +456,6 @@ tr.linha-sub td:first-child{padding-left:30px;}
 .sidebar.collapsed .nav-list-wrap .nav-modulo .nav-section-label,
 .sidebar.collapsed .nav-list-wrap .nav-modulo.min .nav-section-label,
 .sidebar.collapsed .nav-list-wrap .nav-modulo.min + .nav-modulo:not(.min) .nav-section-label{margin:14px 8px !important;}
+/* foco nos campos dos filtros das tabelas: a mesma borda magenta dos formulários (v6.27.1) */
+.filter-bar .filter-field input:focus, .filter-bar .filter-field select:focus, .filter-bar .filter-field textarea:focus{border-color:var(--c2); outline:none;}
+.filter-bar .combo:focus-within .combo-caixa{border-color:var(--c2);}
