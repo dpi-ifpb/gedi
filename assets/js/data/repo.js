@@ -935,27 +935,61 @@ const Repo = (() => {
   };
 
   /* ---------------- assistência estudantil: associação das OBs aos benefícios ----------------
-   * assist_associacoes/{OB}: { ano, beneficio (código MEC), mesRef: 'AAAA-MM', associadoPor, associadoEm }.
-   * Grava o gestor da assistência (das unidades da OB) e o administrador. */
+   * v6.28: em blocos, para gastar o mínimo da cota de leituras (ver blocoDaOB em modelo/assistencia.js).
+   *   assist_assoc/{ano}: { ano, versoes: { bNN: n }, atualizadoPor, atualizadoEm } — o índice (1 leitura por abertura)
+   *   assist_assoc/{ano}/blocos/{bNN}: { ano, versao, m: { OB: { beneficio, mesRef, associadoPor, associadoEm } }, atualizadoPor, atualizadoEm }
+   * O navegador guarda os blocos (CacheLocal) e só relê os que mudaram de versão desde a última leitura.
+   * assist_associacoes/{OB} (um documento por OB) é o formato antigo: lido só se o exercício ainda não foi convertido.
+   * Grava o gestor da assistência e o administrador. */
+  const raizAssoc = ano => db().collection('assist_assoc').doc(String(Number(ano)));
   const assistencia = {
     async associacoes(ano){
-      const s = await db().collection('assist_associacoes').where('ano', '==', Number(ano)).get();
-      return s.docs.map(d => ({ ob: d.id, ...d.data() }));
+      ano = Number(ano);
+      const idx = await raizAssoc(ano).get();
+      if(!idx.exists){
+        const s = await db().collection('assist_associacoes').where('ano', '==', ano).get();
+        if(s.size) console.warn(`Associações de ${ano} ainda no formato antigo (${s.size} leituras): rode a conversão para blocos.`);
+        return s.docs.map(d => ({ ob: d.id, ...d.data() }));
+      }
+      const versoes = (idx.data() || {}).versoes || {};
+      const chave = 'assoc:' + ano;
+      const guardado = (await CacheLocal.ler(chave)) || { blocos: {} };
+      const blocos = guardado.blocos || {};
+      const faltam = Object.keys(versoes).filter(b => !blocos[b] || blocos[b].versao !== versoes[b]);
+      const lidos = await Promise.all(faltam.map(b => raizAssoc(ano).collection('blocos').doc(b).get()));
+      lidos.forEach(d => {
+        if(!d.exists){ delete blocos[d.id]; return; }
+        const x = d.data() || {}, m = {};
+        Object.entries(x.m || {}).forEach(([ob, a]) => { m[ob] = { beneficio: a.beneficio, mesRef: a.mesRef, associadoPor: a.associadoPor || '',
+          associadoEm: a.associadoEm && a.associadoEm.toDate ? a.associadoEm.toDate().getTime() : (typeof a.associadoEm === 'number' ? a.associadoEm : null) }; });
+        blocos[d.id] = { versao: x.versao, m };
+      });
+      Object.keys(blocos).forEach(b => { if(!(b in versoes)) delete blocos[b]; });
+      if(faltam.length) await CacheLocal.gravar(chave, { blocos });
+      const out = [];
+      Object.values(blocos).forEach(bl => Object.entries(bl.m).forEach(([ob, a]) => out.push({ ob, ano, ...a, associadoEm: a.associadoEm ? new Date(a.associadoEm) : null })));
+      return out;
+    },
+    // um lote de gravação: cada bloco afetado (só as OBs que mudam) e o índice, de uma vez (sem leituras)
+    async gravarNosBlocos(ano, obs, valor){
+      ano = Number(ano);
+      const FV = firebase.firestore.FieldValue, por = emailAtual(), porBloco = {};
+      obs.forEach(ob => { const b = blocoDaOB(ob); (porBloco[b] = porBloco[b] || []).push(ob); });
+      const b = db().batch(), versoes = {};
+      Object.entries(porBloco).forEach(([bl, lista]) => {
+        const m = {}; lista.forEach(ob => { m[ob] = valor(); });
+        b.set(raizAssoc(ano).collection('blocos').doc(bl), { ano, versao: FV.increment(1), m, atualizadoPor: por, atualizadoEm: agora() }, { merge: true });
+        versoes[bl] = FV.increment(1);
+      });
+      b.set(raizAssoc(ano), { ano, versoes, atualizadoPor: por, atualizadoEm: agora() }, { merge: true });
+      await b.commit();
     },
     async associar(ano, obs, beneficio, mesRef){
-      for(let i = 0; i < obs.length; i += 400){
-        const b = db().batch();
-        obs.slice(i, i + 400).forEach(ob => b.set(db().collection('assist_associacoes').doc(ob),
-          { ano: Number(ano), beneficio, mesRef, associadoPor: emailAtual(), associadoEm: agora() }));
-        await b.commit();
-      }
+      const por = emailAtual();
+      await assistencia.gravarNosBlocos(ano, obs, () => ({ beneficio, mesRef, associadoPor: por, associadoEm: agora() }));
     },
-    async desassociar(obs){
-      for(let i = 0; i < obs.length; i += 400){
-        const b = db().batch();
-        obs.slice(i, i + 400).forEach(ob => b.delete(db().collection('assist_associacoes').doc(ob)));
-        await b.commit();
-      }
+    async desassociar(ano, obs){
+      await assistencia.gravarNosBlocos(ano, obs, () => firebase.firestore.FieldValue.delete());
     },
   };
 

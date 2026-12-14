@@ -631,12 +631,15 @@ function gerarExportacao(fb, email, tipo, p){
   } else {
     // layout do MEC (beneficiários diretos): uma linha por CPF × benefício × ação × mês de referência
     // as associações vêm do banco (não do navegador): as do exercício e, se pedido, só as do mês de referência
+    // v6.28: as associações ficam em blocos (assist_assoc/{ano}/blocos); o formato antigo só se o exercício não foi convertido
     var assoc = {};
-    fb.listarDocs('assist_associacoes').forEach(function(d){
-      var a = d.dados;
-      // "não é benefício" (código reservado) não vai para o MEC
-      if(Number(a.ano) === Number(p.ano) && a.beneficio && a.beneficio !== 'NAO_BENEFICIO' && /^\d{4}-\d{2}$/.test(a.mesRef || '') && (!p.mesRef || a.mesRef === p.mesRef)) assoc[d.id] = a;
-    });
+    var vale = function(a){ return a && a.beneficio && a.beneficio !== 'NAO_BENEFICIO' && /^\d{4}-\d{2}$/.test(a.mesRef || '') && (!p.mesRef || a.mesRef === p.mesRef); };   // "não é benefício" não vai para o MEC
+    var blocos = fb.listarDocs('assist_assoc/' + Number(p.ano) + '/blocos');
+    if(blocos.length){
+      blocos.forEach(function(d){ var m = d.dados.m || {}; Object.keys(m).forEach(function(ob){ if(vale(m[ob])) assoc[ob] = m[ob]; }); });
+    } else {
+      fb.listarDocs('assist_associacoes').forEach(function(d){ var a = d.dados; if(Number(a.ano) === Number(p.ano) && vale(a)) assoc[d.id] = a; });
+    }
     var grupos = {}, ordem = [];
     linhas.forEach(function(l){
       var a = assoc[l.ob]; if(!a || l.tipoDoc !== 'CPF' || !cpf[l.ob]) return;

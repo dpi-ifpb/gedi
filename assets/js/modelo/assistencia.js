@@ -197,3 +197,19 @@ function execucaoAssistencia(l, acoes, ano, unidadeDe){
     naturezas: [...nat.values()].filter(n => n.empenhado >= 0.005).sort((a, b) => b.empenhado - a.empenhado),
   };
 }
+
+/* ---------- armazenamento das associações em blocos (v6.28) ----------
+ * Para gastar o mínimo da cota do Firebase, as associações de um exercício ficam em blocos
+ * (assist_assoc/{ano}/blocos/{bloco}), cada um com um mapa OB → associação, e um índice (assist_assoc/{ano}) com a
+ * versão de cada bloco. O bloco de uma OB é fixo: a UG e a gestão emitente mais a faixa de 500 do número sequencial
+ * (OBs pagas juntas têm números seguidos, então caem no mesmo bloco e uma associação grava poucos documentos).
+ * O mesmo cálculo está no Codigo.js e no script de conversão.
+ * Num banco relacional, isto vira a tabela assist_associacoes (ob, ano, beneficio, mes_ref, associado_por, associado_em). */
+const ASSOC_FAIXA = 500;
+function blocoDaOB(ob){
+  const m = String(ob).match(/^(\d{11})\d{4}OB(\d{6})$/);
+  if(m) return `${m[1]}_${String(Math.floor(Number(m[2]) / ASSOC_FAIXA)).padStart(4, '0')}`;
+  let h = 5381; const s = String(ob);                     // OB fora do padrão: um bloco por resto de divisão
+  for(let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+  return `00000000000_${String(9000 + h % 100).padStart(4, '0')}`;
+}

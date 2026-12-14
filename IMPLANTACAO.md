@@ -1,3 +1,43 @@
+# Atualização v6.28.0 · Associações em blocos (economia da cota do Firebase) e sessão de 30 minutos (14/12/2026)
+
+Faça na ordem abaixo, num momento em que a cota do dia esteja livre: ela volta à meia-noite do horário do Pacífico, por volta das **5h em Fortaleza**. A conversão (passo 2) lê as ~15 mil associações uma única vez. Antes do merge, faça o merge da v6.27.1 (#46).
+
+## 1 · Firebase (regras)
+Publique o `firebase/firestore.rules` novo:
+- passa a existir `assist_assoc` (índice e blocos), que o gestor da assistência e o administrador leem e gravam;
+- `assist_associacoes`, o formato antigo, fica só para leitura.
+
+## 2 · Conversão das associações (Cloud Shell)
+1. No console do Firebase, abra o **Cloud Shell** (ícone `>_` no alto, no Google Cloud do projeto `gedi-351e0`).
+2. Envie o arquivo `ferramentas/converter-associacoes-blocos.js` (menu ⋮ → Fazer upload).
+3. Rode:
+   ```
+   npm install firebase-admin
+   node converter-associacoes-blocos.js seu.email@ifpb.edu.br --conferir
+   node converter-associacoes-blocos.js seu.email@ifpb.edu.br
+   ```
+   - O primeiro comando só confere, sem gravar: mostra quantas associações e blocos há.
+   - O segundo grava os blocos e, no fim, mostra o total de associações nos blocos, que deve ser igual ao do formato antigo (14.930).
+
+## 3 · Apps Script
+Cole o `automacao/importacao-automatica/Codigo.js` novo e salve. Em **Implantar → Gerenciar implantações → Editar → Versão: Nova versão → Implantar**. A exportação de pagamentos passa a ler os blocos.
+
+## 4 · GitHub
+Faça o merge do pull request. Depois, abra **Assistência Estudantil → Benefícios** e confira os números de Pagamentos (14.930) e A associar.
+
+## 5 · Depois de conferir (outro dia, opcional)
+Para apagar o formato antigo, rode `node converter-associacoes-blocos.js seu.email@ifpb.edu.br --apagar-antigo`. O script só apaga o que já está nos blocos. Ele gasta ~15 mil gravações, por isso deve rodar num dia sem outras importações grandes.
+
+## O que mudou
+- **Leituras:**
+  - abrir o Panorama ou os Benefícios da Assistência passa de ~15 mil leituras para ~50 a 100 na primeira abertura da sessão e **1** nas seguintes;
+  - associar um grupo grava só os blocos tocados mais o índice, em vez de um documento por pagamento.
+- **Dados no navegador:** os blocos ficam guardados no navegador durante a sessão e são apagados ao sair, ao fim da sessão, quando outra conta entra e quando o GEDI abre sem sessão.
+- **Sessão:** termina depois de **30 minutos** sem uso; antes eram 15. O limite de 8 horas continua.
+
+---
+
+
 # Atualização v6.27.1 · Foco nos campos dos filtros (14/12/2026)
 
 ## 1 · GitHub

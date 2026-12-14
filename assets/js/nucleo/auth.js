@@ -13,11 +13,11 @@ const dominioAceito = email => DOMINIOS_ACEITOS.some(d => String(email || '').to
 // Quem vê cada tela agora é definido por perfil em PAGINAS_PERFIS (config.js).
 /* Sessão (regras de segurança):
  *  - o login vale só enquanto o navegador estiver aberto (persistência SESSION do Firebase): fechou, entra de novo;
- *  - 15 minutos sem uso encerram a sessão; a última atividade é a mesma em todas as abas (localStorage) e é
+ *  - 30 minutos sem uso encerram a sessão; a última atividade é a mesma em todas as abas (localStorage) e é
  *    conferida também ao retomar a sessão, antes de qualquer tela aparecer;
  *  - 8 horas de sessão, mesmo com uso contínuo, pedem login de novo;
  *  - 2 minutos antes de encerrar por inatividade aparece um aviso com "Continuar". */
-const INACTIVITY_LIMIT_MS = 15 * 60 * 1000;
+const INACTIVITY_LIMIT_MS = 30 * 60 * 1000;   // v6.28: 30 minutos (análise com a tela parada é comum)
 const SESSAO_MAX_MS = 8 * 60 * 60 * 1000;
 const AVISO_ANTES_MS = 2 * 60 * 1000;
 const CHAVE_ATIVIDADE = 'gedi_ultima_atividade';      // localStorage: compartilhada entre as abas
@@ -35,7 +35,7 @@ const gravar = (st, k, v) => { try { if(v == null) st.removeItem(k); else st.set
 function motivoFimDaSessao(agora){
   const ult = lerNum(localStorage, CHAVE_ATIVIDADE), ini = lerNum(sessionStorage, CHAVE_INICIO);
   if(ini && agora - ini > SESSAO_MAX_MS) return 'A sessão chegou ao limite de 8 horas. Entre de novo para continuar.';
-  if(ult && agora - ult > INACTIVITY_LIMIT_MS) return 'A sessão terminou depois de 15 minutos sem uso. Entre de novo para continuar.';
+  if(ult && agora - ult > INACTIVITY_LIMIT_MS) return 'A sessão terminou depois de 30 minutos sem uso. Entre de novo para continuar.';
   return null;
 }
 function encerrarSessao(motivo){
@@ -90,10 +90,11 @@ function limparFiltrosDaSessao(){
 }
 // versões anteriores guardavam no navegador (localStorage), além da sessão: apaga uma vez
 CHAVES_DA_SESSAO.forEach(k => { try { localStorage.removeItem(k); } catch(e){} });
-function recomecarPagina(){
+async function recomecarPagina(){
   SESSAO_EMAIL = null;
   limparFiltrosDaSessao();
   document.getElementById('appRoot').style.display = 'none';   // esconde já, antes do recarregamento
+  await limparCacheLocal();                                     // nada da sessão fica guardado no navegador
   location.replace(location.pathname + location.search);
 }
 
@@ -108,6 +109,7 @@ auth.onAuthStateChanged(async (user) => {
     esconderAvisoSessao();
     const motivo = (() => { try { return sessionStorage.getItem(CHAVE_MOTIVO); } catch(e){ return null; } })();
     if(motivo) showAuthError(motivo);
+    limparCacheLocal();                                         // sem sessão: nada guardado de sessões anteriores
     document.getElementById('authGate').style.display = 'flex';
     document.getElementById('appRoot').style.display = 'none';
     if(inactivityTimer) clearInterval(inactivityTimer);
@@ -151,6 +153,7 @@ auth.onAuthStateChanged(async (user) => {
     ? Object.fromEntries(perfis.map(p => [p, { todas: true, unidades: [] }]))   // todo perfil vale para todas as unidades
     : (acesso.escopos || {});
   showAuthLoading('Carregando dados do painel…');
+  await CacheLocal.conferirDono(email, perfis);                // o guardado no navegador só vale para esta pessoa e estes perfis
   try{
     await carregarDadosEstaticos();
   } catch(err){
