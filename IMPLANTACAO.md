@@ -1,3 +1,26 @@
+# Atualização v6.26.0 · Panorama com blocos em cor, menu por módulos e contas @academico.ifpb.edu.br (14/12/2026)
+
+## 1 · Firebase (regras)
+Publique o `firebase/firestore.rules` novo. As regras passam a aceitar o login de contas **@academico.ifpb.edu.br** (e o cadastro delas em Usuários). Continua valendo: sem cadastro, nenhuma leitura.
+
+## 2 · Apps Script
+Cole o `automacao/importacao-automatica/Codigo.js` novo e salve; em **Implantar → Gerenciar implantações → Editar → Versão: Nova versão → Implantar** (o endereço `/exec` não muda). O serviço de exportação passa a aceitar contas @academico.ifpb.edu.br (com a permissão de exportação, como as demais).
+
+## 3 · GitHub
+Faça o merge do pull request.
+
+## O que mudou
+- **Contas @academico.ifpb.edu.br:** podem entrar no GEDI e ser cadastradas em Usuários. Entrar não dá acesso a nada; só quem a DPI cadastra vê as telas do seu perfil. Como costumam ser contas de estudantes, atenção aos perfis que mostram CPF ou valores. Contas de outros domínios continuam recusadas.
+- **Menu:** cada módulo abre e fecha pela seta ao lado do nome. Com mais de dois módulos, vêm fechados por padrão, mostrando só a tela aberta e um **ponto coral** quando alguma tela do módulo tem aviso (ex.: pendências em Demandas). O que a pessoa abre ou fecha fica guardado no navegador.
+- **Panorama da Assistência:**
+  - os blocos ficam direto no fundo branco, sem a caixa bege, com sombra;
+  - **Execução do crédito** muda de cor pela faixa do % empenhado (laranja, amarelo, verde-claro, verde), com o medidor em tons de branco;
+  - **Estudantes atendidos** (magenta → coral) e **Associado a benefício** (coral suave) em cor;
+  - **Em que se gasta** em vinho (#6a040f).
+
+---
+
+
 # Atualização v6.25.0 · Panorama da Assistência em painel único de blocos (14/12/2026)
 
 ## 1 · GitHub
