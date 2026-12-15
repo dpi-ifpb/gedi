@@ -538,3 +538,19 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 #contentBeneficios table thead th, #contentBeneficios table tbody td{padding-left:14px; padding-right:14px;}
 #contentBeneficios table td:first-child{min-width:170px;}
 .as-lista{margin-top:24px;}
+
+/* Benefício direto e indireto (v6.29): barra arredondada em três partes e os números de cada uma */
+.bt-tipo-direto{background:#2E5BD8;} .bt-tipo-indireto{background:#E8988A;} .bt-tipo-aAssociar{background:#D9D1D6;}
+.bt-tipos-barra{display:flex; height:30px; border-radius:11px; overflow:hidden; background:var(--bg); margin:4px 0 18px;}
+.bt-tipos-barra span{display:flex; align-items:center; justify-content:center; flex:0 0 auto; color:#FFFFFF; font-size:12.5px; font-weight:700; min-width:0; overflow:hidden;}
+.bt-tipos-barra span + span{box-shadow:inset 2px 0 0 #FFFFFF;}
+.bt-tipos-barra .bt-tipo-aAssociar{color:#3D3340;}
+.bt-tipos-grade{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px;}
+.bt-tipo{background:var(--bg); border-radius:16px; padding:12px 14px; min-width:0;}
+.bt-tipo-rot{display:flex; align-items:center; gap:8px; font-size:12.5px; color:#5E5160;}
+.bt-tipo-rot i{width:10px; height:10px; border-radius:3px; flex:none;}
+.bt-tipo b{display:block; margin-top:8px; font-size:20px; font-weight:700; color:var(--c1); white-space:nowrap; letter-spacing:-.01em;}
+.bt-tipo small{display:block; margin-top:2px; font-size:11.5px; color:#9A8F98;}
+@media (max-width:700px){ .bt-tipos-grade{grid-template-columns:minmax(0, 1fr);} }
+/* Benefícios em meia largura: a lista vira uma coluna */
+.bt-c6 .bt-bens{grid-template-columns:minmax(0, 1fr);}

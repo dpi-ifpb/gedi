@@ -141,7 +141,7 @@ function cfgBeneficio(i){
       const okCod = /^[A-Z0-9]+_[A-Z0-9]+$/.test(codigo) && (!programa || codigo.startsWith(programa + '_'));
       marcarInvalido('cfgBenProg', !programa); marcarInvalido('cfgBenCod', !okCod); marcarInvalido('cfgBenNome', !nome);
       if(!programa) throw new Error('Escolha o programa do benefício.');
-      if(codigo === NAO_BENEFICIO) throw new Error('Este código é reservado aos pagamentos que não são benefício.');
+      if(codigo === NAO_BENEFICIO) throw new Error('Este código é reservado ao benefício indireto.');
       if(!okCod) throw new Error(`Informe o código no formato PROGRAMA_NÚMERO, começando pelo código do programa (ex.: ${programa}_01).`);
       if(!nome) throw new Error('Informe o nome do benefício.');
       if(!b && CFG.assist.beneficios.some(x => x.codigo === codigo)) throw new Error('Este código já está cadastrado.');

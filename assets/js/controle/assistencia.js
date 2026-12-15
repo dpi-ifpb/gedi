@@ -102,7 +102,7 @@ async function renderBeneficios(){
   const filtrada = base.filter(noFiltro);
   const grupos = gruposAAssociar(filtrada, AS.assoc, AS.ano);
   let assoc = pagamentosAssociados(filtrada, AS.assoc);
-  // "Não é benefício" só aparece quando escolhido no filtro (para conferir ou desfazer)
+  // o benefício indireto só aparece quando escolhido no filtro (para conferir ou desfazer)
   assoc = AS.f.beneficio ? assoc.filter(l => l.beneficio === AS.f.beneficio) : assoc.filter(l => l.beneficio !== NAO_BENEFICIO);
   if(AS.f.mesRef) assoc = assoc.filter(l => l.mesRef === AS.f.mesRef);
   const lista = AS.aba === 'associar' ? grupos : assoc;
@@ -142,8 +142,8 @@ function asAssociarGrupo(chave){
       beneficios: (AS.cfg.beneficios || []).filter(b => b.ativo !== false && (!b.acoes || !b.acoes.length || b.acoes.includes(g.acao))
         && !(AS.cfg.programas || []).some(p => p.codigo === programaDoBeneficio(b) && p.ativo === false)) }),
     textoSalvar: 'Associar',
-    // "Não é benefício": sai de "A associar", dos indicadores e da exportação; o mês é o do último pagamento marcado
-    acaoExtra: { texto: 'Não é benefício', secundario: true, fn: async () => {
+    // benefício indireto: sai de "A associar" e da exportação; no Panorama, aparece à parte; o mês é o do último pagamento marcado
+    acaoExtra: { texto: ROTULO_INDIRETO, secundario: true, fn: async () => {
       const obs = [...document.querySelectorAll('#asObs tbody input[type=checkbox]:checked')].map(c => c.value);
       if(!obs.length) throw new Error('Marque ao menos um pagamento.');
       const dias = AS.grupo.linhas.filter(l => obs.includes(l.ob)).map(l => l.dia).sort();
@@ -151,7 +151,7 @@ function asAssociarGrupo(chave){
       await Repo.assistencia.associar(AS.ano, [...new Set(obs)], NAO_BENEFICIO, mesPg);
       obs.forEach(ob => AS.assoc.set(ob, { ob, ano: AS.ano, beneficio: NAO_BENEFICIO, mesRef: mesPg, associadoPor: Repo.emailAtual() }));
       fecharFormModal();
-      mostrarToast(`${obs.length} pagamento(s) marcado(s) como não benefício. Para conferir ou desfazer: aba Pagamentos, filtro Benefício → Não é benefício.`);
+      mostrarToast(`${obs.length} pagamento(s) marcado(s) como benefício indireto. Para conferir ou desfazer: aba Pagamentos, filtro Benefício → Benefício indireto.`);
       renderBeneficios();
     } },
     aoSalvar: async () => {
