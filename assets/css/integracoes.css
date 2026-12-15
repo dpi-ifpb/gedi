@@ -543,7 +543,8 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 /* Benefícios: colunas mais justas, para a coluna do botão caber sem rolar */
 #contentBeneficios table thead th, #contentBeneficios table tbody td{padding-left:14px; padding-right:14px;}
 #contentBeneficios table td:first-child{min-width:170px;}
-.as-lista{margin-top:24px;}
+.as-lista-campo{margin-top:24px;}   /* rótulo Pagamentos (v6.30.1) acima da lista */
+.as-lista-campo .as-lista{margin-top:2px;}
 
 /* Benefício direto e indireto (v6.29): barra arredondada em três partes e os números de cada uma */
 .bt-tipo-direto{background:#2E5BD8;} .bt-tipo-indireto{background:#E8988A;} .bt-tipo-aAssociar{background:#D9D1D6;}

@@ -7,6 +7,7 @@ Faça o merge do pull request. Não há mudança nas regras do Firebase nem no A
 - O cabeçalho das tabelas com filtro deixa de descrever os filtros em uso (por exemplo, "Empenhos: Movimentados no último dia · Ação: 2994 …"), que apertava o layout.
 - Fica só o número no botão Filtro; ao passar o mouse sobre ele, a dica lista os filtros em uso.
 - Vale para todas as tabelas com cartão de filtros.
+- **Associar pagamentos ao benefício:** o rótulo **Pagamentos** passa a vir antes da lista no formulário.
 - **Caixa de dados** (detalhe do empenho e resumo da associação de benefícios): rótulos de 12,5px na cor dos rótulos dos formulários e valores de 16,5px, como padrão do GEDI.
 
 ---
