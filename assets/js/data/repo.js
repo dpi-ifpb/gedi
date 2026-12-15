@@ -22,7 +22,8 @@
  *   pode ser ajustado depois, com histórico.
  */
 const Repo = (() => {
-  const db = () => firebase.firestore();
+  // v6.31: o contador de leituras (nucleo/leituras.js) se instala na primeira vez
+  const db = () => { const fs = firebase.firestore(); if(typeof instalarContadorLeituras === 'function') instalarContadorLeituras(fs); return fs; };
   const agora = () => firebase.firestore.FieldValue.serverTimestamp();
   const emailAtual = () => ((firebase.auth().currentUser || {}).email || '').toLowerCase();
   const paraData = (ts) => (ts && typeof ts.toDate === 'function') ? ts.toDate() : null;
@@ -771,18 +772,38 @@ const Repo = (() => {
     revisadoPor: d.revisadoPor || '', revisadoEm: paraData(d.revisadoEm),
     em: paraData(d.criadoEm), removidoEm: paraData(d.removidoEm), conferidoEm: paraData(d.conferidoEm),
   });
+  /* v6.31 · lista das importações guardada no navegador. Toda gravação em tg_lotes (aqui e na importação automática)
+   * sobe tg_meta/lotes.versao na mesma gravação; ao abrir, lê-se esse documento (1 leitura) e só se relê a lista quando
+   * a versão mudou. Sem o documento (antes da 1ª gravação com a v6.31), lê a lista como antes. */
+  const refMetaLotes = () => db().collection('tg_meta').doc('lotes');
+  const subirVersaoLotes = b => b.set(refMetaLotes(), { versao: firebase.firestore.FieldValue.increment(1), atualizadoEm: agora() }, { merge: true });
+  async function lotesComCache(chave, consulta){
+    let versao = null;
+    try { const m = await refMetaLotes().get(); versao = m.exists ? (m.data().versao || null) : null; } catch(e){ /* sem permissão ou sem rede: lê a lista */ }
+    const k = 'lotes:' + chave;
+    if(versao !== null){ const g = await CacheLocal.ler(k); if(g && g.versao === versao && Array.isArray(g.lotes)) return g.lotes; }
+    const s = await consulta();
+    const lotes = s.docs.map(d => mapearLote(d.id, d.data())).sort((a, b) => (b.em || 0) - (a.em || 0));
+    if(versao !== null) CacheLocal.gravar(k, { versao, lotes });
+    return lotes;
+  }
+  // v6.31 · leituras do banco: os documentos de uso (contagens por dia e pessoa) desde um dia (só o administrador lê)
+  const usoLeituras = {
+    async desde(dia){
+      const s = await db().collection('uso_leituras').where('dia', '>=', dia).get();
+      return s.docs.map(d => d.data());
+    },
+  };
   const integracoes = {
     PARTES_POR_DOC,
     // sem a visão sistêmica, a consulta exclui a dotação (as regras do Firestore exigem esse filtro)
     // importações de alguns tipos (o panorama da assistência lê dotação, créditos e execuções)
-    async lotesDosTipos(tipos){
-      const s = await db().collection('tg_lotes').where('tipo', 'in', tipos).get();
-      return s.docs.map(d => mapearLote(d.id, d.data())).sort((a, b) => (b.em || 0) - (a.em || 0));
+    lotesDosTipos(tipos){
+      return lotesComCache('tipos:' + tipos.slice().sort().join(','), () => db().collection('tg_lotes').where('tipo', 'in', tipos).get());
     },
-    async listarLotes(incluirDotacao){
+    listarLotes(incluirDotacao){
       const col = db().collection('tg_lotes');
-      const s = await (incluirDotacao ? col : col.where('tipo', 'in', ['nc', 'execucao', 'eventos'])).get();
-      return s.docs.map(d => mapearLote(d.id, d.data())).sort((a, b) => (b.em || 0) - (a.em || 0));
+      return lotesComCache(incluirDotacao ? 'todos' : 'sem-dotacao', () => (incluirDotacao ? col : col.where('tipo', 'in', ['nc', 'execucao', 'eventos'])).get());
     },
     // linhas (texto) de um lote, na ordem das partes. As partes de uma importação nunca mudam depois de gravadas, então,
     // com guardar, ficam no navegador (CacheLocal, apagado no fim da sessão): a 2ª abertura não lê nada do banco.
@@ -815,6 +836,7 @@ const Repo = (() => {
       b.set(ref, { ...lote, criadoEm: agora() });
       (grupos[0] || []).forEach(i => b.set(doc(i), { linhas: partes[i] }));
       b.set(db().collection('historico').doc(`tg_lotes_${id}_1`), { ...historico, em: agora() });
+      subirVersaoLotes(b);
       await b.commit();
       let gravadas = (grupos[0] || []).length;
       if(aoProgredir) aoProgredir(gravadas, partes.length);
@@ -840,7 +862,10 @@ const Repo = (() => {
     },
     // arquivo idêntico ao vigente, enviado de novo: registra que a fonte foi conferida agora, sem mudanças
     async marcarConferido(loteId){
-      await db().collection('tg_lotes').doc(loteId).update({ conferidoEm: agora() });
+      const b = db().batch();
+      b.update(db().collection('tg_lotes').doc(loteId), { conferidoEm: agora() });
+      subirVersaoLotes(b);
+      await b.commit();
     },
     async remover(loteId, motivo){
       const ref = db().collection('tg_lotes').doc(loteId);
@@ -848,6 +873,7 @@ const Repo = (() => {
       b.update(ref, { status: 'removido', motivo, removidoPor: emailAtual(), removidoEm: agora() });
       b.set(db().collection('historico').doc(`tg_lotes_${loteId}_2`), { entidade: 'tg_lotes', docId: loteId, versao: 2, acao: 'remover',
         por: emailAtual(), em: agora(), alteracoes: { status: { de: 'ativo', para: 'removido' }, motivo: { de: null, para: motivo } } });
+      subirVersaoLotes(b);
       await b.commit();
     },
     // importação automática que aguardava revisão: aprovar (passa a valer) ou descartar (fica removida)
@@ -858,17 +884,20 @@ const Repo = (() => {
       b.update(ref, { status: para, revisadoPor: emailAtual(), revisadoEm: agora(), ...(aprovar ? {} : { motivo, removidoPor: emailAtual(), removidoEm: agora() }) });
       b.set(db().collection('historico').doc(`tg_lotes_${loteId}_r`), { entidade: 'tg_lotes', docId: loteId, versao: 2, acao: aprovar ? 'aprovar' : 'descartar',
         por: emailAtual(), em: agora(), alteracoes: { status: { de: 'revisao', para }, ...(aprovar ? {} : { motivo: { de: null, para: motivo } }) } });
+      subirVersaoLotes(b);
       await b.commit();
     },
     // apaga as linhas de uma importação antiga (o resumo continua no histórico)
-    async descartarPartes(loteId, nPrivado){
+    // v6.31: com o número de partes (do resumo do lote), apaga pelos nomes, sem ler as partes antes
+    async descartarPartes(loteId, nPrivado, nPartes){
       const ref = db().collection('tg_lotes').doc(loteId);
-      const s = await ref.collection('partes').get();
       const b = db().batch();
-      s.docs.forEach(d => b.delete(d.ref));
+      if(nPartes > 0) for(let i = 0; i < nPartes; i++) b.delete(ref.collection('partes').doc('p' + String(i).padStart(3, '0')));
+      else (await ref.collection('partes').get()).docs.forEach(d => b.delete(d.ref));
       // ordens bancárias: o CPF completo da importação antiga também sai (pelos nomes, sem ler)
       for(let i = 0; i < (nPrivado || 0); i++) b.delete(db().collection('pag_privado').doc(loteId).collection('partes').doc('p' + String(i).padStart(3, '0')));
       b.update(ref, { partesDescartadas: true });
+      subirVersaoLotes(b);
       await b.commit();
     },
   };
@@ -914,9 +943,9 @@ const Repo = (() => {
   const pagamentos = {
     // importação vigente do relatório "Ordens bancárias" (tg_lotes, tipo pagamentos) do exercício
     async vigente(ano){
-      const s = await db().collection('tg_lotes').where('tipo', '==', 'pagamentos').where('ano', '==', Number(ano)).get();
-      const l = s.docs.map(d => mapearLote(d.id, d.data())).filter(x => x.status === 'ativo');
-      const v = l.sort((a, b) => (b.em || 0) - (a.em || 0))[0] || null;
+      // v6.31: pela lista guardada no navegador (lotesComCache), filtrada pelo exercício
+      const l = (await integracoes.lotesDosTipos(['pagamentos'])).filter(x => x.status === 'ativo' && Number(x.ano) === Number(ano));
+      const v = l[0] || null;
       return v ? { ...v, cobreAte: (v.resumo || {}).cobreAte || '' } : null;
     },
     async linhas(lote){
@@ -1063,7 +1092,7 @@ const Repo = (() => {
 
   return {
     automatica, obras, pagamentos, config, assistencia, emailAtual,
-    usuarios, unidades, ugrs, pecas, origens, acoes, ptres, posicoes, financiadores, transferencias, despesas, historico,
+    usoLeituras, usuarios, unidades, ugrs, pecas, origens, acoes, ptres, posicoes, financiadores, transferencias, despesas, historico,
     aplicarDadosBasicos, ID_REGEX, ID_LEGADO_REGEX, montarIdBase, idCompleto, codificarBeneficiarias,
     decodificarBeneficiarias, precisaTransferencia, statusTransferencia, TIPOS_TRANSF, integracoes,
   };

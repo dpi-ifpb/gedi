@@ -74,8 +74,9 @@ function testar(){
 function verificar(){
   var trava = LockService.getScriptLock();
   if(!trava.tryLock(5000)) return;            // uma verificação por vez
+  var fb = null;
   try {
-    var fb = entrarNoFirebase();
+    fb = entrarNoFirebase();
     var agenda = fb.ler('tg_automatica/agenda') || {};
     var estado = fb.ler('tg_automatica/estado') || {};
     var agora = new Date();
@@ -101,7 +102,22 @@ function verificar(){
     fb.gravar(escritas);
     Logger.log('Verificação (' + motivo + '): ' + res.emails + ' e-mail(s), ' + res.arquivos + ' arquivo(s), ' + res.importados + ' importado(s), ' +
       res.revisao + ' em revisão, ' + res.identicos + ' idêntico(s), ' + res.erros.length + ' erro(s).');
-  } finally { trava.releaseLock(); }
+  } finally {
+    if(fb) try { registrarLeituras(fb); } catch(e){ Logger.log('Aviso · leituras não registradas: ' + String(e && e.message || e).slice(0, 200)); }
+    trava.releaseLock();
+  }
+}
+// v6.31: as leituras desta execução em uso_leituras/{dia}_{conta} (as mesmas contas dos navegadores; tela
+// "importacao_automatica"), para a tela Administração → Leituras do banco
+function registrarLeituras(fb){
+  var l = fb.leituras;
+  if(!l.total) return;
+  var dia = Utilities.formatDate(new Date(), GEDI.FUSO, 'yyyy-MM-dd');
+  var inc = function(c, n){ return { fieldPath: c, increment: { integerValue: String(n) } }; };
+  var tr = [inc('total', l.total), inc('tela.importacao_automatica', l.total), { fieldPath: 'atualizadoEm', setToServerValue: 'REQUEST_TIME' }];
+  Object.keys(l.col).forEach(function(k){ tr.push(inc('col.' + k, l.col[k])); });
+  fb.gravar([{ update: { name: fb.nome('uso_leituras/' + dia + '_' + fb.email), fields: paraValor({ dia: dia, email: fb.email }).mapValue.fields },
+    updateMask: { fieldPaths: ['dia', 'email'] }, updateTransforms: tr }]);
 }
 
 // procura as submissões novas, abre os zips e importa os relatórios de todas elas juntos, na mesma ordem
@@ -131,17 +147,18 @@ function executar(fb, cod, motivo){
       });
     } catch(e){ res.erros.push('e-mail ' + msgId + ': ' + e.message); info.resumo.erros++; info.tentarDeNovo = true; }
   }
+  var lotesDaExecucao = null;
   cod.IMPORTACAO.ordenar(leituras).forEach(function(r){
     var info = r._email; delete r._email;
     try {
-      var lotes = fb.listarLotes();
+      var lotes = lotesDaExecucao || (lotesDaExecucao = fb.listarLotes());   // v6.31: relida só depois de uma gravação
       cod.IMPORTACAO.conferir(r, contextoDaConferencia(fb, cod, lotes, r));
       if(r.jaImportado){
         res.identicos++; info.resumo.identicos++;
         // idêntico ao vigente: a fonte foi conferida agora, sem mudanças (a etiqueta fica verde e com a data do dia)
         // O carimbo não muda dado nenhum: se falhar, fica só o aviso no log (o e-mail não volta e não conta como erro).
         if(r.identico && r.vigente){
-          try { fb.gravar([carimbo(fb, 'tg_lotes/' + r.vigente.id, 'conferidoEm')]); }
+          try { fb.gravar([carimbo(fb, 'tg_lotes/' + r.vigente.id, 'conferidoEm'), versaoLotes(fb)]); }
           catch(e){ Logger.log('Aviso · conferido não registrado em tg_lotes/' + r.vigente.id + ' (' + r.tipo + ' ' + r.ano + ', status ' + r.vigente.status + '): ' + e.message); }
           // execução conferida: a etiqueta "Execução" do Panorama das Obras acompanha (se o resumo já existe)
           if(r.tipo === 'execucao') try { fb.gravar([carimbo(fb, 'obras_financeiro/atual', 'execucaoConferidoEm')]); } catch(e){ /* resumo ainda não calculado */ }
@@ -150,12 +167,14 @@ function executar(fb, cod, motivo){
       }
       var plano = cod.IMPORTACAO.plano(r, { origem: 'automatica', criadoPor: GEDI.AUTOR, conta: fb.email,
         email: { id: info.id, recebidoEm: info.recebidoEm }, carimbo: Utilities.formatDate(new Date(), 'UTC', 'yyyyMMddHHmmss'), sufixo: Utilities.getUuid().slice(0, 4) });
+      lotesDaExecucao = null;
       gravarPlano(fb, plano);
       if(plano.lote.status === 'revisao'){ res.revisao++; info.resumo.revisao++; }
       else {
         res.importados++; info.resumo.importados++;
         // como no envio manual: só as importações mais recentes guardam as linhas
         cod.lotesParaDescartar(fb.listarLotes(), r.tipo, r.ano).forEach(function(l){ descartarPartes(fb, l.id, l.privado); });
+        lotesDaExecucao = null;
       }
     } catch(e){ res.erros.push(r.arquivo + ': ' + e.message); info.resumo.erros++; info.tentarDeNovo = true; }
   });
@@ -197,6 +216,7 @@ function gravarPlano(fb, plano){
   var primeiras = [fb.escrita(base, plano.lote, ['criadoEm'], false, true)];
   (grupos[0] || []).forEach(function(i){ primeiras.push(parte(i)); });
   primeiras.push(fb.escrita('historico/tg_lotes_' + plano.id + '_1', plano.historico, ['em'], false, true));
+  primeiras.push(versaoLotes(fb));
   fb.gravar(primeiras);
   try {
     for(var g = 1; g < grupos.length; g++) fb.gravar(grupos[g].map(parte));
@@ -209,7 +229,7 @@ function gravarPlano(fb, plano){
   } catch(e){
     // incompleta: fica removida, com motivo (o mesmo do envio manual)
     fb.gravar([fb.escrita(base, { status: 'removido', motivo: 'Envio interrompido: nem todas as partes do arquivo foram gravadas. Envie o arquivo de novo.',
-      removidoPor: fb.email }, ['removidoEm'], true)]);
+      removidoPor: fb.email }, ['removidoEm'], true), versaoLotes(fb)]);
     throw e;
   }
 }
@@ -218,9 +238,16 @@ function descartarPartes(fb, loteId, nPrivado){
   var escritas = nomes.map(function(n){ return { delete: n }; });
   for(var i = 0; i < (nPrivado || 0); i++) escritas.push({ delete: 'pag_privado/' + loteId + '/partes/p' + ('00' + i).slice(-3) });
   escritas.push(fb.escrita('tg_lotes/' + loteId, { partesDescartadas: true }, [], true));
+  escritas.push(versaoLotes(fb));
   fb.gravar(escritas);
 }
 
+// v6.31: toda mudança em tg_lotes sobe a versão de tg_meta/lotes (na mesma gravação). Os navegadores guardam a lista
+// das importações e só a releem quando essa versão muda (1 leitura em vez da lista inteira).
+function versaoLotes(fb){
+  return { transform: { document: fb.nome('tg_meta/lotes'), fieldTransforms: [
+    { fieldPath: 'versao', increment: { integerValue: '1' } }, { fieldPath: 'atualizadoEm', setToServerValue: 'REQUEST_TIME' }] } };
+}
 // marca a importação vigente como conferida agora (só o carimbo conferidoEm; o documento precisa existir)
 // — com outros campos junto (ex.: fonteAtualizadaEm das obras): uma escrita com máscara desses campos + o carimbo
 function conferido(fb, caminho, campo){
@@ -262,6 +289,13 @@ function verificarObras(fb, cod, local){
 // dos relatórios de execuções vigentes, do empenho mais antigo até o ano atual. Refeito só quando muda a importação
 // das obras ou alguma dessas importações de execuções (inclusive as enviadas à mão). Quem lê as obras lê só isto.
 function atualizarFinanceiroObras(fb, cod){
+  // v6.31: esta função roda a cada 15 minutos. Antes de listar as importações (centenas de leituras), uma prévia de 3
+  // leituras: se nem a lista das importações do TG (tg_meta/lotes) nem a consulta às obras mudaram, nada a refazer.
+  var atual = fb.ler('obras_financeiro/atual');
+  var meta = fb.ler('tg_meta/lotes') || {};
+  var estObras = fb.ler('obras_automatica/estado') || {};
+  var previa = String(meta.versao || 0) + '|' + String(estObras.ultimaEm && estObras.ultimaEm.getTime ? estObras.ultimaEm.getTime() : (estObras.ultimaEm || ''));
+  if(meta.versao && atual && atual.previa === previa) return false;
   var lotesObras = fb.listarDocs('obras_lotes').map(function(d){ var v = d.dados; v.id = d.id; v.em = v.criadoEm || null; return v; });
   var vig = cod.loteObrasVigente(lotesObras);
   if(!vig) return false;
@@ -271,15 +305,17 @@ function atualizarFinanceiroObras(fb, cod){
   var lotes = fb.listarLotes();
   var exec = cod.anosNecessarios(obras, anoAtual).map(function(a){ return [a, cod.loteVigenteEm(lotes, 'execucao', Number(a))]; }).filter(function(x){ return x[1]; });
   var chave = cod.chaveFinanceiroObras(vig.id, exec);
-  var atual = fb.ler('obras_financeiro/atual');
-  if(atual && atual.chave === chave) return false;
+  if(atual && atual.chave === chave){
+    if(meta.versao) fb.gravar([fb.escrita('obras_financeiro/atual', { previa: previa }, [], true)]);
+    return false;
+  }
   var porAno = {};
   exec.forEach(function(x){ porAno[x[0]] = cod.TG.expandir('execucao', fb.lerPartes(x[1].id), x[1].nomes); });
   var empenhos = cod.resumoFinanceiroObras(obras, cod.financeiroPorEmpenho(porAno));
   var recente = exec.length ? exec[exec.length - 1][1] : null;
   fb.gravar([fb.escrita('obras_financeiro/atual', { chave: chave, loteObras: vig.id, anos: exec.map(function(x){ return x[0]; }),
     execucaoAte: recente && recente.resumo ? (recente.resumo.cobreAte || null) : null, execucaoEm: recente ? (recente.em || null) : null,
-    execucaoConferidoEm: recente ? (recente.conferidoEm || null) : null, empenhos: empenhos, versao: cod.versao }, ['calculadoEm'])]);
+    execucaoConferidoEm: recente ? (recente.conferidoEm || null) : null, empenhos: empenhos, versao: cod.versao, previa: previa }, ['calculadoEm'])]);
   Logger.log('Obras · resumo financeiro: ' + Object.keys(empenhos).length + ' empenho(s) de ' + obras.length + ' obra(s), execuções de ' + (exec.map(function(x){ return x[0]; }).join(', ') || 'nenhum ano'));
   return true;
 }
@@ -449,6 +485,7 @@ function firestore(token, email){
     if(corpo){ op.contentType = 'application/json'; op.payload = JSON.stringify(corpo); }
     var r = UrlFetchApp.fetch(url + caminho, op);
     var c = r.getResponseCode();
+    if(metodo === 'get') fb.leituras.chamadas++;
     if(c === 404) return null;
     if(c !== 200){
       var msg = ''; try { msg = (JSON.parse(r.getContentText()).error || {}).message || ''; } catch(e){}
@@ -458,25 +495,32 @@ function firestore(token, email){
   };
   var fb = {
     email: email,
+    // leituras desta execução (v6.31), por coleção — vão para uso_leituras/{dia}_{conta}, como as dos navegadores
+    leituras: { total: 0, col: {}, chamadas: 0 },
+    contar: function(caminhoColecao, n){
+      n = Math.max(1, n || 0);
+      var k = String(caminhoColecao).split('/').filter(function(_, i){ return i % 2 === 0; }).join('__').replace(/[^A-Za-z0-9_]/g, '_');
+      fb.leituras.total += n; fb.leituras.col[k] = (fb.leituras.col[k] || 0) + n;
+    },
     nome: function(caminho){ return raiz + '/' + caminho; },
-    ler: function(caminho){ var d = chamar('get', '/' + caminho); return d ? deValor({ mapValue: { fields: d.fields || {} } }) : null; },
+    ler: function(caminho){ var d = chamar('get', '/' + caminho); fb.contar(caminho.split('/').slice(0, -1).join('/'), 1); return d ? deValor({ mapValue: { fields: d.fields || {} } }) : null; },
     listarNomes: function(colecao){
       var nomes = [], tok = '';
       do { var d = chamar('get', '/' + colecao + '?pageSize=300&mask.fieldPaths=__name__' + (tok ? '&pageToken=' + tok : '')) || {};
-        (d.documents || []).forEach(function(x){ nomes.push(x.name); }); tok = d.nextPageToken || ''; } while(tok);
+        (d.documents || []).forEach(function(x){ nomes.push(x.name); }); fb.contar(colecao, (d.documents || []).length); tok = d.nextPageToken || ''; } while(tok);
       return nomes;
     },
     // documentos de uma coleção (id e campos)
     listarDocs: function(colecao){
       var docs = [], tok = '';
       do { var d = chamar('get', '/' + colecao + '?pageSize=100' + (tok ? '&pageToken=' + tok : '')) || {};
-        (d.documents || []).forEach(function(x){ docs.push({ id: x.name.split('/').pop(), dados: deValor({ mapValue: { fields: x.fields || {} } }) }); }); tok = d.nextPageToken || ''; } while(tok);
+        (d.documents || []).forEach(function(x){ docs.push({ id: x.name.split('/').pop(), dados: deValor({ mapValue: { fields: x.fields || {} } }) }); }); fb.contar(colecao, (d.documents || []).length); tok = d.nextPageToken || ''; } while(tok);
       return docs;
     },
     lerPartes: function(loteId){
       var docs = [], tok = '';
       do { var d = chamar('get', '/tg_lotes/' + loteId + '/partes?pageSize=50' + (tok ? '&pageToken=' + tok : '')) || {};
-        (d.documents || []).forEach(function(x){ docs.push(x); }); tok = d.nextPageToken || ''; } while(tok);
+        (d.documents || []).forEach(function(x){ docs.push(x); }); fb.contar('tg_lotes/x/partes', (d.documents || []).length); tok = d.nextPageToken || ''; } while(tok);
       docs.sort(function(a, b){ return a.name < b.name ? -1 : 1; });
       var linhas = [];
       docs.forEach(function(x){ (deValor((x.fields || {}).linhas || { arrayValue: {} }) || []).forEach(function(l){ linhas.push(l); }); });
@@ -490,7 +534,7 @@ function firestore(token, email){
           var v = deValor({ mapValue: { fields: x.fields || {} } });
           lotes.push({ id: x.name.split('/').pop(), tipo: v.tipo, ano: v.ano, digital: v.digital || '', nomes: v.nomes || {}, resumo: v.resumo || {},
             status: v.status || 'ativo', partesDescartadas: !!v.partesDescartadas, em: v.criadoEm || null, conferidoEm: v.conferidoEm || null, privado: v.privado || 0 });
-        }); tok = d.nextPageToken || ''; } while(tok);
+        }); fb.contar('tg_lotes', (d.documents || []).length); tok = d.nextPageToken || ''; } while(tok);
       return lotes.sort(function(a, b){ return (b.em || 0) - (a.em || 0); });
     },
     // uma escrita: campos (com marca de hora do servidor em "carimbos"); mesclar = só esses campos; novo = o documento não pode existir

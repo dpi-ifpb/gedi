@@ -439,7 +439,7 @@ async function confirmarImportacaoTG(){
 // guarda as linhas só das importações mais recentes (o resumo de todas fica no histórico)
 async function descartarLinhasAntigasTG(tipo, ano){
   for(const l of lotesParaDescartar(IG.lotes, tipo, ano)){
-    try { await Repo.integracoes.descartarPartes(l.id, l.privado); delete IG.linhas[l.id]; l.partesDescartadas = true; }
+    try { await Repo.integracoes.descartarPartes(l.id, l.privado, l.partes); delete IG.linhas[l.id]; l.partesDescartadas = true; }
     catch(e){ console.warn('Não foi possível descartar as linhas antigas de', l.id, e); }
   }
 }
