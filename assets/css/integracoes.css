@@ -569,8 +569,10 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .bt-unis.vivo + .bt-escala .bt-laranja{--f:#E8743B;} .bt-unis.vivo + .bt-escala .bt-amarelo{--f:#F4C430;}
 .bt-unis.vivo + .bt-escala .bt-verde-claro{--f:#7CCB6F;} .bt-unis.vivo + .bt-escala .bt-verde{--f:#2E9B4E;}
 
-/* Pago / Unidade com fundo claro (v6.29): título e legenda escuros; os blocos das unidades em cores vivas */
-.bt-unidades{--u-fundo:#DCECEE; color:var(--ink);}
-.bt-unidades .bt-cab h3{color:#0F4C5C;}
-.bt-unidades .bt-mini, .bt-unidades .bt-escala{color:#3E5E66;}
-.bt-unis.vivo .bt-uni{min-height:54px; padding-bottom:9px;}
+/* Pago / Unidade (v6.29): bloco branco; as unidades em cores vivas com leve degradê (como Estudantes atendidos) */
+.bt-unidades{--u-fundo:#FFFFFF; color:var(--ink);}
+.bt-unidades .bt-cab h3{color:var(--c1);}
+.bt-unidades .bt-mini, .bt-unidades .bt-escala{color:#6B5F69;}
+.bt-unis.vivo .bt-uni{min-height:54px; padding-bottom:9px; background:linear-gradient(145deg, var(--v) 0%, var(--v2) 100%);}
+.bt-unis.vivo .bt-laranja{--v2:#F4A170;} .bt-unis.vivo .bt-amarelo{--v2:#F9DC78;}
+.bt-unis.vivo .bt-verde-claro{--v2:#A9DE9E;} .bt-unis.vivo .bt-verde{--v2:#5BBE73;}
