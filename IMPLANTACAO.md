@@ -8,16 +8,18 @@ Publique o `firebase/firestore.rules` novo:
 - `assist_associacoes`, o formato antigo, fica só para leitura.
 
 ## 2 · Conversão das associações (Cloud Shell)
-1. No console do Firebase, abra o **Cloud Shell** (ícone `>_` no alto, no Google Cloud do projeto `gedi-351e0`).
-2. Envie o arquivo `ferramentas/converter-associacoes-blocos.js` (menu ⋮ → Fazer upload).
-3. Rode:
+**Por quê:** hoje cada associação é um documento separado, e a versão nova lê as associações em blocos. As 14.930 já feitas precisam ser copiadas uma vez para os blocos; os originais ficam onde estão.
+
+1. Abra o **Cloud Shell**, o terminal do Google dentro do projeto: https://console.cloud.google.com/?project=gedi-351e0 → ícone `>_` (Ativar o Cloud Shell), no alto à direita.
+2. No menu ⋮ do Cloud Shell, escolha **Fazer upload** e envie o arquivo `ferramentas/converter-associacoes-blocos.js`, baixado do GitHub.
+3. Rode, um por vez:
    ```
    npm install firebase-admin
    node converter-associacoes-blocos.js seu.email@ifpb.edu.br --conferir
    node converter-associacoes-blocos.js seu.email@ifpb.edu.br
    ```
-   - O primeiro comando só confere, sem gravar: mostra quantas associações e blocos há.
-   - O segundo grava os blocos e, no fim, mostra o total de associações nos blocos, que deve ser igual ao do formato antigo (14.930).
+   - O comando com `--conferir` não grava nada. Ele só mostra o que faria, por exemplo "14930 associação(ões) a levar". É uma precaução e pode ser pulado.
+   - O comando sem `--conferir` faz a cópia. No fim, ele deve mostrar "agora há 14930 associação(ões) nos blocos".
 
 ## 3 · Apps Script
 Cole o `automacao/importacao-automatica/Codigo.js` novo e salve. Em **Implantar → Gerenciar implantações → Editar → Versão: Nova versão → Implantar**. A exportação de pagamentos passa a ler os blocos.
@@ -25,8 +27,14 @@ Cole o `automacao/importacao-automatica/Codigo.js` novo e salve. Em **Implantar 
 ## 4 · GitHub
 Faça o merge do pull request. Depois, abra **Assistência Estudantil → Benefícios** e confira os números de Pagamentos (14.930) e A associar.
 
-## 5 · Depois de conferir (outro dia, opcional)
-Para apagar o formato antigo, rode `node converter-associacoes-blocos.js seu.email@ifpb.edu.br --apagar-antigo`. O script só apaga o que já está nos blocos. Ele gasta ~15 mil gravações, por isso deve rodar num dia sem outras importações grandes.
+## 5 · Faxina opcional (pode ser deixada de lado)
+Depois da cópia, os 14.930 documentos antigos continuam no banco. O GEDI não os lê mais, então eles não gastam cota de leitura.
+
+Para apagá-los, rode no Cloud Shell, num outro dia:
+```
+node converter-associacoes-blocos.js seu.email@ifpb.edu.br --apagar-antigo
+```
+O script só apaga o que já está nos blocos. Cada exclusão conta na cota de gravações do dia (~15 mil de 20 mil).
 
 ## O que mudou
 - **Leituras:**
