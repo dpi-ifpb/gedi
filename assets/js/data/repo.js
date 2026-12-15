@@ -784,10 +784,15 @@ const Repo = (() => {
       const s = await (incluirDotacao ? col : col.where('tipo', 'in', ['nc', 'execucao', 'eventos'])).get();
       return s.docs.map(d => mapearLote(d.id, d.data())).sort((a, b) => (b.em || 0) - (a.em || 0));
     },
-    // linhas (texto) de um lote, na ordem das partes
-    async lerPartes(loteId){
+    // linhas (texto) de um lote, na ordem das partes. As partes de uma importação nunca mudam depois de gravadas, então,
+    // com guardar, ficam no navegador (CacheLocal, apagado no fim da sessão): a 2ª abertura não lê nada do banco.
+    async lerPartes(loteId, guardar){
+      const chave = `tg:${loteId}`;
+      if(guardar){ const g = await CacheLocal.ler(chave); if(Array.isArray(g)) return g; }
       const s = await db().collection('tg_lotes').doc(loteId).collection('partes').get();
-      return s.docs.sort((a, b) => a.id.localeCompare(b.id)).flatMap(d => d.data().linhas || []);
+      const linhas = s.docs.sort((a, b) => a.id.localeCompare(b.id)).flatMap(d => d.data().linhas || []);
+      if(guardar && linhas.length) CacheLocal.gravar(chave, linhas);
+      return linhas;
     },
     // grava o plano de uma importação (modelo/importacao.js): o lote, o registro no histórico e as partes.
     // Arquivos grandes (execução) vão em vários lotes de gravação; se algum falhar depois do primeiro,

@@ -114,7 +114,13 @@
 .ig-emp tr.clicavel:hover td{background:#F4ECE6;}
 .ig-emp tr.sel td{background:#EFE7F7;}
 .ig-emp .ig-obs div{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
-.ig-emp td:nth-child(3){min-width:150px;}
+.ig-emp td:nth-child(2){min-width:170px;}
+.ig-emp td:nth-child(2) b{font-weight:500;}
+.ig-emp th:last-child{padding-right:16px;}
+.ig-emp td.num, .ig-emp th.num{white-space:nowrap;}
+.ig-emp th, .ig-emp td{padding-left:10px; padding-right:10px;}
+.ig-emp th:first-child, .ig-emp td:first-child{padding-left:20px;}
+.ig-emp .cur-cell{gap:6px;}
 
 /* panorama: crédito, direcionamento e apropriação */
 .pan-titulo{margin:22px 0 10px;}
@@ -527,7 +533,7 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .bt-gasto{background:var(--c2);}
 
 /* Benefícios (v6.27): tabelas zebradas; resumo do grupo numa caixa acima do formulário de associação */
-.tb-cartao table.zebra tbody tr:nth-child(even), table.zebra tbody tr:nth-child(even){background:#FAF6F2;}
+/* .zebra: hoje todas as tabelas são zebradas (tables.css); a classe fica sem efeito próprio */
 #formModalAntes{margin:0 0 18px;}
 .as-resumo{padding:22px 26px; margin:0;}
 .as-resumo-grade{grid-template-columns:repeat(4, minmax(0, 1fr)) !important; gap:16px 24px;}
@@ -576,3 +582,78 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .bt-unis.vivo .bt-uni{min-height:54px; padding-bottom:9px; background:linear-gradient(145deg, var(--v) 0%, var(--v2) 100%);}
 .bt-unis.vivo .bt-laranja{--v2:#F4A170;} .bt-unis.vivo .bt-amarelo{--v2:#F9DC78;}
 .bt-unis.vivo .bt-verde-claro{--v2:#A9DE9E;} .bt-unis.vivo .bt-verde{--v2:#5BBE73;}
+
+/* ---------- Empenhos › Movimentos por dia (v6.30) ---------- */
+/* filtros de Execuções e Empenhos em duas linhas (v6.30) */
+.filter-bar.ig-filtros-ex{display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:12px 14px; align-items:end;}
+.ig-filtros-ex .filter-field{min-width:0; max-width:none;}
+.ig-filtros-ex .ig-busca{grid-column:span 4;}
+.ig-filtros-ex .ig-f-sit{grid-column:span 2;}
+.ig-filtros-ex .ig-f-uni, .ig-filtros-ex .ig-f-acao{grid-column:span 2;}
+.ig-filtros-ex .ig-f-sit select{max-width:none; width:100%;}
+.ig-f-fim{grid-column:span 2; display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:38px;}
+.ig-f-fim .filter-check{padding-bottom:0; white-space:nowrap;}
+.ig-f-fim .filter-clear{margin:0; align-self:center;}
+@media (max-width:900px){
+  .filter-bar.ig-filtros-ex{grid-template-columns:1fr 1fr;}
+  .ig-filtros-ex .ig-busca{grid-column:1 / -1;}
+  .ig-filtros-ex .ig-f-sit, .ig-filtros-ex .ig-f-uni, .ig-filtros-ex .ig-f-acao, .ig-f-fim{grid-column:span 1;}
+}
+@media (max-width:560px){
+  .filter-bar.ig-filtros-ex{grid-template-columns:1fr;}
+  .ig-filtros-ex > *{grid-column:1 / -1 !important;}
+}
+.mov-kpis .mov-var{background:var(--c1); color:#FFFFFF;}
+.mov-kpis .mov-var .kpi-label, .mov-kpis .mov-var .kpi-sub{color:rgba(255,255,255,.82);}
+.mov-kpis .mov-var .kpi-value{color:#FFFFFF;}
+.mov-kpis .mov-var.neg{background:linear-gradient(145deg, #C85A2E 0%, #E8743B 100%);}
+.mov-kpi.mv-emissao .kpi-value{color:var(--c1);}
+.mov-kpi.mv-reforco .kpi-value{color:#2E5BD8;}
+.mov-kpi.mv-anulacao .kpi-value{color:#C85A2E;}
+.mov-dias{display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:8px; margin:4px 0 18px;}
+.mov-dia{display:flex; flex-direction:column; align-items:flex-start; gap:4px; min-width:0; padding:10px 12px; border:0; border-radius:14px; background:var(--bg); box-shadow:0 1px 3px rgba(42,20,88,.08); font:inherit; color:var(--ink); text-align:left; cursor:pointer;}
+.mov-dia:hover:not(:disabled), .mov-dia:focus-visible{outline:2px solid var(--c2); outline-offset:1px;}
+.mov-dia.sel{background:var(--c1); color:#FFFFFF;}
+.mov-dia.vazio{cursor:default; opacity:.55; box-shadow:none;}
+.mov-dia-cab{font-size:12px; color:var(--ink-soft); text-transform:lowercase;}
+.mov-dia.sel .mov-dia-cab, .mov-dia.sel .mov-dia-n{color:rgba(255,255,255,.8);}
+.mov-dia-cab b{color:inherit; font-weight:700;}
+.mov-dia:not(.sel) .mov-dia-cab b{color:var(--ink);}
+.mov-barra{display:flex; align-items:flex-end; height:34px;}
+.mov-barra i{display:block; width:22px; border-radius:5px 5px 2px 2px; background:var(--c2);}
+.mov-barra i.neg{background:#E8743B;}
+.mov-dia.sel .mov-barra i{background:#FFFFFF;}
+.mov-dia-val{font-size:12.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;}
+.mov-dia.vazio .mov-dia-val{font-weight:500; color:var(--ink-soft);}
+.mov-dia-n{font-size:11.5px; color:var(--ink-soft);}
+.mov-tipo{display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; white-space:nowrap; background:#F1ECEF; color:#5E5160;}
+.mov-tipo.mv-emissao{background:#E9E0F6; color:var(--c1);}
+.mov-tipo.mv-reforco{background:#E1E9FB; color:#2348B0;}
+.mov-tipo.mv-anulacao{background:#FDE2CF; color:#9A4410;}
+.mov-tab .mov-col-dia{white-space:nowrap; color:var(--ink-soft);}
+.mov-tab .mov-col-dia b{color:var(--ink);}
+@media (max-width:900px){
+  .mov-dias{grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(140px, 1fr); overflow-x:auto; padding-bottom:4px;}
+}
+@media (max-width:700px){
+  .kpi-row.mov-kpis{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)) !important; gap:8px;}
+  .kpi-row.mov-kpis .mov-var{grid-column:1 / -1;}
+  .kpi-row.mov-kpis .mov-kpi:not(.mov-var){padding:12px 12px;}
+  .kpi-row.mov-kpis .mov-kpi:not(.mov-var) .kpi-label{font-size:10px; letter-spacing:.04em;}
+  .kpi-row.mov-kpis .mov-kpi:not(.mov-var) .kpi-sub{font-size:11.5px; overflow-wrap:anywhere;}
+}
+
+/* Empenhos (v6.30): lista enxuta, ícone da demanda e caixa de dados do empenho */
+.ig-emp .emp-dem{text-align:center; width:60px; padding-right:16px;}
+.emp-ico{display:inline-grid; place-items:center; width:26px; height:26px; border-radius:999px; vertical-align:middle;}
+.emp-ico.ok{background:#DDF1E4; color:#1E6E46;}
+.emp-ico.alerta{background:#FDE2CF; color:#9A4410;}
+.emp-ico.nao{color:#C9BEC6;}
+.ig-emp .link-tabela, .mov-tab .link-tabela{font-family:var(--mono); white-space:nowrap;}
+.ne-resumo .as-resumo-grade{grid-template-columns:repeat(4, minmax(0, 1fr)) !important;}
+.ne-resumo .as-val.num{font-weight:700;}
+.ne-resumo .form-field > label{font-size:12.5px; color:#6B5F69;}   /* o cinza dos rótulos de antes, 1px maior */
+.ne-resumo .as-val{font-size:16.5px; color:var(--ink);}
+.ne-dem{display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px;}
+.ne-resumo .ne-dem .as-acoes-ne{margin-top:0;}
+.ne-resumo + .titulo-n2{margin-top:40px;}

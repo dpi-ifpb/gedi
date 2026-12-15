@@ -15,7 +15,8 @@ const IG = {
   lendo: false,
   dot: { todas: false, acao: '', tipoTempo: '' },
   nc: { acao: '', rp: '', mes: '', ug: '', externos: true },
-  ex: { todas: false, unidade: '', acao: '', busca: '', ne: '', situacao: '' },
+  // situacao 'exercicio' por padrão (v6.30): só os empenhos do ano; 'ultimo' e '7dias' mostram os movimentos por dia
+  ex: { todas: false, unidade: '', acao: '', busca: '', ne: '', situacao: 'exercicio', dia: '' },
   ru: { tipo: '', acoes: [] },   // Balanço (ações: várias)
   fila: [],              // arquivos escolhidos juntos, aguardando a vez
   confEx: null,          // conferência execuções × eventos já calculada
@@ -35,7 +36,9 @@ const loteVigente = (tipo, ano) => loteVigenteEm(IG.lotes, tipo, ano);
 async function linhasDoLote(lote){
   if(!lote) return [];
   if(!IG.linhas[lote.id]){
-    const textos = await Repo.integracoes.lerPartes(lote.id);
+    // as linhas de uma importação nunca mudam: ficam guardadas no navegador durante a sessão (menos o relatório de
+    // ordens bancárias, que tem nomes de pessoas); reabrir a tela ou recarregar não volta a ler do banco
+    const textos = await Repo.integracoes.lerPartes(lote.id, lote.tipo !== 'pagamentos');
     // nomes e textos com inicial maiúscula na tela (a conferência da importação compara códigos e valores, não nomes)
     IG.linhas[lote.id] = capitalizarLinhasTG(TG.expandir(lote.tipo, textos, lote.nomes));
   }
@@ -167,6 +170,7 @@ function igFiltro(grupo, campo, valor){
   IG[grupo][campo] = valor;
   if(grupo === 'dot' && campo === 'todas') IG.dot.acao = '';
   if(grupo === 'ex' && campo === 'unidade') IG.ex.ne = '';
+  if(grupo === 'ex') IG.ex.dia = '';
   renderTelaTG();
 }
 // clicar de novo na mesma linha desmarca
@@ -180,6 +184,13 @@ function igVerNE(ne){
   window.scrollTo(0, 0);
 }
 function igFecharNE(){ IG.ex.ne = ''; renderTelaTG(); }
+// Execuções e Empenhos: limpar filtros (volta aos empenhos do exercício)
+const EX_PADRAO = () => ({ todas: false, unidade: '', acao: '', busca: '', ne: '', situacao: 'exercicio', dia: '' });
+function igLimparEx(){ IG.ex = EX_PADRAO(); renderTelaTG(); }
+// unidade e ação: caixas digitáveis
+function igExCombo(id){ igFiltro('ex', id === 'igExUniC' || id === 'igEmpUniC' ? 'unidade' : 'acao', valorCombo(id) || ''); }
+// Empenhos › movimentados: um dia da janela de 7 dias (clicar de novo volta à janela toda)
+function igMovDia(dia){ IG.ex.dia = IG.ex.dia === dia ? '' : dia; renderTelaTG(); }
 // das Execuções para os Empenhos, com os mesmos filtros (e a unidade escolhida)
 function igVerEmpenhos(){ switchPage('empenhos'); }
 
@@ -478,6 +489,7 @@ async function abaExecucao(el){
     conferencia = IG.confEx.r;
   }
   el.innerHTML = htmlAbaExecucao({ m, f: IG.ex, ano: IG.ano, v, vEv, linhas, temEventos: !!ev, conferencia });
+  iniciarCombos(el);
 }
 async function abaEmpenhos(el){
   const x = await lerExecucaoTG(el, 'empenhos');
@@ -494,7 +506,11 @@ async function abaEmpenhos(el){
   }
   // detalhe de um empenho: tela própria, com a trilha Orçamento › Empenhos › Empenho …
   definirTrilha('empenhos', 'igFecharNE()', detalhe ? [{ rotulo: `Empenho ${TG.numeroCurtoNE(IG.ex.ne)}` }] : []);
-  el.innerHTML = detalhe ? htmlDetalheNE(detalhe) : htmlEmpenhos({ m, f: IG.ex, ano: IG.ano, v, vEv });
+  if(detalhe){ el.innerHTML = htmlDetalheNE(detalhe); return; }
+  // "Movimentados no último dia / nos últimos 7 dias": o que mudou no empenhado, pelos eventos
+  const mv = ['ultimo', '7dias'].includes(IG.ex.situacao) ? modeloMovimentos(linhas, ev, IG.ex, IG.ano, unidadesVisiveisOrc(), m) : null;
+  el.innerHTML = mv ? htmlMovimentos({ m, mv, f: IG.ex, ano: IG.ano }) : htmlEmpenhos({ m, f: IG.ex, ano: IG.ano, v, vEv });
+  iniciarCombos(el);
 }
 function abaComo(el){ el.innerHTML = htmlComoFuncionaTG(); }
 
