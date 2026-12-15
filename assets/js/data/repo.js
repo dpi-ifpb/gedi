@@ -800,20 +800,31 @@ const Repo = (() => {
     async importar(plano, aoProgredir){
       const { id, lote, partes, historico } = plano, privado = plano.privado || [];
       const ref = db().collection('tg_lotes').doc(id);
-      const POR_GRAVACAO = 8;   // partes por gravação (limite de tamanho de cada envio ao Firestore)
+      // grupos de até 8 partes e ~1,5 MB de texto por gravação (v6.30.2: o Firestore recusa envios grandes —
+      // "Transaction too big" —, e as ordens bancárias do ano inteiro passaram do limite com 8 partes)
+      const POR_GRAVACAO = 8, BYTES_GRAVACAO = 1500000;
+      const grupos = []; let atual = [], bytes = 0;
+      partes.forEach((linhas, i) => {
+        const tam = JSON.stringify(linhas).length;
+        if(atual.length && (atual.length >= POR_GRAVACAO || bytes + tam > BYTES_GRAVACAO)){ grupos.push(atual); atual = []; bytes = 0; }
+        atual.push(i); bytes += tam;
+      });
+      if(atual.length) grupos.push(atual);
       const doc = i => ref.collection('partes').doc('p' + String(i).padStart(3, '0'));
       const b = db().batch();
       b.set(ref, { ...lote, criadoEm: agora() });
-      partes.slice(0, POR_GRAVACAO).forEach((linhas, i) => b.set(doc(i), { linhas }));
+      (grupos[0] || []).forEach(i => b.set(doc(i), { linhas: partes[i] }));
       b.set(db().collection('historico').doc(`tg_lotes_${id}_1`), { ...historico, em: agora() });
       await b.commit();
-      if(aoProgredir) aoProgredir(Math.min(POR_GRAVACAO, partes.length), partes.length);
+      let gravadas = (grupos[0] || []).length;
+      if(aoProgredir) aoProgredir(gravadas, partes.length);
       try {
-        for(let i = POR_GRAVACAO; i < partes.length; i += POR_GRAVACAO){
+        for(let g = 1; g < grupos.length; g++){
           const bb = db().batch();
-          partes.slice(i, i + POR_GRAVACAO).forEach((linhas, j) => bb.set(doc(i + j), { linhas }));
+          grupos[g].forEach(i => bb.set(doc(i), { linhas: partes[i] }));
           await bb.commit();
-          if(aoProgredir) aoProgredir(Math.min(i + POR_GRAVACAO, partes.length), partes.length);
+          gravadas += grupos[g].length;
+          if(aoProgredir) aoProgredir(gravadas, partes.length);
         }
         // ordens bancárias: o CPF completo, à parte (só se grava; nenhum navegador lê de volta)
         for(let i = 0; i < privado.length; i += 4){

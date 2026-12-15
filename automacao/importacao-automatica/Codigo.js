@@ -33,7 +33,9 @@ var GEDI = {
   AUTOR: 'Importação automática',
   PERIODO_DIAS: 30,          // procura submissões dos últimos N dias ainda não processadas
   MAX_EMAILS: 10,            // por verificação
-  POR_GRAVACAO: 8,           // partes por gravação (o mesmo do envio manual)
+  POR_GRAVACAO: 8,           // no máximo 8 partes por gravação (o mesmo do envio manual)
+  BYTES_GRAVACAO: 1500000,   // e no máximo ~1,5 MB de texto por gravação: o Firestore recusa envios grandes
+                             // ("Transaction too big"; cada linha também conta no índice) — v6.30.2
   ARQUIVOS_MODELO: ['assets/js/lib/fflate.min.js', 'assets/js/modelo/tg-leitor.js', 'assets/js/modelo/integracoes.js', 'assets/js/modelo/importacao.js', 'assets/js/modelo/obras.js'],
   OBRAS_PAUSA_MS: 300,       // pausa entre as consultas de uma obra e da seguinte
   OBRAS_TENTATIVAS: 3,       // cada chamada que falha é repetida até 3 vezes
@@ -175,20 +177,29 @@ function contextoDaConferencia(fb, cod, lotes, r){
   };
 }
 
-// grava o plano: o lote, as primeiras partes e o histórico juntos; as demais partes em seguida
+// partes em grupos para gravar: até POR_GRAVACAO partes e até BYTES_GRAVACAO de texto em cada grupo (v6.30.2:
+// as ordens bancárias do ano inteiro, com observações longas, passaram do limite de tamanho de um envio)
+function gruposDePartes(partes){
+  var grupos = [], atual = [], bytes = 0;
+  partes.forEach(function(linhas, i){
+    var b = JSON.stringify(linhas).length;
+    if(atual.length && (atual.length >= GEDI.POR_GRAVACAO || bytes + b > GEDI.BYTES_GRAVACAO)){ grupos.push(atual); atual = []; bytes = 0; }
+    atual.push(i); bytes += b;
+  });
+  if(atual.length) grupos.push(atual);
+  return grupos;
+}
+// grava o plano: o lote, o primeiro grupo de partes e o histórico juntos; os demais grupos em seguida
 function gravarPlano(fb, plano){
   var base = 'tg_lotes/' + plano.id, privado = plano.privado || [];
   var parte = function(i){ return fb.escrita(base + '/partes/p' + ('00' + i).slice(-3), { linhas: plano.partes[i] }, [], false, true); };
+  var grupos = gruposDePartes(plano.partes);
   var primeiras = [fb.escrita(base, plano.lote, ['criadoEm'], false, true)];
-  for(var i = 0; i < Math.min(GEDI.POR_GRAVACAO, plano.partes.length); i++) primeiras.push(parte(i));
+  (grupos[0] || []).forEach(function(i){ primeiras.push(parte(i)); });
   primeiras.push(fb.escrita('historico/tg_lotes_' + plano.id + '_1', plano.historico, ['em'], false, true));
   fb.gravar(primeiras);
   try {
-    for(var j = GEDI.POR_GRAVACAO; j < plano.partes.length; j += GEDI.POR_GRAVACAO){
-      var lote = [];
-      for(var k = j; k < Math.min(j + GEDI.POR_GRAVACAO, plano.partes.length); k++) lote.push(parte(k));
-      fb.gravar(lote);
-    }
+    for(var g = 1; g < grupos.length; g++) fb.gravar(grupos[g].map(parte));
     // ordens bancárias: o CPF completo (OB → CPF), à parte, em pag_privado (só a conta do GEDI lê)
     for(var x = 0; x < privado.length; x += 4){
       var grupo = [];
