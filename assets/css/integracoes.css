@@ -566,10 +566,11 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .bt-unis.vivo .bt-uni{background:var(--v); color:var(--vt);}
 .bt-unis.vivo .bt-uni span, .bt-unis.vivo .bt-uni b{color:var(--vt);}
 .bt-unis.vivo .bt-uni i{background:currentColor; opacity:.55; color:var(--vt);}
-/* unidade executada por outra (sem crédito próprio): translúcida, com o valor pago */
-.bt-uni-exec{background:rgba(255,255,255,.12) !important; border:1px dashed rgba(255,255,255,.45); color:#FFFFFF;}
-.bt-uni-exec span, .bt-uni-exec b{color:#FFFFFF !important;}
-.bt-uni-exec small{display:block; font-size:10.5px; color:rgba(255,255,255,.75); margin-top:1px;}
-.bt-escala .bt-exec-leg{background:rgba(255,255,255,.15); border:1px dashed rgba(255,255,255,.6);}
 .bt-unis.vivo + .bt-escala .bt-laranja{--f:#E8743B;} .bt-unis.vivo + .bt-escala .bt-amarelo{--f:#F4C430;}
 .bt-unis.vivo + .bt-escala .bt-verde-claro{--f:#7CCB6F;} .bt-unis.vivo + .bt-escala .bt-verde{--f:#2E9B4E;}
+
+/* Pago / Unidade com fundo claro (v6.29): título e legenda escuros; os blocos das unidades em cores vivas */
+.bt-unidades{--u-fundo:#DCECEE; color:var(--ink);}
+.bt-unidades .bt-cab h3{color:#0F4C5C;}
+.bt-unidades .bt-mini, .bt-unidades .bt-escala{color:#3E5E66;}
+.bt-unis.vivo .bt-uni{min-height:54px; padding-bottom:9px;}
