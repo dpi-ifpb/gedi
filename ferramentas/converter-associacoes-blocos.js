@@ -74,8 +74,10 @@ function blocoDaOB(ob){
     });
     console.log(`${ano}: ${Object.keys(blocos).length} bloco(s); ${novos} associação(ões) a levar; ${mantidos} já nos blocos.`);
     if(opcao === '--conferir' || !ops.length) continue;
-    for(let i = 0; i < ops.length; i += 400){
-      const b = db.batch(); ops.slice(i, i + 400).forEach(([ref, dados]) => b.set(ref, dados, { merge: true })); await b.commit(); gravados += Math.min(400, ops.length - i);
+    // um bloco por vez: cada associação gera várias entradas de índice, e um lote com todos os blocos passa do limite do Firestore
+    for(const [ref, dados] of ops){
+      await ref.set(dados, { merge: true }); gravados++;
+      if(gravados % 10 === 0 || gravados === ops.length) console.log(`… ${gravados} de ${ops.length} bloco(s) gravado(s)`);
     }
     await raiz.set({ ano: Number(ano), versoes, atualizadoPor: email.toLowerCase(), atualizadoEm: FV.serverTimestamp() }, { merge: true });
     // confere

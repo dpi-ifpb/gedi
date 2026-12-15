@@ -975,14 +975,19 @@ const Repo = (() => {
       ano = Number(ano);
       const FV = firebase.firestore.FieldValue, por = emailAtual(), porBloco = {};
       obs.forEach(ob => { const b = blocoDaOB(ob); (porBloco[b] = porBloco[b] || []).push(ob); });
-      const b = db().batch(), versoes = {};
-      Object.entries(porBloco).forEach(([bl, lista]) => {
-        const m = {}; lista.forEach(ob => { m[ob] = valor(); });
-        b.set(raizAssoc(ano).collection('blocos').doc(bl), { ano, versao: FV.increment(1), m, atualizadoPor: por, atualizadoEm: agora() }, { merge: true });
-        versoes[bl] = FV.increment(1);
-      });
-      b.set(raizAssoc(ano), { ano, versoes, atualizadoPor: por, atualizadoEm: agora() }, { merge: true });
-      await b.commit();
+      // lotes de até ~400 OBs: cada associação gera entradas de índice, e um lote grande demais é recusado pelo Firestore
+      const fila = Object.entries(porBloco);
+      while(fila.length){
+        const b = db().batch(), versoes = {}; let n = 0;
+        while(fila.length && (n === 0 || n + fila[0][1].length <= 400)){
+          const [bl, lista] = fila.shift(); n += lista.length;
+          const m = {}; lista.forEach(ob => { m[ob] = valor(); });
+          b.set(raizAssoc(ano).collection('blocos').doc(bl), { ano, versao: FV.increment(1), m, atualizadoPor: por, atualizadoEm: agora() }, { merge: true });
+          versoes[bl] = FV.increment(1);
+        }
+        b.set(raizAssoc(ano), { ano, versoes, atualizadoPor: por, atualizadoEm: agora() }, { merge: true });
+        await b.commit();
+      }
     },
     async associar(ano, obs, beneficio, mesRef){
       const por = emailAtual();
