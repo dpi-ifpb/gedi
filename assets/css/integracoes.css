@@ -660,3 +660,7 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .ne-dem{display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px;}
 .ne-resumo .ne-dem .as-acoes-ne{margin-top:0;}
 .ne-resumo + .titulo-n2{margin-top:40px;}
+
+/* Leituras do banco (v6.31) */
+.leit-maior{font-family:inherit; font-size:18px; line-height:1.3; white-space:normal; overflow-wrap:anywhere;}
+.leit-filtros{align-items:flex-end;}

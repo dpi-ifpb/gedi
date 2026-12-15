@@ -381,6 +381,18 @@ service cloud.firestore {
     // a dotação (sem divisão por unidade) só para a visão sistêmica; os demais relatórios para quem lê o orçamento
     // Importação automática (conta do GEDI, perfil importador_automatico): cria com origem "automatica", autoria
     // "Importação automática" e a conta que importou; com diferença forte, fica "revisao" até alguém aprovar ou descartar.
+    // ---------- versão da lista de importações (v6.31) ----------
+    // Toda gravação em tg_lotes sobe "versao" na mesma gravação (envio manual e conta do GEDI). Os navegadores guardam a
+    // lista das importações e só a releem quando a versão muda. Só versao (+1) e atualizadoEm (hora do servidor).
+    match /tg_meta/lotes {
+      allow read: if cadastrado();
+      allow create, update: if (orcaSistemico() || importador() || admin())
+        && request.resource.data.keys().hasOnly(['versao', 'atualizadoEm'])
+        && request.resource.data.versao == (resource == null ? 1 : resource.data.versao + 1)
+        && request.resource.data.atualizadoEm == request.time;
+      allow delete: if false;
+    }
+
     match /tg_lotes/{id} {
       // ordens bancárias (pagamentos, CPF mascarado): quem lê o orçamento e o gestor da assistência, que lê também
       // dotação, créditos e execuções (o panorama da assistência mostra a execução das ações dela)
@@ -556,6 +568,21 @@ service cloud.firestore {
 
     // ---------- configurações (Administração → Configurações) ----------
     // lidas por quem está cadastrado (o módulo da assistência usa as ações e os benefícios); só o administrador altera
+    // ---------- leituras do banco (v6.31) ----------
+    // Cada navegador (e a conta do GEDI) soma as próprias leituras do dia em uso_leituras/{AAAA-MM-DD}_{e-mail}:
+    // só contagens por coleção e por tela. Cada um grava só o seu; só o administrador lê (tela Leituras do banco).
+    match /uso_leituras/{id} {
+      allow read: if admin();
+      allow create, update: if logado()
+        && request.resource.data.keys().hasOnly(['dia', 'email', 'total', 'col', 'tela', 'atualizadoEm'])
+        && request.resource.data.email == emailAtual()
+        && request.resource.data.dia is string && request.resource.data.dia.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+        && id == request.resource.data.dia + '_' + emailAtual()
+        && request.resource.data.total is int && request.resource.data.get('col', {}) is map && request.resource.data.get('tela', {}) is map
+        && request.resource.data.atualizadoEm == request.time;
+      allow delete: if false;
+    }
+
     match /config/{id} {
       allow read: if cadastrado();
       allow create, update: if admin() && novo().atualizadoPor == emailAtual() && novo().atualizadoEm == request.time;

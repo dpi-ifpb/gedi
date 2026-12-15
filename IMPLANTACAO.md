@@ -1,3 +1,29 @@
+# Atualização v6.31.0 · Menos leituras do Firebase, tela "Leituras do banco" e margens do menu (15/12/2026)
+
+## O que muda
+- **Administração → Leituras do banco** (só administrador): mostra quanto foi lido do banco hoje, ontem ou nos últimos 7 dias, por coleção, por tela e por pessoa, incluindo a importação automática.
+- **Lista das importações guardada no navegador:** passa a ser relida só quando muda alguma importação.
+- **Importação automática:** o resumo financeiro das obras, que roda a cada 15 minutos, deixa de listar todas as importações a cada vez. É provavelmente o maior gasto fixo do dia.
+- **Menu lateral:**
+  - o espaço entre os módulos é o mesmo, abertos ou fechados;
+  - há uma folga depois do último item.
+
+## 1 · Regras do Firestore (primeiro)
+Firebase → Firestore → **Regras**: cole o conteúdo de `firebase/firestore.rules` e clique em **Publicar**. Isso cria as permissões de `tg_meta/lotes` e `uso_leituras`.
+
+## 2 · Apps Script
+Cole o `automacao/importacao-automatica/Codigo.js` novo e salve. Depois: **Implantar → Gerenciar implantações → Editar → Versão: Nova versão → Implantar**.
+
+## 3 · GitHub
+Faça o merge do pull request.
+
+## 4 · Conferir
+- O marcador `tg_meta/lotes` nasce na primeira gravação de importação, seja a automática de amanhã cedo, seja um envio manual. Até lá, a lista é lida como antes.
+- No dia seguinte, abra **Administração → Leituras do banco** com o período **Hoje** ou **Ontem** e veja o que mais leu.
+
+---
+
+
 # Atualização v6.30.2 · Importação das Ordens bancárias: "Transaction too big" (15/12/2026)
 
 **O problema:** desde 12/12, a importação automática das Ordens bancárias falha com "Firestore respondeu HTTP 400 em :commit (Transaction too big)". O arquivo do ano inteiro, com as observações longas, ficou grande demais para o envio de 8 partes de uma vez. Os outros relatórios foram importados normalmente.
