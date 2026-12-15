@@ -4,7 +4,7 @@
  *                à direita, o botão Filtro (com o número de filtros em uso);
  *   filtros    — a caixa, numa faixa dentro do cartão, com os campos no estilo dos formulários ocupando a largura
  *                toda; abre e fecha pelo botão Filtro; começa oculta, a menos que já tenha filtro em uso (ex.: um
- *                filtro que vem da tela anterior); oculta, o cabeçalho mostra o resumo dos filtros em uso;
+ *                filtro que vem da tela anterior); os filtros em uso aparecem só no número do botão (e na dica dele);
  *   tabela     — o .panel / .tabela-wrap que vem logo depois (a linha de títulos é a de sempre);
  *   rodapé     — a paginação da tela (.tb-rodape: "1 – 100 de 924 ‹ ›"), quando há.
  * Busca (v6.23): fica na faixa de filtros, como primeiro campo. Se a tela tem o seu campo de busca (um input cujo id
@@ -81,7 +81,8 @@ function desenharCabFiltros(bar){
   bt.title = aberta ? 'Ocultar os filtros' : 'Mostrar os filtros';
   bt.querySelector('.filtros-n').textContent = usados.length || '';
   bt.querySelector('.filtros-n').hidden = !usados.length;
-  cartao.querySelector('.filtros-resumo').textContent = !aberta && usados.length ? usados.map(u => `${u.rotulo}: ${u.valor}`).join(' · ') : '';
+  // v6.30.1: o cabeçalho não descreve os filtros em uso (atrapalhava o layout); o número no botão Filtro basta
+  bt.title = (aberta ? 'Ocultar os filtros' : 'Mostrar os filtros') + (usados.length ? ` · em uso: ${usados.map(u => `${u.rotulo}: ${u.valor}`).join(' · ')}` : '');
 }
 function alternarFiltros(bt){
   const bar = bt.closest('.tb-cartao').querySelector('.filter-bar');
@@ -136,7 +137,6 @@ function prepararFiltros(raiz){
     let campo = campoDeBusca(bar);
     cartao.innerHTML = `<div class="tb-cab">
         <div class="tb-resumo"></div>
-        <span class="filtros-resumo"></span>
         ${bar.dataset.painel ? (() => { const tem = !!document.getElementById(bar.dataset.painel), aberto = tem && !!PAINEL_ESCOLHA[k];
           return `<button type="button" class="tb-bt tb-bt-ver${aberto ? ' on' : ''}" aria-label="Visualizar o resumo" aria-controls="${escapeAttr(bar.dataset.painel)}" aria-expanded="${aberto}" ${tem ? '' : 'disabled'}
             title="${escapeAttr(tem ? (aberto ? 'Ocultar o resumo' : 'Mostrar o resumo') : (bar.dataset.painelDica || 'Nada para visualizar'))}" onclick="alternarPainel(this)">${ICONE_VER}</button>`; })() : ''}

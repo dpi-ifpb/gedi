@@ -1,3 +1,18 @@
+# Atualização v6.30.1 · Cabeçalho das tabelas sem a descrição dos filtros e padrão da caixa de dados (15/12/2026)
+
+## 1 · GitHub
+Faça o merge do pull request. Não há mudança nas regras do Firebase nem no Apps Script.
+
+## O que mudou
+- O cabeçalho das tabelas com filtro deixa de descrever os filtros em uso (por exemplo, "Empenhos: Movimentados no último dia · Ação: 2994 …"), que apertava o layout.
+- Fica só o número no botão Filtro; ao passar o mouse sobre ele, a dica lista os filtros em uso.
+- Vale para todas as tabelas com cartão de filtros.
+- **Associar pagamentos ao benefício:** o rótulo **Pagamentos** passa a vir antes da lista no formulário.
+- **Caixa de dados** (detalhe do empenho e resumo da associação de benefícios): rótulos de 12,5px na cor dos rótulos dos formulários e valores de 16,5px, como padrão do GEDI.
+
+---
+
+
 # Atualização v6.30.0 · Empenhos: movimentos por dia, filtros novos e detalhe do empenho (15/12/2026)
 
 ## 1 · GitHub

@@ -93,12 +93,13 @@ function htmlAssociarGrupo({ g, beneficios, programas, ano, unidadeDe }){
         </div>
         <span class="ajuda">${g.mesSugerido ? 'Sugerido pela observação; confira.' : 'O mês a que o benefício se refere, que pode não ser o do pagamento.'}</span></div>
     </div>
+    <div class="form-field as-lista-campo"><label for="asObs">Pagamentos</label>
     <div class="as-lista"><table class="ordena-com-marcas zebra" id="asObs">
       <thead><tr><th class="as-marca"><input type="checkbox" id="asTodos" checked onchange="asMarcarTodos(this.checked)" aria-label="Marcar ou desmarcar todos"></th><th>Estudante</th><th>CPF</th><th>Unidade</th><th class="num">Valor</th><th>Pago em</th></tr></thead>
       <tbody>${g.linhas.slice().sort((a, b) => a.favorecido.localeCompare(b.favorecido)).map(l => `<tr>
         <td class="as-marca"><input type="checkbox" value="${escapeAttr(l.ob)}" data-valor="${l.valor}" data-est="${escapeAttr(chaveEstudante(l))}" checked onchange="asContarMarcados()" aria-label="Associar o pagamento de ${escapeAttr(l.favorecido)}"></td>
         <td>${escapeHtml(l.favorecido)}</td><td class="pg-doc">${escapeHtml(l.doc)}</td><td>${escapeHtml(nomeUnidade(unidadeDe(l)) || l.ug)}</td>
-        <td class="num">${igValor(l.valor)}</td><td>${pgDia(l.dia)}</td></tr>`).join('')}</tbody></table></div>`;
+        <td class="num">${igValor(l.valor)}</td><td>${pgDia(l.dia)}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
 // resumo do grupo (a linha clicada em "A associar"), numa caixa acima do formulário; os números seguem as marcas
 function htmlResumoGrupo(g){
