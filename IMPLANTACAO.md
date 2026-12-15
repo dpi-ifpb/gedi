@@ -1,3 +1,23 @@
+# Atualização v6.30.2 · Importação das Ordens bancárias: "Transaction too big" (15/12/2026)
+
+**O problema:** desde 12/12, a importação automática das Ordens bancárias falha com "Firestore respondeu HTTP 400 em :commit (Transaction too big)". O arquivo do ano inteiro, com as observações longas, ficou grande demais para o envio de 8 partes de uma vez. Os outros relatórios foram importados normalmente.
+
+**A correção:** as partes passam a ser gravadas em grupos de até 8 partes **e** até ~1,5 MB de texto por envio. Vale para a importação automática e para o envio manual.
+
+## 1 · Apps Script
+Cole o `automacao/importacao-automatica/Codigo.js` novo e salve. Depois: **Implantar → Gerenciar implantações → Editar → Versão: Nova versão → Implantar**.
+
+## 2 · GitHub
+Faça o merge do pull request. Não há mudança nas regras do Firebase.
+
+## 3 · Ordens bancárias de hoje
+O e-mail de hoje já foi lido, por isso a importação automática não volta a ele. Há dois caminhos:
+- esperar a importação de amanhã, que traz o arquivo com o ano inteiro;
+- ou, depois do merge, enviar hoje o arquivo "Ordens bancárias" em **Integrações → Tesouro Gerencial → Enviar arquivo**.
+
+---
+
+
 # Atualização v6.30.1 · Cabeçalho das tabelas sem a descrição dos filtros e padrão da caixa de dados (15/12/2026)
 
 ## 1 · GitHub
