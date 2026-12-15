@@ -200,8 +200,8 @@ function htmlAssistPainel(vm){
       <div class="bt-cab"><h3>Execução acumulada no ano</h3><span class="bt-mini">${nomeMes(e.meses[e.meses.length - 1].mes).toLowerCase()}: ${asP0(e.pctEmpenhado)} empenhado</span></div>
       <div class="bt-grafico" style="height:210px"><canvas id="cv-btAcum"></canvas></div></section>`);
     const maxU = Math.max(...e.unidades.map(u => u.credito), 1);
-    bl.push(`<section class="bt bt-c7">
-      <div class="bt-cab"><h3>Unidades</h3><span class="bt-mini">% do crédito pago</span></div>
+    bl.push(`<section class="bt bt-c7 bt-unidades">
+      <div class="bt-cab"><h3>Pago / Unidade</h3><span class="bt-mini">% do crédito pago</span></div>
       <div class="bt-unis">${e.unidades.filter(u => u.credito > 0.005).map(u => { const pp = u.pago / u.credito * 100, f = faixaExecucao(pp);
         return `<div class="bt-uni bt-${f}" title="${escapeAttr(`${nomeUnidade(u.unidade)}: crédito ${fmtBRL(u.credito)} · empenhado ${fmtBRL(u.empenhado)} · pago ${fmtBRL(u.pago)}${u.sub.length ? ' · executa também ' + u.sub.map(s => nomeUnidade(s.unidade)).join(', ') : ''}`)}">
           <span>${escapeHtml(nomeUnidade(u.unidade) || 'Sem unidade')}${u.sub.length ? ` <em>+${u.sub.filter(s => s.unidade !== u.unidade).length}</em>` : ''}</span><b>${asP0(pp)}</b><i style="width:${Math.max(6, u.credito / maxU * 100).toFixed(0)}%"></i></div>`; }).join('')}</div>

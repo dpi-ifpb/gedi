@@ -554,3 +554,8 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 @media (max-width:700px){ .bt-tipos-grade{grid-template-columns:minmax(0, 1fr);} }
 /* Benefícios em meia largura: a lista vira uma coluna */
 .bt-c6 .bt-bens{grid-template-columns:minmax(0, 1fr);}
+
+/* Pago / Unidade (v6.29): bloco com fundo em cor; os blocos das unidades continuam na cor da faixa */
+.bt-unidades{--u-fundo:#1E2A4A; background:var(--u-fundo); color:#FFFFFF;}
+.bt-unidades .bt-cab h3{color:#FFFFFF;}
+.bt-unidades .bt-mini, .bt-unidades .bt-escala, .bt-unidades .bt-escala-nota{color:rgba(255,255,255,.78);}
