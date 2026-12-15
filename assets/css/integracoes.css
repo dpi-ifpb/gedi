@@ -652,8 +652,10 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .ig-emp .link-tabela, .mov-tab .link-tabela{font-family:var(--mono); white-space:nowrap;}
 .ne-resumo .as-resumo-grade{grid-template-columns:repeat(4, minmax(0, 1fr)) !important;}
 .ne-resumo .as-val.num{font-weight:700;}
-.ne-resumo .form-field > label{font-size:12.5px; color:#6B5F69;}   /* o cinza dos rótulos de antes, 1px maior */
-.ne-resumo .as-val{font-size:16.5px; color:var(--ink);}
+/* caixa de dados (padrão do GEDI, v6.30.1): rótulo de 12,5px na cor dos rótulos dos formulários e valor de 16,5px —
+   vale para o detalhe do empenho e para o resumo da associação de benefícios */
+.as-resumo .form-field > label{font-size:12.5px; color:var(--c1);}
+.as-resumo .as-val{font-size:16.5px; color:var(--ink);}
 .ne-dem{display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px;}
 .ne-resumo .ne-dem .as-acoes-ne{margin-top:0;}
 .ne-resumo + .titulo-n2{margin-top:40px;}
