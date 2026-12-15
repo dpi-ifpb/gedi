@@ -538,3 +538,41 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 #contentBeneficios table thead th, #contentBeneficios table tbody td{padding-left:14px; padding-right:14px;}
 #contentBeneficios table td:first-child{min-width:170px;}
 .as-lista{margin-top:24px;}
+
+/* Benefício direto e indireto (v6.29): barra arredondada em três partes e os números de cada uma */
+.bt-tipo-direto{background:#2E5BD8;} .bt-tipo-indireto{background:#E8988A;} .bt-tipo-aAssociar{background:#D9D1D6;}
+.bt-tipos-barra{display:flex; height:30px; border-radius:11px; overflow:hidden; background:var(--bg); margin:4px 0 18px;}
+.bt-tipos-barra span{display:flex; align-items:center; justify-content:center; flex:0 0 auto; color:#FFFFFF; font-size:12.5px; font-weight:700; min-width:0; overflow:hidden;}
+.bt-tipos-barra span + span{box-shadow:inset 2px 0 0 #FFFFFF;}
+.bt-tipos-barra .bt-tipo-aAssociar{color:#3D3340;}
+.bt-tipos-grade{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px;}
+.bt-tipo{background:var(--bg); border-radius:16px; padding:12px 14px; min-width:0;}
+.bt-tipo-rot{display:flex; align-items:center; gap:8px; font-size:12.5px; color:#5E5160;}
+.bt-tipo-rot i{width:10px; height:10px; border-radius:3px; flex:none;}
+.bt-tipo b{display:block; margin-top:8px; font-size:20px; font-weight:700; color:var(--c1); white-space:nowrap; letter-spacing:-.01em;}
+.bt-tipo small{display:block; margin-top:2px; font-size:11.5px; color:#9A8F98;}
+@media (max-width:700px){ .bt-tipos-grade{grid-template-columns:minmax(0, 1fr);} }
+/* Benefícios em meia largura: a lista vira uma coluna */
+.bt-c6 .bt-bens{grid-template-columns:minmax(0, 1fr);}
+
+/* Pago / Unidade (v6.29): bloco com fundo em cor; os blocos das unidades continuam na cor da faixa */
+.bt-unidades{--u-fundo:#0F4C5C; background:var(--u-fundo); color:#FFFFFF;}
+.bt-unidades .bt-cab h3{color:#FFFFFF;}
+.bt-unidades .bt-mini, .bt-unidades .bt-escala, .bt-unidades .bt-escala-nota{color:rgba(255,255,255,.78);}
+
+/* blocos das unidades em cores vivas (v6.29): fundo cheio na cor da faixa, texto claro ou escuro conforme o contraste */
+.bt-unis.vivo .bt-laranja{--v:#E8743B; --vt:#FFFFFF;} .bt-unis.vivo .bt-amarelo{--v:#F4C430; --vt:#3D2E00;}
+.bt-unis.vivo .bt-verde-claro{--v:#7CCB6F; --vt:#123D10;} .bt-unis.vivo .bt-verde{--v:#2E9B4E; --vt:#FFFFFF;}
+.bt-unis.vivo .bt-uni{background:var(--v); color:var(--vt);}
+.bt-unis.vivo .bt-uni span, .bt-unis.vivo .bt-uni b{color:var(--vt);}
+.bt-unis.vivo .bt-uni i{background:currentColor; opacity:.55; color:var(--vt);}
+.bt-unis.vivo + .bt-escala .bt-laranja{--f:#E8743B;} .bt-unis.vivo + .bt-escala .bt-amarelo{--f:#F4C430;}
+.bt-unis.vivo + .bt-escala .bt-verde-claro{--f:#7CCB6F;} .bt-unis.vivo + .bt-escala .bt-verde{--f:#2E9B4E;}
+
+/* Pago / Unidade (v6.29): bloco branco; as unidades em cores vivas com leve degradê (como Estudantes atendidos) */
+.bt-unidades{--u-fundo:#FFFFFF; color:var(--ink);}
+.bt-unidades .bt-cab h3{color:var(--c1);}
+.bt-unidades .bt-mini, .bt-unidades .bt-escala{color:#6B5F69;}
+.bt-unis.vivo .bt-uni{min-height:54px; padding-bottom:9px; background:linear-gradient(145deg, var(--v) 0%, var(--v2) 100%);}
+.bt-unis.vivo .bt-laranja{--v2:#F4A170;} .bt-unis.vivo .bt-amarelo{--v2:#F9DC78;}
+.bt-unis.vivo .bt-verde-claro{--v2:#A9DE9E;} .bt-unis.vivo .bt-verde{--v2:#5BBE73;}

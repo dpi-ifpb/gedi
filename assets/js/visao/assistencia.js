@@ -40,7 +40,7 @@ function htmlBeneficios(vm){
   const filtros = `<div class="filter-bar" id="asFiltros">
       <div class="filter-field"><label for="asUnidade">Unidade</label><select id="asUnidade" onchange="asFiltro('unidade', this.value)"><option value="">Todas</option>${vm.unidades.map(u => `<option value="${u}"${f.unidade === u ? ' selected' : ''}>${escapeHtml(nomeUnidade(u))}</option>`).join('')}</select></div>
       ${vm.aba === 'associados' ? `
-      <div class="filter-field"><label for="asBen">Benefício</label><select id="asBen" onchange="asFiltro('beneficio', this.value)"><option value="">Todos</option>${(cfg.beneficios || []).map(b => `<option value="${escapeAttr(b.codigo)}"${f.beneficio === b.codigo ? ' selected' : ''}>${escapeHtml(b.codigo)} · ${escapeHtml(b.nome)}</option>`).join('')}<option value="${NAO_BENEFICIO}"${f.beneficio === NAO_BENEFICIO ? ' selected' : ''}>Não é benefício</option></select></div>
+      <div class="filter-field"><label for="asBen">Benefício</label><select id="asBen" onchange="asFiltro('beneficio', this.value)"><option value="">Todos</option>${(cfg.beneficios || []).map(b => `<option value="${escapeAttr(b.codigo)}"${f.beneficio === b.codigo ? ' selected' : ''}>${escapeHtml(b.codigo)} · ${escapeHtml(b.nome)}</option>`).join('')}<option value="${NAO_BENEFICIO}"${f.beneficio === NAO_BENEFICIO ? ' selected' : ''}>${ROTULO_INDIRETO}</option></select></div>
       <div class="filter-field"><label for="asMes">Mês de referência</label><select id="asMes" onchange="asFiltro('mesRef', this.value)"><option value="">Todos</option>${vm.mesesRef.map(m => `<option value="${m}"${f.mesRef === m ? ' selected' : ''}>${mesRefTexto(m)}</option>`).join('')}</select></div>` : ''}
       <div class="filter-field"><label for="asBusca">Buscar</label><input id="asBusca" type="search" autocomplete="off" placeholder="Estudante, CPF, unidade, benefício, OB ou observação" value="${escapeAttr(f.busca)}" oninput="asBuscar(this)"></div>
       <button type="button" class="filter-clear" onclick="asLimpar()">Limpar filtros</button>
@@ -166,6 +166,20 @@ function htmlAsBlocoExecucao(e){
         <div class="bt-par"><div class="bt-par-cab"><span>Pago</span>${asChip(e.pctPago)}</div><b>${asMi(e.pago)}</b><small>do liquidado</small></div>
       </div></section>`;
 }
+// bloco Benefício direto e indireto (v6.29): o que foi pago por CPF nas ações da assistência, em três partes —
+// direto (associado a um benefício ao estudante), indireto (marcado como benefício indireto) e ainda a associar
+function htmlAsBlocoDiretoIndireto(b){
+  const t = b.tipos, partes = [['direto', 'Benefício direto'], ['indireto', 'Benefício indireto'], ['aAssociar', 'A associar']];
+  return `<section class="bt bt-c6 bt-tipos">
+      <div class="bt-cab"><h3>Benefício direto e indireto</h3><span class="bt-mini">pago por CPF · ${asMi(b.totalTipos)}</span></div>
+      <div class="bt-tipos-barra" role="img" aria-label="${escapeAttr(partes.map(([k, r]) => `${r}: ${asP0(t[k].pct)}`).join('; '))}">${partes.filter(([k]) => t[k].pct >= .05).map(([k, r]) =>
+        `<span class="bt-tipo-${k}" style="flex-basis:${t[k].pct.toFixed(2)}%" title="${escapeAttr(`${r}: ${fmtBRL(t[k].valor)} (${asP0(t[k].pct)})`)}">${t[k].pct >= 8 ? Math.round(t[k].pct) + '%' : ''}</span>`).join('')}</div>
+      <div class="bt-tipos-grade">${partes.map(([k, r]) => `<div class="bt-tipo">
+        <div class="bt-tipo-rot"><i class="bt-tipo-${k}"></i>${r}</div>
+        <b>${asMi(t[k].valor)}</b>
+        <small>${igNum(t[k].pagamentos)} pagamento(s) · ${igNum(t[k].pessoas)} pessoa(s)</small></div>`).join('')}</div>
+    </section>`;
+}
 function htmlAssistPainel(vm){
   const e = vm.ex, b = vm.ben, cores = asCores();
   if(!e && !b) return asSemExecucao;
@@ -185,13 +199,14 @@ function htmlAssistPainel(vm){
     bl.push(`<section class="bt bt-c8">
       <div class="bt-cab"><h3>Execução acumulada no ano</h3><span class="bt-mini">${nomeMes(e.meses[e.meses.length - 1].mes).toLowerCase()}: ${asP0(e.pctEmpenhado)} empenhado</span></div>
       <div class="bt-grafico" style="height:210px"><canvas id="cv-btAcum"></canvas></div></section>`);
-    const maxU = Math.max(...e.unidades.map(u => u.credito), 1);
-    bl.push(`<section class="bt bt-c7">
-      <div class="bt-cab"><h3>Unidades</h3><span class="bt-mini">% do crédito pago</span></div>
-      <div class="bt-unis">${e.unidades.filter(u => u.credito > 0.005).map(u => { const pp = u.pago / u.credito * 100, f = faixaExecucao(pp);
-        return `<div class="bt-uni bt-${f}" title="${escapeAttr(`${nomeUnidade(u.unidade)}: crédito ${fmtBRL(u.credito)} · empenhado ${fmtBRL(u.empenhado)} · pago ${fmtBRL(u.pago)}${u.sub.length ? ' · executa também ' + u.sub.map(s => nomeUnidade(s.unidade)).join(', ') : ''}`)}">
-          <span>${escapeHtml(nomeUnidade(u.unidade) || 'Sem unidade')}${u.sub.length ? ` <em>+${u.sub.filter(s => s.unidade !== u.unidade).length}</em>` : ''}</span><b>${asP0(pp)}</b><i style="width:${Math.max(6, u.credito / maxU * 100).toFixed(0)}%"></i></div>`; }).join('')}</div>
-      <ul class="bt-escala">${AS_FAIXAS.slice().reverse().map(([, f, rot]) => `<li><i class="bt-${f}"></i>${rot}</li>`).join('')}<li class="bt-escala-nota">a barrinha é o tamanho do crédito</li></ul></section>`);
+    bl.push(`<section class="bt bt-c7 bt-unidades">
+      <div class="bt-cab"><h3>Pago / Unidade</h3><span class="bt-mini">% do crédito pago</span></div>
+      <div class="bt-unis vivo">${e.unidades.filter(u => u.unidade && u.credito > 0.005).map(u => {   // só unidades do IFPB no exercício (vigência do cadastro)
+        // quem executa para outras unidades (ex.: Reitoria) mostra o % do seu crédito pago, incluindo o pago para elas
+        const pp = u.pago / u.credito * 100, f = faixaExecucao(pp), outras = u.sub.filter(s => s.unidade !== u.unidade);
+        return `<div class="bt-uni bt-${f}" title="${escapeAttr(`${nomeUnidade(u.unidade)}: crédito ${fmtBRL(u.credito)} · empenhado ${fmtBRL(u.empenhado)} · pago ${fmtBRL(u.pago)}${outras.length ? ' · inclui o pago para ' + outras.map(s => `${nomeUnidade(s.unidade)} (${fmtBRL(s.pago)})`).join(', ') : ''}`)}">
+          <span>${escapeHtml(nomeUnidade(u.unidade) || 'Sem unidade')}</span><b>${asP0(pp)}</b></div>`; }).join('')}</div>
+      <ul class="bt-escala">${AS_FAIXAS.slice().reverse().map(([, f, rot]) => `<li><i class="bt-${f}"></i>${rot}</li>`).join('')}</ul></section>`);
     const nats = e.naturezas.slice(0, 5), maxN = Math.max(...nats.map(n => n.empenhado), 1);
     bl.push(`<section class="bt bt-c5 bt-cor bt-gasto">
       <div class="bt-cab"><h3>Em que se gasta</h3><span class="bt-mini">empenhado por natureza</span></div>
@@ -210,12 +225,13 @@ function htmlAssistPainel(vm){
       <div class="bt-cab"><h3>Associado a benefício</h3></div>
       <div class="bt-anel-caixa bt-anel-claro">${svgAnel(b.assocPct, fx[faixaExecucao(b.assocPct)])}<div class="bt-anel-txt"><b>${asP0(b.assocPct)}</b><span>do valor pago</span></div></div>
       <div class="bt-sub bt-centro">${igNum(b.pendentes)} pagamento(s) a associar</div></section>`);
+    bl.push(htmlAsBlocoDiretoIndireto(b));
     const maxM = Math.max(...b.porMes.map(m => m.valor), 1), ult = b.porMes.length - 1;
     bl.push(`<section class="bt bt-c6">
       <div class="bt-cab"><h3>Pago a estudantes por mês</h3><span class="bt-mini">estudantes no mês</span></div>
       <div class="bt-meses">${b.porMes.map((m, i) => `<div class="bt-mes" title="${escapeAttr(`${nomeMes(m.mes)}: ${fmtBRL(m.valor)} · ${m.estudantes} estudantes`)}"><small>${m.estudantes}</small><div class="bt-mes-trilho"><i class="${i === ult ? 'atual' : ''}" style="height:${Math.max(6, m.valor / maxM * 100).toFixed(0)}%"></i></div><em>${nomeMes(m.mes).slice(0, 3)}</em></div>`).join('')}</div></section>`);
     const bens = b.porBeneficio.slice(0, 6), maxB = Math.max(...bens.map(x => x.valor), 1);
-    bl.push(`<section class="bt bt-c12">
+    bl.push(`<section class="bt bt-c6">
       <div class="bt-cab"><h3>Benefícios</h3><span class="bt-mini">valor pago e estudantes</span></div>
       <div class="bt-bens">${bens.map(x => `<div class="bt-ben ${x.beneficio ? '' : 'sem'}"><div class="bt-ben-r"><span>${escapeHtml(x.nome)}</span><b>${asMi(x.valor)} · ${igNum(x.estudantes)} estudantes</b></div><div class="bt-ben-trilho"><i style="width:${Math.max(3, x.valor / maxB * 100).toFixed(1)}%"></i></div></div>`).join('')}</div></section>`);
   }

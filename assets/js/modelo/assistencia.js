@@ -30,7 +30,10 @@ const PNAES_PROGRAMAS = [
 ];
 // pagamentos que não são benefício estudantil (ex.: pagamento direto a empregado de contratada na 2994): ficam
 // associados a este código reservado, saem de "A associar", dos indicadores de benefícios e da exportação
+// v6.29: "benefício indireto" (antes "não é benefício"): pagamento da assistência que não é benefício direto ao estudante.
+// O código gravado continua NAO_BENEFICIO, para não mexer nas associações já feitas.
 const NAO_BENEFICIO = 'NAO_BENEFICIO';
+const ROTULO_INDIRETO = 'Benefício indireto';
 const ehNaoBeneficio = a => !!a && a.beneficio === NAO_BENEFICIO;
 // o programa de um benefício: o cadastrado no benefício ou o prefixo do código
 const programaDoBeneficio = b => b ? (b.programa || String(b.codigo || '').split('_')[0]) : '';
@@ -128,7 +131,14 @@ function panoramaAssistencia(todas, assoc, unidadeDe, beneficios){
     const z = porBen.get(b); z.est.add(chaveEstudante(l)); z.valor += l.valor;
   });
   const nomeBen = c => { const b = (beneficios || []).find(x => x.codigo === c); return b ? b.nome : c; };
+  // direto (associado a um benefício), indireto (NAO_BENEFICIO) e ainda a associar, sobre todos os pagamentos
+  const tipo = () => ({ valor: 0, pagamentos: 0, pessoas: new Set() });
+  const tipos = { direto: tipo(), indireto: tipo(), aAssociar: tipo() };
+  todas.forEach(l => { const a = assoc.get(l.ob), t = !a ? tipos.aAssociar : ehNaoBeneficio(a) ? tipos.indireto : tipos.direto;
+    t.valor += l.valor; t.pagamentos++; t.pessoas.add(chaveEstudante(l)); });
+  const totalTipos = tipos.direto.valor + tipos.indireto.valor + tipos.aAssociar.valor;
   return {
+    tipos: Object.fromEntries(Object.entries(tipos).map(([k, t]) => [k, { valor: t.valor, pagamentos: t.pagamentos, pessoas: t.pessoas.size, pct: totalTipos ? t.valor / totalTipos * 100 : 0 }])), totalTipos,
     total, estudantes: est.size, pagamentos: obs.size, assocValor, assocPct: total ? assocValor / total * 100 : 0, pendentes: linhas.length - assocN,
     porUnidade: [...porUni.values()].map(x => ({ unidade: x.unidade, estudantes: x.est.size, valor: x.valor, assocPct: x.valor ? x.assoc / x.valor * 100 : 0 })).sort((a, b) => b.valor - a.valor),
     porMes: [...porMes.values()].sort((a, b) => a.mes - b.mes).map(x => ({ mes: x.mes, estudantes: x.est.size, valor: x.valor, media: x.est.size ? x.valor / x.est.size : 0 })),
