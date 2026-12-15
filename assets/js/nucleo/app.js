@@ -120,7 +120,7 @@ function switchPage(page){
   if(page === 'assistPanorama' && typeof renderAssistPanorama === 'function') renderAssistPanorama();
   if(page === 'beneficios' && typeof renderBeneficios === 'function') renderBeneficios();
   if(page === 'configuracoes' && typeof renderConfiguracoes === 'function') renderConfiguracoes();
-  if(page === 'leituras' && typeof renderLeituras === 'function') renderLeituras();
+  if(page === 'leituras' && typeof renderLeituras === 'function') renderLeituras(true);
   if(page === 'obras' && typeof renderObras === 'function') renderObras();
   if(page === 'obrasgov' && typeof renderObrasGov === 'function') renderObrasGov();
   if(page === 'sobre' && typeof renderInicio === 'function') renderInicio();

@@ -531,6 +531,14 @@ assets/js/modulos/                 telas ainda não separadas em camadas (migra�
 
 **Trocar de banco de dados**: reescreva só `assets/js/data/repo.js`, mantendo as funções e o formato dos objetos.
 
+**Desempenho, qualquer que seja o banco** (v6.31, princípio do projeto). As economias não dependem do Firestore: são regras de acesso a dados que valem também para um Postgres (ou outro SGBD) atrás de uma API, e ficam em `repo.js`, que é o que se troca.
+- **Ler pelo que mudou.** Coleções que mudam pouco têm um marcador de versão (`tg_meta/lotes`, o índice `assist_assoc/{ano}`). O navegador guarda a lista e só a relê quando o marcador muda. No Postgres, o marcador é uma linha numa tabela `versoes(chave, versao, atualizado_em)`, atualizada por gatilho (`trigger`) ou na mesma transação da gravação; a API responde `304`/"sem mudança" quando a versão é a mesma.
+- **Agrupar o que é lido junto.** Associações em blocos, linhas das importações em partes de até 1.000: menos idas ao banco. No Postgres, isso corresponde a consultas por faixa com índice (`WHERE ano = ? AND ob BETWEEN …`) e paginação, em vez de uma consulta por registro.
+- **O que não muda fica no navegador durante a sessão.** As linhas das importações e a lista delas, apagadas pelas regras de sessão de sempre. Isso vale para qualquer banco, porque evita tráfego e trabalho do servidor.
+- **Prévia barata antes do trabalho caro.** A automação confere 2 ou 3 marcadores antes de recalcular. No Postgres, é a mesma comparação de versão antes de uma consulta agregada pesada.
+- **Medir.** A tela Leituras do banco mostra onde está o gasto. No Postgres, o equivalente é contar as chamadas na API (por rota e por tela) e usar `pg_stat_statements` no servidor.
+- **Gravar o mínimo.** Incrementos e mesclas (só os campos que mudam), gravações em grupos limitados por tamanho, e apagar pelo nome, sem ler antes.
+
 **Fontes de dados ainda em planilha**: Formação do Orçamento ("Bases e reforços orçamentários") e Nova Distribuição de Custeio.
 
 Desenvolvido para a DPI/REITORIA do IFPB. Sugestões: dpi@ifpb.edu.br.
