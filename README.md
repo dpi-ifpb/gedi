@@ -193,7 +193,7 @@ Os perfis são **acumuláveis** (uma pessoa pode ter vários). O acesso é pela 
 
 As permissões são aplicadas **no servidor** (regras do Firestore), não só escondidas na tela.
 
-**Sessão.** O login vale só enquanto o navegador estiver aberto (cada aba nova pede login). A sessão termina após **15 minutos sem uso** — contagem comum a todas as abas, conferida também ao recarregar a página — ou **8 horas** de duração, mesmo com uso. Dois minutos antes de encerrar por inatividade aparece um aviso com **Continuar**; ao entrar de novo, a tela de login diz o motivo. Ao sair (ou se outra conta entrar), a página recomeça do zero, sem nada da sessão anterior na memória, e toda sessão abre no Início.
+**Sessão.** O login vale só enquanto o navegador estiver aberto (cada aba nova pede login). A sessão termina após **30 minutos sem uso** (v6.28; antes, 15) — contagem comum a todas as abas, conferida também ao recarregar a página — ou **8 horas** de duração, mesmo com uso. Dois minutos antes de encerrar por inatividade aparece um aviso com **Continuar**; ao entrar de novo, a tela de login diz o motivo. Ao sair (ou se outra conta entrar), a página recomeça do zero, sem nada da sessão anterior na memória, e toda sessão abre no Início.
 
 ---
 
@@ -512,7 +512,14 @@ assets/js/modulos/                 telas ainda não separadas em camadas (migra�
   ajuda/                           perguntas.js (conteúdo das perguntas frequentes), ajuda.js (tela)
 ```
 
-**Coleções do Firestore**: `usuarios`, `unidades`, `origens`, `acoes`, `posicoes`, `financiadores`, `receitas` (só leitura desde a v6.20), `transferencias`, `despesas`, `ids`, `contadores`, `historico`, `dados_estaticos`, `tg_lotes`, `pag_privado` (CPF completo das OBs; nenhum navegador lê), `assist_associacoes` (OB → benefício e mês de referência), `config` (Configurações), `exportacoes` (registro das exportações com CPF completo).
+**Coleções do Firestore**: `usuarios`, `unidades`, `origens`, `acoes`, `posicoes`, `financiadores`, `receitas` (só leitura desde a v6.20), `transferencias`, `despesas`, `ids`, `contadores`, `historico`, `dados_estaticos`, `tg_lotes`, `pag_privado` (CPF completo das OBs; nenhum navegador lê), `assist_assoc` (v6.28: OB → benefício e mês de referência, em blocos; `assist_associacoes`, um documento por OB, é o formato antigo, só leitura até a conversão), `config` (Configurações), `exportacoes` (registro das exportações com CPF completo).
+
+**Economia da cota do Firebase** (v6.28). O plano gratuito do Firestore limita leituras e gravações por dia (50 mil e 20 mil), contadas por documento. Por isso:
+- **Associações da assistência em blocos.** `assist_assoc/{ano}` é o índice, com a versão de cada bloco. `assist_assoc/{ano}/blocos/{UG+gestão}_{faixa}` guarda um mapa OB → `{ beneficio, mesRef, associadoPor, associadoEm }`. O bloco de uma OB é a UG e a gestão emitente mais a faixa de 500 do número sequencial (`blocoDaOB`). Assim, OBs pagas juntas caem no mesmo bloco: associar um grupo grava os poucos blocos tocados mais o índice, e cada gravação sobe a versão do bloco.
+- **Leitura pelo que mudou.** Abrir a Assistência lê o índice (1 leitura) e só os blocos com versão nova. Os blocos ficam guardados no navegador (`nucleo/cache-local.js`, IndexedDB "gedi-cache"). Exemplo nos testes: 210 associações custavam 215 leituras por abertura; agora a primeira custa 24, e as seguintes, 1.
+- **Quando o guardado no navegador é apagado:** ao sair, ao fim da sessão (30 minutos sem uso ou 8 horas), quando outra conta entra, quando o GEDI abre sem sessão e, no login, se o guardado é de outra pessoa, de outros perfis, de outro formato ou tem mais de 8 horas. É o mesmo que a pessoa vê na tela (CPF mascarado); `pag_privado` nunca é lido no navegador.
+- **Num banco relacional (ex.: Postgres):** os blocos viram a tabela `assist_associacoes(ob PK, ano, beneficio, mes_ref, associado_por, associado_em)`. A conversão lê os mapas dos blocos e grava uma linha por OB. Só mudam `data/repo.js` e o trecho correspondente do `Codigo.js`; o controle por versão pode continuar, com a data de atualização.
+- **Conversão do formato antigo:** `ferramentas/converter-associacoes-blocos.js` (Cloud Shell, firebase-admin). Pode rodar de novo sem duplicar, tem a opção `--conferir` e, depois de conferido, `--apagar-antigo`.
 
 **Versão e cache**: cada publicação tem um número (`window.GEDI_VERSAO` no `index.html` e `versao.json`). Todos os arquivos são pedidos com `?v=<versão>`, e a página recarrega sozinha se o `versao.json` indicar uma versão mais nova. Para marcar uma versão nova: `python3 ferramentas/nova-versao.py 5.6`.
 

@@ -183,7 +183,7 @@ function asContarMarcados(){
   if(t){ t.checked = c.length === todas.length; t.indeterminate = c.length > 0 && c.length < todas.length; }
 }
 async function asDesfazer(ob){
-  await Repo.assistencia.desassociar([ob]);
+  await Repo.assistencia.desassociar(AS.ano, [ob]);
   AS.assoc.delete(ob);
   mostrarToast('Associação desfeita: o pagamento voltou para "A associar".');
   renderBeneficios();

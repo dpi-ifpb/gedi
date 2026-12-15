@@ -1,3 +1,51 @@
+# Atualização v6.28.0 · Associações em blocos (economia da cota do Firebase) e sessão de 30 minutos (14/12/2026)
+
+Faça na ordem abaixo, num momento em que a cota do dia esteja livre: ela volta à meia-noite do horário do Pacífico, por volta das **5h em Fortaleza**. A conversão (passo 2) lê as ~15 mil associações uma única vez. Antes do merge, faça o merge da v6.27.1 (#46).
+
+## 1 · Firebase (regras)
+Publique o `firebase/firestore.rules` novo:
+- passa a existir `assist_assoc` (índice e blocos), que o gestor da assistência e o administrador leem e gravam;
+- `assist_associacoes`, o formato antigo, fica só para leitura.
+
+## 2 · Conversão das associações (Cloud Shell)
+**Por quê:** hoje cada associação é um documento separado, e a versão nova lê as associações em blocos. As 14.930 já feitas precisam ser copiadas uma vez para os blocos; os originais ficam onde estão.
+
+1. Abra o **Cloud Shell**, o terminal do Google dentro do projeto: https://console.cloud.google.com/?project=gedi-351e0 → ícone `>_` (Ativar o Cloud Shell), no alto à direita.
+2. No menu ⋮ do Cloud Shell, escolha **Fazer upload** e envie o arquivo `ferramentas/converter-associacoes-blocos.js`, baixado do GitHub.
+3. Rode, um por vez:
+   ```
+   npm install firebase-admin
+   node converter-associacoes-blocos.js seu.email@ifpb.edu.br --conferir
+   node converter-associacoes-blocos.js seu.email@ifpb.edu.br
+   ```
+   - O comando com `--conferir` não grava nada. Ele só mostra o que faria, por exemplo "14930 associação(ões) a levar". É uma precaução e pode ser pulado.
+   - O comando sem `--conferir` faz a cópia. No fim, ele deve mostrar "agora há 14930 associação(ões) nos blocos".
+
+## 3 · Apps Script
+Cole o `automacao/importacao-automatica/Codigo.js` novo e salve. Em **Implantar → Gerenciar implantações → Editar → Versão: Nova versão → Implantar**. A exportação de pagamentos passa a ler os blocos.
+
+## 4 · GitHub
+Faça o merge do pull request. Depois, abra **Assistência Estudantil → Benefícios** e confira os números de Pagamentos (14.930) e A associar.
+
+## 5 · Faxina opcional (pode ser deixada de lado)
+Depois da cópia, os 14.930 documentos antigos continuam no banco. O GEDI não os lê mais, então eles não gastam cota de leitura.
+
+Para apagá-los, rode no Cloud Shell, num outro dia:
+```
+node converter-associacoes-blocos.js seu.email@ifpb.edu.br --apagar-antigo
+```
+O script só apaga o que já está nos blocos. Cada exclusão conta na cota de gravações do dia (~15 mil de 20 mil).
+
+## O que mudou
+- **Leituras:**
+  - abrir o Panorama ou os Benefícios da Assistência passa de ~15 mil leituras para ~50 a 100 na primeira abertura da sessão e **1** nas seguintes;
+  - associar um grupo grava só os blocos tocados mais o índice, em vez de um documento por pagamento.
+- **Dados no navegador:** os blocos ficam guardados no navegador durante a sessão e são apagados ao sair, ao fim da sessão, quando outra conta entra e quando o GEDI abre sem sessão.
+- **Sessão:** termina depois de **30 minutos** sem uso; antes eram 15. O limite de 8 horas continua.
+
+---
+
+
 # Atualização v6.27.1 · Foco nos campos dos filtros (14/12/2026)
 
 ## 1 · GitHub

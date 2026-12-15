@@ -531,14 +531,27 @@ service cloud.firestore {
     }
 
     // ---------- assistência estudantil: associação de cada OB a um benefício e a um mês de referência ----------
+    // v6.28: em blocos (poucas leituras). Índice: assist_assoc/{ano} { ano, versoes: { bloco: n }, atualizadoPor, atualizadoEm }.
+    // Bloco: assist_assoc/{ano}/blocos/{UGgestão_faixa} { ano, versao, m: { OB: { beneficio, mesRef, associadoPor, associadoEm } } … }.
+    // Cada gravação sobe a versão do bloco em 1 e registra quem gravou e quando.
+    match /assist_assoc/{ano} {
+      allow read: if assistencia() || importador();
+      allow create, update: if assistencia() && ano.matches('^20[0-9]{2}$')
+        && novo().keys().hasOnly(['ano', 'versoes', 'atualizadoPor', 'atualizadoEm'])
+        && novo().ano == int(ano) && novo().versoes is map
+        && novo().atualizadoPor == emailAtual() && novo().atualizadoEm == request.time;
+      match /blocos/{bloco} {
+        allow read: if assistencia() || importador();
+        allow create, update: if assistencia() && bloco.matches('^[0-9]{11}_[0-9]{4}$')
+          && novo().keys().hasOnly(['ano', 'versao', 'm', 'atualizadoPor', 'atualizadoEm'])
+          && novo().ano == int(ano) && novo().m is map && novo().m.size() <= 5000
+          && novo().versao == (resource == null ? 1 : resource.data.versao + 1)
+          && novo().atualizadoPor == emailAtual() && novo().atualizadoEm == request.time;
+      }
+    }
+    // formato antigo (um documento por OB): só leitura, até a conversão (ferramentas/converter-associacoes-blocos.js)
     match /assist_associacoes/{ob} {
       allow read: if assistencia() || importador();
-      allow create, update: if assistencia() && ob.matches('^[0-9]{15}OB[0-9]{6}$')
-        && novo().keys().hasOnly(['ano', 'beneficio', 'mesRef', 'associadoPor', 'associadoEm'])
-        && novo().ano is int && novo().beneficio is string && novo().beneficio.matches('^[A-Z0-9]+_[A-Z0-9]+$')
-        && novo().mesRef is string && novo().mesRef.matches('^20[0-9]{2}-(0[1-9]|1[0-2])$')
-        && novo().associadoPor == emailAtual() && novo().associadoEm == request.time;
-      allow delete: if assistencia();
     }
 
     // ---------- configurações (Administração → Configurações) ----------
