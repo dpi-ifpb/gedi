@@ -202,10 +202,15 @@ function htmlAssistPainel(vm){
     const maxU = Math.max(...e.unidades.map(u => u.credito), 1);
     bl.push(`<section class="bt bt-c7 bt-unidades">
       <div class="bt-cab"><h3>Pago / Unidade</h3><span class="bt-mini">% do crédito pago</span></div>
-      <div class="bt-unis">${e.unidades.filter(u => u.credito > 0.005).map(u => { const pp = u.pago / u.credito * 100, f = faixaExecucao(pp);
-        return `<div class="bt-uni bt-${f}" title="${escapeAttr(`${nomeUnidade(u.unidade)}: crédito ${fmtBRL(u.credito)} · empenhado ${fmtBRL(u.empenhado)} · pago ${fmtBRL(u.pago)}${u.sub.length ? ' · executa também ' + u.sub.map(s => nomeUnidade(s.unidade)).join(', ') : ''}`)}">
-          <span>${escapeHtml(nomeUnidade(u.unidade) || 'Sem unidade')}${u.sub.length ? ` <em>+${u.sub.filter(s => s.unidade !== u.unidade).length}</em>` : ''}</span><b>${asP0(pp)}</b><i style="width:${Math.max(6, u.credito / maxU * 100).toFixed(0)}%"></i></div>`; }).join('')}</div>
-      <ul class="bt-escala">${AS_FAIXAS.slice().reverse().map(([, f, rot]) => `<li><i class="bt-${f}"></i>${rot}</li>`).join('')}<li class="bt-escala-nota">a barrinha é o tamanho do crédito</li></ul></section>`);
+      <div class="bt-unis vivo">${e.unidades.filter(u => u.credito > 0.005).map(u => {
+        // v6.29: quem executa para outras unidades (ex.: Reitoria) aparece com o % do seu crédito e, logo depois,
+        // cada unidade beneficiada, com o valor pago para ela (o crédito é de quem executa)
+        const pp = u.pago / u.credito * 100, f = faixaExecucao(pp), outras = u.sub.filter(s => s.unidade !== u.unidade);
+        const titular = `<div class="bt-uni bt-${f}" title="${escapeAttr(`${nomeUnidade(u.unidade)}: crédito ${fmtBRL(u.credito)} · empenhado ${fmtBRL(u.empenhado)} · pago ${fmtBRL(u.pago)}${outras.length ? ' · inclui o pago para ' + outras.map(s => nomeUnidade(s.unidade)).join(', ') : ''}`)}">
+          <span>${escapeHtml(nomeUnidade(u.unidade) || 'Sem unidade')}</span><b>${asP0(pp)}</b><i style="width:${Math.max(6, u.credito / maxU * 100).toFixed(0)}%"></i></div>`;
+        return titular + outras.map(x => `<div class="bt-uni bt-uni-exec" title="${escapeAttr(`${nomeUnidade(x.unidade)}: empenhado ${fmtBRL(x.empenhado)} · pago ${fmtBRL(x.pago)} · com crédito de ${nomeUnidade(u.unidade)}`)}">
+          <span>${escapeHtml(nomeUnidade(x.unidade) || 'Sem unidade')}</span><b>${asMi(x.pago)}</b><small>crédito ${escapeHtml(nomeUnidade(u.unidade))}</small></div>`).join(''); }).join('')}</div>
+      <ul class="bt-escala">${AS_FAIXAS.slice().reverse().map(([, f, rot]) => `<li><i class="bt-${f}"></i>${rot}</li>`).join('')}<li><i class="bt-exec-leg"></i>executada por outra unidade (valor pago)</li><li class="bt-escala-nota">a barrinha é o tamanho do crédito</li></ul></section>`);
     const nats = e.naturezas.slice(0, 5), maxN = Math.max(...nats.map(n => n.empenhado), 1);
     bl.push(`<section class="bt bt-c5 bt-cor bt-gasto">
       <div class="bt-cab"><h3>Em que se gasta</h3><span class="bt-mini">empenhado por natureza</span></div>
