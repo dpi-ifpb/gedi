@@ -1,3 +1,24 @@
+# Atualização v6.29.0 · Benefício direto e indireto e Pago / Unidade (15/12/2026)
+
+## 1 · GitHub
+Faça o merge do pull request. Não há mudança nas regras do Firebase nem no Apps Script.
+
+## O que mudou
+- **Benefício direto e indireto:**
+  - "Não é benefício" passa a se chamar **Benefício indireto**, no botão do formulário de associação, no filtro da aba Pagamentos e nos avisos;
+  - o que é associado a um benefício é o **benefício direto**;
+  - as associações já feitas continuam valendo, sem conversão;
+  - a exportação ao MEC continua só com o benefício direto.
+- **Panorama da Assistência:**
+  - **Benefício direto e indireto:** bloco novo com o que foi pago por CPF dividido em direto, indireto e a associar;
+  - **Pago / Unidade:** novo nome do bloco "Unidades";
+    - fundo branco, com cada unidade na cor viva da sua faixa, em leve degradê, sem a barrinha;
+    - mostra só as unidades do IFPB no exercício;
+    - a Reitoria aparece num só bloco, sem o "+5".
+
+---
+
+
 # Atualização v6.28.0 · Associações em blocos (economia da cota do Firebase) e sessão de 30 minutos (14/12/2026)
 
 Faça na ordem abaixo, num momento em que a cota do dia esteja livre: ela volta à meia-noite do horário do Pacífico, por volta das **5h em Fortaleza**. A conversão (passo 2) lê as ~15 mil associações uma única vez. Antes do merge, faça o merge da v6.27.1 (#46).
