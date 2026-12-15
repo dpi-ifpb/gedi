@@ -201,7 +201,7 @@ function htmlAssistPainel(vm){
       <div class="bt-grafico" style="height:210px"><canvas id="cv-btAcum"></canvas></div></section>`);
     bl.push(`<section class="bt bt-c7 bt-unidades">
       <div class="bt-cab"><h3>Pago / Unidade</h3><span class="bt-mini">% do crédito pago</span></div>
-      <div class="bt-unis vivo">${e.unidades.filter(u => u.credito > 0.005).map(u => {
+      <div class="bt-unis vivo">${e.unidades.filter(u => u.unidade && u.credito > 0.005).map(u => {   // só unidades do IFPB no exercício (vigência do cadastro)
         // quem executa para outras unidades (ex.: Reitoria) mostra o % do seu crédito pago, incluindo o pago para elas
         const pp = u.pago / u.credito * 100, f = faixaExecucao(pp), outras = u.sub.filter(s => s.unidade !== u.unidade);
         return `<div class="bt-uni bt-${f}" title="${escapeAttr(`${nomeUnidade(u.unidade)}: crédito ${fmtBRL(u.credito)} · empenhado ${fmtBRL(u.empenhado)} · pago ${fmtBRL(u.pago)}${outras.length ? ' · inclui o pago para ' + outras.map(s => `${nomeUnidade(s.unidade)} (${fmtBRL(s.pago)})`).join(', ') : ''}`)}">
