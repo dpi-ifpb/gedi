@@ -12,12 +12,14 @@
  * Roda com as credenciais da sua conta Google (as do Cloud Shell). As regras do Firebase não se aplicam aqui:
  * o script não altera associações que já estão nos blocos (as feitas no GEDI depois da mudança valem mais).
  */
-const admin = require('firebase-admin');
+// API modular do firebase-admin (v10 em diante; a v14 não tem mais admin.firestore())
+const { initializeApp } = require('firebase-admin/app');
+const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const [email, opcao] = process.argv.slice(2);
 if(!/@(academico\.)?ifpb\.edu\.br$/.test(email || '')){ console.error('Uso: node converter-associacoes-blocos.js <seu e-mail @ifpb.edu.br> [--conferir | --apagar-antigo]'); process.exit(1); }
-admin.initializeApp({ projectId: 'gedi-351e0' });
-const db = admin.firestore();
-const FV = admin.firestore.FieldValue;
+initializeApp({ projectId: 'gedi-351e0' });
+const db = getFirestore();
+const FV = FieldValue;
 
 // o mesmo cálculo de modelo/assistencia.js (blocoDaOB) e do Codigo.js
 const ASSOC_FAIXA = 500;
