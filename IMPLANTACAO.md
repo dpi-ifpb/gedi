@@ -1,3 +1,26 @@
+# Atualização v6.30.0 · Empenhos: movimentos por dia, filtros novos e detalhe do empenho (15/12/2026)
+
+## 1 · GitHub
+Faça o merge do pull request. Não há mudança nas regras do Firebase nem no Apps Script.
+
+## O que mudou
+- **Empenhos › movimentos por dia:**
+  - o campo **Empenhos** ganha **Movimentados no último dia** e **Movimentados nos últimos 7 dias**;
+  - mostram o que mudou no empenhado (emissões, reforços, anulações), para achar o empenho que fez o saldo a empenhar mudar;
+  - o **olho**, ao lado do filtro, abre o resumo: variação do empenhado, contagens e, nos 7 dias, um card por dia.
+- **Filtros de Empenhos e Execuções:**
+  - em duas linhas: Buscar e Empenhos; Unidade ou setor e Ação, agora digitáveis; Incluir RP 0 e RP 1; Limpar filtros;
+  - começam em **Do exercício**.
+- **Lista de empenhos:**
+  - só Empenho, Favorecido, Ação, Empenhado, Liquidado, Pago, Saldo e o ícone da demanda;
+  - o número do empenho abre o detalhe.
+- **Detalhe do empenho:** caixa de dados no formato da associação de benefícios e, abaixo, a **Linha do tempo**.
+- **Todas as tabelas zebradas**, também dentro dos cartões.
+- **Menos leituras do Firebase:** as linhas das importações do Tesouro Gerencial (que nunca mudam) ficam guardadas no navegador durante a sessão e são apagadas pelas regras de sempre. Reabrir as telas não lê de novo; no teste, de 81 leituras para 0. O relatório de ordens bancárias fica de fora, porque tem nomes de pessoas.
+
+---
+
+
 # Atualização v6.29.0 · Benefício direto e indireto e Pago / Unidade (15/12/2026)
 
 ## 1 · GitHub

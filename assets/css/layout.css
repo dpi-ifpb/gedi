@@ -378,6 +378,10 @@ button.tm-bloco:focus-visible{outline:none;} button.tm-bloco:focus-visible .tm-i
 .tb-bt:hover{background:var(--bg);}
 .tb-bt.on{background:#F1ECEF;}
 .tb-bt:focus-visible{outline:2px solid var(--c2); outline-offset:2px;}
+.tb-bt:disabled{opacity:.35; cursor:not-allowed; background:transparent;}
+/* painel de resumo do cartão (botão Visualizar, v6.30): entre os filtros e a tabela */
+.tb-painel{padding:18px 20px 4px; border-top:1px solid #EEE7E3; background:#F6F2EF;}   /* o mesmo fundo da faixa de filtros */
+.tb-painel[hidden]{display:none !important;}
 .tb-bt .filtros-n{position:absolute; top:2px; right:1px; min-width:17px; height:17px; padding:0 4px; box-sizing:border-box; border-radius:999px; background:var(--c2); color:#FFFFFF; font:700 10.5px/17px var(--mono); text-align:center;}
 .tb-busca{display:flex; align-items:center; gap:8px; flex:0 1 380px; min-width:220px; min-height:42px; padding:0 4px 0 12px; box-sizing:border-box; border:1px solid var(--c2); border-radius:10px; background:#FFFFFF; color:#8C8090;}
 .tb-busca[hidden]{display:none;}
@@ -400,11 +404,14 @@ button.tm-bloco:focus-visible{outline:none;} button.tm-bloco:focus-visible .tm-i
 /* a tabela dentro do cartão: sem moldura própria; linhas brancas separadas por um traço fino */
 .tb-cartao > .panel, .tb-cartao > .tabela-wrap{margin:0; border:0; border-radius:0; box-shadow:none; background:#FFFFFF;}
 .tb-cartao > .panel > .tabela-wrap{margin:0;}
-.tb-cartao table tbody tr:nth-child(even){background:transparent;}
+/* v6.30: todas as tabelas do GEDI são zebradas, também dentro do cartão (a regra base está em tables.css) */
 .tb-cartao table tbody td{border-bottom:1px solid #F0EAE6;}
 .tb-cartao table tbody tr:last-child td{border-bottom:0;}
-.tb-cartao table tbody tr:hover td{background:#FBF8F6;}
+.tb-cartao table tbody tr:hover td{background:#F5ECE3;}
 .tb-cartao table tbody tr[hidden]{display:none;}
+/* busca nas linhas esconde linhas: a zebra passa a ser marcada pelas linhas visíveis (filtros.js) */
+table.zb-js tbody tr:nth-child(even){background:transparent;}
+table.zb-js tbody tr.zb-par{background:#FAF6F2;}
 /* rodapé paginado */
 .tb-rodape{display:flex; justify-content:flex-end; align-items:center; gap:10px; padding:10px 16px 10px 20px; background:#FBF8F6; border-top:1px solid #EEE7E3; color:#5E5160; font-size:14px;}
 .tb-rodape button{width:34px; height:34px; border:0; border-radius:8px; background:none; font-size:20px; line-height:1; color:var(--c1); cursor:pointer;}

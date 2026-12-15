@@ -11,12 +11,28 @@
  * termina em "Busca"), é ele — e a busca vale para todos os dados, não só para a página aberta. Se não tem, o cartão
  * acrescenta um campo "Buscar" que esconde as linhas da tabela sem o texto (sem diferenciar acentos e maiúsculas).
  * Ao digitar, a tela pode redesenhar: o foco e o cursor voltam ao campo.
+ * Painel de resumo (v6.30): uma caixa com data-painel="id" ganha, ao lado do Filtro, o botão Visualizar (olho). O
+ * elemento com esse id (desenhado depois da tabela) vai para dentro do cartão, entre os filtros e a tabela, e abre e
+ * fecha pelo botão (começa fechado). Se a tela não desenhou o elemento, o botão fica desabilitado, com a dica de
+ * data-painel-dica.
  * Caixas que não são filtros (ex.: acrescentar coluna na Peça) levam .filtro-fixo e ficam como estão.
  * Funciona para qualquer tela, sem mudar o código dela: um observador monta os cartões a cada desenho. A escolha
  * de mostrar os filtros e o texto buscado valem enquanto a pessoa estiver na tela; ao entrar de novo, voltam ao padrão.
  */
 const FILTROS_ESCOLHA = {};   // chave da caixa → true (mostrar) / false (ocultar), escolhida pela pessoa nesta tela
 const BUSCA_TEXTO = {};       // chave da caixa → texto da busca nas linhas (quando a tela não tem campo de busca)
+const PAINEL_ESCOLHA = {};    // chave da caixa → true (mostrar o painel de resumo), escolhida pela pessoa nesta tela
+const ICONE_VER = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+// botão Visualizar: abre e fecha o painel de resumo do cartão
+function alternarPainel(bt){
+  const cartao = bt.closest('.tb-cartao'), bar = cartao.querySelector('.filter-bar');
+  const painel = document.getElementById(bar.dataset.painel);
+  if(!painel) return;
+  painel.hidden = !painel.hidden;
+  PAINEL_ESCOLHA[chaveDaCaixa(bar)] = !painel.hidden;
+  bt.classList.toggle('on', !painel.hidden); bt.setAttribute('aria-expanded', String(!painel.hidden));
+  bt.title = painel.hidden ? 'Mostrar o resumo' : 'Ocultar o resumo';
+}
 // campo de filtro que estava sendo digitado: se a tela redesenhar logo em seguida, o foco e o cursor voltam a ele
 let DIGITANDO = null;   // { id, inicio, fim, t }
 document.addEventListener('input', e => {
@@ -90,6 +106,9 @@ function buscarNasLinhas(cartao, texto){
   const linhas = [...corpo.rows].filter(r => !/^total\b/i.test((r.cells[0] ? r.cells[0].textContent : '').trim()));
   let n = 0;
   linhas.forEach(r => { const ok = !t || normalizarTexto(r.textContent).includes(t); r.hidden = !ok; if(ok) n++; });
+  // zebra pelas linhas que ficaram à vista
+  const tab = corpo.closest('table'); tab.classList.toggle('zb-js', !!t);
+  let i = 0; [...corpo.rows].forEach(r => r.classList.toggle('zb-par', !!t && !r.hidden && (i++ % 2 === 1)));
   if(info) info.textContent = t ? `${n} de ${linhas.length} linha(s) com “${texto.trim()}”` : '';
   if(typeof paginarTabelaDe === 'function') paginarTabelaDe(corpo.closest('table'), 1);
 }
@@ -118,6 +137,9 @@ function prepararFiltros(raiz){
     cartao.innerHTML = `<div class="tb-cab">
         <div class="tb-resumo"></div>
         <span class="filtros-resumo"></span>
+        ${bar.dataset.painel ? (() => { const tem = !!document.getElementById(bar.dataset.painel), aberto = tem && !!PAINEL_ESCOLHA[k];
+          return `<button type="button" class="tb-bt tb-bt-ver${aberto ? ' on' : ''}" aria-label="Visualizar o resumo" aria-controls="${escapeAttr(bar.dataset.painel)}" aria-expanded="${aberto}" ${tem ? '' : 'disabled'}
+            title="${escapeAttr(tem ? (aberto ? 'Ocultar o resumo' : 'Mostrar o resumo') : (bar.dataset.painelDica || 'Nada para visualizar'))}" onclick="alternarPainel(this)">${ICONE_VER}</button>`; })() : ''}
         <button type="button" class="tb-bt tb-bt-filtro" aria-label="Filtros" aria-controls="${bar.id}" onclick="alternarFiltros(this)">${ICONE_FILTROS}<span class="filtros-n" hidden></span></button>
       </div><div class="tb-busca-info"></div>`;
     // a busca é o primeiro campo da faixa: o da tela ou, sem ele, um campo que busca nas linhas da tabela
@@ -136,6 +158,8 @@ function prepararFiltros(raiz){
     }
     if(cont) cartao.querySelector('.tb-resumo').appendChild(cont);
     cartao.appendChild(bar);
+    const painel = bar.dataset.painel ? document.getElementById(bar.dataset.painel) : null;
+    if(painel){ painel.classList.add('tb-painel'); painel.hidden = !PAINEL_ESCOLHA[k]; cartao.appendChild(painel); }
     if(tabela) cartao.appendChild(tabela);
     if(rodape) cartao.appendChild(rodape);
     if(!tabela) cartao.classList.add('tb-cartao-sem-tabela');
@@ -154,7 +178,7 @@ function prepararFiltros(raiz){
 }
 // ao entrar numa tela, as caixas voltam ao padrão (ocultas, ou abertas se já houver filtro em uso) e a busca é limpa
 function filtrosNovaTela(pagina){
-  [FILTROS_ESCOLHA, BUSCA_TEXTO].forEach(o => Object.keys(o).filter(k => k.startsWith(pagina + ':')).forEach(k => delete o[k]));
+  [FILTROS_ESCOLHA, BUSCA_TEXTO, PAINEL_ESCOLHA].forEach(o => Object.keys(o).filter(k => k.startsWith(pagina + ':')).forEach(k => delete o[k]));
   DIGITANDO = null;
 }
 

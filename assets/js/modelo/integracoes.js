@@ -350,6 +350,74 @@ function modeloExecucao(linhas, f, ano, vis){
   empenhos = empenhos.slice(0, 200).map(e => ({ ...e, saldo: e.exercicio ? e.empenhado - e.pago : e.rpSaldo, vinculo: vinc.neParaDemanda.get(e.ne) || null }));
   return { grupos, tot, empenhos, nEmp, acoes: [...new Set(base.map(l => l.acao))].sort(), todosEmp, vinc, atrib };
 }
+/* ---------------- movimentos dos empenhos por dia (v6.30) ----------------
+ * O que mudou no empenhado em um dia ou numa janela de até 7 dias: emissões, reforços e anulações (e cancelamentos de
+ * restos a pagar, que não mexem no saldo a empenhar do exercício). Usa as mesmas importações da tela Empenhos (execuções
+ * e eventos), já lidas: nenhuma leitura a mais no banco. Sem o relatório de eventos, o movimento sai pelo sinal do empenhado.
+ * f = IG.ex: situacao 'ultimo'|'7dias', dia (um dia da janela), todas, unidade, acao, busca; m = modeloExecucao(...) */
+const MOV_MAX_DIAS = 7;
+const movDia = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+// janela: o último dia com movimento (para os filtros) ou os 7 dias até ele
+function janelaMovimentos(periodo, ultimo){
+  if(!ultimo) return { de: '', ate: '' };
+  return { de: periodo === '7dias' ? movDia(ultimo, -(MOV_MAX_DIAS - 1)) : ultimo, ate: ultimo };
+}
+function modeloMovimentos(linhas, ev, f, ano, vis, m){
+  const fonte = ev || linhas;   // sem eventos: o empenhado das execuções, pelo sinal
+  const termo = TG.norm(f.busca || '');
+  const textoNE = new Map();    // busca: o texto de cada empenho, montado uma vez
+  // 1ª passada: só as linhas com movimento que passam nos filtros (unidade, ação, busca); o "último dia" é o delas
+  let ultimo = '';
+  const passam = [];
+  fonte.forEach(l => {
+    if(!(l.empenhado || l.rppCancelado || l.rpnpCancelado)) return;
+    const e = m.todosEmp.get(l.ne);
+    const rp = e ? e.rp : '';
+    if(!f.todas && rp && !TG.RP_ACOMPANHADOS.includes(rp)) return;
+    if(f.acao && (e ? e.acao : '') !== f.acao) return;
+    const a = m.atrib(e ? e.ug : l.ne.slice(0, 6), e ? e.ugr : '');
+    if(vis !== null && !vis.includes(a.unidade)) return;
+    if(f.unidade && a.chave !== f.unidade) return;
+    if(termo){
+      if(!e) return;
+      if(!textoNE.has(l.ne)) textoNE.set(l.ne, TG.norm(`${e.ne} ${TG.numeroCurtoNE(e.ne)} ${e.processo} ${e.favorecido} ${e.favorecidoNome} ${e.descricao} ${[...e.naturezas].join(' ')}`));
+      if(!textoNE.get(l.ne).includes(termo)) return;
+    }
+    passam.push([l, e, a]);
+    if(l.dia > ultimo) ultimo = l.dia;
+  });
+  const jan = janelaMovimentos(f.situacao, ultimo);
+  const movs = [];
+  if(jan.de) passam.forEach(([l, e, a]) => {
+    if(l.dia < jan.de || l.dia > jan.ate) return;
+    const base = { dia: l.dia, ne: l.ne, e, unidade: a.nome };
+    if(l.empenhado){
+      const tipo = ev ? l.tipoMov : (l.empenhado > 0 ? 'outro' : 'anulacao');
+      const nome = !ev ? (l.empenhado > 0 ? 'Empenho (sem o relatório de eventos)' : 'Anulação (sem o relatório de eventos)') : tipo === 'outro' ? (l.eventoNome || 'Evento ainda não classificado') : TG.TIPOS_MOV_EMPENHO[tipo];
+      movs.push({ ...base, tipo, nome, evento: l.evento || '', valor: l.empenhado, campo: 'empenhado' });
+    }
+    const canc = (l.rppCancelado || 0) + (l.rpnpCancelado || 0);
+    if(canc) movs.push({ ...base, tipo: 'cancelamento_rp', nome: TG.TIPOS_MOV_EMPENHO.cancelamento_rp, evento: l.evento || '', valor: -canc, campo: 'rp' });
+  });
+  // dias da janela (mesmo os sem movimento), do mais recente ao mais antigo
+  const dias = [];
+  if(jan.de) for(let d = jan.ate; d >= jan.de; d = movDia(d, -1)) dias.push({ dia: d, empenhado: 0, n: 0 });
+  const porDia = new Map(dias.map(x => [x.dia, x]));
+  movs.forEach(x => { const d = porDia.get(x.dia); d.n++; if(x.campo === 'empenhado') d.empenhado += x.valor; });
+  // um dia escolhido dentro da janela
+  const dia = f.dia && porDia.has(f.dia) ? f.dia : '';
+  const lista = dia ? movs.filter(x => x.dia === dia) : movs;
+  const resumo = { variacao: 0, emissao: { n: 0, v: 0 }, reforco: { n: 0, v: 0 }, anulacao: { n: 0, v: 0 }, outros: { n: 0, v: 0 }, cancRP: { n: 0, v: 0 }, empenhos: new Set(lista.map(x => x.ne)).size };
+  lista.forEach(x => {
+    if(x.campo === 'rp'){ resumo.cancRP.n++; resumo.cancRP.v += x.valor; return; }
+    resumo.variacao += x.valor;
+    const k = ['emissao', 'reforco', 'anulacao'].includes(x.tipo) ? x.tipo : 'outros';
+    resumo[k].n++; resumo[k].v += x.valor;
+  });
+  // do mais recente; no dia, os maiores valores primeiro
+  lista.sort((a, b) => b.dia.localeCompare(a.dia) || Math.abs(b.valor) - Math.abs(a.valor));
+  return { ultimo, ...jan, dias, dia, movs: lista, resumo, semEventos: !ev };
+}
 // um empenho: linha do tempo, unidade e demanda ligada
 function detalheNE(ne, linhas, ev, ano, m){
   const e = m.todosEmp.get(ne);
