@@ -10,7 +10,7 @@ const pnpQuando = d => { if(d && typeof d.toDate === 'function') d = d.toDate();
 /* ---------- Integrações › Plataforma Nilo Peçanha ---------- */
 // vm = { indice, rapps: {ano: registro}, previa, lendo, podeEditar }
 function htmlPnpIntegracao(vm){
-  const { indice, rapps, previa, lendo, podeEditar } = vm;
+  const { indice, rapps, previa, lendo, podeEditar, colada, colando } = vm;
   const anos = ((indice && indice.anos) || []).slice().sort().reverse();
   const arquivos = (indice && indice.arquivos) || {};
   const envio = podeEditar ? `
@@ -30,7 +30,7 @@ function htmlPnpIntegracao(vm){
     const conf = r ? pnpConferirRapp(r.unidades) : null;
     return `<tr>
       <td><b>${ano}</b></td>
-      <td>${r ? '<span class="pnp-sit ok">Registrada</span>' : '<span class="pnp-sit">Não registrada</span>'}</td>
+      <td>${r ? `<span class="pnp-sit ok">Registrada</span>${r.rede == null ? '<div class="fase-pct">falta a RAPP da Rede</div>' : ''}` : '<span class="pnp-sit">Não registrada</span>'}</td>
       <td class="num num-ind">${conf && conf.total.rapp != null ? pnpDec(conf.total.rapp) : ''}</td>
       <td class="num num-ind">${r && r.rede != null ? pnpDec(r.rede) : ''}</td>
       <td>${r ? `${escapeHtml(r.criadoPor || '')}<div class="fase-pct">${pnpQuando(r.criadoEm)}</div>` : ''}</td>
@@ -40,6 +40,7 @@ function htmlPnpIntegracao(vm){
   return `
     ${envio}
     <h2 class="titulo-n2">RAPP · registro manual</h2>
+    ${podeEditar ? (colando ? htmlPnpColar(colada) : `<div class="pnp-acoes"><button type="button" class="acao-btn secundario" onclick="pnpAbrirColar()">Colar RAPP do painel (vários anos)</button></div>`) : ''}
     <div class="panel"><table class="ig-docs sem-paginacao">
       <thead><tr><th>Ano base</th><th>Situação</th><th class="num th-center">RAPP do IFPB</th><th class="num th-center">RAPP da Rede</th><th>Cadastrado por</th><th>Editado por</th><th class="th-center">Ação</th></tr></thead>
       <tbody>${anos.map(linhaRapp).join('') || '<tr><td colspan="7" class="muted" style="padding:20px 26px;">Importe os arquivos para registrar a RAPP dos anos que eles trazem.</td></tr>'}</tbody>
@@ -75,6 +76,46 @@ function htmlPnpPrevia(pv){
       <span class="fase-pct">Vão para o banco cerca de ${Math.max(1, Math.round(pv.kb))} KB (campi do IFPB e somas por instituição).</span>
     </div>`;
 }
+// RAPP colada do painel: caixa de texto e, depois de conferir, a tabela campus × ano
+function htmlPnpColar(c){
+  const caixa = `
+    <div class="panel pnp-colar">
+      <div class="form-field"><label for="pnpRappTexto">Tabelas do painel da PNP, um ano por bloco</label>
+        <textarea id="pnpRappTexto" rows="9" spellcheck="false" placeholder="dados 2025:&#10;Instituição&#9;Estrutura com Matrícula&#9;RAP&#9;Matrículas Equivalentes - RAP&#9;Professor Equivalente&#10;IFPB&#9;Campus Areia&#9;34,69&#9;433,57&#9;12,50&#10;…">${escapeHtml(c ? c.texto : '')}</textarea></div>
+      <p class="form-nota">Copie a tabela “Matrículas por Professor” do painel (Educação Presencial) e escreva o ano antes de cada uma (“dados 2025:”). “(Vide)” fica vazio. Os nomes antigos passam ao nome de hoje (Avançado João Pessoa Mangabeira → João Pessoa Zona Sul; Centro de Referência Santa Luzia → Santa Luzia, somado ao campus). A Reitoria fica de fora.</p>
+      <div class="pnp-acoes">
+        <button type="button" class="acao-btn" onclick="pnpConferirColada()">Conferir</button>
+        <button type="button" class="acao-btn secundario" onclick="pnpCancelarColada()">Cancelar</button>
+      </div>
+    </div>`;
+  if(!c) return caixa;
+  const anos = Object.keys(c.anos).sort();
+  const campi = [...new Set(anos.flatMap(a => Object.keys(c.anos[a])))].sort((a, b) => pnpNomeCampus(a).localeCompare(pnpNomeCampus(b), 'pt-BR'));
+  const cel = (a, k) => { const x = c.anos[a][k]; const r = pnpRappDe(x);
+    return `<td class="num num-ind${c.usar.includes(a) ? '' : ' muted'}" title="${x ? `${pnpDec(x.mat)} ÷ ${pnpDec(x.prof)}` : 'sem valor'}">${r != null ? pnpDec(r) : x ? '<span class="muted">—</span>' : ''}</td>`; };
+  const totais = anos.map(a => { const t = pnpConferirRapp(c.anos[a]).total.rapp; return `<td class="num num-ind">${t != null ? pnpDec(t) : ''}</td>`; }).join('');
+  const avisos = [
+    c.substituir.length ? `Já têm RAPP registrada e serão substituídos (a RAPP da Rede registrada continua): <b>${c.substituir.join(', ')}</b>.` : '',
+    c.semDados.length ? `Sem arquivos da PNP importados, ficam de fora: <b>${c.semDados.join(', ')}</b>.` : '',
+    Object.keys(c.renomeadas).length ? `Nome de hoje: ${Object.entries(c.renomeadas).map(([a, b]) => `${escapeHtml(a)} → <b>${escapeHtml(b)}</b>`).join('; ')}.` : '',
+    c.ignoradas.length ? `Fora do registro: ${c.ignoradas.map(escapeHtml).join(', ')}.` : '',
+    c.divergencias.length ? `A RAP do painel não bate com matrículas ÷ professores em: ${c.divergencias.map(escapeHtml).join('; ')}.` : '',
+    c.semAno ? `${c.semAno} linha(s) sem o ano antes da tabela ficaram de fora.` : '',
+  ].filter(Boolean);
+  return `${caixa}
+    <h2 class="titulo-n2">Conferir antes de registrar</h2>
+    ${avisos.length ? `<div class="aviso-box"><ul class="pnp-avisos">${avisos.map(a => `<li>${a}</li>`).join('')}</ul></div>` : ''}
+    <div class="panel pnp-colada-tab"><table class="ig-docs sem-paginacao">
+      <thead><tr><th>Campus</th>${anos.map(a => `<th class="num th-center">${a}</th>`).join('')}</tr></thead>
+      <tbody>${campi.map(k => `<tr><td>${escapeHtml(pnpNomeCampus(k))}</td>${anos.map(a => cel(a, k)).join('')}</tr>`).join('')}</tbody>
+      <tfoot><tr><td>IFPB</td>${totais}</tr></tfoot>
+    </table></div>
+    <div class="pnp-acoes">
+      <button type="button" class="acao-btn" id="pnpGravarColada" ${c.usar.length ? '' : 'disabled'} onclick="pnpGravarColada()">Registrar RAPP de ${c.usar.length} ano(s)</button>
+      <button type="button" class="acao-btn secundario" onclick="pnpCancelarColada()">Cancelar</button>
+      <span class="fase-pct">RAPP = matrículas equivalentes ÷ professor equivalente; “—”: o painel não traz os dois valores. A RAPP da Rede se registra depois, no Editar de cada ano.</span>
+    </div>`;
+}
 // formulário da RAPP de um ano: valores do painel por campus + RAPP da Rede; conferência ao vivo
 function htmlPnpRappForm(vm){
   const { campi, valores, rede, rapGeral } = vm;
@@ -93,7 +134,7 @@ function htmlPnpRappForm(vm){
     <div class="form-grid pnp-rede-campo">
       <div class="form-field"><label for="pnpRede">RAPP da Rede (RFEPCT)</label><input type="text" inputmode="decimal" id="pnpRede" class="pnp-num" value="${rede != null ? pnpDec(rede) : ''}" placeholder="0,00"></div>
     </div>
-    <p class="form-nota">Confira a linha IFPB com a linha Total do painel antes de salvar. A RAPP de cada campus e a do IFPB são calculadas: soma das matrículas ÷ soma dos professores.</p>`;
+    <p class="form-nota">Confira a linha IFPB com a linha Total do painel antes de salvar. A RAPP de cada campus e a do IFPB são calculadas: soma das matrículas ÷ soma dos professores (só dos campi com os dois valores). Deixe vazio o que o painel mostra como “(Vide)”.</p>`;
 }
 
 /* ---------- Indicadores › Base PNP ---------- */
@@ -106,7 +147,8 @@ function htmlBasePnp(vm){
   const cel = (l, k) => {
     const v = l[k];
     const txt = k === 'rap' ? pnpDec(v) : pnpPct(v);
-    if(l.tipo === 'rede') return `<td class="num num-ind">${txt}</td>`;
+    if(l.tipo === 'rede') return k === 'rap' && l.rapOrigem === 'extrator'
+      ? `<td class="num num-ind pnp-prov" title="RAPP da Rede não registrada: RAP geral do Extrator">${txt}</td>` : `<td class="num num-ind">${txt}</td>`;
     const f = pnpFaixa(k, v, r.ieaRede);
     const vazio = v == null || (k !== 'rap' && k !== 'iea' && v === 0);
     const cor = f ? f.cor : 'red';

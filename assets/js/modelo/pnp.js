@@ -99,15 +99,15 @@ function pnpAgregar(cab, linhas){
     if(rec.tipo === 'percentuais'){
       const x = { tec: n(l, 'Matrícula Equivalente | Técnicos'), form: n(l, 'Matrícula Equivalente | Formação de Professores'), eja: n(l, 'Matrícula Equivalente | Proeja'), geral: n(l, 'Matrícula Equivalente | Geral') };
       Object.entries(x).forEach(([k, q]) => somar(inst, k, q));
-      if(ehIfpb) sec.unidades[campus] = x;
+      if(ehIfpb) sec.unidades[campus] = sec.unidades[campus] ? pnpSomarUnidade(sec.unidades[campus], x) : x;
     } else if(rec.tipo === 'iea'){
       const x = { conc: n(l, 'Eficiência Acadêmica | Concluídos'), evad: n(l, 'Eficiência Acadêmica | Número de Evadidos'), ret: n(l, 'Eficiência Acadêmica | Retidos') };
       Object.entries(x).forEach(([k, q]) => somar(inst, k, q));
-      if(ehIfpb) sec.unidades[campus] = x;
+      if(ehIfpb) sec.unidades[campus] = sec.unidades[campus] ? pnpSomarUnidade(sec.unidades[campus], x) : x;
     } else if(rec.tipo === 'rap'){
       const x = { rap: n(l, 'RAP | RAP'), mat: n(l, 'RAP | Matrículas RAP'), prof: n(l, 'RAP | Professor Equivalente') };
       somar(inst, 'mat', x.mat); somar(inst, 'prof', x.prof);
-      if(ehIfpb) sec.unidades[campus] = x;
+      if(ehIfpb) sec.unidades[campus] = sec.unidades[campus] ? pnpSomarUnidade(sec.unidades[campus], x) : x;
     } else {   // dados gerais: cursos do IFPB; da Rede, somas por instituição
       const x = { concl: n(l, 'Número de concluintes'), ingr: n(l, 'Número de ingressantes'), inscr: n(l, 'Número de inscritos'), matr: n(l, 'Número de Matrículas'), vagas: n(l, 'Número de vagas'), me: n(l, 'Matrícula Equivalente | Geral') };
       Object.entries(x).forEach(([k, q]) => somar(inst, k, q));
@@ -115,10 +115,87 @@ function pnpAgregar(cab, linhas){
         n(l, 'Número de cursos'), x.concl, x.ingr, x.inscr, x.matr, x.vagas, x.me].join('\t'));
     }
   });
+  // unidades pelo nome válido hoje (v6.33): o que o arquivo traz com nome antigo soma na unidade atual
+  Object.values(anos).forEach(sec => {
+    if(sec.unidades) sec.unidades = pnpUnificarUnidades(sec.unidades);
+    if(sec.cursos) sec.cursos = pnpCursosAtuais(sec.cursos);
+  });
   return { ...rec, anos, linhas: linhas.length, linhasIfpb };
 }
 // colunas de cada curso guardado (pnp_anos/{ano}.dados.cursos, separadas por tabulação)
 const PNP_COLUNAS_CURSO = ['campus', 'curso', 'tipoCurso', 'tipoOferta', 'modalidade', 'cursos', 'concluintes', 'ingressantes', 'inscritos', 'matriculas', 'vagas', 'matEquivalente'];
+
+/* ---------- unidades pelo nome válido hoje (v6.33) ----------
+ * A PNP guarda, em cada ano, o nome da unidade naquele ano. O GEDI usa o nome de hoje:
+ *   "Campus Avançado João Pessoa Mangabeira" → "Campus João Pessoa Zona Sul" (deixou de ser avançado e mudou de nome);
+ *   "Centro de Referência X" → "Campus X" (o centro de referência virou o campus).
+ * A Reitoria fica com o próprio nome. */
+const PNP_UNIDADE_ATUAL = { 'Avançado João Pessoa Mangabeira': 'João Pessoa Zona Sul', 'João Pessoa Mangabeira': 'João Pessoa Zona Sul' };
+function pnpUnidade(nome){
+  const s0 = String(nome == null ? '' : nome).replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+  if(!s0 || /^reitoria/i.test(s0)) return s0;
+  const s = s0.replace(/^Campus\s+/i, '').replace(/^Centro de Refer[eê]ncia\s+(?:d[eoa]s?\s+)?/i, '');
+  return 'Campus ' + (PNP_UNIDADE_ATUAL[s] || s);
+}
+// soma dois registros da mesma unidade (campos numéricos; vazio + vazio continua vazio); a RAP é recalculada
+function pnpSomarUnidade(a, b){
+  const r = { ...a };
+  Object.keys(b || {}).forEach(k => {
+    if(k === 'rap') return;
+    const x = a[k], y = b[k];
+    r[k] = x == null && y == null ? null : Math.round(((Number(x) || 0) + (Number(y) || 0)) * 100) / 100;
+  });
+  if('rap' in r || 'rap' in (b || {})) r.rap = r.prof > 0 ? r.mat / r.prof : null;
+  return r;
+}
+function pnpUnificarUnidades(u){
+  const out = {};
+  Object.entries(u || {}).forEach(([k, x]) => { const c = pnpUnidade(k) || k; out[c] = out[c] ? pnpSomarUnidade(out[c], x) : { ...x }; });
+  return out;
+}
+const pnpCursosAtuais = cursos => (cursos || []).map(t => { const p = String(t).split('\t'); p[0] = pnpUnidade(p[0]) || p[0]; return p.join('\t'); });
+// documentos já gravados com nomes antigos: lidos pelo nome de hoje (não é preciso importar de novo)
+function pnpDocAtual(doc){
+  if(!doc) return doc;
+  const d = { ...doc };
+  ['percentuais', 'iea', 'rap'].forEach(k => { if(d[k]) d[k] = { ...d[k], unidades: pnpUnificarUnidades(d[k].unidades) }; });
+  if(d.dados && d.dados.cursos) d.dados = { ...d.dados, cursos: pnpCursosAtuais(d.dados.cursos) };
+  return d;
+}
+const pnpRappAtual = r => r ? { ...r, unidades: pnpUnificarUnidades(r.unidades) } : r;
+
+/* ---------- RAPP colada do painel da PNP (v6.33) ----------
+ * Texto copiado da tabela "Matrículas por Professor" do painel, um bloco por ano:
+ *   dados 2025:
+ *   Instituição  Estrutura com Matrícula  RAP  Matrículas Equivalentes - RAP  Professor Equivalente   (colunas por tabulação)
+ *   IFPB  Campus Areia  34,69  433,57  12,50
+ * "(Vide)" = sem valor. Só as linhas do IFPB. A Reitoria fica de fora (não tem matrículas).
+ * → { anos: {ano: {campus: {mat, prof}}}, renomeadas: {antigo: atual}, ignoradas: [], divergencias: [], semAno } */
+const pnpNumColado = t => { const s = String(t || '').replace(/[\s ]/g, ''); return !s || /vide|^-+$|^—$/i.test(s) ? null : pnpNum(s); };
+function pnpLerRappColada(texto){
+  const anos = {}, renomeadas = {}, ignoradas = new Set(), divergencias = [];
+  let ano = null, semAno = 0;
+  String(texto || '').split(/\r?\n/).forEach(bruta => {
+    const l = bruta.replace(/ /g, ' ');
+    const mAno = l.match(/^\s*(?:dados|ano(?:\s+base)?)?\s*(?:de\s+)?(20\d{2})\s*:?\s*$/i);
+    if(mAno){ ano = mAno[1]; return; }
+    let cols = l.split('\t').map(x => x.trim());
+    if(cols.length < 5) cols = l.trim().split(/\s{2,}/);   // colado sem tabulação (colunas separadas por espaços)
+    if(cols.length < 5) return;
+    const [inst, unid, rapT, matT, profT] = cols.slice(cols.length - 5);
+    if(inst !== PNP_INSTITUICAO) return;   // cabeçalho e outras instituições
+    if(!ano){ semAno++; return; }
+    if(/^reitoria/i.test(unid)){ ignoradas.add(unid); return; }
+    const c = pnpUnidade(unid), atual = pnpNomeCampus(c), antigo = pnpNomeCampus(unid);
+    if(atual !== antigo) renomeadas[antigo] = atual;
+    const x = { mat: pnpNumColado(matT), prof: pnpNumColado(profT) }, rap = pnpNumColado(rapT);
+    if(rap != null && x.mat > 0 && x.prof > 0 && Math.abs(x.mat / x.prof - rap) > 0.011)
+      divergencias.push(`${ano} · ${antigo}: RAP ${pnpNum(String(rap))} no painel; ${(x.mat / x.prof).toFixed(2).replace('.', ',')} pela conta`);
+    const doAno = anos[ano] || (anos[ano] = {});
+    doAno[c] = doAno[c] ? pnpSomarUnidade(doAno[c], x) : x;
+  });
+  return { anos, renomeadas, ignoradas: [...ignoradas], divergencias, semAno };
+}
 
 /* ---------- indicadores de um ano ---------- */
 const pnpRazao = (a, b) => b > 0 ? a / b : null;
@@ -152,7 +229,7 @@ function pnpLinhasDoAno(doc, rapp){
   const soma = (u, campos) => campos.reduce((s, c) => { s[c] = Object.values(u || {}).reduce((t, x) => t + (Number(x[c]) || 0), 0); return s; }, {});
   const pI = soma(p.unidades, ['tec', 'form', 'eja', 'geral']), eI = soma(e.unidades, ['conc', 'evad']);
   let rapIfpb, rapIfpbOrigem;
-  if(registrada){ const s = soma(rapp.unidades, ['mat', 'prof']); rapIfpb = pnpRazao(s.mat, s.prof); rapIfpbOrigem = 'rapp'; }
+  if(registrada){ const c = pnpConferirRapp(rapp.unidades); rapIfpb = c.total.rapp; rapIfpbOrigem = 'rapp'; }
   else { const s = soma(r.unidades, ['mat', 'prof']); rapIfpb = pnpRazao(s.mat, s.prof); rapIfpbOrigem = 'extrator'; }
   const ifpb = { tipo: 'ifpb', nome: 'IFPB', rap: rapIfpb, rapOrigem: rapIfpbOrigem, iea: pnpIea(eI), ...pnpPerc(pI) };
   // Rede: percentuais só dos IFs; IEA de todas; RAPP registrada (ou a RAP geral do Extrator)
@@ -166,7 +243,7 @@ function pnpLinhasDoAno(doc, rapp){
     linhas: [rede, ifpb, ...linhas], ieaRede: rede.iea,
     temPercentuais: !!doc && !!doc.percentuais, temIea: !!doc && !!doc.iea, temRap: !!doc && !!doc.rap };
 }
-// "Campus Avançado João Pessoa Mangabeira" → "Avançado João Pessoa Mangabeira"; "Campus Areia" → "Areia"
+// "Campus Areia" → "Areia" (o nome já vem atualizado por pnpUnidade)
 function pnpNomeCampus(c){ return String(c || '').replace(/^Campus\s+/i, '').trim() || c; }
 
 /* ---------- faixas (Portaria MEC nº 243/2026) e cores ----------
@@ -193,7 +270,9 @@ function pnpFaixa(ind, v, ieaRede){
  * valores = { campus: { mat, prof } } (com decimais) → conferência: RAPP de cada campus e do IFPB */
 function pnpConferirRapp(valores){
   const linhas = Object.entries(valores || {}).map(([c, x]) => ({ campus: c, nome: pnpNomeCampus(c), mat: Number(x.mat) || 0, prof: Number(x.prof) || 0, rapp: pnpRappDe(x) }));
-  const mat = linhas.reduce((s, x) => s + x.mat, 0), prof = linhas.reduce((s, x) => s + x.prof, 0);
+  // IFPB: só os campi com matrículas e professores (o painel deixa sem RAP quem não tem os dois)
+  const completos = linhas.filter(x => x.mat > 0 && x.prof > 0);
+  const mat = completos.reduce((s, x) => s + x.mat, 0), prof = completos.reduce((s, x) => s + x.prof, 0);
   const faltam = linhas.filter(x => !(x.mat > 0) || !(x.prof > 0)).map(x => x.nome);
   return { linhas, total: { mat, prof, rapp: pnpRazao(mat, prof) }, faltam };
 }

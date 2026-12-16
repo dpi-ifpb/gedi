@@ -683,3 +683,9 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .form-cartao:has(.pnp-rapp-tab){border:0; border-radius:0; box-shadow:none; background:transparent;}
 .form-cartao:has(.pnp-rapp-tab) .form-corpo{padding-left:0; padding-right:0;}
 .form-cartao:has(.pnp-rapp-tab) .form-pe{padding-left:0; padding-right:0; background:transparent;}
+
+/* v6.33 · RAPP colada do painel */
+.pnp-colar{padding:18px 20px;}
+.pnp-colar textarea{width:100%; box-sizing:border-box; font:400 13px/1.5 'JetBrains Mono', ui-monospace, monospace; padding:10px 12px; border:1px solid var(--border); border-radius:10px; resize:vertical;}
+.pnp-avisos{margin:0; padding-left:18px;} .pnp-avisos li{margin:2px 0;}
+.pnp-colada-tab td:first-child{white-space:nowrap;}
