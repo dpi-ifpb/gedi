@@ -254,7 +254,7 @@ switchPage('sobre');
 // chamadas por showApp() em auth.js. Antes disso, essas variáveis estão vazias.
 function iniciarPainelComDados(){
   // cada tela isolada: se uma base estática faltar, as outras continuam funcionando
-  [renderIndicadoresTable, renderHistoricoIndicadores, buildParesScreen, buildSimuladorScreen,
+  [renderHistoricoIndicadores, buildParesScreen, buildSimuladorScreen,
    buildSimuladorFScreen, renderEstruturaOrganizacional, renderFuncoesGratificadas].forEach(fn => {
     try{ fn(); } catch(e){ console.warn(`Tela não montada (${fn.name}): base de dados ausente ou incompleta.`, e); }
   });

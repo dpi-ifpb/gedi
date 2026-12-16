@@ -131,8 +131,7 @@ const MODULOS = [
     { pagina: 'funcoes', nome: 'Funções Gratificadas', icone: 'funcoes', perfis: P_RH },
   ] },
   { id: 'indicadores', titulo: 'Indicadores', telas: [
-    { pagina: 'indicadores', nome: 'Base', icone: 'base', perfis: P_INDICADORES },
-    { pagina: 'basePnp', nome: 'Base PNP', icone: 'base', perfis: P_INDICADORES },   // v6.32
+    { pagina: 'basePnp', nome: 'PNP', icone: 'base', perfis: P_INDICADORES },   // v6.32 (v6.33: a antiga tela Base saiu)
     { pagina: 'historico', nome: 'Série Histórica', icone: 'serie', perfis: P_INDICADORES },
   ] },
   { id: 'analises', titulo: 'Análises Estratégicas', telas: [

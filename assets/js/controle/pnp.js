@@ -1,7 +1,7 @@
 /* =====================================================================
  * Plataforma Nilo Peçanha (v6.32) — controle (estado e eventos)
  * ===================================================================== */
-const PNP = { indice: null, rapps: null, previa: null, lendo: false, ano: null, anoCache: {} };
+const PNP = { indice: null, rapps: null, previa: null, lendo: false, ano: null, anoCache: {}, colada: null };
 const pnpPodeEditar = () => podeVerPagina('pnp');   // a tela só abre para quem importa e registra (P_PNP)
 // "2.858,76" | "2858.76" | "2858,76" → 2858.76
 function pnpLerDecimal(s){
@@ -26,7 +26,8 @@ async function renderPnp(){
     // registros de RAPP de cada ano importado (poucos documentos; guardados pela versão do índice)
     if(!PNP.rapps) PNP.rapps = indice ? await Repo.pnp.rapps(indice.versao) : {};
   } catch(e){ el.innerHTML = estadoErro(e); return; }
-  el.innerHTML = htmlPnpIntegracao({ indice: PNP.indice, rapps: PNP.rapps || {}, previa: PNP.previa, lendo: PNP.lendo, podeEditar: pnpPodeEditar() });
+  el.innerHTML = htmlPnpIntegracao({ indice: PNP.indice, rapps: PNP.rapps || {}, previa: PNP.previa, lendo: PNP.lendo, podeEditar: pnpPodeEditar(),
+    colada: PNP.colada });
 }
 // lê os CSVs no navegador e mostra o que foi reconhecido (nada é gravado ainda)
 async function pnpLerArquivos(lista){
@@ -59,11 +60,44 @@ async function pnpImportar(){
   } catch(e){ mostrarToast(traduzirErro(e), true); }
   renderPnp();
 }
-// dados de um ano (agregados + RAPP), uma vez por versão do índice
+// dados de um ano (agregados + RAPP), uma vez por versão do índice; unidades pelo nome de hoje
 async function pnpDadosDoAno(ano, versao){
   const k = `${ano}:${versao}`;
-  if(!PNP.anoCache[k]) PNP.anoCache[k] = await Repo.pnp.ano(ano, versao);
+  if(!PNP.anoCache[k]){ const { doc, rapp } = await Repo.pnp.ano(ano, versao); PNP.anoCache[k] = { doc: pnpDocAtual(doc), rapp: pnpRappAtual(rapp) }; }
   return PNP.anoCache[k];
+}
+
+/* ---------- RAPP do painel em CSV (v6.33): vários anos de uma vez ---------- */
+function pnpCancelarColada(){ PNP.colada = null; renderPnp(); }
+// lê o CSV no navegador e mostra a conferência (nada é gravado ainda)
+async function pnpLerRappArquivo(lista){
+  const f = (lista || [])[0];
+  if(!f) return;
+  const r = pnpLerRappCsv(await f.text());
+  if(r.faltamColunas.length){ mostrarToast(`O arquivo não tem as colunas: ${r.faltamColunas.join(', ')}.`, true); return; }
+  const importados = new Set(((PNP.indice && PNP.indice.anos) || []).map(String));
+  const anos = [...new Set([...Object.keys(r.anos), ...Object.keys(r.rede)])].sort();
+  if(!anos.length){ mostrarToast('Nenhuma linha do IFPB ou da RFEPCT no arquivo.', true); return; }
+  PNP.colada = { ...r, arquivo: f.name, todos: anos, usar: anos.filter(a => importados.has(a)), semDados: anos.filter(a => !importados.has(a)),
+    substituir: anos.filter(a => importados.has(a) && (PNP.rapps || {})[a]) };
+  renderPnp();
+}
+async function pnpGravarColada(){
+  const c = PNP.colada;
+  if(!c || !c.usar.length) return;
+  const btn = document.getElementById('pnpGravarColada'); if(btn){ btn.disabled = true; btn.textContent = 'Gravando…'; }
+  try {
+    for(const ano of c.usar){
+      const anterior = (PNP.rapps || {})[ano] || null;
+      // a Rede vem do arquivo; sem ela, fica a que já estava registrada (ou vazia, para registrar depois no formulário)
+      const rede = c.rede[ano] != null ? c.rede[ano] : anterior && anterior.rede != null ? anterior.rede : null;
+      await Repo.pnp.salvarRapp(ano, { unidades: c.anos[ano] || (anterior && anterior.unidades) || {}, rede }, anterior);
+    }
+    mostrarToast(`RAPP de ${c.usar.length} ano(s) registrada (${c.usar.join(', ')}).`);
+    PNP.colada = null; PNP.rapps = null; PNP.anoCache = {};
+    await pnpCarregarIndice(true);
+  } catch(e){ mostrarToast(traduzirErro(e), true); }
+  renderPnp();
 }
 // formulário da RAPP de um ano
 async function pnpAbrirRapp(ano){
@@ -83,16 +117,18 @@ async function pnpAbrirRapp(ano){
     </div></div>`,
     corpo: htmlPnpRappForm({ campi, valores: (rapp && rapp.unidades) || {}, rede: rapp ? rapp.rede : null, rapGeral }),
     aoSalvar: async () => {
+      // campo vazio = o painel não traz o valor ("Vide"); a RAPP do campus fica sem cálculo
       const unidades = {}, ruins = [];
       document.querySelectorAll('#pnpRappTab tbody tr').forEach(tr => {
         const c = tr.dataset.campus;
         const mat = pnpLerDecimal(tr.querySelector('[data-k=mat]').value), prof = pnpLerDecimal(tr.querySelector('[data-k=prof]').value);
-        if(!(mat > 0) || !(prof > 0)) ruins.push(pnpNomeCampus(c));
-        else unidades[c] = { mat, prof };
+        if(Number.isNaN(mat) || Number.isNaN(prof) || mat < 0 || prof < 0) ruins.push(pnpNomeCampus(c));
+        else if(mat != null || prof != null) unidades[c] = { mat, prof };
       });
       const rede = pnpLerDecimal(document.getElementById('pnpRede').value);
-      if(ruins.length) throw new Error(`Preencha as matrículas e o professor equivalente (maiores que zero) de: ${ruins.join(', ')}.`);
-      if(!(rede > 0)) throw new Error('Preencha a RAPP da Rede (RFEPCT).');
+      if(ruins.length) throw new Error(`Valor inválido em: ${ruins.join(', ')}. Use números (ex.: 2.858,76) ou deixe vazio.`);
+      if(!Object.values(unidades).some(x => x.mat > 0 && x.prof > 0)) throw new Error('Preencha as matrículas e o professor equivalente de ao menos um campus.');
+      if(Number.isNaN(rede) || (rede != null && !(rede > 0))) throw new Error('A RAPP da Rede deve ser um número maior que zero (ou fique vazia).');
       await Repo.pnp.salvarRapp(ano, { unidades, rede }, rapp);
       mostrarToast(`RAPP de ${ano} ${rapp ? 'atualizada' : 'registrada'}.`);
       PNP.rapps = null; PNP.anoCache = {}; await pnpCarregarIndice(true);
@@ -116,7 +152,7 @@ function pnpConferirForm(){
   set('pnpTotRapp', c.total.rapp != null ? pnpDec(c.total.rapp) : '');
 }
 
-/* ---------- Indicadores › Base PNP ---------- */
+/* ---------- Indicadores › PNP ---------- */
 async function renderBasePnp(){
   const el = document.getElementById('contentBasePnp');
   if(!el || !podeVerPagina('basePnp')) return;
