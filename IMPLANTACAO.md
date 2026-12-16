@@ -1,3 +1,25 @@
+# Atualização v6.33.1 · Cores da tela PNP pela posição da faixa (16/12/2026)
+
+## O que muda
+- **Indicadores → PNP:** a cor de cada célula mostra a posição da faixa no indicador:
+  - verde é a melhor faixa, a que traz mais recurso ao Instituto;
+  - vermelho é a pior;
+  - entre elas, laranja, amarelo e azul, com o azul logo abaixo da melhor.
+  - 3 faixas (Técnico): vermelho · azul · verde.
+  - 4 faixas (RAPP, Formação, EJA): vermelho · amarelo · azul · verde.
+  - 5 faixas (IEA): vermelho · laranja · amarelo · azul · verde.
+- **Faixas que mudam de cor:**
+  - RAPP 18–20: de azul para amarelo;
+  - RAPP 20–22: de verde para azul;
+  - Formação 10–15%: de vermelho para amarelo.
+- **Dica da célula:** mostra também a posição (ex.: "2ª de 4").
+
+## 1 · GitHub
+Faça o merge do pull request. Não há mudança nas regras do Firestore nem no Apps Script.
+
+---
+
+
 # Atualização v6.33.0 · RAPP de vários anos por CSV, tela PNP e IEA da Rede como na Matriz (16/12/2026)
 
 ## O que muda
