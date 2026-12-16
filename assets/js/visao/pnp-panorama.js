@@ -51,7 +51,7 @@ function htmlPnpResumo({ p, f }){
       <div class="bt-grafico" style="height:240px"><canvas id="cv-ppOferta"></canvas></div></section>`,
   ];
   const procura = p.campi.filter(u => u.vagas > 0).sort((x, y) => (y.porVaga || 0) - (x.porVaga || 0)), maxP = Math.max(...procura.map(u => u.porVaga || 0), 1);
-  bl.push(`<section class="bt bt-c6 pnp-cor-lavanda pnp-cor-procura"><div class="bt-cab"><h3>Inscritos por vaga, por unidade</h3><span class="bt-mini">${escapeHtml(p.ano)}</span></div>
+  bl.push(`<section class="bt bt-c6 pnp-cor-procura"><div class="bt-cab"><h3>Inscritos por vaga, por unidade</h3><span class="bt-mini">${escapeHtml(p.ano)}</span></div>
       <div class="bt-bens pnp-lista">${procura.map(u => `<div class="bt-ben${f.campus && f.campus !== u.campus ? ' sem' : ''}" title="${escapeAttr(`${igNum(u.inscr)} inscritos · ${igNum(u.vagas)} vagas`)}"><div class="bt-ben-r"><span>${escapeHtml(u.nome)}</span><b>${pnpRazaoTxt(u.porVaga)}</b></div><div class="bt-ben-trilho"><i style="width:${Math.max(2, (u.porVaga || 0) / maxP * 100).toFixed(1)}%"></i></div></div>`).join('')}</div></section>`);
   bl.push(htmlPnpBarrasPerfil(p, f, 'raca', 'Cor/raça', 'bt-c6 pnp-cor-raca'));
   bl.push(htmlPnpBarrasPerfil(p, f, 'renda', 'Renda familiar per capita', 'bt-c6 pnp-cor-renda', 'em salários mínimos'));
