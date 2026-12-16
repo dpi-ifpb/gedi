@@ -167,3 +167,23 @@ async function renderBasePnp(){
   } catch(e){ el.innerHTML = estadoErro(e); }
 }
 function pnpEscolherAno(a){ PNP.ano = a; renderBasePnp(); }
+
+/* ---------- Indicadores › Panorama PNP (v6.34) ---------- */
+PNP.pan = { ano: null, campus: '', tipo: '', modalidade: '' };
+async function renderPanoramaPnp(){
+  const el = document.getElementById('contentPanoramaPnp');
+  if(!el || !podeVerPagina('panoramaPnp')) return;
+  el.innerHTML = estadoCarregando('Lendo os dados da PNP…');
+  try {
+    const indice = await pnpCarregarIndice(true);   // 1 leitura; os anos ficam guardados pela versão do índice
+    const anos = ((indice && indice.anos) || []).slice().sort();
+    const docs = {};
+    for(const a of anos){ docs[a] = (await pnpDadosDoAno(a, indice.versao)).doc; }
+    if(paginaAtual !== 'panoramaPnp') return;
+    const vm = { p: pnpPanorama(docs, PNP.pan), f: PNP.pan };
+    PNP.pan.ano = vm.p.ano;
+    el.innerHTML = htmlPanoramaPnp(vm);
+    desenharPanoramaPnp(vm);
+  } catch(e){ el.innerHTML = estadoErro(traduzirErro(e)); }
+}
+function ppFiltro(k, v){ PNP.pan[k] = v; renderPanoramaPnp(); }

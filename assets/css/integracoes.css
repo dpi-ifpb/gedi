@@ -690,3 +690,18 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .pnp-colada-tab td:first-child{white-space:nowrap;}
 .pnp-colada-tab th, .pnp-colada-tab td{padding-left:12px !important; padding-right:12px !important;}
 .pnp-colada-tab td:first-child, .pnp-colada-tab th:first-child{padding-left:22px !important;}
+
+/* v6.34 · Panorama PNP */
+.pnp-panorama{margin-top:18px;}
+.pnp-var.sobe{background:#E3F1E4; color:#2E7D32;} .pnp-var.desce{background:#FBE3E1; color:#B3261E;}
+.bt-cor-azul .pnp-var.sobe, .bt-cor-azul .pnp-var.desce{background:rgba(255,255,255,.22); color:#FFFFFF;}
+.pnp-lista{grid-template-columns:minmax(0, 1fr) !important; gap:9px; max-height:330px; overflow:auto; padding-right:4px;}
+.pnp-spark{width:120px; height:28px; display:block; margin:0 auto;}
+.pnp-curvas .tabela-rolagem{overflow-x:auto;}
+.pnp-curvas td.pnp-ano{font-weight:700; color:var(--tab-cab);}
+.pnp-curvas tr.pnp-sel td{background:var(--tab-selecao) !important;}
+.pnp-curvas table{font-size:14.5px;}
+.pnp-panorama .bt-escuro .bt-num{color:#FFFFFF;} .pnp-panorama .bt-escuro .bt-sub{color:rgba(255,255,255,.8);}
+.pnp-curvas th, .pnp-curvas td{padding-left:10px !important; padding-right:10px !important;}
+.pnp-curvas td:first-child, .pnp-curvas th:first-child{padding-left:20px !important; white-space:nowrap;}
+.pnp-curvas .pnp-spark{width:96px;}
