@@ -787,6 +787,67 @@ const Repo = (() => {
     if(versao !== null) CacheLocal.gravar(k, { versao, lotes });
     return lotes;
   }
+  /* v6.32 · Plataforma Nilo Peçanha. pnp/indice (versão, anos, arquivos importados) · pnp_anos/{ano} (agregados) ·
+   * pnp_rapp/{ano} (registro manual). Abrir a tela: o índice (1 leitura) e, se a versão mudou, o ano e a RAPP dele. */
+  const pnp = {
+    async indice(){
+      const d = await db().collection('pnp').doc('indice').get();
+      if(!d.exists) return null;
+      const x = d.data(), arquivos = {};
+      Object.entries(x.arquivos || {}).forEach(([k, a]) => { arquivos[k] = { ...a, em: paraData(a.em) }; });
+      return { ...x, arquivos, atualizadoEm: paraData(x.atualizadoEm) };
+    },
+    // ano + RAPP, guardados no navegador pela versão do índice
+    async ano(ano, versao){
+      const k = `pnp:ano:${ano}`;
+      if(versao != null){ const g = await CacheLocal.ler(k); if(g && g.versao === versao) return g; }
+      const [d, r] = await Promise.all([db().collection('pnp_anos').doc(String(ano)).get(), db().collection('pnp_rapp').doc(String(ano)).get()]);
+      const rapp = r.exists ? { ...r.data(), criadoEm: paraData(r.data().criadoEm), editadoEm: paraData(r.data().editadoEm) } : null;
+      const out = { versao, doc: d.exists ? d.data() : null, rapp };
+      if(versao != null) CacheLocal.gravar(k, out);
+      return out;
+    },
+    // todos os registros de RAPP (um por ano; poucos e pequenos), guardados pela versão do índice
+    async rapps(versao){
+      const k = 'pnp:rapps';
+      if(versao != null){ const g = await CacheLocal.ler(k); if(g && g.versao === versao) return g.rapps; }
+      const s = await db().collection('pnp_rapp').get();
+      const rapps = Object.fromEntries(s.docs.map(d => [d.id, { ...d.data(), criadoEm: paraData(d.data().criadoEm), editadoEm: paraData(d.data().editadoEm) }]));
+      if(versao != null) CacheLocal.gravar(k, { versao, rapps });
+      return rapps;
+    },
+    // grava os agregados lidos (porArquivo = [{ tipo, nome, arquivo, anos: {ano: secao}, linhas, linhasIfpb }]):
+    // cada tipo substitui inteiro o seu bloco em cada ano que o arquivo traz; os outros blocos ficam
+    async importar(porArquivo){
+      const b = db().batch();
+      const porAno = {};
+      porArquivo.forEach(a => Object.entries(a.anos).forEach(([ano, sec]) => { (porAno[ano] || (porAno[ano] = {}))[a.tipo] = sec; }));
+      Object.entries(porAno).forEach(([ano, secoes]) => {
+        b.set(db().collection('pnp_anos').doc(ano), { ano, ...secoes, atualizadoEm: agora(), atualizadoPor: emailAtual() },
+          { mergeFields: ['ano', ...Object.keys(secoes), 'atualizadoEm', 'atualizadoPor'] });
+      });
+      const arquivos = {};
+      porArquivo.forEach(a => { arquivos[a.tipo] = { nome: a.nome, arquivo: a.arquivo, anos: Object.keys(a.anos).sort(), linhas: a.linhas, linhasIfpb: a.linhasIfpb, em: agora(), por: emailAtual() }; });
+      b.set(db().collection('pnp').doc('indice'), { versao: firebase.firestore.FieldValue.increment(1),
+        anos: firebase.firestore.FieldValue.arrayUnion(...Object.keys(porAno)), arquivos, atualizadoEm: agora(), atualizadoPor: emailAtual() }, { merge: true });
+      b.set(db().collection('historico').doc(), { entidade: 'pnp_anos', docId: Object.keys(porAno).sort().join(','), versao: 1, acao: 'importar',
+        por: emailAtual(), em: agora(), alteracoes: { arquivos: { de: null, para: porArquivo.map(a => `${a.nome} (${a.arquivo})`).join('; ') } } });
+      await b.commit();
+    },
+    // registro da RAPP de um ano: valores = { unidades: {campus: {mat, prof}}, rede }; anterior = o registro atual (ou null)
+    async salvarRapp(ano, valores, anterior){
+      const ref = db().collection('pnp_rapp').doc(String(ano));
+      const b = db().batch();
+      const dados = { ano: String(ano), unidades: valores.unidades, rede: valores.rede == null ? null : Number(valores.rede),
+        editadoPor: emailAtual(), editadoEm: agora() };
+      if(anterior) b.set(ref, { ...dados, criadoPor: anterior.criadoPor, criadoEm: firebase.firestore.Timestamp.fromDate(anterior.criadoEm) });
+      else b.set(ref, { ...dados, criadoPor: emailAtual(), criadoEm: agora() });
+      b.set(db().collection('pnp').doc('indice'), { versao: firebase.firestore.FieldValue.increment(1), atualizadoEm: agora(), atualizadoPor: emailAtual() }, { merge: true });
+      b.set(db().collection('historico').doc(), { entidade: 'pnp_rapp', docId: String(ano), versao: 1, acao: anterior ? 'editar' : 'cadastrar',
+        por: emailAtual(), em: agora(), alteracoes: { rapp: { de: anterior ? { unidades: anterior.unidades, rede: anterior.rede } : null, para: { unidades: valores.unidades, rede: dados.rede } } } });
+      await b.commit();
+    },
+  };
   // v6.31 · leituras do banco: os documentos de uso (contagens por dia e pessoa) desde um dia (só o administrador lê)
   const usoLeituras = {
     async desde(dia){
@@ -1092,7 +1153,7 @@ const Repo = (() => {
 
   return {
     automatica, obras, pagamentos, config, assistencia, emailAtual,
-    usoLeituras, usuarios, unidades, ugrs, pecas, origens, acoes, ptres, posicoes, financiadores, transferencias, despesas, historico,
+    pnp, usoLeituras, usuarios, unidades, ugrs, pecas, origens, acoes, ptres, posicoes, financiadores, transferencias, despesas, historico,
     aplicarDadosBasicos, ID_REGEX, ID_LEGADO_REGEX, montarIdBase, idCompleto, codificarBeneficiarias,
     decodificarBeneficiarias, precisaTransferencia, statusTransferencia, TIPOS_TRANSF, integracoes,
   };

@@ -664,3 +664,23 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 /* Leituras do banco (v6.31) */
 .leit-maior{font-family:inherit; font-size:18px; line-height:1.3; white-space:normal; overflow-wrap:anywhere;}
 .leit-filtros{align-items:flex-end;}
+
+/* Plataforma Nilo Peçanha (v6.32) */
+.pnp-acoes{display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:14px 0 8px;}
+.pnp-sit{display:inline-block; white-space:nowrap; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; background:#F1ECEF; color:#5E5160;}
+.pnp-sit.ok{background:#DDF1E4; color:#1E6E46;}
+.pnp-base td:first-child{min-width:260px;}
+
+.pnp-base tr.pnp-ifpb td{font-weight:700;}
+.pnp-base tr.pnp-ifpb td:first-child{font-size:15px;}
+.pnp-base .rfepct-cell{text-align:right;}
+.pnp-base .pnp-prov{text-decoration:line-through; text-decoration-thickness:1.5px;}   /* RAP geral do Extrator: falta registrar a RAPP */
+.pnp-rapp-tab{overflow-x:auto;}
+.pnp-rapp-tab input.pnp-num{width:130px; text-align:right; height:34px; padding:0 10px; border:1px solid var(--border); border-radius:8px; font:inherit;}
+.pnp-rapp-tab input.pnp-num:focus, .pnp-rede-campo input:focus{outline:none; border-color:var(--c2);}
+
+.pnp-rede-campo{margin-top:18px; max-width:320px;}
+/* formulário da RAPP: a tabela sem a caixa de borda arredondada em volta (v6.32) */
+.form-cartao:has(.pnp-rapp-tab){border:0; border-radius:0; box-shadow:none; background:transparent;}
+.form-cartao:has(.pnp-rapp-tab) .form-corpo{padding-left:0; padding-right:0;}
+.form-cartao:has(.pnp-rapp-tab) .form-pe{padding-left:0; padding-right:0; background:transparent;}

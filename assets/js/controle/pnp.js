@@ -1,0 +1,133 @@
+/* =====================================================================
+ * Plataforma Nilo Peçanha (v6.32) — controle (estado e eventos)
+ * ===================================================================== */
+const PNP = { indice: null, rapps: null, previa: null, lendo: false, ano: null, anoCache: {} };
+const pnpPodeEditar = () => podeVerPagina('pnp');   // a tela só abre para quem importa e registra (P_PNP)
+// "2.858,76" | "2858.76" | "2858,76" → 2858.76
+function pnpLerDecimal(s){
+  let t = String(s || '').trim();
+  if(!t) return null;
+  if(t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  const n = Number(t);
+  return Number.isFinite(n) ? n : NaN;
+}
+async function pnpCarregarIndice(forcar){
+  if(!PNP.indice || forcar) PNP.indice = await Repo.pnp.indice();
+  return PNP.indice;
+}
+
+/* ---------- Integrações › Plataforma Nilo Peçanha ---------- */
+async function renderPnp(){
+  const el = document.getElementById('contentPnp');
+  if(!el || !podeVerPagina('pnp')) return;
+  if(!PNP.indice) el.innerHTML = estadoCarregando('Lendo as importações da PNP…');
+  try {
+    const indice = await pnpCarregarIndice();
+    // registros de RAPP de cada ano importado (poucos documentos; guardados pela versão do índice)
+    if(!PNP.rapps) PNP.rapps = indice ? await Repo.pnp.rapps(indice.versao) : {};
+  } catch(e){ el.innerHTML = estadoErro(e); return; }
+  el.innerHTML = htmlPnpIntegracao({ indice: PNP.indice, rapps: PNP.rapps || {}, previa: PNP.previa, lendo: PNP.lendo, podeEditar: pnpPodeEditar() });
+}
+// lê os CSVs no navegador e mostra o que foi reconhecido (nada é gravado ainda)
+async function pnpLerArquivos(lista){
+  const arquivos = [...(lista || [])];
+  if(!arquivos.length) return;
+  PNP.lendo = true; PNP.previa = null; renderPnp();
+  try {
+    const lidos = [];
+    for(const f of arquivos){
+      const texto = await f.text();
+      const { cab, linhas } = pnpLerCsv(texto);
+      lidos.push({ arquivo: f.name, ...pnpAgregar(cab, linhas) });
+    }
+    const vistos = {}, repetidos = [];
+    lidos.forEach(a => { if(a.tipo){ if(vistos[a.tipo]) repetidos.push(a.nome); vistos[a.tipo] = a; } });
+    const kb = Object.values(vistos).reduce((s, a) => s + JSON.stringify(a.anos).length, 0) / 1024;
+    PNP.previa = { arquivos: lidos, usar: Object.values(vistos), repetidos, kb };
+  } catch(e){ mostrarToast('Não foi possível ler os arquivos: ' + (e.message || e), true); }
+  PNP.lendo = false; renderPnp();
+}
+function pnpCancelarPrevia(){ PNP.previa = null; renderPnp(); }
+async function pnpImportar(){
+  const pv = PNP.previa;
+  if(!pv || !pv.usar.length) return;
+  try {
+    await Repo.pnp.importar(pv.usar.map(a => ({ tipo: a.tipo, nome: a.nome, arquivo: a.arquivo, anos: a.anos, linhas: a.linhas, linhasIfpb: a.linhasIfpb })));
+    mostrarToast(`${pv.usar.length} arquivo(s) da PNP importado(s).`);
+    PNP.previa = null; PNP.rapps = null; PNP.anoCache = {};
+    await pnpCarregarIndice(true);
+  } catch(e){ mostrarToast(traduzirErro(e), true); }
+  renderPnp();
+}
+// dados de um ano (agregados + RAPP), uma vez por versão do índice
+async function pnpDadosDoAno(ano, versao){
+  const k = `${ano}:${versao}`;
+  if(!PNP.anoCache[k]) PNP.anoCache[k] = await Repo.pnp.ano(ano, versao);
+  return PNP.anoCache[k];
+}
+// formulário da RAPP de um ano
+async function pnpAbrirRapp(ano){
+  const indice = await pnpCarregarIndice();
+  const { doc, rapp } = await pnpDadosDoAno(ano, indice.versao);
+  const rap = (doc && doc.rap && doc.rap.unidades) || {};
+  const campi = [...new Set([...Object.keys(rap), ...Object.keys((doc && doc.percentuais && doc.percentuais.unidades) || {}),
+    ...Object.keys((doc && doc.iea && doc.iea.unidades) || {})])].sort((a, b) => pnpNomeCampus(a).localeCompare(pnpNomeCampus(b), 'pt-BR'));
+  const rapGeral = Object.fromEntries(campi.map(c => [c, rap[c] ? rap[c].rap : null]));
+  abrirFormModal({
+    titulo: `RAPP ${ano}`, trilha: `RAPP ${ano}`, largo: true, textoSalvar: rapp ? 'Salvar alterações' : 'Registrar',
+    antes: `<div class="caixa as-resumo"><div class="form-grid as-resumo-grade">
+      <div class="form-field"><label>Ano base</label><span class="as-val">${escapeHtml(ano)}</span></div>
+      <div class="form-field"><label>Campi</label><span class="as-val">${campi.length}</span></div>
+      <div class="form-field"><label>Cadastrado por</label><span class="as-val">${rapp ? `${escapeHtml(rapp.criadoPor)} <span class="muted">${pnpQuando(rapp.criadoEm)}</span>` : '—'}</span></div>
+      <div class="form-field"><label>Editado por</label><span class="as-val">${rapp ? `${escapeHtml(rapp.editadoPor)} <span class="muted">${pnpQuando(rapp.editadoEm)}</span>` : '—'}</span></div>
+    </div></div>`,
+    corpo: htmlPnpRappForm({ campi, valores: (rapp && rapp.unidades) || {}, rede: rapp ? rapp.rede : null, rapGeral }),
+    aoSalvar: async () => {
+      const unidades = {}, ruins = [];
+      document.querySelectorAll('#pnpRappTab tbody tr').forEach(tr => {
+        const c = tr.dataset.campus;
+        const mat = pnpLerDecimal(tr.querySelector('[data-k=mat]').value), prof = pnpLerDecimal(tr.querySelector('[data-k=prof]').value);
+        if(!(mat > 0) || !(prof > 0)) ruins.push(pnpNomeCampus(c));
+        else unidades[c] = { mat, prof };
+      });
+      const rede = pnpLerDecimal(document.getElementById('pnpRede').value);
+      if(ruins.length) throw new Error(`Preencha as matrículas e o professor equivalente (maiores que zero) de: ${ruins.join(', ')}.`);
+      if(!(rede > 0)) throw new Error('Preencha a RAPP da Rede (RFEPCT).');
+      await Repo.pnp.salvarRapp(ano, { unidades, rede }, rapp);
+      mostrarToast(`RAPP de ${ano} ${rapp ? 'atualizada' : 'registrada'}.`);
+      PNP.rapps = null; PNP.anoCache = {}; await pnpCarregarIndice(true);
+      fecharFormModal(); renderPnp();
+    },
+  });
+  pnpConferirForm();
+}
+// conferência ao vivo: RAPP de cada campus e do IFPB
+function pnpConferirForm(){
+  const valores = {};
+  document.querySelectorAll('#pnpRappTab tbody tr').forEach(tr => {
+    const mat = pnpLerDecimal(tr.querySelector('[data-k=mat]').value), prof = pnpLerDecimal(tr.querySelector('[data-k=prof]').value);
+    valores[tr.dataset.campus] = { mat, prof };
+    const r = mat > 0 && prof > 0 ? mat / prof : null;
+    tr.querySelector('[data-rapp]').textContent = r == null ? '' : pnpDec(r);
+  });
+  const c = pnpConferirRapp(valores);
+  const set = (id, t) => { const e = document.getElementById(id); if(e) e.textContent = t; };
+  set('pnpTotMat', c.total.mat ? pnpDec(c.total.mat) : ''); set('pnpTotProf', c.total.prof ? pnpDec(c.total.prof) : '');
+  set('pnpTotRapp', c.total.rapp != null ? pnpDec(c.total.rapp) : '');
+}
+
+/* ---------- Indicadores › Base PNP ---------- */
+async function renderBasePnp(){
+  const el = document.getElementById('contentBasePnp');
+  if(!el || !podeVerPagina('basePnp')) return;
+  el.innerHTML = estadoCarregando('Lendo os indicadores da PNP…');
+  try {
+    const indice = await pnpCarregarIndice(true);   // 1 leitura: a versão diz se o ano guardado ainda vale
+    const anos = ((indice && indice.anos) || []).slice().sort();
+    if(!anos.length){ el.innerHTML = htmlBasePnp({ anos: [] }); return; }
+    if(!PNP.ano || !anos.includes(PNP.ano)) PNP.ano = anos[anos.length - 1];
+    const { doc, rapp } = await pnpDadosDoAno(PNP.ano, indice.versao);
+    el.innerHTML = htmlBasePnp({ anos, ano: PNP.ano, r: pnpLinhasDoAno(doc, rapp) });
+  } catch(e){ el.innerHTML = estadoErro(e); }
+}
+function pnpEscolherAno(a){ PNP.ano = a; renderBasePnp(); }

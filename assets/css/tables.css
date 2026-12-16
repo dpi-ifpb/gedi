@@ -20,11 +20,11 @@
      (sem frestas claras entre as colunas) */
   table{width:100%; border-collapse:separate; border-spacing:0; font-size:15.5px;}
   table td, table th{border:0;}
-  thead tr{background:var(--c1);}
+  thead tr{background:var(--tab-cab);}
   thead th{
     text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.4px;
     color:#EDE6F5; font-weight:600; padding:12px 26px;
-    background:var(--c1); position:sticky; top:0; z-index:5;
+    background:var(--tab-cab); position:sticky; top:0; z-index:5;
   }
   thead th.num, tbody td.num, tfoot td.num{text-align:right;}
   thead th.th-center{text-align:center;}
@@ -32,12 +32,12 @@
   .extra-table thead th{height:40px; box-sizing:border-box; vertical-align:middle;}
   .extra-table .proposta-group{background:#5B3B99;}
   tbody td{padding:13px 26px; color:var(--ink);}
-  tbody tr:nth-child(even){background:#FAF6F2;}
+  tbody tr:nth-child(even){background:var(--tab-zebra);}
   tbody tr:hover{background:#F5ECE3;}
   td.num, th.num{font-variant-numeric:tabular-nums; white-space:nowrap;}
   .muted{color:var(--ink-soft);}
   tfoot td{
-    padding:13px 26px; font-weight:600; background:#EAD9C4; color:var(--c1);
+    padding:13px 26px; font-weight:800; background:var(--tab-total); color:var(--tab-total-txt); border-top:2px solid var(--tab-total-txt) !important;
   }
 
   /* Valor: símbolo à esquerda, número alinhado à direita */
@@ -73,7 +73,7 @@
   .pivot-wrap{overflow-x:auto; overflow-y:clip;}
   .pivot-table{border-collapse:separate; border-spacing:0; font-size:15.5px; white-space:nowrap;}
   .pivot-table th, .pivot-table td{border:none; padding:9px 14px;}
-  .pivot-th{text-align:center; font-size:11.5px; text-transform:uppercase; letter-spacing:.4px; font-weight:600; color:#EDE6F5; background:var(--c1); position:sticky; z-index:5; height:36px; box-sizing:border-box; vertical-align:middle;}
+  .pivot-th{text-align:center; font-size:11.5px; text-transform:uppercase; letter-spacing:.4px; font-weight:600; color:#EDE6F5; background:var(--tab-cab); position:sticky; z-index:5; height:36px; box-sizing:border-box; vertical-align:middle;}
   .pivot-th.group-origem{background:#5B3B99; font-size:12.5px;}
   .pivot-th.group-situacao{background:#41267E;}
   .pivot-table thead th.num{text-align:center;}
@@ -87,11 +87,11 @@
     z-index:2; width:150px; min-width:150px; max-width:150px;
   }
   .pivot-val{width:150px; min-width:150px; max-width:150px;}
-  thead .pivot-unit-col{z-index:7; background:var(--c1); text-align:left !important;}
-  thead .pivot-total-col{z-index:7; background:var(--c1);}
-  tfoot .pivot-unit-col{background:#EAD9C4; color:var(--c1); font-weight:600;}
-  tfoot .pivot-total-col{background:#EAD9C4; color:var(--c1); font-weight:600;}
-  .pivot-table tfoot td{background:#EAD9C4; color:var(--c1); font-weight:600;}
+  thead .pivot-unit-col{z-index:7; background:var(--tab-cab); text-align:left !important;}
+  thead .pivot-total-col{z-index:7; background:var(--tab-cab);}
+  tfoot .pivot-unit-col{background:var(--tab-total); color:var(--tab-total-txt); font-weight:800;}
+  tfoot .pivot-total-col{background:var(--tab-total); color:var(--tab-total-txt); font-weight:800;}
+  .pivot-table tfoot td{background:var(--tab-total); color:var(--tab-total-txt); font-weight:800;}
   .pivot-table tbody tr:nth-child(even) td{background:#FAF6F2;}
   .pivot-table tbody tr:hover td{background:#F5ECE3;}
 
@@ -114,3 +114,6 @@
   .rfepct-cell.rfepct-yellow{background:#FFF2CC; color:#BF9000; font-weight:600;}
 
 .pag-fora{display:none !important;}
+
+/* linha de destaque (v6.32): por exemplo, a Rede na Base PNP */
+tbody tr.linha-destaque td, tr.linha-destaque td{background:var(--tab-destaque) !important; color:#FFFFFF; font-weight:700;}

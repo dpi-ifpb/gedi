@@ -441,6 +441,16 @@ O popup da obra é mais largo em telas grandes e lista cada empenho com o empenh
 - **Faixa do topo.** Exercício, **Módulo** (só o nome do módulo, sem a tela) e Escopo; à direita, só as **iniciais** do usuário: o clique abre o cartão com nome, perfis e **Sair**.
 - **Textos clicáveis em tabelas** (`.link-tabela`): na cor dos títulos, em negrito e sublinhados; o link já visitado não muda. Botões de ação das tabelas mantêm o formato próprio.
 - **Chave/valor nos popups** (`.chave-valor`): rótulo na cor dos títulos, valor na cor do texto básico.
+- **Padrão das tabelas** (v6.32; variáveis `--tab-*` em base.css):
+  - **barra de ícones** (resumo, olho, filtro): lavanda `#E0E1ED`, resumo em `#243363` 14,5px, ícones em `#32267D`;
+  - **barra de filtros:** bege `#F6F2EF`, rótulos 11,5px em caixa alta, campos 14,5px;
+  - **cabeçalho:** roxo-noite `#240054`, texto 12px em caixa alta;
+  - **linha de destaque** (`tr.linha-destaque`, como a Rede na Base PNP): índigo `#3C3295`, texto branco em negrito;
+  - **zebrado:** bege `#FAF6F2`;
+  - **linha de total** (`tfoot`): lavanda `#E0E1ED`, texto `#240054` extra-negrito, com linha de 2px em cima;
+  - **links de detalhamento** (`.link-tabela`): azul-marinho `#243363` em negrito, sem sublinhado; ao passar o mouse, `#3484AD` e sublinhado;
+  - **borda do cartão:** `#D9DAE8`;
+  - **fontes:** células 15,5px; códigos e links 14,5px (mono).
 - **Caixa de dados** (`.caixa.as-resumo`, v6.30.1; detalhe do empenho e resumo da associação de benefícios): fundo bege, rótulos no estilo dos formulários (caixa alta, **12,5px**, na cor dos rótulos dos forms) e valores em **16,5px** na cor do texto básico; complementos (CNPJ, nome da natureza) em cinza. É o padrão do GEDI para mostrar os dados de um registro.
 - **Paleta dos gráficos** (`--gf1` a `--gf8`, em `base.css`): mescla de verdes acinzentados com amarelo, roxo e rosa, do mais escuro ao mais claro. Vale para treemaps, gráficos e barras de percentual; nas barras, verde = parte feita (`--gf-ok`) e amarelo = parte que falta (`--gf-falta`).
 - **Treemap** (`htmlTreemap` em `visao/comum.js`): blocos proporcionais aos valores, clicáveis para filtrar, com tabela oculta para leitores de tela.
