@@ -117,3 +117,6 @@
 
 /* linha de destaque (v6.32): por exemplo, a Rede na Base PNP */
 tbody tr.linha-destaque td, tr.linha-destaque td{background:var(--tab-destaque) !important; color:#FFFFFF; font-weight:700;}
+
+/* v6.32: índices e percentuais (RAP, IEA, % legais…) centralizados; valores (R$, quantidades) à direita */
+td.num-ind, th.num-ind{text-align:center !important;}

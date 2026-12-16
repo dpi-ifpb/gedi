@@ -31,8 +31,8 @@ function htmlPnpIntegracao(vm){
     return `<tr>
       <td><b>${ano}</b></td>
       <td>${r ? '<span class="pnp-sit ok">Registrada</span>' : '<span class="pnp-sit">Não registrada</span>'}</td>
-      <td class="num">${conf && conf.total.rapp != null ? pnpDec(conf.total.rapp) : ''}</td>
-      <td class="num">${r && r.rede != null ? pnpDec(r.rede) : ''}</td>
+      <td class="num num-ind">${conf && conf.total.rapp != null ? pnpDec(conf.total.rapp) : ''}</td>
+      <td class="num num-ind">${r && r.rede != null ? pnpDec(r.rede) : ''}</td>
       <td>${r ? `${escapeHtml(r.criadoPor || '')}<div class="fase-pct">${pnpQuando(r.criadoEm)}</div>` : ''}</td>
       <td>${r && (r.editadoPor !== r.criadoPor || +r.editadoEm !== +r.criadoEm) ? `${escapeHtml(r.editadoPor || '')}<div class="fase-pct">${pnpQuando(r.editadoEm)}</div>` : ''}</td>
       <td class="th-center">${podeEditar ? `<button type="button" class="linha-btn destaque" onclick="pnpAbrirRapp('${ano}')">${r ? 'Editar' : 'Registrar'}</button>` : ''}</td></tr>`;
@@ -80,15 +80,15 @@ function htmlPnpRappForm(vm){
   const { campi, valores, rede, rapGeral } = vm;
   const linha = c => { const x = valores[c] || {}; return `<tr data-campus="${escapeAttr(c)}">
       <td>${escapeHtml(pnpNomeCampus(c))}</td>
-      <td class="num muted">${rapGeral[c] != null ? pnpDec(rapGeral[c]) : ''}</td>
+      <td class="num num-ind muted">${rapGeral[c] != null ? pnpDec(rapGeral[c]) : ''}</td>
       <td class="num"><input type="text" inputmode="decimal" class="pnp-num" data-k="mat" value="${x.mat != null ? pnpDec(x.mat) : ''}" placeholder="0,00" oninput="pnpConferirForm()"></td>
       <td class="num"><input type="text" inputmode="decimal" class="pnp-num" data-k="prof" value="${x.prof != null ? pnpDec(x.prof) : ''}" placeholder="0,00" oninput="pnpConferirForm()"></td>
-      <td class="num"><b data-rapp></b></td></tr>`; };
+      <td class="num num-ind"><b data-rapp></b></td></tr>`; };
   return `
     <div class="pnp-rapp-tab"><table class="ig-docs sem-paginacao" id="pnpRappTab">
       <thead><tr><th>Campus</th><th class="num th-center">RAP geral (Extrator)</th><th class="num th-center">Matrículas equivalentes RAP</th><th class="num th-center">Professor equivalente</th><th class="num th-center">RAPP</th></tr></thead>
       <tbody>${campi.map(linha).join('')}</tbody>
-      <tfoot><tr><td><b>IFPB</b></td><td></td><td class="num"><b id="pnpTotMat"></b></td><td class="num"><b id="pnpTotProf"></b></td><td class="num"><b id="pnpTotRapp"></b></td></tr></tfoot>
+      <tfoot><tr><td><b>IFPB</b></td><td></td><td class="num"><b id="pnpTotMat"></b></td><td class="num"><b id="pnpTotProf"></b></td><td class="num num-ind"><b id="pnpTotRapp"></b></td></tr></tfoot>
     </table></div>
     <div class="form-grid pnp-rede-campo">
       <div class="form-field"><label for="pnpRede">RAPP da Rede (RFEPCT)</label><input type="text" inputmode="decimal" id="pnpRede" class="pnp-num" value="${rede != null ? pnpDec(rede) : ''}" placeholder="0,00"></div>
@@ -106,13 +106,13 @@ function htmlBasePnp(vm){
   const cel = (l, k) => {
     const v = l[k];
     const txt = k === 'rap' ? pnpDec(v) : pnpPct(v);
-    if(l.tipo === 'rede') return `<td class="num">${txt}</td>`;
+    if(l.tipo === 'rede') return `<td class="num num-ind">${txt}</td>`;
     const f = pnpFaixa(k, v, r.ieaRede);
     const vazio = v == null || (k !== 'rap' && k !== 'iea' && v === 0);
     const cor = f ? f.cor : 'red';
     const dica = f ? `Faixa ${f.faixa} · peso ${String(f.peso).replace('.', ',')} na Matriz · ${PNP_META[k]}` : 'Sem valor no ano';
     const prov = k === 'rap' && l.rapOrigem === 'extrator' ? ' pnp-prov' : '';
-    return `<td class="num rfepct-cell rfepct-${cor}${prov}" title="${escapeAttr(dica)}">${vazio ? '' : txt}</td>`;
+    return `<td class="num num-ind rfepct-cell rfepct-${cor}${prov}" title="${escapeAttr(dica)}">${vazio ? '' : txt}</td>`;
   };
   const linha = l => `<tr class="pnp-${l.tipo}${l.tipo === 'rede' ? ' linha-destaque' : ''}"><td>${escapeHtml(l.nome)}</td>${PNP_COLS.map(([k]) => cel(l, k)).join('')}</tr>`;
   const rapp = r.rapp.registrada

@@ -454,6 +454,7 @@ O popup da obra é mais largo em telas grandes e lista cada empenho com o empenh
   - **links de detalhamento** (`.link-tabela`): azul-marinho `#243363` em negrito, sem sublinhado; ao passar o mouse, `#3484AD` e sublinhado;
   - **borda do cartão:** `#D9DAE8`;
   - **fontes:** células 15,5px; códigos e links 14,5px (mono).
+  - **alinhamento:** índices e percentuais (RAP, IEA, percentuais legais) centralizados (`td.num-ind`); valores em reais e quantidades à direita (`.num`); texto à esquerda.
 - **Caixa de dados** (`.caixa.as-resumo`, v6.30.1; detalhe do empenho e resumo da associação de benefícios): fundo bege, rótulos no estilo dos formulários (caixa alta, **12,5px**, na cor dos rótulos dos forms) e valores em **16,5px** na cor do texto básico; complementos (CNPJ, nome da natureza) em cinza. É o padrão do GEDI para mostrar os dados de um registro.
 - **Paleta dos gráficos** (`--gf1` a `--gf8`, em `base.css`): mescla de verdes acinzentados com amarelo, roxo e rosa, do mais escuro ao mais claro. Vale para treemaps, gráficos e barras de percentual; nas barras, verde = parte feita (`--gf-ok`) e amarelo = parte que falta (`--gf-falta`).
 - **Treemap** (`htmlTreemap` em `visao/comum.js`): blocos proporcionais aos valores, clicáveis para filtrar, com tabela oculta para leitores de tela.
