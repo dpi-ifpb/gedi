@@ -1,9 +1,9 @@
 
   :root{
     --c1:#2A1458;
-    /* padrão das tabelas (v6.32): A · Lavanda, com a faixa de filtros e o zebrado bege */
+    /* padrão das tabelas (v6.32): A · Lavanda, com o zebrado bege */
     --tab-barra:#E0E1ED; --tab-barra-txt:#243363; --tab-icone:#32267D; --tab-borda:#D9DAE8;
-    --tab-filtros:#F6F2EF; --tab-cab:#240054; --tab-destaque:#3C3295; --tab-zebra:#FAF6F2;
+    --tab-filtros:#EDEEF5; --tab-cab:#240054; --tab-destaque:#3C3295; --tab-zebra:#FAF6F2;
     --tab-total:#E0E1ED; --tab-total-txt:#240054; --tab-link:#243363; --tab-link-hover:#3484AD; --tab-selecao:#EDEEF5;
     --c1-soft:#3A1E72;
     --c2:#8E1774;

@@ -65,7 +65,7 @@ body{font-size:15.5px; line-height:1.55;}
 .main{background:#FFFFFF; position:relative;}   /* v6.24: área principal branca; o bege (--bg) é o fundo das caixas de conteúdo */
 .faixa{
   position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:20px; flex-wrap:wrap;
-  padding:12px 32px; background:var(--tab-barra); border-bottom:1px solid var(--tab-borda);   /* v6.32: lavanda da proposta A */
+  padding:12px 32px; background:#FFFFFF; border-bottom:1px solid var(--border);
 }
 .faixa-menu{
   width:44px; height:44px; flex:none; display:grid; place-items:center; border-radius:10px;
