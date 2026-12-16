@@ -169,11 +169,11 @@ async function renderBasePnp(){
 function pnpEscolherAno(a){ PNP.ano = a; renderBasePnp(); }
 
 /* ---------- Indicadores › Panorama PNP (v6.34) ---------- */
-PNP.pan = { ano: null, campus: '', tipo: '', modalidade: '' };
+PNP.pan = { vista: 'resumo', ano: null, campus: '', tipos: null, modalidade: '', medida: 'matr' };
 async function renderPanoramaPnp(){
   const el = document.getElementById('contentPanoramaPnp');
   if(!el || !podeVerPagina('panoramaPnp')) return;
-  el.innerHTML = estadoCarregando('Lendo os dados da PNP…');
+  if(!el.querySelector('.pnp-panorama')) el.innerHTML = estadoCarregando('Lendo os dados da PNP…');
   try {
     const indice = await pnpCarregarIndice(true);   // 1 leitura; os anos ficam guardados pela versão do índice
     const anos = ((indice && indice.anos) || []).slice().sort();
@@ -181,9 +181,21 @@ async function renderPanoramaPnp(){
     for(const a of anos){ docs[a] = (await pnpDadosDoAno(a, indice.versao)).doc; }
     if(paginaAtual !== 'panoramaPnp') return;
     const vm = { p: pnpPanorama(docs, PNP.pan), f: PNP.pan };
-    PNP.pan.ano = vm.p.ano;
+    PNP.pan.ano = vm.p.ano; PNP.pan.tipos = vm.p.tipos;
     el.innerHTML = htmlPanoramaPnp(vm);
+    definirTrilha('panoramaPnp', "ppIr('resumo')", PNP.pan.vista === 'concluintes' ? [{ rotulo: 'Concluintes por unidade' }] : []);
     desenharPanoramaPnp(vm);
   } catch(e){ el.innerHTML = estadoErro(traduzirErro(e)); }
 }
 function ppFiltro(k, v){ PNP.pan[k] = v; renderPanoramaPnp(); }
+// tipos de curso: caixas de marcar (ao menos um fica marcado)
+function ppTipo(cx){
+  const marcados = [...document.querySelectorAll('.pnp-checks input:checked')].map(x => x.value);
+  if(!marcados.length){ cx.checked = true; mostrarToast('Deixe ao menos um tipo de curso marcado.'); return; }
+  PNP.pan.tipos = marcados; renderPanoramaPnp();
+}
+function ppIr(vista){
+  PNP.pan.vista = vista; renderPanoramaPnp();
+  const main = document.querySelector('.main'); if(main) main.scrollTop = 0;
+  window.scrollTo(0, 0);
+}
