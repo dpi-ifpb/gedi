@@ -752,3 +752,11 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .pnp-uni-barra i{display:block; height:100%;}
 .pnp-uni.sem{opacity:.45;}
 @media (max-width:900px){ .pnp-uni-grade{grid-template-columns:minmax(0, 1fr);} .pnp-perfil-l{grid-template-columns:96px minmax(0, 1fr) 50px;} }
+
+/* cada cartão de barras com a sua cor (v6.34): fundo suave + barra no tom forte da mesma família */
+.bt{--pnp-barra:var(--c2);}
+.pnp-perfil-trilho i.ifpb, .pnp-col-trilho i.ifpb, .pnp-leg i.ifpb{background:var(--pnp-barra);}
+.pnp-cor-procura{--pnp-barra:#3D63E0;} .pnp-cor-procura .bt-ben-trilho i{background:var(--pnp-barra);}
+.pnp-cor-raca{background:#E2F3F0; --pnp-barra:#16877C;} .pnp-cor-raca .pnp-perfil-trilho{background:#FFFFFF;} .pnp-cor-raca .pnp-perfil-l em{color:#0E5F57;}
+.pnp-cor-renda{background:#FCF1DA; --pnp-barra:#C77A12;} .pnp-cor-renda .pnp-perfil-trilho{background:#FFFFFF;} .pnp-cor-renda .pnp-perfil-l em{color:#8A5208;}
+.pnp-cor-idade{--pnp-barra:#3C3295;}
