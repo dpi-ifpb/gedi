@@ -1,7 +1,7 @@
 /* =====================================================================
  * Plataforma Nilo Peçanha (v6.32) — controle (estado e eventos)
  * ===================================================================== */
-const PNP = { indice: null, rapps: null, previa: null, lendo: false, ano: null, anoCache: {}, colada: null, colando: false };
+const PNP = { indice: null, rapps: null, previa: null, lendo: false, ano: null, anoCache: {}, colada: null };
 const pnpPodeEditar = () => podeVerPagina('pnp');   // a tela só abre para quem importa e registra (P_PNP)
 // "2.858,76" | "2858.76" | "2858,76" → 2858.76
 function pnpLerDecimal(s){
@@ -27,7 +27,7 @@ async function renderPnp(){
     if(!PNP.rapps) PNP.rapps = indice ? await Repo.pnp.rapps(indice.versao) : {};
   } catch(e){ el.innerHTML = estadoErro(e); return; }
   el.innerHTML = htmlPnpIntegracao({ indice: PNP.indice, rapps: PNP.rapps || {}, previa: PNP.previa, lendo: PNP.lendo, podeEditar: pnpPodeEditar(),
-    colada: PNP.colada, colando: PNP.colando });
+    colada: PNP.colada });
 }
 // lê os CSVs no navegador e mostra o que foi reconhecido (nada é gravado ainda)
 async function pnpLerArquivos(lista){
@@ -67,18 +67,18 @@ async function pnpDadosDoAno(ano, versao){
   return PNP.anoCache[k];
 }
 
-/* ---------- RAPP colada do painel (v6.33): vários anos de uma vez ---------- */
-function pnpAbrirColar(){ PNP.colando = true; PNP.colada = null; renderPnp(); setTimeout(() => { const t = document.getElementById('pnpRappTexto'); if(t) t.focus(); }, 0); }
-function pnpCancelarColada(){ PNP.colando = false; PNP.colada = null; renderPnp(); }
-// lê o texto colado e mostra a conferência (nada é gravado ainda)
-function pnpConferirColada(){
-  const t = document.getElementById('pnpRappTexto');
-  const texto = t ? t.value : '';
-  const r = pnpLerRappColada(texto);
+/* ---------- RAPP do painel em CSV (v6.33): vários anos de uma vez ---------- */
+function pnpCancelarColada(){ PNP.colada = null; renderPnp(); }
+// lê o CSV no navegador e mostra a conferência (nada é gravado ainda)
+async function pnpLerRappArquivo(lista){
+  const f = (lista || [])[0];
+  if(!f) return;
+  const r = pnpLerRappCsv(await f.text());
+  if(r.faltamColunas.length){ mostrarToast(`O arquivo não tem as colunas: ${r.faltamColunas.join(', ')}.`, true); return; }
   const importados = new Set(((PNP.indice && PNP.indice.anos) || []).map(String));
-  const anos = Object.keys(r.anos).sort();
-  if(!anos.length){ mostrarToast('Nenhuma linha do IFPB reconhecida. Cole o título do ano ("dados 2025:") antes de cada tabela.', true); return; }
-  PNP.colada = { ...r, texto, usar: anos.filter(a => importados.has(a)), semDados: anos.filter(a => !importados.has(a)),
+  const anos = [...new Set([...Object.keys(r.anos), ...Object.keys(r.rede)])].sort();
+  if(!anos.length){ mostrarToast('Nenhuma linha do IFPB ou da RFEPCT no arquivo.', true); return; }
+  PNP.colada = { ...r, arquivo: f.name, todos: anos, usar: anos.filter(a => importados.has(a)), semDados: anos.filter(a => !importados.has(a)),
     substituir: anos.filter(a => importados.has(a) && (PNP.rapps || {})[a]) };
   renderPnp();
 }
@@ -89,11 +89,12 @@ async function pnpGravarColada(){
   try {
     for(const ano of c.usar){
       const anterior = (PNP.rapps || {})[ano] || null;
-      // a Rede não vem no texto: fica a que já estava registrada (ou vazia, para registrar depois no formulário)
-      await Repo.pnp.salvarRapp(ano, { unidades: c.anos[ano], rede: anterior && anterior.rede != null ? anterior.rede : null }, anterior);
+      // a Rede vem do arquivo; sem ela, fica a que já estava registrada (ou vazia, para registrar depois no formulário)
+      const rede = c.rede[ano] != null ? c.rede[ano] : anterior && anterior.rede != null ? anterior.rede : null;
+      await Repo.pnp.salvarRapp(ano, { unidades: c.anos[ano] || (anterior && anterior.unidades) || {}, rede }, anterior);
     }
     mostrarToast(`RAPP de ${c.usar.length} ano(s) registrada (${c.usar.join(', ')}).`);
-    PNP.colada = null; PNP.colando = false; PNP.rapps = null; PNP.anoCache = {};
+    PNP.colada = null; PNP.rapps = null; PNP.anoCache = {};
     await pnpCarregarIndice(true);
   } catch(e){ mostrarToast(traduzirErro(e), true); }
   renderPnp();
@@ -151,7 +152,7 @@ function pnpConferirForm(){
   set('pnpTotRapp', c.total.rapp != null ? pnpDec(c.total.rapp) : '');
 }
 
-/* ---------- Indicadores › Base PNP ---------- */
+/* ---------- Indicadores › PNP ---------- */
 async function renderBasePnp(){
   const el = document.getElementById('contentBasePnp');
   if(!el || !podeVerPagina('basePnp')) return;

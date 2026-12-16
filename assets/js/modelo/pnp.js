@@ -17,6 +17,7 @@
  * ===================================================================== */
 const PNP_INSTITUICAO = 'IFPB';
 const PNP_ORG_IF = 'Instituto Federal';
+const PNP_ORG_ETV = 'Escola Técnica Vinculada';
 const PNP_EXTRATOR = 'https://moduloextratorpnp.mec.gov.br/';
 // arquivos usados: reconhecidos pelas colunas (consulta = número da consulta no Extrator)
 const PNP_TIPOS = {
@@ -164,37 +165,38 @@ function pnpDocAtual(doc){
 }
 const pnpRappAtual = r => r ? { ...r, unidades: pnpUnificarUnidades(r.unidades) } : r;
 
-/* ---------- RAPP colada do painel da PNP (v6.33) ----------
- * Texto copiado da tabela "Matrículas por Professor" do painel, um bloco por ano:
- *   dados 2025:
- *   Instituição  Estrutura com Matrícula  RAP  Matrículas Equivalentes - RAP  Professor Equivalente   (colunas por tabulação)
- *   IFPB  Campus Areia  34,69  433,57  12,50
- * "(Vide)" = sem valor. Só as linhas do IFPB. A Reitoria fica de fora (não tem matrículas).
- * → { anos: {ano: {campus: {mat, prof}}}, renomeadas: {antigo: atual}, ignoradas: [], divergencias: [], semAno } */
+/* ---------- RAPP do painel da PNP em CSV (v6.33) ----------
+ * Arquivo com os valores do painel "Matrículas por Professor" (Educação Presencial), separado por ";":
+ *   Ano;Instituição;Unidade;RAP;Matrículas Equivalentes - RAP;Professor Equivalente
+ *   2025;RFEPCT;Rede Federal (RFEPCT);20,83;;        ← RAPP da Rede do ano
+ *   2025;IFPB;Campus Areia;34,69;433,57;12,50
+ * Vazio = "(Vide)" no painel. Só IFPB e RFEPCT. A Reitoria fica de fora (não tem matrículas).
+ * → { anos: {ano: {campus: {mat, prof}}}, rede: {ano: rapp}, renomeadas: {antigo: atual}, ignoradas: [], divergencias: [], faltamColunas: [] } */
+const PNP_RAPP_COLUNAS = ['Ano', 'Instituição', 'Unidade', 'RAP', 'Matrículas Equivalentes - RAP', 'Professor Equivalente'];
 const pnpNumColado = t => { const s = String(t || '').replace(/[\s ]/g, ''); return !s || /vide|^-+$|^—$/i.test(s) ? null : pnpNum(s); };
-function pnpLerRappColada(texto){
-  const anos = {}, renomeadas = {}, ignoradas = new Set(), divergencias = [];
-  let ano = null, semAno = 0;
-  String(texto || '').split(/\r?\n/).forEach(bruta => {
-    const l = bruta.replace(/ /g, ' ');
-    const mAno = l.match(/^\s*(?:dados|ano(?:\s+base)?)?\s*(?:de\s+)?(20\d{2})\s*:?\s*$/i);
-    if(mAno){ ano = mAno[1]; return; }
-    let cols = l.split('\t').map(x => x.trim());
-    if(cols.length < 5) cols = l.trim().split(/\s{2,}/);   // colado sem tabulação (colunas separadas por espaços)
-    if(cols.length < 5) return;
-    const [inst, unid, rapT, matT, profT] = cols.slice(cols.length - 5);
-    if(inst !== PNP_INSTITUICAO) return;   // cabeçalho e outras instituições
-    if(!ano){ semAno++; return; }
+function pnpLerRappCsv(texto){
+  const { cab, linhas } = pnpLerCsv(texto);
+  const ix = {}; cab.forEach((c, i) => { ix[String(c).trim()] = i; });
+  const faltamColunas = PNP_RAPP_COLUNAS.filter(c => !(c in ix));
+  const anos = {}, rede = {}, renomeadas = {}, ignoradas = new Set(), divergencias = [];
+  if(faltamColunas.length) return { anos, rede, renomeadas, ignoradas: [], divergencias, faltamColunas };
+  const v = (l, c) => String(l[ix[c]] == null ? '' : l[ix[c]]).trim();
+  linhas.forEach(l => {
+    const ano = v(l, 'Ano'), inst = v(l, 'Instituição'), unid = v(l, 'Unidade');
+    if(!/^\d{4}$/.test(ano)) return;
+    const rap = pnpNumColado(v(l, 'RAP'));
+    if(inst === 'RFEPCT'){ if(rap != null) rede[ano] = rap; return; }
+    if(inst !== PNP_INSTITUICAO) return;
     if(/^reitoria/i.test(unid)){ ignoradas.add(unid); return; }
     const c = pnpUnidade(unid), atual = pnpNomeCampus(c), antigo = pnpNomeCampus(unid);
     if(atual !== antigo) renomeadas[antigo] = atual;
-    const x = { mat: pnpNumColado(matT), prof: pnpNumColado(profT) }, rap = pnpNumColado(rapT);
+    const x = { mat: pnpNumColado(v(l, 'Matrículas Equivalentes - RAP')), prof: pnpNumColado(v(l, 'Professor Equivalente')) };
     if(rap != null && x.mat > 0 && x.prof > 0 && Math.abs(x.mat / x.prof - rap) > 0.011)
-      divergencias.push(`${ano} · ${antigo}: RAP ${pnpNum(String(rap))} no painel; ${(x.mat / x.prof).toFixed(2).replace('.', ',')} pela conta`);
+      divergencias.push(`${ano} · ${antigo}: RAP ${String(rap).replace('.', ',')} no painel; ${(x.mat / x.prof).toFixed(2).replace('.', ',')} pela conta`);
     const doAno = anos[ano] || (anos[ano] = {});
     doAno[c] = doAno[c] ? pnpSomarUnidade(doAno[c], x) : x;
   });
-  return { anos, renomeadas, ignoradas: [...ignoradas], divergencias, semAno };
+  return { anos, rede, renomeadas, ignoradas: [...ignoradas], divergencias, faltamColunas };
 }
 
 /* ---------- indicadores de um ano ---------- */
@@ -232,9 +234,10 @@ function pnpLinhasDoAno(doc, rapp){
   if(registrada){ const c = pnpConferirRapp(rapp.unidades); rapIfpb = c.total.rapp; rapIfpbOrigem = 'rapp'; }
   else { const s = soma(r.unidades, ['mat', 'prof']); rapIfpb = pnpRazao(s.mat, s.prof); rapIfpbOrigem = 'extrator'; }
   const ifpb = { tipo: 'ifpb', nome: 'IFPB', rap: rapIfpb, rapOrigem: rapIfpbOrigem, iea: pnpIea(eI), ...pnpPerc(pI) };
-  // Rede: percentuais só dos IFs; IEA de todas; RAPP registrada (ou a RAP geral do Extrator)
+  // Rede: percentuais só dos IFs; IEA sem as Escolas Técnicas Vinculadas; RAPP registrada (ou a RAP geral do Extrator)
   const pR = pnpSomaInst(p.inst, i => i.org === PNP_ORG_IF, ['tec', 'form', 'eja', 'geral']);
-  const eR = pnpSomaInst(e.inst, () => true, ['conc', 'evad']);
+  // IEA da Rede como na Matriz (Portaria MEC nº 243/2026): sem as Escolas Técnicas Vinculadas
+  const eR = pnpSomaInst(e.inst, i => i.org !== PNP_ORG_ETV, ['conc', 'evad']);
   const rR = pnpSomaInst(r.inst, () => true, ['mat', 'prof']);
   const rapRede = registrada && rapp.rede > 0 ? rapp.rede : pnpRazao(rR.mat, rR.prof);
   const rede = { tipo: 'rede', nome: 'RFEPCT', rap: rapRede, rapOrigem: registrada && rapp.rede > 0 ? 'rapp' : 'extrator',
