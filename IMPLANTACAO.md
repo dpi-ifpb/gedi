@@ -1,3 +1,35 @@
+# Atualização v6.32.0 · Plataforma Nilo Peçanha, Base PNP e novo padrão das tabelas (16/12/2026)
+
+## O que muda
+- **Integrações → Plataforma Nilo Peçanha** (administrador e gestor de planejamento):
+  - importação manual dos arquivos do Extrator da PNP: Percentuais Legais, Eficiência Acadêmica, Relação Aluno/Professor e Dados Gerais;
+  - só os campi do IFPB e as somas por instituição são guardados;
+  - registro manual da **RAPP** (RAP presencial da Matriz) por campus e por ano, editável, com quem cadastrou e quem editou.
+- **Indicadores → Base PNP:** RAPP, IEA, Técnico, Formação de professores e EJA por campus, IFPB e Rede, com as faixas da Portaria nas cores. Sem RAPP registrada, mostra a RAP geral do Extrator, tachada.
+- **Padrão das tabelas** em todo o GEDI:
+  - barra de ícones e de filtros em lavanda, ícones sem borda;
+  - cabeçalho roxo-noite;
+  - linha de destaque índigo;
+  - zebrado bege;
+  - linha selecionada lavanda;
+  - total lavanda;
+  - links azul-marinho sem sublinhado.
+- **Títulos de nível 1** em preto.
+- **REQUISITOS.md:** fila de requisitos; o próximo é o valor dos contratos das obras.
+
+## 1 · Regras do Firestore (primeiro)
+Firebase → Firestore → **Regras**: cole o conteúdo de `firebase/firestore.rules` e clique em **Publicar**. Isso cria as permissões de `pnp`, `pnp_anos` e `pnp_rapp`.
+
+## 2 · GitHub
+Faça o merge do pull request. Não há mudança no Apps Script.
+
+## 3 · Conferir
+- Em **Integrações → Plataforma Nilo Peçanha**, envie os quatro arquivos do Extrator de uma vez, confira a prévia e clique em **Importar**.
+- Registre a RAPP do ano mais recente e abra **Indicadores → Base PNP**.
+
+---
+
+
 # Atualização v6.31.0 · Menos leituras do Firebase, tela "Leituras do banco" e margens do menu (15/12/2026)
 
 ## O que muda

@@ -568,6 +568,36 @@ service cloud.firestore {
 
     // ---------- configurações (Administração → Configurações) ----------
     // lidas por quem está cadastrado (o módulo da assistência usa as ações e os benefícios); só o administrador altera
+    // ---------- Plataforma Nilo Peçanha (v6.32) ----------
+    // Importação manual dos arquivos do Extrator (só agregados: campi do IFPB e somas por instituição) e registro manual
+    // da RAPP por ano. Quem lê os indicadores lê; administrador e gestor de planejamento importam e registram.
+    function editorPnp() { return temAlgum(['administrador', 'gestor_planejamento']); }
+    match /pnp/{id} {
+      allow read: if cadastrado();
+      allow create, update: if editorPnp() && id == 'indice' && request.resource.data.atualizadoPor == emailAtual();
+      allow delete: if false;
+    }
+    match /pnp_anos/{ano} {
+      allow read: if cadastrado();
+      allow create, update: if editorPnp() && ano.matches('^20[0-9]{2}$') && request.resource.data.ano == ano;
+      allow delete: if false;
+    }
+    // RAPP: guarda quem cadastrou (não muda depois) e quem editou por último; cada mudança vai para o histórico
+    match /pnp_rapp/{ano} {
+      allow read: if cadastrado();
+      allow create: if editorPnp() && ano.matches('^20[0-9]{2}$') && request.resource.data.ano == ano
+        && request.resource.data.keys().hasOnly(['ano', 'unidades', 'rede', 'criadoPor', 'criadoEm', 'editadoPor', 'editadoEm'])
+        && request.resource.data.unidades is map
+        && request.resource.data.criadoPor == emailAtual() && request.resource.data.criadoEm == request.time
+        && request.resource.data.editadoPor == emailAtual() && request.resource.data.editadoEm == request.time;
+      allow update: if editorPnp() && request.resource.data.ano == ano
+        && request.resource.data.keys().hasOnly(['ano', 'unidades', 'rede', 'criadoPor', 'criadoEm', 'editadoPor', 'editadoEm'])
+        && request.resource.data.unidades is map
+        && request.resource.data.criadoPor == resource.data.criadoPor && request.resource.data.criadoEm == resource.data.criadoEm
+        && request.resource.data.editadoPor == emailAtual() && request.resource.data.editadoEm == request.time;
+      allow delete: if false;
+    }
+
     // ---------- leituras do banco (v6.31) ----------
     // Cada navegador (e a conta do GEDI) soma as próprias leituras do dia em uso_leituras/{AAAA-MM-DD}_{e-mail}:
     // só contagens por coleção e por tela. Cada um grava só o seu; só o administrador lê (tela Leituras do banco).

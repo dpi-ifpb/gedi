@@ -67,6 +67,7 @@ const P_INDICADORES = ['administrador', 'gestor_planejamento', 'gestor_orcamento
 const P_GESTAO = ['administrador', 'gestor_planejamento', 'gestor_orcamento']; // gestores (histórico, IDs, contadores)
 const P_REGISTRO = ['administrador', 'gestor_planejamento', 'registrador_despesas']; // registram despesas
 const P_ADMIN = ['administrador'];
+const P_PNP = ['administrador', 'gestor_planejamento'];   // v6.32: importam os arquivos da PNP e registram a RAPP
 // Financeiro (Execuções e Pagamentos): quem lê o orçamento. Pagamentos mostra o CPF mascarado; exportar (com o CPF
 // completo, por código enviado por e-mail) só com a permissão "Exportação de pagamentos"
 const P_FIN = P_ORC;
@@ -123,6 +124,7 @@ const MODULOS = [
   { id: 'integracoes', titulo: 'Integrações', telas: [
     { pagina: 'obrasgov', nome: 'ObrasGov', icone: 'obrasgov', perfis: P_ORC },
     { pagina: 'integracoes', nome: 'Tesouro Gerencial', icone: 'integracoes', perfis: P_ORC },
+    { pagina: 'pnp', nome: 'Plataforma Nilo Peçanha', icone: 'integracoes', perfis: P_PNP },   // v6.32
   ] },
   { id: 'pessoal', titulo: 'Organização e Pessoal', telas: [
     { pagina: 'estrutura', nome: 'Estrutura Organizacional', icone: 'estrutura', perfis: P_RH },
@@ -130,6 +132,7 @@ const MODULOS = [
   ] },
   { id: 'indicadores', titulo: 'Indicadores', telas: [
     { pagina: 'indicadores', nome: 'Base', icone: 'base', perfis: P_INDICADORES },
+    { pagina: 'basePnp', nome: 'Base PNP', icone: 'base', perfis: P_INDICADORES },   // v6.32
     { pagina: 'historico', nome: 'Série Histórica', icone: 'serie', perfis: P_INDICADORES },
   ] },
   { id: 'analises', titulo: 'Análises Estratégicas', telas: [

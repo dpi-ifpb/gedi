@@ -441,6 +441,19 @@ O popup da obra é mais largo em telas grandes e lista cada empenho com o empenh
 - **Faixa do topo.** Exercício, **Módulo** (só o nome do módulo, sem a tela) e Escopo; à direita, só as **iniciais** do usuário: o clique abre o cartão com nome, perfis e **Sair**.
 - **Textos clicáveis em tabelas** (`.link-tabela`): na cor dos títulos, em negrito e sublinhados; o link já visitado não muda. Botões de ação das tabelas mantêm o formato próprio.
 - **Chave/valor nos popups** (`.chave-valor`): rótulo na cor dos títulos, valor na cor do texto básico.
+- **Títulos de nível 1** (v6.32; nome da tela e dos formulários): Oswald 44px em caixa alta, em **preto** `#000000`.
+- **Padrão das tabelas** (v6.32; variáveis `--tab-*` em base.css):
+  - **barra de ícones** (resumo, olho, filtro): lavanda `#E0E1ED`, resumo em `#243363` 14,5px, ícones em `#32267D`;
+  - **barra de filtros** (e o painel do olho): lavanda clara `#EDEEF5`, rótulos 11,5px em caixa alta, campos 14,5px;
+  - **cabeçalho:** roxo-noite `#240054`, texto 12px em caixa alta;
+  - **linha de destaque** (`tr.linha-destaque`, como a Rede na Base PNP): índigo `#3C3295`, texto branco em negrito;
+  - **zebrado:** bege `#FAF6F2`;
+  - **linha selecionada** (ao passar o mouse): lavanda `#EDEEF5`;
+  - **botões da barra de ícones:** sem borda; o ativo ganha só um fundo claro;
+  - **linha de total** (`tfoot`): lavanda `#E0E1ED`, texto `#240054` extra-negrito, com linha de 2px em cima;
+  - **links de detalhamento** (`.link-tabela`): azul-marinho `#243363` em negrito, sem sublinhado; ao passar o mouse, `#3484AD` e sublinhado;
+  - **borda do cartão:** `#D9DAE8`;
+  - **fontes:** células 15,5px; códigos e links 14,5px (mono).
 - **Caixa de dados** (`.caixa.as-resumo`, v6.30.1; detalhe do empenho e resumo da associação de benefícios): fundo bege, rótulos no estilo dos formulários (caixa alta, **12,5px**, na cor dos rótulos dos forms) e valores em **16,5px** na cor do texto básico; complementos (CNPJ, nome da natureza) em cinza. É o padrão do GEDI para mostrar os dados de um registro.
 - **Paleta dos gráficos** (`--gf1` a `--gf8`, em `base.css`): mescla de verdes acinzentados com amarelo, roxo e rosa, do mais escuro ao mais claro. Vale para treemaps, gráficos e barras de percentual; nas barras, verde = parte feita (`--gf-ok`) e amarelo = parte que falta (`--gf-falta`).
 - **Treemap** (`htmlTreemap` em `visao/comum.js`): blocos proporcionais aos valores, clicáveis para filtrar, com tabela oculta para leitores de tela.
@@ -511,10 +524,11 @@ assets/js/modulos/                 telas ainda não separadas em camadas (migra�
   indicadores/                     indicadores.js, indicadores-historico.js
   analises/                        análise dos pares e simuladores (ocultos no menu)
   administracao/                   administracao.js (cadastros, usuários), auditoria.js (#auditoria); Leituras do banco em modelo/visao/controle `leituras.js` (v6.31)
+  pnp                              modelo/visao/controle `pnp.js` (v6.32): Integrações → Plataforma Nilo Peçanha e Indicadores → Base PNP
   ajuda/                           perguntas.js (conteúdo das perguntas frequentes), ajuda.js (tela)
 ```
 
-**Coleções do Firestore**: `usuarios`, `unidades`, `origens`, `acoes`, `posicoes`, `financiadores`, `receitas` (só leitura desde a v6.20), `transferencias`, `despesas`, `ids`, `contadores`, `historico`, `dados_estaticos`, `tg_meta` (v6.31), `uso_leituras` (v6.31), `tg_lotes`, `pag_privado` (CPF completo das OBs; nenhum navegador lê), `assist_assoc` (v6.28: OB → benefício e mês de referência, em blocos; `assist_associacoes`, um documento por OB, é o formato antigo, só leitura até a conversão), `config` (Configurações), `exportacoes` (registro das exportações com CPF completo).
+**Coleções do Firestore**: `usuarios`, `unidades`, `origens`, `acoes`, `posicoes`, `financiadores`, `receitas` (só leitura desde a v6.20), `transferencias`, `despesas`, `ids`, `contadores`, `historico`, `dados_estaticos`, `tg_meta` (v6.31), `uso_leituras` (v6.31), `pnp` (v6.32: índice das importações da PNP), `pnp_anos` (v6.32: um documento por ano, só IFPB e somas por instituição), `pnp_rapp` (v6.32: RAPP registrada por ano, com quem cadastrou e editou), `tg_lotes`, `pag_privado` (CPF completo das OBs; nenhum navegador lê), `assist_assoc` (v6.28: OB → benefício e mês de referência, em blocos; `assist_associacoes`, um documento por OB, é o formato antigo, só leitura até a conversão), `config` (Configurações), `exportacoes` (registro das exportações com CPF completo).
 
 **Economia da cota do Firebase** (v6.28). O plano gratuito do Firestore limita leituras e gravações por dia (50 mil e 20 mil), contadas por documento. Por isso:
 - **Associações da assistência em blocos.** `assist_assoc/{ano}` é o índice, com a versão de cada bloco. `assist_assoc/{ano}/blocos/{UG+gestão}_{faixa}` guarda um mapa OB → `{ beneficio, mesRef, associadoPor, associadoEm }`. O bloco de uma OB é a UG e a gestão emitente mais a faixa de 500 do número sequencial (`blocoDaOB`). Assim, OBs pagas juntas caem no mesmo bloco: associar um grupo grava os poucos blocos tocados mais o índice, e cada gravação sobe a versão do bloco.
@@ -525,6 +539,7 @@ assets/js/modulos/                 telas ainda não separadas em camadas (migra�
 - **Linhas das importações guardadas** (v6.30): as partes de `tg_lotes` (imutáveis) ficam no navegador durante a sessão, menos as das ordens bancárias (têm nomes de pessoas).
 - **Lista das importações guardada** (v6.31): toda gravação em `tg_lotes` (navegador e Apps Script) sobe `tg_meta/lotes.versao` na mesma gravação. Ao abrir, o GEDI lê esse documento (1 leitura) e só relê a lista quando a versão mudou. Descartar as linhas antigas apaga as partes pelos nomes, sem lê-las antes.
 - **Resumo financeiro das obras** (v6.31): o Apps Script roda a cada 15 minutos e, antes, listava todas as importações a cada vez. Agora faz uma prévia de 3 leituras (o resumo, `tg_meta/lotes` e o estado das obras) e só refaz o cálculo quando algo mudou. Dentro de uma execução, a lista das importações é lida uma vez e relida só depois de gravar.
+- **Base PNP** (v6.32): a tela lê o índice `pnp/indice` (1 leitura) e guarda cada ano e as RAPPs no navegador pela versão do índice; reabrir custa 1 leitura. A importação grava um documento por ano.
 - **Leituras do banco** (v6.31, Administração → Leituras do banco, só o administrador): `nucleo/leituras.js` conta, em cada navegador, os documentos lidos por coleção e pela tela aberta, e envia a soma a cada 5 minutos para `uso_leituras/{AAAA-MM-DD}_{e-mail}` (só contagens; cada um grava só o seu). A importação automática registra as dela no mesmo formato (tela "Importação automática"). A tela soma hoje, ontem ou os últimos 7 dias por coleção, tela e pessoa.
 
 **Versão e cache**: cada publicação tem um número (`window.GEDI_VERSAO` no `index.html` e `versao.json`). Todos os arquivos são pedidos com `?v=<versão>`, e a página recarrega sozinha se o `versao.json` indicar uma versão mais nova. Para marcar uma versão nova: `python3 ferramentas/nova-versao.py 5.6`.
@@ -542,3 +557,16 @@ assets/js/modulos/                 telas ainda não separadas em camadas (migra�
 **Fontes de dados ainda em planilha**: Formação do Orçamento ("Bases e reforços orçamentários") e Nova Distribuição de Custeio.
 
 Desenvolvido para a DPI/REITORIA do IFPB. Sugestões: dpi@ifpb.edu.br.
+
+
+## Plataforma Nilo Peçanha (v6.32)
+- **Importação manual**, uma ou poucas vezes por ano, dos arquivos do Extrator (moduloextratorpnp.mec.gov.br):
+  - Percentuais Legais (consulta 6);
+  - Eficiência Acadêmica (11);
+  - Relação Aluno/Professor (12);
+  - Dados Gerais (3; cursos do IFPB, guardados para a futura tela "Oferta e procura").
+  O tipo é reconhecido pelas colunas; arquivos de outras consultas são recusados na prévia.
+- **Guardado:** só as linhas dos campi do IFPB e as somas por instituição. Vale a correlação de unidades dos arquivos.
+- **RAPP** (RAP presencial da Matriz, Portaria MEC 243/2026): o Extrator não a traz, nem é possível reconstituí-la dos Dados Gerais. Por isso é registrada manualmente, por campus (matrículas equivalentes RAP e professor equivalente) e pela Rede, em qualquer ano importado. É editável, com criadoPor/criadoEm, editadoPor/editadoEm e histórico.
+- **Rede:** o IEA é o de todas as instituições; os percentuais legais são só dos IFs.
+- **Faixas e cores** da Portaria (peso na dica da célula).

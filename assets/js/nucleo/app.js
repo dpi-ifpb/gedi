@@ -121,6 +121,8 @@ function switchPage(page){
   if(page === 'beneficios' && typeof renderBeneficios === 'function') renderBeneficios();
   if(page === 'configuracoes' && typeof renderConfiguracoes === 'function') renderConfiguracoes();
   if(page === 'leituras' && typeof renderLeituras === 'function') renderLeituras(true);
+  if(page === 'pnp' && typeof renderPnp === 'function') renderPnp();
+  if(page === 'basePnp' && typeof renderBasePnp === 'function') renderBasePnp();
   if(page === 'obras' && typeof renderObras === 'function') renderObras();
   if(page === 'obrasgov' && typeof renderObrasGov === 'function') renderObrasGov();
   if(page === 'sobre' && typeof renderInicio === 'function') renderInicio();
