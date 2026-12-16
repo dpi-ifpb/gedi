@@ -144,7 +144,7 @@ function htmlBasePnp(vm){
     const f = pnpFaixa(k, v, r.ieaRede);
     const vazio = v == null || (k !== 'rap' && k !== 'iea' && v === 0);
     const cor = f ? f.cor : 'red';
-    const dica = f ? `Faixa ${f.faixa} · peso ${String(f.peso).replace('.', ',')} na Matriz · ${PNP_META[k]}` : 'Sem valor no ano';
+    const dica = f ? `Faixa ${f.faixa} (${f.posicao}ª de ${f.de}) · peso ${String(f.peso).replace('.', ',')} na Matriz · ${PNP_META[k]}` : 'Sem valor no ano';
     const prov = k === 'rap' && l.rapOrigem === 'extrator' ? ' pnp-prov' : '';
     return `<td class="num num-ind rfepct-cell rfepct-${cor}${prov}" title="${escapeAttr(dica)}">${vazio ? '' : txt}</td>`;
   };
@@ -162,5 +162,5 @@ function htmlBasePnp(vm){
       <thead><tr><th>Unidade</th>${PNP_COLS.map(([, t]) => `<th class="num th-center">${t}</th>`).join('')}</tr></thead>
       <tbody>${r.linhas.map(linha).join('')}</tbody>
     </table></div>
-    <p class="form-nota ig-nota">Fonte: Plataforma Nilo Peçanha (Extrator), ano base ${escapeHtml(ano)}. Cores pelas faixas da Matriz (Portaria MEC nº 243/2026); a dica de cada célula mostra a faixa e o peso. RFEPCT: IEA da Rede sem as Escolas Técnicas Vinculadas, como na Matriz (o arquivo não separa os cursos de qualificação profissional, que a Matriz também exclui); Técnico, Formação e EJA só dos Institutos Federais; RAPP registrada do painel. IFPB: soma dos campi. RAPP = matrículas equivalentes presenciais ÷ professor equivalente; IEA = concluídos ÷ (concluídos + evadidos); Técnico, Formação e EJA = matrícula equivalente do tipo ÷ geral.</p>`;
+    <p class="form-nota ig-nota">Fonte: Plataforma Nilo Peçanha (Extrator), ano base ${escapeHtml(ano)}. Cores pelas faixas da Matriz (Portaria MEC nº 243/2026): verde é a melhor faixa do indicador (a que traz mais recurso), vermelho a pior; entre elas, laranja, amarelo e azul. A dica de cada célula mostra a faixa e o peso. RFEPCT: IEA da Rede sem as Escolas Técnicas Vinculadas, como na Matriz (o arquivo não separa os cursos de qualificação profissional, que a Matriz também exclui); Técnico, Formação e EJA só dos Institutos Federais; RAPP registrada do painel. IFPB: soma dos campi. RAPP = matrículas equivalentes presenciais ÷ professor equivalente; IEA = concluídos ÷ (concluídos + evadidos); Técnico, Formação e EJA = matrícula equivalente do tipo ÷ geral.</p>`;
 }

@@ -252,21 +252,32 @@ function pnpNomeCampus(c){ return String(c || '').replace(/^Campus\s+/i, '').tri
 /* ---------- faixas (Portaria MEC nº 243/2026) e cores ----------
  * As cores seguem a planilha da DPI; o peso de cada faixa na Matriz vai na dica da célula.
  * IEA: comparado com o IEA da Rede do mesmo ano. */
+// [limite superior, peso, descrição], da pior para a melhor faixa
 const PNP_FAIXAS = {
-  rap: [[18, 'red', 0, 'menor que 18'], [20, 'blue', 1, '18 a 20'], [22, 'green', 2, '20 a 22'], [Infinity, 'green', 2.5, '22 ou mais']],
-  tec: [[0.5, 'red', 0, 'menor que 50%'], [0.6, 'blue', 1, '50% a 60%'], [Infinity, 'green', 2, '60% ou mais']],
-  form: [[0.10, 'red', 0, 'menor que 10%'], [0.15, 'red', 1, '10% a 15%'], [0.20, 'blue', 2, '15% a 20%'], [Infinity, 'green', 2.5, '20% ou mais']],
-  eja: [[0.025, 'red', 0, 'menor que 2,5%'], [0.05, 'yellow', 1, '2,5% a 5%'], [0.10, 'blue', 2, '5% a 10%'], [Infinity, 'green', 2.5, '10% ou mais']],
-  iea: [[0.9, 'red', 0.5, 'menos de 0,9 × a Rede'], [1.0, 'orange', 1, '0,9 a 1 × a Rede'], [1.1, 'yellow', 1.5, '1 a 1,1 × a Rede'], [1.2, 'blue', 2, '1,1 a 1,2 × a Rede'], [Infinity, 'green', 2.5, '1,2 × a Rede ou mais']],
+  rap: [[18, 0, 'menor que 18'], [20, 1, '18 a 20'], [22, 2, '20 a 22'], [Infinity, 2.5, '22 ou mais']],
+  tec: [[0.5, 0, 'menor que 50%'], [0.6, 1, '50% a 60%'], [Infinity, 2, '60% ou mais']],
+  form: [[0.10, 0, 'menor que 10%'], [0.15, 1, '10% a 15%'], [0.20, 2, '15% a 20%'], [Infinity, 2.5, '20% ou mais']],
+  eja: [[0.025, 0, 'menor que 2,5%'], [0.05, 1, '2,5% a 5%'], [0.10, 2, '5% a 10%'], [Infinity, 2.5, '10% ou mais']],
+  iea: [[0.9, 0.5, 'menos de 0,9 × a Rede'], [1.0, 1, '0,9 a 1 × a Rede'], [1.1, 1.5, '1 a 1,1 × a Rede'], [1.2, 2, '1,1 a 1,2 × a Rede'], [Infinity, 2.5, '1,2 × a Rede ou mais']],
 };
+/* v6.33.1 · a cor mostra a posição da faixa no indicador: a melhor (a que traz mais recurso ao Instituto) é verde,
+ * a pior é vermelha; as do meio sobem por laranja, amarelo e azul (azul = logo abaixo da melhor).
+ * Indicadores com mais ou menos faixas se ajustam sozinhos. */
+const PNP_CORES_POR_FAIXAS = { 2: ['red', 'green'], 3: ['red', 'blue', 'green'], 4: ['red', 'yellow', 'blue', 'green'], 5: ['red', 'orange', 'yellow', 'blue', 'green'] };
+function pnpCorDaFaixa(i, n){
+  const p = PNP_CORES_POR_FAIXAS[n];
+  if(p) return p[i];
+  const escala = PNP_CORES_POR_FAIXAS[5];   // mais de 5 faixas: distribui na escala de 5
+  return escala[Math.round(i * 4 / Math.max(1, n - 1))];
+}
 const PNP_META = { rap: 'meta 20 (PNE, estratégia 11.11)', tec: 'mínimo legal 50%', form: 'mínimo legal 20%', eja: 'mínimo legal 10%', iea: 'comparado com a Rede' };
 // → { cor, peso, faixa } ou null (sem valor)
 function pnpFaixa(ind, v, ieaRede){
   if(v == null || !Number.isFinite(v)) return null;
   const x = ind === 'iea' ? (ieaRede > 0 ? v / ieaRede : null) : v;
   if(x == null) return null;
-  const f = PNP_FAIXAS[ind].find(([lim]) => x < lim);
-  return { cor: f[1], peso: f[2], faixa: f[3] };
+  const faixas = PNP_FAIXAS[ind], i = faixas.findIndex(([lim]) => x < lim);
+  return { cor: pnpCorDaFaixa(i, faixas.length), peso: faixas[i][1], faixa: faixas[i][2], posicao: i + 1, de: faixas.length };
 }
 
 /* ---------- registro da RAPP ----------
