@@ -1,3 +1,31 @@
+# Atualização v6.33.0 · RAPP de vários anos por CSV, tela PNP e IEA da Rede como na Matriz (16/12/2026)
+
+## O que muda
+- **Integrações → Plataforma Nilo Peçanha → RAPP:** botão **"Importar RAPP de vários anos (CSV)"**:
+  - o arquivo traz os valores do painel da PNP (Educação Presencial) e a RAPP da Rede (linha "RFEPCT");
+  - a conferência mostra campus × ano antes de gravar.
+- **Nomes de hoje:**
+  - "Avançado João Pessoa Mangabeira" passa a ser **João Pessoa Zona Sul**;
+  - "Centro de Referência X" passa a ser o **campus X** (valores somados);
+  - vale para o CSV e para os arquivos do Extrator já importados.
+- **RAPP no Editar:** a RAPP da Rede e os campi "(Vide)" podem ficar vazios.
+- **Indicadores:**
+  - a antiga tela **Base** saiu;
+  - "Base PNP" passa a se chamar **PNP** no menu, com o título **Indicadores PNP**.
+- **IEA da Rede:** sem as Escolas Técnicas Vinculadas, como na Matriz (Portaria MEC nº 243/2026). Os cursos de qualificação continuam, porque o arquivo do Extrator não os separa.
+
+## 1 · GitHub
+Faça o merge do pull request. Não há mudança nas regras do Firestore nem no Apps Script.
+
+## 2 · Importar a RAPP (uma vez)
+1. Recarregue o GEDI (Ctrl+Shift+R) e abra **Integrações → Plataforma Nilo Peçanha**.
+2. Em **RAPP · registro manual**, clique em **Importar RAPP de vários anos (CSV)** e escolha `rapp-pnp-presencial-2017-2025.csv`.
+3. Confira a tabela e clique em **Registrar RAPP de 9 ano(s)**.
+4. Abra **Indicadores → PNP** e confira 2025: RFEPCT com RAPP 20,83 e IEA 77,90%; IFPB com RAPP 24,49.
+
+---
+
+
 # Atualização v6.32.1 · Índices centralizados na Base PNP (16/12/2026)
 
 ## O que muda

@@ -525,7 +525,7 @@ assets/js/modulos/                 telas ainda não separadas em camadas (migra�
   indicadores/                     indicadores.js, indicadores-historico.js
   analises/                        análise dos pares e simuladores (ocultos no menu)
   administracao/                   administracao.js (cadastros, usuários), auditoria.js (#auditoria); Leituras do banco em modelo/visao/controle `leituras.js` (v6.31)
-  pnp                              modelo/visao/controle `pnp.js` (v6.32): Integrações → Plataforma Nilo Peçanha e Indicadores → Base PNP
+  pnp                              modelo/visao/controle `pnp.js` (v6.32): Integrações → Plataforma Nilo Peçanha e Indicadores → PNP
   ajuda/                           perguntas.js (conteúdo das perguntas frequentes), ajuda.js (tela)
 ```
 
@@ -571,3 +571,7 @@ Desenvolvido para a DPI/REITORIA do IFPB. Sugestões: dpi@ifpb.edu.br.
 - **RAPP** (RAP presencial da Matriz, Portaria MEC 243/2026): o Extrator não a traz, nem é possível reconstituí-la dos Dados Gerais. Por isso é registrada manualmente, por campus (matrículas equivalentes RAP e professor equivalente) e pela Rede, em qualquer ano importado. É editável, com criadoPor/criadoEm, editadoPor/editadoEm e histórico.
 - **Rede:** o IEA é o de todas as instituições; os percentuais legais são só dos IFs.
 - **Faixas e cores** da Portaria (peso na dica da célula).
+- **RAPP por CSV** (v6.33): `Ano;Instituição;Unidade;RAP;Matrículas Equivalentes - RAP;Professor Equivalente` (separado por ";"; vazio = "(Vide)"). Linhas do IFPB por unidade e uma linha "RFEPCT" por ano com a RAPP da Rede; a Reitoria fica de fora. Conferência campus × ano antes de gravar.
+- **Nomes de hoje** (v6.33, `pnpUnidade`): "Avançado João Pessoa Mangabeira" → João Pessoa Zona Sul; "Centro de Referência X" → campus X (somado). Aplicado na importação e na leitura dos anos já gravados.
+- **IEA da Rede** (v6.33): sem as Escolas Técnicas Vinculadas, como o parâmetro da Matriz. Os cursos de qualificação profissional, que a Matriz também exclui, não são separáveis no arquivo do Extrator.
+- **Tela** (v6.33): Indicadores → **PNP** (título "Indicadores PNP"); a antiga tela Base saiu do menu.
