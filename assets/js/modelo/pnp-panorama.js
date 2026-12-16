@@ -59,7 +59,9 @@ function pnpPanorama(docs, f){
   const i = anos.indexOf(ano);
   // grupos que existem nos dados (para as caixas de marcar)
   const gruposComDados = PNP_GRUPOS_CURSO.map(g => g[0]).filter(k => anos.some(a => docs[a].dados.cursos.some(t => pnpGrupoDoTipo(String(t).split('\t')[2]) === k)));
-  return { anos, ano, serie, porGrupo, campi, tipos, gruposComDados, perfil: pnpPerfilDoAno(docs[ano], f.medida || 'matr'), atual: serie[ano] || pnpZeros(), anterior: i > 0 ? serie[anos[i - 1]] : null, anoAnterior: i > 0 ? anos[i - 1] : null,
+  const i0 = anos.indexOf(ano);
+  return { anos, ano, serie, porGrupo, campi, tipos, gruposComDados, perfil: pnpPerfilDoAno(docs[ano], f.medida || 'matr'),
+    pessoal: pnpPessoalDoAno(docs[ano], i0 > 0 ? docs[anos[i0 - 1]] : null), atual: serie[ano] || pnpZeros(), anterior: i > 0 ? serie[anos[i - 1]] : null, anoAnterior: i > 0 ? anos[i - 1] : null,
     modalidades: [...new Set(anos.flatMap(a => docs[a].dados.cursos.map(t => pnpCurso(t).modalidade)))].filter(Boolean).sort(),
     unidades: [...new Set(anos.flatMap(a => docs[a].dados.cursos.map(t => pnpCurso(t).campus)))].sort((a, b) => pnpNomeCampus(a).localeCompare(pnpNomeCampus(b), 'pt-BR')) };
 }
@@ -84,4 +86,27 @@ function pnpPerfilDoAno(doc, medida){
   };
   const dims = { sexo: dim('sexo', ['Feminino', 'Masculino', 'S/I']), raca: dim('raca', PNP_ORDEM_RACA), renda: dim('renda', PNP_ORDEM_RENDA, PNP_ROTULO_RENDA), idade: dim('idade', PNP_ORDEM_IDADE) };
   return { dims, totalIfpb: dims.sexo.reduce((s, x) => s + x.ifpb, 0), medida };
+}
+
+/* pessoal do ano (arquivos Titulação Docente, Técnico-Administrativo por Nível e Professores por Instituição)
+ * → { tit: {ifpb, ifs, ant}, docTit: [linhas], tae: [linhas], jornada: [linhas], deIfpb, deIfs } (cada parte pode faltar) */
+const PNP_ORDEM_TITULACAO = ['Doutorado', 'Mestrado', 'Especialização', 'Aperfeiçoamento', 'Graduação', 'Técnico', 'Ensino Médio', 'Educação Básica', 'Ensino Fundamental', 'Sem informação'];
+function pnpDistribuicao(a, b, ordem){
+  a = a || {}; b = b || {};
+  const ks = [...new Set([...Object.keys(a), ...Object.keys(b)])].sort((x, y) => (ordem.indexOf(x) + 1 || 99) - (ordem.indexOf(y) + 1 || 99));
+  const tA = ks.reduce((s, k) => s + (a[k] || 0), 0), tB = ks.reduce((s, k) => s + (b[k] || 0), 0);
+  return ks.map(k => ({ chave: k, rotulo: k, ifpb: a[k] || 0, ifs: b[k] || 0, pIfpb: tA ? (a[k] || 0) / tA * 100 : 0, pIfs: tB ? (b[k] || 0) / tB * 100 : 0 })).filter(x => x.ifpb || x.ifs);
+}
+function pnpPessoalDoAno(doc, docAnt){
+  if(!doc || !(doc.titulacao || doc.tae || doc.docentes)) return null;
+  const r = {};
+  if(doc.titulacao) r.tit = { ifpb: doc.titulacao.ifpb || {}, ifs: doc.titulacao.ifs || {}, ant: docAnt && docAnt.titulacao ? docAnt.titulacao.ifpb : null };
+  if(doc.tae) r.tae = pnpDistribuicao(doc.tae.ifpb, doc.tae.ifs, PNP_ORDEM_TITULACAO);
+  if(doc.docentes){
+    r.docTit = pnpDistribuicao((doc.docentes.ifpb || {}).tit, (doc.docentes.ifs || {}).tit, PNP_ORDEM_TITULACAO);
+    r.jornada = pnpDistribuicao((doc.docentes.ifpb || {}).jornada, (doc.docentes.ifs || {}).jornada, ['DE', '40h', '20h', 'Sem informação']);
+    const de = r.jornada.find(x => x.chave === 'DE'); r.deIfpb = de ? de.pIfpb : null; r.deIfs = de ? de.pIfs : null;
+  }
+  r.taeTotal = r.tae ? r.tae.reduce((s, x) => s + x.ifpb, 0) : null;
+  return r;
 }
