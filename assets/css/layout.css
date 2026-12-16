@@ -408,7 +408,7 @@ button.tm-bloco:focus-visible{outline:none;} button.tm-bloco:focus-visible .tm-i
 /* v6.30: todas as tabelas do GEDI são zebradas, também dentro do cartão (a regra base está em tables.css) */
 .tb-cartao table tbody td{border-bottom:1px solid #F0EAE6;}
 .tb-cartao table tbody tr:last-child td{border-bottom:0;}
-.tb-cartao table tbody tr:hover td{background:var(--tab-selecao);}
+.tb-cartao table tbody tr:hover td:not(.rfepct-cell){background:var(--tab-selecao);}   /* células coloridas por faixa mantêm a cor */
 .tb-cartao table tbody tr[hidden]{display:none;}
 /* busca nas linhas esconde linhas: a zebra passa a ser marcada pelas linhas visíveis (filtros.js) */
 table.zb-js tbody tr:nth-child(even){background:transparent;}

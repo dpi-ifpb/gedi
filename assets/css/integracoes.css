@@ -673,7 +673,6 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 
 .pnp-base tr.pnp-ifpb td{font-weight:700;}
 .pnp-base tr.pnp-ifpb td:first-child{font-size:15px;}
-.pnp-base .rfepct-cell{text-align:right;}
 .pnp-base .pnp-prov{text-decoration:line-through; text-decoration-thickness:1.5px;}   /* RAP geral do Extrator: falta registrar a RAPP */
 .pnp-rapp-tab{overflow-x:auto;}
 .pnp-rapp-tab input.pnp-num{width:130px; text-align:right; height:34px; padding:0 10px; border:1px solid var(--border); border-radius:8px; font:inherit;}

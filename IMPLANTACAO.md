@@ -1,3 +1,15 @@
+# Atualização v6.32.1 · Índices centralizados na Base PNP (16/12/2026)
+
+## O que muda
+- **Base PNP e RAPP:** índices e percentuais (RAPP, IEA, Técnico, Formação, EJA e a RAP do Extrator) ficam centralizados; valores em reais e quantidades continuam à direita.
+- **Seleção da linha:** ao passar o mouse numa linha da Base PNP, as células coloridas pelas faixas mantêm a cor.
+
+## 1 · GitHub
+Faça o merge do pull request. Não há mudança nas regras do Firestore nem no Apps Script.
+
+---
+
+
 # Atualização v6.32.0 · Plataforma Nilo Peçanha, Base PNP e novo padrão das tabelas (16/12/2026)
 
 ## O que muda
