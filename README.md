@@ -441,6 +441,7 @@ O popup da obra é mais largo em telas grandes e lista cada empenho com o empenh
 - **Faixa do topo.** Exercício, **Módulo** (só o nome do módulo, sem a tela) e Escopo; à direita, só as **iniciais** do usuário: o clique abre o cartão com nome, perfis e **Sair**.
 - **Textos clicáveis em tabelas** (`.link-tabela`): na cor dos títulos, em negrito e sublinhados; o link já visitado não muda. Botões de ação das tabelas mantêm o formato próprio.
 - **Chave/valor nos popups** (`.chave-valor`): rótulo na cor dos títulos, valor na cor do texto básico.
+- **Títulos de nível 1** (v6.32; nome da tela e dos formulários): Oswald 44px em caixa alta, em **preto** `#000000`.
 - **Padrão das tabelas** (v6.32; variáveis `--tab-*` em base.css):
   - **barra de ícones** (resumo, olho, filtro): lavanda `#E0E1ED`, resumo em `#243363` 14,5px, ícones em `#32267D`;
   - **barra de filtros** (e o painel do olho): lavanda clara `#EDEEF5`, rótulos 11,5px em caixa alta, campos 14,5px;

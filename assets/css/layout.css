@@ -83,7 +83,7 @@ body{font-size:15.5px; line-height:1.55;}
 /* ---------- página ---------- */
 .main > [id^="page-"], .form-pagina{box-sizing:border-box; width:100%; max-width:1440px; margin:0 auto;}
 .topbar{padding:48px 32px 6px; align-items:flex-end;}   /* v6.27: mais espaço antes do título de nível 1 */
-.topbar h1{font-family:'Oswald', 'Plus Jakarta Sans', system-ui, sans-serif; font-size:44px; line-height:1.1; font-weight:700; text-transform:uppercase; letter-spacing:.005em; color:var(--c1); margin-top:0;}
+.topbar h1{font-family:'Oswald', 'Plus Jakarta Sans', system-ui, sans-serif; font-size:44px; line-height:1.1; font-weight:700; text-transform:uppercase; letter-spacing:.005em; color:#000000; margin-top:0;}   /* v6.32: títulos de nível 1 em preto */
 @media (max-width:768px){ .topbar h1{font-size:32px;} }
 .topbar p{font-size:15.5px; color:#5E5160; margin-top:4px; max-width:none;}
 .topbar-left{flex:1 1 auto; min-width:0;}
@@ -157,7 +157,7 @@ body{font-size:15.5px; line-height:1.55;}
 .form-pagina{padding-top:48px !important;}   /* o mesmo espaço antes do título das telas (.topbar) */
 .form-topo .trilha{margin:8px 0 0;}
 /* título do formulário = N1 (o mesmo das telas) */
-.form-topo h1{font-family:'Oswald', 'Plus Jakarta Sans', system-ui, sans-serif; font-size:44px; line-height:1.1; font-weight:700; text-transform:uppercase; letter-spacing:.005em; color:var(--c1);}
+.form-topo h1{font-family:'Oswald', 'Plus Jakarta Sans', system-ui, sans-serif; font-size:44px; line-height:1.1; font-weight:700; text-transform:uppercase; letter-spacing:.005em; color:#000000;}
 @media (max-width:768px){ .form-topo h1{font-size:32px;} }
 .form-topo p{font-size:15.5px; color:#5E5160; max-width:80ch;}
 .form-cartao{background:#FFFFFF; border:1px solid var(--border); border-radius:16px; overflow:visible;}
