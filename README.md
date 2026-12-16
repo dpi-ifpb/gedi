@@ -447,6 +447,9 @@ O popup da obra é mais largo em telas grandes e lista cada empenho com o empenh
   - **cabeçalho:** roxo-noite `#240054`, texto 12px em caixa alta;
   - **linha de destaque** (`tr.linha-destaque`, como a Rede na Base PNP): índigo `#3C3295`, texto branco em negrito;
   - **zebrado:** bege `#FAF6F2`;
+  - **linha selecionada** (ao passar o mouse): lavanda `#EDEEF5`;
+  - **botões da barra de ícones:** sem borda; o ativo ganha só um fundo claro;
+  - **faixa do topo** (Exercício, Módulo, Escopo): a mesma lavanda da barra de ícones, `#E0E1ED`;
   - **linha de total** (`tfoot`): lavanda `#E0E1ED`, texto `#240054` extra-negrito, com linha de 2px em cima;
   - **links de detalhamento** (`.link-tabela`): azul-marinho `#243363` em negrito, sem sublinhado; ao passar o mouse, `#3484AD` e sublinhado;
   - **borda do cartão:** `#D9DAE8`;

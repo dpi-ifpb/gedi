@@ -33,7 +33,7 @@
   .extra-table .proposta-group{background:#5B3B99;}
   tbody td{padding:13px 26px; color:var(--ink);}
   tbody tr:nth-child(even){background:var(--tab-zebra);}
-  tbody tr:hover{background:#F5ECE3;}
+  tbody tr:hover{background:var(--tab-selecao);}
   td.num, th.num{font-variant-numeric:tabular-nums; white-space:nowrap;}
   .muted{color:var(--ink-soft);}
   tfoot td{
@@ -93,7 +93,7 @@
   tfoot .pivot-total-col{background:var(--tab-total); color:var(--tab-total-txt); font-weight:800;}
   .pivot-table tfoot td{background:var(--tab-total); color:var(--tab-total-txt); font-weight:800;}
   .pivot-table tbody tr:nth-child(even) td{background:#FAF6F2;}
-  .pivot-table tbody tr:hover td{background:#F5ECE3;}
+  .pivot-table tbody tr:hover td{background:var(--tab-selecao);}
 
   @media (max-width:900px){
     .kpi-row{grid-template-columns:repeat(2,1fr);}
