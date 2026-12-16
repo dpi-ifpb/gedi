@@ -524,10 +524,11 @@ assets/js/modulos/                 telas ainda não separadas em camadas (migra�
   indicadores/                     indicadores.js, indicadores-historico.js
   analises/                        análise dos pares e simuladores (ocultos no menu)
   administracao/                   administracao.js (cadastros, usuários), auditoria.js (#auditoria); Leituras do banco em modelo/visao/controle `leituras.js` (v6.31)
+  pnp                              modelo/visao/controle `pnp.js` (v6.32): Integrações → Plataforma Nilo Peçanha e Indicadores → Base PNP
   ajuda/                           perguntas.js (conteúdo das perguntas frequentes), ajuda.js (tela)
 ```
 
-**Coleções do Firestore**: `usuarios`, `unidades`, `origens`, `acoes`, `posicoes`, `financiadores`, `receitas` (só leitura desde a v6.20), `transferencias`, `despesas`, `ids`, `contadores`, `historico`, `dados_estaticos`, `tg_meta` (v6.31), `uso_leituras` (v6.31), `tg_lotes`, `pag_privado` (CPF completo das OBs; nenhum navegador lê), `assist_assoc` (v6.28: OB → benefício e mês de referência, em blocos; `assist_associacoes`, um documento por OB, é o formato antigo, só leitura até a conversão), `config` (Configurações), `exportacoes` (registro das exportações com CPF completo).
+**Coleções do Firestore**: `usuarios`, `unidades`, `origens`, `acoes`, `posicoes`, `financiadores`, `receitas` (só leitura desde a v6.20), `transferencias`, `despesas`, `ids`, `contadores`, `historico`, `dados_estaticos`, `tg_meta` (v6.31), `uso_leituras` (v6.31), `pnp` (v6.32: índice das importações da PNP), `pnp_anos` (v6.32: um documento por ano, só IFPB e somas por instituição), `pnp_rapp` (v6.32: RAPP registrada por ano, com quem cadastrou e editou), `tg_lotes`, `pag_privado` (CPF completo das OBs; nenhum navegador lê), `assist_assoc` (v6.28: OB → benefício e mês de referência, em blocos; `assist_associacoes`, um documento por OB, é o formato antigo, só leitura até a conversão), `config` (Configurações), `exportacoes` (registro das exportações com CPF completo).
 
 **Economia da cota do Firebase** (v6.28). O plano gratuito do Firestore limita leituras e gravações por dia (50 mil e 20 mil), contadas por documento. Por isso:
 - **Associações da assistência em blocos.** `assist_assoc/{ano}` é o índice, com a versão de cada bloco. `assist_assoc/{ano}/blocos/{UG+gestão}_{faixa}` guarda um mapa OB → `{ beneficio, mesRef, associadoPor, associadoEm }`. O bloco de uma OB é a UG e a gestão emitente mais a faixa de 500 do número sequencial (`blocoDaOB`). Assim, OBs pagas juntas caem no mesmo bloco: associar um grupo grava os poucos blocos tocados mais o índice, e cada gravação sobe a versão do bloco.
@@ -538,6 +539,7 @@ assets/js/modulos/                 telas ainda não separadas em camadas (migra�
 - **Linhas das importações guardadas** (v6.30): as partes de `tg_lotes` (imutáveis) ficam no navegador durante a sessão, menos as das ordens bancárias (têm nomes de pessoas).
 - **Lista das importações guardada** (v6.31): toda gravação em `tg_lotes` (navegador e Apps Script) sobe `tg_meta/lotes.versao` na mesma gravação. Ao abrir, o GEDI lê esse documento (1 leitura) e só relê a lista quando a versão mudou. Descartar as linhas antigas apaga as partes pelos nomes, sem lê-las antes.
 - **Resumo financeiro das obras** (v6.31): o Apps Script roda a cada 15 minutos e, antes, listava todas as importações a cada vez. Agora faz uma prévia de 3 leituras (o resumo, `tg_meta/lotes` e o estado das obras) e só refaz o cálculo quando algo mudou. Dentro de uma execução, a lista das importações é lida uma vez e relida só depois de gravar.
+- **Base PNP** (v6.32): a tela lê o índice `pnp/indice` (1 leitura) e guarda cada ano e as RAPPs no navegador pela versão do índice; reabrir custa 1 leitura. A importação grava um documento por ano.
 - **Leituras do banco** (v6.31, Administração → Leituras do banco, só o administrador): `nucleo/leituras.js` conta, em cada navegador, os documentos lidos por coleção e pela tela aberta, e envia a soma a cada 5 minutos para `uso_leituras/{AAAA-MM-DD}_{e-mail}` (só contagens; cada um grava só o seu). A importação automática registra as dela no mesmo formato (tela "Importação automática"). A tela soma hoje, ontem ou os últimos 7 dias por coleção, tela e pessoa.
 
 **Versão e cache**: cada publicação tem um número (`window.GEDI_VERSAO` no `index.html` e `versao.json`). Todos os arquivos são pedidos com `?v=<versão>`, e a página recarrega sozinha se o `versao.json` indicar uma versão mais nova. Para marcar uma versão nova: `python3 ferramentas/nova-versao.py 5.6`.
@@ -555,3 +557,16 @@ assets/js/modulos/                 telas ainda não separadas em camadas (migra�
 **Fontes de dados ainda em planilha**: Formação do Orçamento ("Bases e reforços orçamentários") e Nova Distribuição de Custeio.
 
 Desenvolvido para a DPI/REITORIA do IFPB. Sugestões: dpi@ifpb.edu.br.
+
+
+## Plataforma Nilo Peçanha (v6.32)
+- **Importação manual**, uma ou poucas vezes por ano, dos arquivos do Extrator (moduloextratorpnp.mec.gov.br):
+  - Percentuais Legais (consulta 6);
+  - Eficiência Acadêmica (11);
+  - Relação Aluno/Professor (12);
+  - Dados Gerais (3; cursos do IFPB, guardados para a futura tela "Oferta e procura").
+  O tipo é reconhecido pelas colunas; arquivos de outras consultas são recusados na prévia.
+- **Guardado:** só as linhas dos campi do IFPB e as somas por instituição. Vale a correlação de unidades dos arquivos.
+- **RAPP** (RAP presencial da Matriz, Portaria MEC 243/2026): o Extrator não a traz, nem é possível reconstituí-la dos Dados Gerais. Por isso é registrada manualmente, por campus (matrículas equivalentes RAP e professor equivalente) e pela Rede, em qualquer ano importado. É editável, com criadoPor/criadoEm, editadoPor/editadoEm e histórico.
+- **Rede:** o IEA é o de todas as instituições; os percentuais legais são só dos IFs.
+- **Faixas e cores** da Portaria (peso na dica da célula).
