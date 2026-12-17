@@ -180,10 +180,12 @@ async function renderPanoramaPnp(){
     const docs = {};
     for(const a of anos){ docs[a] = (await pnpDadosDoAno(a, indice.versao)).doc; }
     if(paginaAtual !== 'panoramaPnp') return;
+    if(PNP_MEDIDA_NOME[PNP.pan.vista]) PNP.pan.medida = PNP.pan.vista;   // o perfil acompanha a medida do cartão clicado
     const vm = { p: pnpPanorama(docs, PNP.pan), f: PNP.pan };
     PNP.pan.ano = vm.p.ano; PNP.pan.tipos = vm.p.tipos;
     el.innerHTML = htmlPanoramaPnp(vm);
-    definirTrilha('panoramaPnp', "ppIr('resumo')", PNP.pan.vista === 'concluintes' ? [{ rotulo: 'Concluintes por unidade' }] : []);
+    const nomeVista = PNP_MEDIDA_NOME[PNP.pan.vista];
+    definirTrilha('panoramaPnp', "ppIr('resumo')", nomeVista ? [{ rotulo: nomeVista[0].toUpperCase() + nomeVista.slice(1) }] : []);
     desenharPanoramaPnp(vm);
   } catch(e){ el.innerHTML = estadoErro(traduzirErro(e)); }
 }

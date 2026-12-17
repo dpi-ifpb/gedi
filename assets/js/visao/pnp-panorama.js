@@ -30,42 +30,33 @@ function htmlPnpFiltros(p, f){
 function htmlPanoramaPnp(vm){
   const { p, f } = vm;
   if(!p.anos.length) return `<div class="aviso-box discreto"><p>O arquivo Dados Gerais da PNP ainda não foi importado. A importação fica em Integrações › Plataforma Nilo Peçanha.</p></div>`;
-  return f.vista === 'concluintes' ? htmlPnpConcluintes(vm) : htmlPnpResumo(vm);
+  return PNP_MEDIDA_NOME[f.vista] ? htmlPnpDetalhe(vm) : htmlPnpResumo(vm);
 }
 function htmlPnpResumo({ p, f }){
   const a = p.atual, b = p.anterior;
   const chip = k => { const v = b ? pnpVariacao(a[k], b[k]) : null; return v != null ? `<span class="bt-chip pnp-var ${v >= 0 ? 'sobe' : 'desce'}" title="em relação a ${p.anoAnterior}">${pnpPcV(v)}</span>` : ''; };
-  const cartao = (titulo, k, cls, extra = '') => `<section class="bt bt-c3 ${cls}"${extra}><div class="bt-cab"><h3>${titulo}</h3>${chip(k)}</div>
-      <div class="bt-num">${igNum(a[k])}</div><div class="bt-sub">${b ? `${igNum(b[k])} em ${p.anoAnterior}` : ''}</div>${cls.includes('pnp-clica') ? '<div class="pnp-ver">Ver por unidade ›</div>' : ''}</section>`;
+  const clica = k => ` role="button" tabindex="0" onclick="ppIr('${k}')" onkeydown="if(event.key==='Enter')ppIr('${k}')" title="Ver por unidade e o perfil dos estudantes"`;
+  const cartao = (titulo, k, cls) => `<section class="bt bt-c3 ${cls} pnp-clica"${clica(k)}><div class="bt-cab"><h3>${titulo}</h3>${chip(k)}</div>
+      <div class="bt-num">${igNum(a[k])}</div><div class="bt-sub">${b ? `${igNum(b[k])} em ${p.anoAnterior}` : ''}</div><div class="pnp-ver">Por unidade e perfil ›</div></section>`;
   const pv = pnpPorVaga(a), pvAnt = pnpPorVaga(b);
-  const secao = (t, dir = '', nota = '') => `<div class="pnp-secao"><h2 class="titulo-n2">${t}</h2>${nota ? `<span class="pnp-secao-nota">${nota}</span>` : ''}${dir}</div>`;
   const procura = p.campi.filter(u => u.vagas > 0).sort((x, y) => (y.porVaga || 0) - (x.porVaga || 0)), maxP = Math.max(...procura.map(u => u.porVaga || 0), 1);
   const bl = [
-    secao('Oferta, matrículas e concluintes', '', `${escapeHtml(f.campus ? pnpNomeCampus(f.campus) : 'IFPB')} · ${escapeHtml(pnpDescTipos(p))}`),
     cartao('Matrículas', 'matr', 'bt-cor'),
     cartao('Ingressantes', 'ingr', 'pnp-cor-verde'),
-    cartao('Concluintes', 'concl', 'bt-cor-azul pnp-clica', ` role="button" tabindex="0" onclick="ppIr('concluintes')" onkeydown="if(event.key==='Enter')ppIr('concluintes')" title="Ver os concluintes por unidade"`),
+    cartao('Concluintes', 'concl', 'bt-cor-azul'),
     `<section class="bt bt-c3 bt-escuro"><div class="bt-cab"><h3>Inscritos por vaga</h3></div>
       <div class="bt-num">${pnpRazaoTxt(pv)}</div><div class="bt-sub">${igNum(a.inscr)} inscritos · ${igNum(a.vagas)} vagas${pvAnt != null ? ` · ${pnpRazaoTxt(pvAnt)} em ${p.anoAnterior}` : ''}</div></section>`,
+    `<section class="bt bt-c12"><div class="bt-cab"><h3>Oferta e procura</h3><span class="bt-mini">vagas, inscritos e ingressantes por ano</span></div>
+      <div class="bt-grafico" style="height:230px"><canvas id="cv-ppOferta"></canvas></div></section>`,
     `<section class="bt bt-c8"><div class="bt-cab"><h3>Concluintes por ano e tipo de curso</h3><span class="bt-mini">${escapeHtml(f.campus ? pnpNomeCampus(f.campus) : 'IFPB')}</span></div>
       <div class="bt-grafico" style="height:260px"><canvas id="cv-ppConcl"></canvas></div></section>`,
     `<section class="bt bt-c4 pnp-cor-procura"><div class="bt-cab"><h3>Inscritos por vaga, por unidade</h3><span class="bt-mini">${escapeHtml(p.ano)}</span></div>
       <div class="bt-bens pnp-lista">${procura.map(u => `<div class="bt-ben${f.campus && f.campus !== u.campus ? ' sem' : ''}" title="${escapeAttr(`${igNum(u.inscr)} inscritos · ${igNum(u.vagas)} vagas`)}"><div class="bt-ben-r"><span>${escapeHtml(u.nome)}</span><b>${pnpRazaoTxt(u.porVaga)}</b></div><div class="bt-ben-trilho"><i style="width:${Math.max(2, (u.porVaga || 0) / maxP * 100).toFixed(1)}%"></i></div></div>`).join('')}</div></section>`,
-    `<section class="bt bt-c12"><div class="bt-cab"><h3>Oferta e procura</h3><span class="bt-mini">vagas, inscritos e ingressantes por ano</span></div>
-      <div class="bt-grafico" style="height:230px"><canvas id="cv-ppOferta"></canvas></div></section>`,
-    secao('Perfil dos estudantes', p.perfil ? pnpMedidaSel(f) : '', 'IFPB inteiro, comparado com os Institutos Federais'),
-    htmlPnpSexo(p, f),
-    htmlPnpBarrasPerfil(p, f, 'raca', 'Cor/raça', 'bt-c4 pnp-cor-raca'),
-    htmlPnpBarrasPerfil(p, f, 'renda', 'Renda familiar per capita', 'bt-c4 pnp-cor-renda', 'em salários mínimos'),
-    htmlPnpBarrasPerfil(p, f, 'idade', 'Faixa etária', 'bt-c12 pnp-cor-idade', '', true),
-    secao('Pessoal', '', 'IFPB inteiro, comparado com os Institutos Federais'),
     ...htmlPnpPessoal(p),
   ];
-  return `${htmlPnpFiltros(p, f)}<div class="bento pnp-panorama">${bl.join('')}</div>
-    <p class="form-nota ig-nota">Fonte: Plataforma Nilo Peçanha (Extrator). Matrículas, ingressantes, concluintes, vagas e inscritos: arquivo Dados Gerais, por curso, com as unidades pelo nome de hoje. FIC: cursos de qualificação profissional (formação inicial e continuada), que costumam concentrar picos de concluintes. Perfil dos estudantes (arquivo Classificação Racial, Renda e Sexo) e Pessoal (Titulação Docente, Técnico-Administrativo por Nível e Professores por Instituição): a PNP entrega só por instituição, então valem para o IFPB inteiro, sem os filtros de unidade, tipo de curso e modalidade, comparados com o conjunto dos Institutos Federais. ITCD dos Institutos Federais: média ponderada pelo número de docentes.</p>`;
+  return `${htmlPnpFiltros(p, f)}<div class="bento pnp-panorama">${bl.join('')}</div>`;
 }
-// perfil: aviso quando o arquivo não foi importado; seletor da medida (matrículas, ingressantes, concluintes)
-const pnpMedidaSel = f => `<div class="ind-vis pnp-medida">${Object.entries(PNP_MEDIDA_NOME).map(([k, n]) => `<button type="button" class="${(f.medida || 'matr') === k ? 'on' : ''}" onclick="ppFiltro('medida', '${k}')">${n[0].toUpperCase() + n.slice(1)}</button>`).join('')}</div>`;
+
 const pnpSemPerfil = `<p class="muted pnp-sem">Importe o arquivo “Classificação Racial, Renda e Sexo” em Integrações › Plataforma Nilo Peçanha.</p>`;
 const pnpSoInst = f => f.campus || f.modalidade ? '<span class="bt-mini" title="A PNP entrega o perfil só por instituição">IFPB inteiro</span>' : '';
 function htmlPnpSexo(p, f){
@@ -79,7 +70,7 @@ function htmlPnpSexo(p, f){
       <div class="pnp-sexo-barra"><span class="f" style="flex-basis:${fem.pIfpb.toFixed(2)}%"></span><span class="m" style="flex-basis:${mas.pIfpb.toFixed(2)}%"></span></div>
       <div class="bt-sub">Institutos Federais: ${pnpP1(fem.pIfs)} feminino · ${pnpP1(mas.pIfs)} masculino</div>`;
   })();
-  return `<section class="bt bt-c4 bt-suave"><div class="bt-cab"><h3>Sexo</h3><span class="bt-mini">% das ${pf ? PNP_MEDIDA_NOME[pf.medida] : 'matrículas'}</span></div>${corpo}</section>`;
+  return `<section class="bt bt-c4 bt-suave"><div class="bt-cab"><h3>Sexo</h3><span class="bt-mini">% das ${pf ? PNP_MEDIDA_NOME[pf.medida] : 'matrículas'}${f.campus || f.modalidade ? ' · IFPB inteiro' : ''}</span></div>${corpo}</section>`;
 }
 // barras do IFPB (%) com a marca dos Institutos Federais
 function htmlPnpBarrasPerfil(p, f, dim, titulo, cls, mini = '', colunas = false){
@@ -94,27 +85,31 @@ function htmlPnpBarrasPerfil(p, f, dim, titulo, cls, mini = '', colunas = false)
       <div class="pnp-perfil">${linhas.map(x => `<div class="pnp-perfil-l" title="${escapeAttr(`${x.rotulo}: IFPB ${pnpP1(x.pIfpb)} (${igNum(x.ifpb)}) · Institutos Federais ${pnpP1(x.pIfs)}`)}">
         <span>${escapeHtml(x.rotulo)}</span><div class="pnp-perfil-trilho"><i class="ifpb" style="width:${(x.pIfpb / max * 100).toFixed(1)}%"></i><b class="ifs" style="left:${(x.pIfs / max * 100).toFixed(1)}%"></b></div><em>${pnpP1(x.pIfpb)}</em></div>`).join('')}</div>${leg}</section>`;
 }
-// tela de detalhe: concluintes por unidade
-function htmlPnpConcluintes({ p, f }){
-  const lista = p.campi.filter(u => u.conclAno > 0).sort((x, y) => y.conclAno - x.conclAno), maxC = Math.max(...lista.map(u => u.conclAno), 1);
-  const grupos = p.tipos.filter(k => lista.some(u => u.grupos[k]));
-  const bl = [`<section class="bt bt-c12 pnp-cor-lavanda"><div class="bt-cab"><h3>Concluintes por unidade e tipo de curso</h3><span class="bt-mini">${escapeHtml(p.ano)} · ${igNum(p.atual.concl)} concluintes</span></div>
+// tela de detalhe de uma medida (matrículas, ingressantes ou concluintes): por unidade, ao longo dos anos e perfil dos estudantes
+function htmlPnpDetalhe({ p, f }){
+  const m = f.vista, nome = PNP_MEDIDA_NOME[m];
+  const lista = p.campi.filter(u => u.noAno(m) > 0).sort((x, y) => y.noAno(m) - x.noAno(m)), maxC = Math.max(...lista.map(u => u.noAno(m)), 1);
+  const grupos = p.tipos.filter(k => lista.some(u => u.grupoDe(k, m)));
+  const fundo = { matr: 'pnp-cor-lavanda', ingr: 'pnp-cor-verde-suave', concl: 'pnp-cor-azul-suave' }[m];
+  const bl = [`<section class="bt bt-c12 ${fundo}"><div class="bt-cab"><h3>${nome[0].toUpperCase() + nome.slice(1)} por unidade e tipo de curso</h3><span class="bt-mini">${escapeHtml(p.ano)} · ${igNum(p.atual[m])} ${nome}</span></div>
       <div class="pnp-uni-grade">${lista.map(u => `<div class="pnp-uni${f.campus && f.campus !== u.campus ? ' sem' : ''}">
-        <div class="bt-ben-r"><span>${escapeHtml(u.nome)}</span><b>${igNum(u.conclAno)}</b></div>
-        <div class="pnp-uni-barra" style="width:${Math.max(2, u.conclAno / maxC * 100).toFixed(1)}%">${grupos.filter(k => u.grupos[k]).map(k => `<i style="flex-basis:${(u.grupos[k] / u.conclAno * 100).toFixed(2)}%; background:${PNP_COR_GRUPO[k]}" title="${escapeAttr(`${pnpNomeGrupo(k)}: ${igNum(u.grupos[k])}`)}"></i>`).join('')}</div></div>`).join('') || '<p class="muted">Sem concluintes no filtro.</p>'}</div>
+        <div class="bt-ben-r"><span>${escapeHtml(u.nome)}</span><b>${igNum(u.noAno(m))}</b></div>
+        <div class="pnp-uni-barra" style="width:${Math.max(2, u.noAno(m) / maxC * 100).toFixed(1)}%">${grupos.filter(k => u.grupoDe(k, m)).map(k => `<i style="flex-basis:${(u.grupoDe(k, m) / u.noAno(m) * 100).toFixed(2)}%; background:${PNP_COR_GRUPO[k]}" title="${escapeAttr(`${pnpNomeGrupo(k)}: ${igNum(u.grupoDe(k, m))}`)}"></i>`).join('')}</div></div>`).join('') || `<p class="muted">Sem ${nome} no filtro.</p>`}</div>
       <ul class="pnp-leg">${grupos.map(k => `<li><i style="background:${PNP_COR_GRUPO[k]}"></i>${escapeHtml(pnpNomeGrupo(k))}</li>`).join('')}</ul></section>`];
-  const tot = Object.fromEntries(p.anos.map(x => [x, p.campi.reduce((s, u) => s + (u.serieConcl[x] || 0), 0)]));
-  bl.push(`<section class="bt bt-c12 pnp-curvas"><div class="bt-cab"><h3>Concluintes por unidade ao longo dos anos</h3><span class="bt-mini">${escapeHtml(pnpDescTipos(p))}</span></div>
+  const tot = Object.fromEntries(p.anos.map(x => [x, p.campi.reduce((s, u) => s + (u.serieDe(m)[x] || 0), 0)]));
+  bl.push(`<section class="bt bt-c12 pnp-curvas"><div class="bt-cab"><h3>${nome[0].toUpperCase() + nome.slice(1)} por unidade ao longo dos anos</h3><span class="bt-mini">${escapeHtml(pnpDescTipos(p))}</span></div>
       <div class="tabela-rolagem"><table class="ig-docs sem-paginacao">
         <thead><tr><th>Unidade</th><th class="th-center">Curva</th>${p.anos.map(x => `<th class="num th-center">${x}</th>`).join('')}</tr></thead>
-        <tbody>${p.campi.map(u => `<tr${f.campus === u.campus ? ' class="pnp-sel"' : ''}><td>${escapeHtml(u.nome)}</td><td class="th-center">${pnpSpark(u.serieConcl, p.anos)}</td>${p.anos.map(x => `<td class="num${x === p.ano ? ' pnp-ano' : ''}">${u.serieConcl[x] ? igNum(u.serieConcl[x]) : ''}</td>`).join('')}</tr>`).join('')}</tbody>
+        <tbody>${p.campi.map(u => { const se = u.serieDe(m); return `<tr${f.campus === u.campus ? ' class="pnp-sel"' : ''}><td>${escapeHtml(u.nome)}</td><td class="th-center">${pnpSpark(se, p.anos)}</td>${p.anos.map(x => `<td class="num${x === p.ano ? ' pnp-ano' : ''}">${se[x] ? igNum(se[x]) : ''}</td>`).join('')}</tr>`; }).join('')}</tbody>
         <tfoot><tr><td>IFPB</td><td class="th-center">${pnpSpark(tot, p.anos)}</td>${p.anos.map(x => `<td class="num">${igNum(tot[x])}</td>`).join('')}</tr></tfoot>
       </table></div></section>`);
-  return `${htmlPnpFiltros(p, f)}<div class="bento pnp-panorama">${bl.join('')}</div>
-    <p class="form-nota ig-nota">Fonte: Plataforma Nilo Peçanha, arquivo Dados Gerais (Extrator, consulta 3), por curso. Unidades pelo nome de hoje.</p>`;
+  // perfil dos estudantes desta medida, primeiro (o arquivo é só por instituição: IFPB inteiro × Institutos Federais)
+  bl.unshift(htmlPnpSexo(p, f), htmlPnpBarrasPerfil(p, f, 'raca', 'Cor/raça', 'bt-c4 pnp-cor-raca'), htmlPnpBarrasPerfil(p, f, 'renda', 'Renda familiar per capita', 'bt-c4 pnp-cor-renda', 'em salários mínimos'),
+    htmlPnpBarrasPerfil(p, f, 'idade', 'Faixa etária', 'bt-c12 pnp-cor-idade', '', true));
+  return `${htmlPnpFiltros(p, f)}<div class="bento pnp-panorama">${bl.join('')}</div>`;
 }
 function desenharPanoramaPnp(vm){
-  const { p, f } = vm; if(!p.anos.length || f.vista === 'concluintes') return;
+  const { p, f } = vm; if(!p.anos.length || PNP_MEDIDA_NOME[f.vista]) return;
   const base = () => { const o = asOpcoesRedondas(false); o.scales.y.ticks.callback = v => igNum(v); o.plugins.tooltip.callbacks.label = c => `${c.dataset.label}: ${igNum(c.parsed.y)}`; o.interaction = { mode: 'index', intersect: false }; return o; };
   // concluintes: barras empilhadas pelos tipos de curso marcados
   const grupos = PNP_GRUPOS_CURSO.filter(([k]) => p.tipos.includes(k) && p.anos.some(a => p.porGrupo[a][k] > 0));

@@ -50,11 +50,11 @@ function pnpPanorama(docs, f){
       if(noCampus(c)) pnpSomar(serie[a], c);
       const u = porCampus[c.campus] || (porCampus[c.campus] = { campus: c.campus, nome: pnpNomeCampus(c.campus), anos: {}, grupos: {} });
       pnpSomar(u.anos[a] || (u.anos[a] = pnpZeros()), c);
-      if(a === (anos.includes(f.ano) ? f.ano : anos[anos.length - 1])) u.grupos[c.grupo] = (u.grupos[c.grupo] || 0) + c.concl;
+      if(a === (anos.includes(f.ano) ? f.ano : anos[anos.length - 1])) { const g = u.grupos[c.grupo] || (u.grupos[c.grupo] = pnpZeros()); pnpSomar(g, c); }
     });
   });
   const campi = Object.values(porCampus).map(u => ({ ...u, ...(u.anos[ano] || pnpZeros()), porVaga: pnpPorVaga(u.anos[ano]),
-    conclAno: (u.anos[ano] || {}).concl || 0, serieConcl: Object.fromEntries(anos.map(a => [a, (u.anos[a] || {}).concl || 0])) }))
+    noAno: m => (u.anos[ano] || {})[m] || 0, serieDe: m => Object.fromEntries(anos.map(a => [a, (u.anos[a] || {})[m] || 0])), grupoDe: (k, m) => (u.grupos[k] || {})[m] || 0 }))
     .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   const i = anos.indexOf(ano);
   // grupos que existem nos dados (para as caixas de marcar)

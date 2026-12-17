@@ -781,3 +781,6 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .pnp-cor-idade{--pnp-barra:#8E1774;}
 .bt-c4 .pnp-perfil-l{grid-template-columns:104px minmax(0, 1fr) 50px; font-size:13px;}
 .pnp-panorama .bt-c4.bt-suave .pnp-sexo-n b{font-size:28px;}
+
+.pnp-cor-verde-suave{background:#E6F3E8;} .pnp-cor-azul-suave{background:#E6ECFB;}
+.pnp-cor-verde-suave .pnp-uni-barra, .pnp-cor-azul-suave .pnp-uni-barra, .pnp-cor-lavanda .pnp-uni-barra{box-shadow:0 0 0 2px #FFFFFF;}
