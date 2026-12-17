@@ -18,11 +18,11 @@ function htmlPnpIntegracao(vm){
       <label class="ig-soltar" for="pnpArquivo">
         <input type="file" id="pnpArquivo" accept=".csv,text/csv" multiple onchange="pnpLerArquivos(this.files)">
         <b>${lendo ? 'Lendo os arquivos…' : 'Escolha ou arraste os arquivos CSV exportados do Extrator da PNP'}</b>
-        <small>Usados: ${Object.values(PNP_TIPOS).map(t => `${t.nome} (consulta ${t.consulta})`).join(' · ')}. O GEDI reconhece cada arquivo pelas colunas e lê tudo no seu computador: só vão para o banco os campi do IFPB e as somas de cada instituição da Rede.</small>
+        <small>Usados: ${Object.values(PNP_TIPOS).map(t => t.consulta ? `${t.nome} (consulta ${t.consulta})` : t.nome).join(' · ')}. O GEDI reconhece cada arquivo pelas colunas e lê tudo no seu computador: só vão para o banco os campi do IFPB e as somas de cada instituição da Rede.</small>
       </label>
     </div>
     <div id="pnpPrevia">${previa ? htmlPnpPrevia(previa) : ''}</div>` : '';
-  const linhaArq = ([tipo, a]) => `<tr><td><b>${escapeHtml(PNP_TIPOS[tipo] ? PNP_TIPOS[tipo].nome : tipo)}</b><div class="fase-pct">consulta ${PNP_TIPOS[tipo] ? PNP_TIPOS[tipo].consulta : '—'}</div></td>
+  const linhaArq = ([tipo, a]) => `<tr><td><b>${escapeHtml(PNP_TIPOS[tipo] ? PNP_TIPOS[tipo].nome : tipo)}</b><div class="fase-pct">${PNP_TIPOS[tipo] && PNP_TIPOS[tipo].consulta ? 'consulta ' + PNP_TIPOS[tipo].consulta : 'Extrator'}</div></td>
       <td>${escapeHtml(a.arquivo || '')}</td><td>${escapeHtml((a.anos || []).join(', '))}</td>
       <td class="num">${(a.linhasIfpb || 0).toLocaleString('pt-BR')}</td><td>${escapeHtml(a.por || '')}<div class="fase-pct">${pnpQuando(a.em)}</div></td></tr>`;
   const linhaRapp = ano => {
@@ -51,7 +51,7 @@ function htmlPnpIntegracao(vm){
     <h2 class="titulo-n2">Importações</h2>
     <div class="panel"><table class="ig-docs sem-paginacao">
       <thead><tr><th>Arquivo</th><th>Nome do arquivo</th><th>Anos</th><th class="num th-center">Linhas do IFPB</th><th>Importado por</th></tr></thead>
-      <tbody>${Object.entries(arquivos).sort((a, b) => (PNP_TIPOS[a[0]] || {}).consulta - (PNP_TIPOS[b[0]] || {}).consulta).map(linhaArq).join('')
+      <tbody>${Object.entries(arquivos).sort((a, b) => ((PNP_TIPOS[a[0]] || {}).consulta || 99) - ((PNP_TIPOS[b[0]] || {}).consulta || 99)).map(linhaArq).join('')
         || '<tr><td colspan="5" class="muted" style="padding:20px 26px;">Nenhum arquivo importado ainda.</td></tr>'}</tbody>
     </table></div>
     <p class="form-nota ig-nota">Extrator: <a href="${PNP_EXTRATOR}" target="_blank" rel="noopener">moduloextratorpnp.mec.gov.br</a>. Cada arquivo traz vários anos; ao importar de novo, os anos que ele traz são substituídos e a RAPP registrada continua guardada.</p>`;

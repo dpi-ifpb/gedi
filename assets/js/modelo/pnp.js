@@ -25,13 +25,17 @@ const PNP_TIPOS = {
   iea: { nome: 'Eficiência Acadêmica', consulta: 11, colunas: ['Eficiência Acadêmica | Concluídos', 'Eficiência Acadêmica | Número de Evadidos', 'Eficiência Acadêmica | Retidos'] },
   rap: { nome: 'Relação Aluno-Professor (RAP)', consulta: 12, colunas: ['RAP | RAP', 'RAP | Matrículas RAP', 'RAP | Professor Equivalente'] },
   dados: { nome: 'Curso, Matrícula e Oferta (Dados Gerais)', consulta: 3, colunas: ['nomeIdCurso', 'tipoCurso', 'ModalidadeEnsino', 'Número de concluintes', 'Número de inscritos', 'Matrícula Equivalente | Geral'] },
+  // v6.34 · perfil dos estudantes (só por instituição): guardadas só as somas do IFPB e dos Institutos Federais
+  perfil: { nome: 'Classificação Racial, Renda e Sexo', consulta: null, colunas: ['CorRaca', 'RendaFamiliar', 'FaixaEtaria', 'Sexo', 'Número de Matrículas'] },
+  // v6.34 · pessoal (só por instituição): IFPB e soma dos Institutos Federais
+  titulacao: { nome: 'Titulação Docente', consulta: null, colunas: ['Servidores | ITCD', 'Servidores | Docente Efetivo', 'Servidores | Número de Servidores'] },
+  tae: { nome: 'Técnico-Administrativo por Nível', consulta: null, colunas: ['Servidores | Número de TAE', 'Titulação'] },
+  docentes: { nome: 'Professores por Instituição', consulta: null, colunas: ['Jornada_de_Trabalho', 'Servidores | Número de Docentes', 'Titulação'] },
 };
 // arquivos do Extrator que ainda não têm uso (reconhecidos para avisar, não para recusar)
 const PNP_NAO_USADOS = [
   ['Taxa de Evasão', ['Matrículas | Taxa de Evasão %']], ['Índice de Verticalização', ['Índice de Verticalização | Eixo Tecnológico']],
   ['Taxa de Ocupação', ['Taxa de Ocupação | Taxa de Ocupação']], ['Relação Inscritos/Vagas', ['Relação Inscrito Vaga']],
-  ['Titulação Docente', ['Servidores | ITCD']], ['Professores por Instituição', ['Jornada_de_Trabalho', 'Servidores | Número de Docentes']],
-  ['Técnico-Administrativo por Nível', ['Servidores | Número de TAE']], ['Classificação Racial, Renda e Sexo', ['CorRaca', 'RendaFamiliar']],
   ['Situação da Matrícula', ['categoriaSituacao']], ['Reserva de Vagas', ['tipoReservaVaga']], ['Vagas Noturnas', ['Oferta de Vagas | Curso Noturno']],
   ['Indicadores de Gastos', ['Gastos Correntes | Gastos Totais']], ['Orçamento', ['Dotação atualizada']],
 ];
@@ -83,6 +87,8 @@ function pnpAgregar(cab, linhas){
   const rec = pnpReconhecer(cab);
   if(!rec.tipo) return { ...rec, anos: {}, linhas: linhas.length, linhasIfpb: 0 };
   const ix = {}; cab.forEach((c, i) => { ix[c] = i; });
+  if(rec.tipo === 'perfil') return { ...rec, ...pnpAgregarPerfil(ix, linhas) };
+  if(['titulacao', 'tae', 'docentes'].includes(rec.tipo)) return { ...rec, ...pnpAgregarPessoal(rec.tipo, ix, linhas) };
   const v = (l, c) => (l[ix[c]] || '').trim();
   const n = (l, c) => pnpNum(l[ix[c]]);
   const anos = {};
@@ -122,6 +128,61 @@ function pnpAgregar(cab, linhas){
     if(sec.cursos) sec.cursos = pnpCursosAtuais(sec.cursos);
   });
   return { ...rec, anos, linhas: linhas.length, linhasIfpb };
+}
+/* perfil dos estudantes: por ano, IFPB e Institutos Federais, as somas de [matrículas, ingressantes, concluintes]
+ * por sexo, cor/raça, renda familiar per capita e faixa etária (cada dimensão somada à parte; nada de pessoa) */
+const PNP_PERFIL_DIM = [['sexo', 'Sexo'], ['raca', 'CorRaca'], ['renda', 'RendaFamiliar'], ['idade', 'FaixaEtaria']];
+function pnpAgregarPerfil(ix, linhas){
+  const v = (l, c) => (l[ix[c]] || '').trim(), n = (l, c) => pnpNum(l[ix[c]]);
+  const anos = {}; let linhasIfpb = 0;
+  linhas.forEach(l => {
+    const ano = v(l, 'Ano');
+    if(!/^\d{4}$/.test(ano)) return;
+    const ifpb = v(l, 'Instituicao') === PNP_INSTITUICAO, ifs = v(l, 'Organização Acadêmica PNP') === PNP_ORG_IF;
+    if(!ifpb && !ifs) return;
+    if(ifpb) linhasIfpb++;
+    const x = [n(l, 'Número de Matrículas'), n(l, 'Número de ingressantes'), n(l, 'Número de concluintes')];
+    const sec = anos[ano] || (anos[ano] = { ifpb: {}, ifs: {} });
+    [ifpb && 'ifpb', ifs && 'ifs'].filter(Boolean).forEach(q => PNP_PERFIL_DIM.forEach(([d, col]) => {
+      const k = v(l, col) || 'S/I', alvo = (sec[q][d] || (sec[q][d] = {}));
+      const a = alvo[k] || (alvo[k] = [0, 0, 0]);
+      x.forEach((y, i) => { a[i] = Math.round((a[i] + y) * 100) / 100; });
+    }));
+  });
+  return { anos, linhas: linhas.length, linhasIfpb };
+}
+/* pessoal: por ano, IFPB e Institutos Federais (somas; o ITCD da Rede é a média ponderada pelos docentes)
+ *   titulacao = { efetivos, docentes, servidores, itcd }   (ifs: itcd = Σ itcd × docentes ÷ Σ docentes)
+ *   tae = { titulação: n }   docentes = { tit: { titulação: n }, jornada: { jornada: n } } */
+const pnpTitulacao = t => { const s = String(t || '').trim(); return !s || /sem informa|não informado/i.test(s) ? 'Sem informação' : s === 'Pós-Doutorado' ? 'Doutorado' : s; };
+function pnpAgregarPessoal(tipo, ix, linhas){
+  const v = (l, c) => (l[ix[c]] || '').trim(), n = (l, c) => pnpNum(l[ix[c]]);
+  const anos = {}; let linhasIfpb = 0;
+  const soma = (o, k, x) => { o[k] = Math.round(((o[k] || 0) + x) * 100) / 100; };
+  linhas.forEach(l => {
+    const ano = v(l, 'Ano');
+    if(!/^\d{4}$/.test(ano)) return;
+    const ifpb = v(l, 'Instituicao') === PNP_INSTITUICAO, ifs = v(l, 'Organização Acadêmica PNP') === PNP_ORG_IF;
+    if(!ifpb && !ifs) return;
+    if(ifpb) linhasIfpb++;
+    const sec = anos[ano] || (anos[ano] = { ifpb: {}, ifs: {} });
+    [ifpb && 'ifpb', ifs && 'ifs'].filter(Boolean).forEach(q => {
+      const o = sec[q];
+      if(tipo === 'titulacao'){
+        const doc = n(l, 'Servidores | Número de Docentes'), itcd = n(l, 'Servidores | ITCD');
+        soma(o, 'efetivos', n(l, 'Servidores | Docente Efetivo')); soma(o, 'docentes', doc); soma(o, 'servidores', n(l, 'Servidores | Número de Servidores'));
+        if(q === 'ifpb') o.itcd = itcd; else { soma(o, '_pond', itcd * doc); soma(o, '_n', doc); }
+      } else if(tipo === 'tae'){
+        soma(o, pnpTitulacao(v(l, 'Titulação')), n(l, 'Servidores | Número de TAE'));
+      } else {
+        const x = n(l, 'Servidores | Número de Docentes');
+        soma(o.tit || (o.tit = {}), pnpTitulacao(v(l, 'Titulação')), x);
+        soma(o.jornada || (o.jornada = {}), v(l, 'Jornada_de_Trabalho') || 'Sem informação', x);
+      }
+    });
+  });
+  if(tipo === 'titulacao') Object.values(anos).forEach(sec => { const o = sec.ifs; if(o._n) o.itcd = Math.round(o._pond / o._n * 100) / 100; delete o._pond; delete o._n; });
+  return { anos, linhas: linhas.length, linhasIfpb };
 }
 // colunas de cada curso guardado (pnp_anos/{ano}.dados.cursos, separadas por tabulação)
 const PNP_COLUNAS_CURSO = ['campus', 'curso', 'tipoCurso', 'tipoOferta', 'modalidade', 'cursos', 'concluintes', 'ingressantes', 'inscritos', 'matriculas', 'vagas', 'matEquivalente'];

@@ -1,3 +1,49 @@
+# Atualização v6.34.0 · Panorama PNP e Base MDO (16/12/2026)
+
+## O que muda
+- **Indicadores → Panorama PNP** (nova tela).
+  - **Cartões:**
+    - Matrículas, Ingressantes e Concluintes: cada um abre o detalhe da medida, com trilha;
+    - Inscritos por vaga.
+  - **Blocos, nesta ordem:**
+    - Oferta e procura;
+    - Atendimento aos marcos legais por unidade: técnico, PROEJA, formação de professores e outros, com mínimos de 50%, 20% e 10%;
+    - Concluintes por ano e tipo de curso;
+    - Inscritos por vaga, por unidade;
+    - Pessoal: docentes, ITCD, dedicação exclusiva, técnicos-administrativos e titulação.
+  - **Detalhe de cada medida:**
+    - perfil dos estudantes (sexo, cor/raça, renda e faixa etária, IFPB × Institutos Federais);
+    - a medida por unidade e tipo de curso;
+    - a medida por unidade ao longo dos anos.
+  - **Filtros:** ano, unidade, modalidade e tipos de curso (caixas de marcar).
+- **Indicadores → PNP** passa a se chamar **Base MDO** (Matriz de Distribuição Orçamentária).
+- **Importação da PNP:** passa a reconhecer, além dos 4 arquivos de antes:
+  - Classificação Racial, Renda e Sexo;
+  - Titulação Docente;
+  - Técnico-Administrativo por Nível;
+  - Professores por Instituição.
+
+  Esses arquivos são só por instituição: o GEDI guarda apenas as somas do IFPB e dos Institutos Federais, sem dado de pessoa.
+
+## 1 · GitHub
+Faça o merge do pull request. Não há mudança nas regras do Firestore nem no Apps Script.
+
+## 2 · Importar os arquivos novos
+1. Recarregue o GEDI (Ctrl+Shift+R) e abra **Integrações → Plataforma Nilo Peçanha**.
+2. Envie de uma vez os 8 arquivos do Extrator:
+   - os 4 de antes;
+   - Classificação Racial, Renda e Sexo;
+   - Titulação Docente;
+   - Técnico-Administrativo por Nível;
+   - Professores por Instituição.
+3. Confira a prévia e clique em **Importar**. O arquivo de perfil tem cerca de 32 MB, e a leitura no navegador leva alguns segundos.
+4. Abra **Indicadores → Panorama PNP** e confira 2025:
+   - 37.541 matrículas, 12.767 ingressantes, 7.912 concluintes;
+   - 1.593 docentes e ITCD 4,4.
+
+---
+
+
 # Atualização v6.33.1 · Cores da tela PNP pela posição da faixa (16/12/2026)
 
 ## O que muda

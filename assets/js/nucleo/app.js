@@ -123,6 +123,7 @@ function switchPage(page){
   if(page === 'leituras' && typeof renderLeituras === 'function') renderLeituras(true);
   if(page === 'pnp' && typeof renderPnp === 'function') renderPnp();
   if(page === 'basePnp' && typeof renderBasePnp === 'function') renderBasePnp();
+  if(page === 'panoramaPnp' && typeof renderPanoramaPnp === 'function'){ if(typeof PNP !== 'undefined' && PNP.pan) PNP.pan.vista = 'resumo'; renderPanoramaPnp(); }
   if(page === 'obras' && typeof renderObras === 'function') renderObras();
   if(page === 'obrasgov' && typeof renderObrasGov === 'function') renderObrasGov();
   if(page === 'sobre' && typeof renderInicio === 'function') renderInicio();

@@ -5,7 +5,7 @@
  * depois de um título (até o próximo título; as notas .ig-nota do fim ficam fora) numa .caixa. Telas que já montam a sua
  * caixa (título seguido de .caixa) ficam como estão. Fora disso: popups, formulários e cartões. */
 const CAIXA_TITULOS = '.titulo-n2, .ig-h3, .po-bloco-titulo, .exec-tit, .cad-section-head';
-const CAIXA_FORA = '.caixa, .modal-overlay, .modal-card, form, .form-pagina, .tb-cartao, .pan-pop-card, .state-box, .kpi-card, [role="dialog"]';
+const CAIXA_FORA = '.caixa, .pnp-secao, .modal-overlay, .modal-card, form, .form-pagina, .tb-cartao, .pan-pop-card, .state-box, .kpi-card, [role="dialog"]';
 function ehTituloDeCaixa(el){ return el && el.matches && el.matches(CAIXA_TITULOS); }
 function prepararCaixas(raiz){
   raiz.querySelectorAll(CAIXA_TITULOS).forEach(t => {

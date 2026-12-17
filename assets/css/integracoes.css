@@ -690,3 +690,133 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .pnp-colada-tab td:first-child{white-space:nowrap;}
 .pnp-colada-tab th, .pnp-colada-tab td{padding-left:12px !important; padding-right:12px !important;}
 .pnp-colada-tab td:first-child, .pnp-colada-tab th:first-child{padding-left:22px !important;}
+
+/* v6.34 · Panorama PNP */
+.pnp-panorama{margin-top:18px;}
+.pnp-var.sobe{background:#E3F1E4; color:#2E7D32;} .pnp-var.desce{background:#FBE3E1; color:#B3261E;}
+.bt-cor-azul .pnp-var.sobe, .bt-cor-azul .pnp-var.desce{background:rgba(255,255,255,.22); color:#FFFFFF;}
+.pnp-lista{grid-template-columns:minmax(0, 1fr) !important; gap:9px; max-height:330px; overflow:auto; padding-right:4px;}
+.pnp-spark{width:120px; height:28px; display:block; margin:0 auto;}
+.pnp-curvas .tabela-rolagem{overflow-x:auto;}
+.pnp-curvas td.pnp-ano{font-weight:700; color:var(--tab-cab);}
+.pnp-curvas tr.pnp-sel td{background:var(--tab-selecao) !important;}
+.pnp-curvas table{font-size:14.5px;}
+.pnp-panorama .bt-escuro .bt-num{color:#FFFFFF;} .pnp-panorama .bt-escuro .bt-sub{color:rgba(255,255,255,.8);}
+.pnp-curvas th, .pnp-curvas td{padding-left:10px !important; padding-right:10px !important;}
+.pnp-curvas td:first-child, .pnp-curvas th:first-child{padding-left:20px !important; white-space:nowrap;}
+.pnp-curvas .pnp-spark{width:96px;}
+
+/* Panorama PNP: caixas de marcar dos tipos de curso */
+.pnp-tipos{flex:1 1 100%;}
+.pnp-checks{display:flex; flex-wrap:wrap; gap:8px 18px; padding:6px 0 2px;}
+.pnp-check{display:inline-flex; align-items:center; gap:7px; font-size:14.5px; color:var(--text); cursor:pointer; text-transform:none; letter-spacing:0; font-weight:500;}
+.pnp-check input{width:16px; height:16px; accent-color:var(--tab-cab); margin:0;}
+.pnp-check i{width:10px; height:10px; border-radius:50%; display:inline-block;}
+/* cores de fundo dos cartões */
+.pnp-cor-verde{background:linear-gradient(145deg, #2F8A45 0%, #5DB36F 100%); color:#FFFFFF;}
+.pnp-cor-verde .bt-cab h3, .pnp-cor-verde .bt-num{color:#FFFFFF;} .pnp-cor-verde .bt-sub{color:rgba(255,255,255,.85);}
+.pnp-cor-verde .pnp-var, .bt-cor .pnp-var{background:rgba(255,255,255,.22) !important; color:#FFFFFF !important;}
+.pnp-cor-lavanda{background:#EDEEF5;} .pnp-cor-lavanda .bt-ben-trilho{background:#FFFFFF;}
+.pnp-clica{cursor:pointer; transition:transform .15s, box-shadow .15s;} .pnp-clica:hover{transform:translateY(-2px); box-shadow:0 12px 28px rgba(46,91,216,.35);}
+.pnp-clica:focus-visible{outline:3px solid #F1CF66; outline-offset:2px;}
+.pnp-ver{margin-top:auto; padding-top:10px; font-size:13px; font-weight:700; color:#FFFFFF;}
+/* perfil */
+.pnp-medida{margin:0 0 14px; align-self:flex-start;}
+.bt-suave .pnp-medida{background:#FFFFFF;}
+.pnp-sem{font-size:13.5px; margin:6px 0 0;}
+.pnp-sexo{display:flex; justify-content:space-between; gap:10px;}
+.pnp-sexo-n{display:flex; flex-direction:column;} .pnp-sexo-n.dir{text-align:right; align-items:flex-end;}
+.pnp-sexo-n b{font-size:30px; font-weight:700; color:var(--c1); line-height:1.1;} .pnp-sexo-n span{font-size:13px; font-weight:600; color:#5E5160;} .pnp-sexo-n small{font-size:12px; color:#7A6E78;}
+.pnp-sexo-barra{display:flex; height:16px; border-radius:99px; overflow:hidden; margin:12px 0 4px; background:#FFFFFF;}
+.pnp-sexo-barra .f{background:#C2185B;} .pnp-sexo-barra .m{background:#3D63E0;}
+.pnp-sexo .pnp-sexo-n:first-child b{color:#C2185B;} .pnp-sexo .pnp-sexo-n.dir b{color:#3D63E0;}
+.pnp-perfil{display:flex; flex-direction:column; gap:9px;}
+.pnp-perfil-l{display:grid; grid-template-columns:120px minmax(0, 1fr) 56px; align-items:center; gap:10px; font-size:13.5px;}
+.pnp-perfil-l span{font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;} .pnp-perfil-l em{font-style:normal; text-align:right; font-weight:600; color:var(--c1);}
+.pnp-perfil-trilho{position:relative; height:12px; background:var(--bg); border-radius:99px;}
+.pnp-perfil-trilho i.ifpb{display:block; height:100%; border-radius:99px; background:var(--c2);}
+.pnp-perfil-trilho b.ifs{position:absolute; top:-3px; width:3px; height:18px; margin-left:-1.5px; border-radius:2px; background:#1B1530;}
+.pnp-leg{display:flex; gap:16px; list-style:none; margin:12px 0 0; padding:0; font-size:12.5px; color:#5E5160;}
+.pnp-leg li{display:flex; align-items:center; gap:6px;} .pnp-leg i{width:10px; height:10px; border-radius:50%; display:inline-block;}
+.pnp-leg i.ifpb{background:var(--c2);} .pnp-leg i.ifs{background:#1B1530; border-radius:2px; width:3px; height:12px;}
+.pnp-colunas{display:flex; gap:10px; align-items:flex-end; height:190px;}
+.pnp-coluna{flex:1 1 0; display:flex; flex-direction:column; align-items:center; gap:4px; height:100%; min-width:0;}
+.pnp-coluna small{font-size:12px; color:#5E5160; font-weight:600;} .pnp-coluna em{font-style:normal; font-size:12px; color:#3D3340; white-space:nowrap;}
+.pnp-col-trilho{position:relative; flex:1 1 auto; width:100%; max-width:46px; background:var(--bg); border-radius:10px; display:flex; align-items:flex-end;}
+.pnp-col-trilho i.ifpb{display:block; width:100%; border-radius:10px; background:var(--c2);}
+.pnp-col-trilho b.ifs{position:absolute; left:-4px; right:-4px; height:3px; border-radius:2px; background:#1B1530;}
+/* detalhe: concluintes por unidade e tipo */
+.pnp-uni-grade{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px 32px;}
+.pnp-uni .bt-ben-r{margin-bottom:5px;}
+.pnp-uni-barra{display:flex; height:14px; border-radius:99px; overflow:hidden; min-width:6px;}
+.pnp-uni-barra i{display:block; height:100%;}
+.pnp-uni.sem{opacity:.45;}
+@media (max-width:900px){ .pnp-uni-grade{grid-template-columns:minmax(0, 1fr);} .pnp-perfil-l{grid-template-columns:96px minmax(0, 1fr) 50px;} }
+
+/* cada cartão de barras com a sua cor (v6.34): fundo suave + barra no tom forte da mesma família */
+.bt{--pnp-barra:var(--c2);}
+.pnp-perfil-trilho i.ifpb, .pnp-col-trilho i.ifpb, .pnp-leg i.ifpb{background:var(--pnp-barra);}
+.pnp-cor-procura{background:var(--c2); color:#FFFFFF;}   /* o mesmo tom do cartão "Em que se gasta" da assistência */
+.pnp-cor-procura .bt-cab h3, .pnp-cor-procura .bt-ben-r span, .pnp-cor-procura .bt-ben-r b{color:#FFFFFF;} .pnp-cor-procura .bt-mini{color:rgba(255,255,255,.85);}
+.pnp-cor-procura .bt-ben-trilho{background:rgba(255,255,255,.16);} .pnp-cor-procura .bt-ben-trilho i{background:#FFFFFF;}
+.pnp-cor-procura .bt-ben.sem .bt-ben-trilho i{background:rgba(255,255,255,.45);}
+.pnp-cor-raca{background:#E2F3F0; --pnp-barra:#16877C;} .pnp-cor-raca .pnp-perfil-trilho{background:#FFFFFF;} .pnp-cor-raca .pnp-perfil-l em{color:#0E5F57;}
+.pnp-cor-renda{background:#FCF1DA; --pnp-barra:#C77A12;} .pnp-cor-renda .pnp-perfil-trilho{background:#FFFFFF;} .pnp-cor-renda .pnp-perfil-l em{color:#8A5208;}
+.pnp-cor-idade{--pnp-barra:#3C3295;}
+
+/* seções do panorama e cartões do pessoal */
+.pnp-secao{grid-column:1 / -1; display:flex; align-items:center; flex-wrap:wrap; gap:6px 16px; margin:14px 0 -4px;}
+.pnp-secao:first-child{margin-top:0;}
+.pnp-secao .titulo-n2{margin:0; flex:0 1 auto;}
+.pnp-secao-nota{font-size:13px; color:#7A6E78; flex:1 1 auto;}
+.pnp-secao .pnp-medida{margin:0;}
+.pnp-cor-laranja{background:linear-gradient(145deg, #C8602A 0%, #E8955F 100%); color:#FFFFFF;}
+.pnp-cor-indigo{background:linear-gradient(145deg, #3C3295 0%, #6A5FD0 100%); color:#FFFFFF;}
+.pnp-cor-raca-forte{background:linear-gradient(145deg, #0E6F66 0%, #2AA597 100%); color:#FFFFFF;}
+.pnp-cor-laranja .bt-cab h3, .pnp-cor-laranja .bt-num, .pnp-cor-indigo .bt-cab h3, .pnp-cor-indigo .bt-num, .pnp-cor-raca-forte .bt-cab h3, .pnp-cor-raca-forte .bt-num{color:#FFFFFF;}
+.pnp-cor-laranja .bt-sub, .pnp-cor-indigo .bt-sub, .pnp-cor-raca-forte .bt-sub{color:rgba(255,255,255,.88);}
+.pnp-cor-laranja .pnp-var{background:rgba(255,255,255,.22) !important; color:#FFFFFF !important;}
+.pnp-cor-doc{background:#FDECE2; --pnp-barra:#C8602A;} .pnp-cor-doc .pnp-perfil-trilho{background:#FFFFFF;} .pnp-cor-doc .pnp-perfil-l em{color:#93400F;}
+.pnp-cor-tae{background:#ECEBFA; --pnp-barra:#3C3295;} .pnp-cor-tae .pnp-perfil-trilho{background:#FFFFFF;}
+.pnp-cor-idade{--pnp-barra:#8E1774;}
+.bt-c4 .pnp-perfil-l{grid-template-columns:104px minmax(0, 1fr) 50px; font-size:13px;}
+.pnp-panorama .bt-c4.bt-suave .pnp-sexo-n b{font-size:28px;}
+
+.pnp-cor-verde-suave{background:#E6F3E8;} .pnp-cor-azul-suave{background:#E6ECFB;}
+.pnp-cor-verde-suave .pnp-uni-barra, .pnp-cor-azul-suave .pnp-uni-barra, .pnp-cor-lavanda .pnp-uni-barra{box-shadow:0 0 0 2px #FFFFFF;}
+
+/* atendimento aos marcos legais por unidade */
+.pnp-marcos{background:#F3F4F9;}
+.pnp-marco{display:grid; grid-template-columns:190px minmax(0, 1fr) 72px 72px 72px; align-items:center; gap:12px; padding:5px 0; font-size:13.5px;}
+.pnp-marco.sem{opacity:.45;}
+.pnp-marco-cab{padding:0 0 4px; font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:#5E5160;}
+.pnp-marco-cab span{text-align:center;} .pnp-marco-cab small{display:block; font-size:10.5px; font-weight:500; text-transform:none; letter-spacing:0; color:#8A7F88;}
+.pnp-marco-n{font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.pnp-marco.ifpb{border-bottom:1px solid var(--tab-borda); padding-bottom:9px; margin-bottom:4px;} .pnp-marco.ifpb .pnp-marco-n{font-weight:800; color:var(--tab-cab);}
+.pnp-marco-barra{position:relative; display:flex; height:20px; border-radius:6px; overflow:hidden; background:#FFFFFF;}
+.pnp-marco-barra i{display:flex; align-items:center; justify-content:center; height:100%;}
+.pnp-marco-barra i b{font-size:11px; font-weight:700; color:#FFFFFF;}
+.pnp-marco-barra i[style*="#C9CED8"] b{color:#4A4F5C;}
+.pnp-marco-barra .meta50{position:absolute; left:50%; top:-2px; bottom:-2px; border-left:2px dashed #1B1530; opacity:.55;}
+.pnp-marco-v{text-align:center; font-weight:700; font-size:13px;} .pnp-marco-v.ok{color:#2E7D32;} .pnp-marco-v.falta{color:#B3261E;}
+.pnp-leg-meta{width:0 !important; height:12px !important; border-radius:0 !important; border-left:2px dashed #1B1530; background:none !important;}
+@media (max-width:900px){ .pnp-marco{grid-template-columns:120px minmax(0, 1fr) 54px 54px 54px; gap:8px;} }
+
+/* marcos legais: cabeçalho e IFPB fixos; unidades com rolagem; legenda fixa no rodapé do cartão */
+.pnp-marcos-rolagem{max-height:292px; overflow-y:auto; padding-right:6px; margin-right:-6px; scrollbar-gutter:stable;}
+.pnp-marcos .pnp-leg{border-top:1px solid var(--tab-borda); padding-top:10px; margin-top:8px;}
+/* sugestão de fundo: azul-marinho, com textos claros */
+.pnp-marcos-escuro{background:linear-gradient(160deg, #1E2A5E 0%, #2B3A7A 100%); color:#FFFFFF;}
+.pnp-marcos-escuro .bt-cab h3, .pnp-marcos-escuro .pnp-marco-n, .pnp-marcos-escuro .pnp-marco.ifpb .pnp-marco-n{color:#FFFFFF;}
+.pnp-marcos-escuro .bt-mini, .pnp-marcos-escuro .pnp-leg, .pnp-marcos-escuro .pnp-marco-cab, .pnp-marcos-escuro .pnp-marco-cab small{color:rgba(255,255,255,.75);}
+.pnp-marcos-escuro .pnp-marco-barra{background:rgba(255,255,255,.12);}
+.pnp-marcos-escuro .pnp-marco-barra .meta50{border-left-color:#FFFFFF; opacity:.8;}
+.pnp-marcos-escuro .pnp-leg-meta{border-left-color:#FFFFFF;}
+.pnp-marcos-escuro .pnp-marco-v.ok{color:#7FE0A0;} .pnp-marcos-escuro .pnp-marco-v.falta{color:#FF9A8F;}
+.pnp-marcos-escuro .pnp-marco.ifpb, .pnp-marcos-escuro .pnp-leg{border-color:rgba(255,255,255,.2);}
+.pnp-marcos-escuro .pnp-marcos-rolagem{scrollbar-color:rgba(255,255,255,.35) transparent;}
+/* alternativa clara: azul-ardósia */
+.pnp-marcos-claro{background:#E4E9F5;} .pnp-marcos-claro .pnp-marco-barra{background:#FFFFFF;}
+/* alinhamento: o cabeçalho e a linha IFPB reservam o mesmo espaço da barra de rolagem */
+.pnp-marcos-rolagem{padding-right:0; margin-right:0;}
+.pnp-marcos .pnp-marco-cab, .pnp-marcos .pnp-marco.ifpb{overflow-y:hidden; scrollbar-gutter:stable;}
