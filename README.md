@@ -525,7 +525,7 @@ assets/js/modulos/                 telas ainda não separadas em camadas (migra�
   indicadores/                     indicadores.js, indicadores-historico.js
   analises/                        análise dos pares e simuladores (ocultos no menu)
   administracao/                   administracao.js (cadastros, usuários), auditoria.js (#auditoria); Leituras do banco em modelo/visao/controle `leituras.js` (v6.31)
-  pnp                              modelo/visao/controle `pnp.js` (v6.32): Integrações → Plataforma Nilo Peçanha e Indicadores → PNP
+  pnp                              modelo/visao/controle `pnp.js` (v6.32): Integrações → Plataforma Nilo Peçanha, Indicadores → Panorama PNP e Indicadores → Base MDO
   ajuda/                           perguntas.js (conteúdo das perguntas frequentes), ajuda.js (tela)
 ```
 
@@ -575,3 +575,38 @@ Desenvolvido para a DPI/REITORIA do IFPB. Sugestões: dpi@ifpb.edu.br.
 - **Nomes de hoje** (v6.33, `pnpUnidade`): "Avançado João Pessoa Mangabeira" → João Pessoa Zona Sul; "Centro de Referência X" → campus X (somado). Aplicado na importação e na leitura dos anos já gravados.
 - **IEA da Rede** (v6.33): sem as Escolas Técnicas Vinculadas, como o parâmetro da Matriz. Os cursos de qualificação profissional, que a Matriz também exclui, não são separáveis no arquivo do Extrator.
 - **Tela** (v6.33): Indicadores → **PNP** (título "Indicadores PNP"); a antiga tela Base saiu do menu.
+
+## Panorama PNP (v6.34)
+- **Tela:** Indicadores → **Panorama PNP**. Modelo em `modelo/pnp-panorama.js`, visão em `visao/pnp-panorama.js` e controle em `controle/pnp.js`. A antiga tela "PNP" agora se chama **Base MDO** (Matriz de Distribuição Orçamentária).
+- **Fontes:**
+  - Dados Gerais, por curso: matrículas, ingressantes, concluintes, vagas e inscritos por unidade, tipo de curso e modalidade;
+  - Percentuais Legais: marcos legais por unidade;
+  - Classificação Racial, Renda e Sexo: perfil dos estudantes;
+  - Titulação Docente, Técnico-Administrativo por Nível e Professores por Instituição: pessoal.
+
+  As quatro últimas são só por instituição. Ficam guardadas as somas do IFPB e dos Institutos Federais em `pnp_anos/{ano}`, nas seções `perfil`, `titulacao`, `tae` e `docentes`. O ITCD dos IFs é a média ponderada pelo número de docentes.
+- **Navegação:**
+  - Matrículas, Ingressantes e Concluintes abrem o detalhe da medida (`PNP.pan.vista`), com trilha;
+  - o detalhe mostra o perfil dos estudantes daquela medida, a distribuição por unidade e tipo de curso e as curvas por unidade.
+- **Tipos de curso** (caixas de marcar):
+  - Técnico (com Especialização Técnica);
+  - Graduação (Tecnologia, Bacharelado, Licenciatura);
+  - Pós-graduação;
+  - FIC (Qualificação Profissional).
+- **Marcos legais:**
+  - técnicos ≥ 50%, formação de professores ≥ 20% (Lei 11.892/2008) e PROEJA ≥ 10% (Decreto 5.840/2006), em % das matrículas equivalentes;
+  - o PROEJA já está dentro dos técnicos, por isso a barra separa "técnico exceto PROEJA";
+  - o cabeçalho e o IFPB ficam fixos, as unidades rolam e a legenda fica fixa.
+- **Cores dos cartões:**
+  - Matrículas: degradê roxo;
+  - Ingressantes: verde;
+  - Concluintes: azul;
+  - Inscritos por vaga: roxo-noite;
+  - marcos legais: azul-marinho;
+  - Inscritos por vaga por unidade: vinho (como "Em que se gasta");
+  - Docentes: laranja;
+  - ITCD: índigo;
+  - dedicação exclusiva: verde-petróleo.
+
+  Cartões de barras com fundo suave e barra no tom forte da mesma família (cor/raça verde-água, renda âmbar, titulação docente laranja, técnicos-administrativos índigo).
+- **Leituras:** a tela lê o índice (1 leitura) e cada ano uma vez por versão do índice, guardado no navegador.
