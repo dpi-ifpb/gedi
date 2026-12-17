@@ -162,8 +162,9 @@ function htmlPnpMarcos(p, f){
       <div class="pnp-marco-barra">${PNP_MARCOS.map(([k, , cor]) => x[k] > 0 ? `<i style="flex-basis:${x[k].toFixed(2)}%; background:${cor}">${x[k] >= 7 ? `<b>${Math.round(x[k])}</b>` : ''}</i>` : '').join('')}<em class="meta50"></em></div>
       <span class="pnp-marco-v ${x.tec >= 50 ? 'ok' : 'falta'}">${p1(x.tec)}</span><span class="pnp-marco-v ${x.form >= 20 ? 'ok' : 'falta'}">${p1(x.form)}</span><span class="pnp-marco-v ${x.eja >= 10 ? 'ok' : 'falta'}">${p1(x.eja)}</span>
     </div>`;
-  return `<section class="bt bt-c12 pnp-marcos"><div class="bt-cab"><h3>Atendimento aos marcos legais por unidade</h3><span class="bt-mini">${escapeHtml(p.ano)} · % das matrículas equivalentes · o PROEJA também conta nos técnicos</span></div>
+  return `<section class="bt bt-c12 pnp-marcos pnp-marcos-escuro"><div class="bt-cab"><h3>Atendimento aos marcos legais por unidade</h3><span class="bt-mini">${escapeHtml(p.ano)} · % das matrículas equivalentes · o PROEJA também conta nos técnicos</span></div>
       <div class="pnp-marco pnp-marco-cab"><span></span><span></span><span>Técnicos<small>mín. 50%</small></span><span>Formação<small>mín. 20%</small></span><span>PROEJA<small>mín. 10%</small></span></div>
-      ${m.ifpb ? linha(m.ifpb, 'ifpb') : ''}${m.unidades.map(x => linha(x)).join('')}
+      ${m.ifpb ? linha(m.ifpb, 'ifpb') : ''}
+      <div class="pnp-marcos-rolagem">${m.unidades.map(x => linha(x)).join('')}</div>
       <ul class="pnp-leg">${PNP_MARCOS.map(([, n, cor]) => `<li><i style="background:${cor}"></i>${n}</li>`).join('')}<li><i class="pnp-leg-meta"></i>50% (mínimo de técnicos)</li></ul></section>`;
 }

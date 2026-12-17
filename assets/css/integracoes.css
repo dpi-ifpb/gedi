@@ -801,3 +801,22 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .pnp-marco-v{text-align:center; font-weight:700; font-size:13px;} .pnp-marco-v.ok{color:#2E7D32;} .pnp-marco-v.falta{color:#B3261E;}
 .pnp-leg-meta{width:0 !important; height:12px !important; border-radius:0 !important; border-left:2px dashed #1B1530; background:none !important;}
 @media (max-width:900px){ .pnp-marco{grid-template-columns:120px minmax(0, 1fr) 54px 54px 54px; gap:8px;} }
+
+/* marcos legais: cabeçalho e IFPB fixos; unidades com rolagem; legenda fixa no rodapé do cartão */
+.pnp-marcos-rolagem{max-height:292px; overflow-y:auto; padding-right:6px; margin-right:-6px; scrollbar-gutter:stable;}
+.pnp-marcos .pnp-leg{border-top:1px solid var(--tab-borda); padding-top:10px; margin-top:8px;}
+/* sugestão de fundo: azul-marinho, com textos claros */
+.pnp-marcos-escuro{background:linear-gradient(160deg, #1E2A5E 0%, #2B3A7A 100%); color:#FFFFFF;}
+.pnp-marcos-escuro .bt-cab h3, .pnp-marcos-escuro .pnp-marco-n, .pnp-marcos-escuro .pnp-marco.ifpb .pnp-marco-n{color:#FFFFFF;}
+.pnp-marcos-escuro .bt-mini, .pnp-marcos-escuro .pnp-leg, .pnp-marcos-escuro .pnp-marco-cab, .pnp-marcos-escuro .pnp-marco-cab small{color:rgba(255,255,255,.75);}
+.pnp-marcos-escuro .pnp-marco-barra{background:rgba(255,255,255,.12);}
+.pnp-marcos-escuro .pnp-marco-barra .meta50{border-left-color:#FFFFFF; opacity:.8;}
+.pnp-marcos-escuro .pnp-leg-meta{border-left-color:#FFFFFF;}
+.pnp-marcos-escuro .pnp-marco-v.ok{color:#7FE0A0;} .pnp-marcos-escuro .pnp-marco-v.falta{color:#FF9A8F;}
+.pnp-marcos-escuro .pnp-marco.ifpb, .pnp-marcos-escuro .pnp-leg{border-color:rgba(255,255,255,.2);}
+.pnp-marcos-escuro .pnp-marcos-rolagem{scrollbar-color:rgba(255,255,255,.35) transparent;}
+/* alternativa clara: azul-ardósia */
+.pnp-marcos-claro{background:#E4E9F5;} .pnp-marcos-claro .pnp-marco-barra{background:#FFFFFF;}
+/* alinhamento: o cabeçalho e a linha IFPB reservam o mesmo espaço da barra de rolagem */
+.pnp-marcos-rolagem{padding-right:0; margin-right:0;}
+.pnp-marcos .pnp-marco-cab, .pnp-marcos .pnp-marco.ifpb{overflow-y:hidden; scrollbar-gutter:stable;}
