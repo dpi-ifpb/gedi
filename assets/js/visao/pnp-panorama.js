@@ -49,6 +49,7 @@ function htmlPnpResumo({ p, f }){
       <div class="bt-num">${pnpRazaoTxt(pv)}</div><div class="bt-sub">${igNum(a.inscr)} inscritos · ${igNum(a.vagas)} vagas${pvAnt != null ? ` · ${pnpRazaoTxt(pvAnt)} em ${p.anoAnterior}` : ''}</div></section>`,
     `<section class="bt bt-c12"><div class="bt-cab"><h3>Oferta e procura</h3><span class="bt-mini">vagas, inscritos e ingressantes por ano</span></div>
       <div class="bt-grafico" style="height:230px"><canvas id="cv-ppOferta"></canvas></div></section>`,
+    htmlPnpMarcos(p, f),
     `<section class="bt bt-c8"><div class="bt-cab"><h3>Concluintes por ano e tipo de curso</h3><span class="bt-mini">${escapeHtml(f.campus ? pnpNomeCampus(f.campus) : 'IFPB')}</span></div>
       <div class="bt-grafico" style="height:260px"><canvas id="cv-ppConcl"></canvas></div></section>`,
     `<section class="bt bt-c4 pnp-cor-procura"><div class="bt-cab"><h3>Inscritos por vaga, por unidade</h3><span class="bt-mini">${escapeHtml(p.ano)}</span></div>
@@ -148,4 +149,21 @@ function htmlPnpPessoal(p){
   if(ps.docTit) out.push(barras('Titulação dos docentes', ps.docTit, 'pnp-cor-doc'));
   if(ps.tae) out.push(barras('Titulação dos técnicos-administrativos', ps.tae, 'pnp-cor-tae'));
   return out;
+}
+
+// atendimento aos marcos legais por unidade: barras horizontais empilhadas (técnico, PROEJA, formação de professores, outros)
+const PNP_MARCOS = [['tecSemEja', 'Técnico (exceto PROEJA)', '#3D63E0'], ['eja', 'PROEJA', '#E0A422'], ['form', 'Formação de professores', '#4DA157'], ['outros', 'Outros', '#C9CED8']];
+function htmlPnpMarcos(p, f){
+  const m = p.marcos;
+  if(!m) return `<section class="bt bt-c12"><div class="bt-cab"><h3>Atendimento aos marcos legais por unidade</h3></div><p class="muted pnp-sem">Importe o arquivo “Percentuais Legais” em Integrações › Plataforma Nilo Peçanha.</p></section>`;
+  const p1 = v => pnpP1(v);
+  const linha = (x, cls = '') => `<div class="pnp-marco ${cls}${f.campus && x.campus && f.campus !== x.campus ? ' sem' : ''}" title="${escapeAttr(`${x.nome} · técnicos ${p1(x.tec)} (PROEJA ${p1(x.eja)}) · formação de professores ${p1(x.form)} · outros ${p1(x.outros)}`)}">
+      <span class="pnp-marco-n">${escapeHtml(x.nome)}</span>
+      <div class="pnp-marco-barra">${PNP_MARCOS.map(([k, , cor]) => x[k] > 0 ? `<i style="flex-basis:${x[k].toFixed(2)}%; background:${cor}">${x[k] >= 7 ? `<b>${Math.round(x[k])}</b>` : ''}</i>` : '').join('')}<em class="meta50"></em></div>
+      <span class="pnp-marco-v ${x.tec >= 50 ? 'ok' : 'falta'}">${p1(x.tec)}</span><span class="pnp-marco-v ${x.form >= 20 ? 'ok' : 'falta'}">${p1(x.form)}</span><span class="pnp-marco-v ${x.eja >= 10 ? 'ok' : 'falta'}">${p1(x.eja)}</span>
+    </div>`;
+  return `<section class="bt bt-c12 pnp-marcos"><div class="bt-cab"><h3>Atendimento aos marcos legais por unidade</h3><span class="bt-mini">${escapeHtml(p.ano)} · % das matrículas equivalentes · o PROEJA também conta nos técnicos</span></div>
+      <div class="pnp-marco pnp-marco-cab"><span></span><span></span><span>Técnicos<small>mín. 50%</small></span><span>Formação<small>mín. 20%</small></span><span>PROEJA<small>mín. 10%</small></span></div>
+      ${m.ifpb ? linha(m.ifpb, 'ifpb') : ''}${m.unidades.map(x => linha(x)).join('')}
+      <ul class="pnp-leg">${PNP_MARCOS.map(([, n, cor]) => `<li><i style="background:${cor}"></i>${n}</li>`).join('')}<li><i class="pnp-leg-meta"></i>50% (mínimo de técnicos)</li></ul></section>`;
 }

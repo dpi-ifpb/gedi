@@ -61,7 +61,7 @@ function pnpPanorama(docs, f){
   const gruposComDados = PNP_GRUPOS_CURSO.map(g => g[0]).filter(k => anos.some(a => docs[a].dados.cursos.some(t => pnpGrupoDoTipo(String(t).split('\t')[2]) === k)));
   const i0 = anos.indexOf(ano);
   return { anos, ano, serie, porGrupo, campi, tipos, gruposComDados, perfil: pnpPerfilDoAno(docs[ano], f.medida || 'matr'),
-    pessoal: pnpPessoalDoAno(docs[ano], i0 > 0 ? docs[anos[i0 - 1]] : null), atual: serie[ano] || pnpZeros(), anterior: i > 0 ? serie[anos[i - 1]] : null, anoAnterior: i > 0 ? anos[i - 1] : null,
+    pessoal: pnpPessoalDoAno(docs[ano], i0 > 0 ? docs[anos[i0 - 1]] : null), marcos: pnpMarcosLegais(docs[ano]), atual: serie[ano] || pnpZeros(), anterior: i > 0 ? serie[anos[i - 1]] : null, anoAnterior: i > 0 ? anos[i - 1] : null,
     modalidades: [...new Set(anos.flatMap(a => docs[a].dados.cursos.map(t => pnpCurso(t).modalidade)))].filter(Boolean).sort(),
     unidades: [...new Set(anos.flatMap(a => docs[a].dados.cursos.map(t => pnpCurso(t).campus)))].sort((a, b) => pnpNomeCampus(a).localeCompare(pnpNomeCampus(b), 'pt-BR')) };
 }
@@ -109,4 +109,16 @@ function pnpPessoalDoAno(doc, docAnt){
   }
   r.taeTotal = r.tae ? r.tae.reduce((s, x) => s + x.ifpb, 0) : null;
   return r;
+}
+
+/* atendimento aos marcos legais (Lei 11.892/2008, arts. 7º e 8º; Decreto 5.840/2006), por unidade e IFPB, em % das matrículas equivalentes:
+ * técnico (sem o PROEJA, que já está dentro dos técnicos), PROEJA, formação de professores e outros (o restante) */
+function pnpMarcosLegais(doc){
+  const u = doc && doc.percentuais && doc.percentuais.unidades;
+  if(!u) return null;
+  const linha = (nome, x) => { const g = x.geral || 0; if(!(g > 0)) return null;
+    const tec = x.tec / g * 100, eja = x.eja / g * 100, form = x.form / g * 100;
+    return { nome, tec, eja, form, tecSemEja: Math.max(0, tec - eja), outros: Math.max(0, 100 - tec - form) }; };
+  const soma = Object.values(u).reduce((a, x) => { ['tec', 'eja', 'form', 'geral'].forEach(k => { a[k] += x[k] || 0; }); return a; }, { tec: 0, eja: 0, form: 0, geral: 0 });
+  return { ifpb: linha('IFPB', soma), unidades: Object.entries(u).map(([k, x]) => ({ ...linha(pnpNomeCampus(k), x), campus: k })).filter(x => x.nome).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')) };
 }

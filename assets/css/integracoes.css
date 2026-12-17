@@ -784,3 +784,20 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 
 .pnp-cor-verde-suave{background:#E6F3E8;} .pnp-cor-azul-suave{background:#E6ECFB;}
 .pnp-cor-verde-suave .pnp-uni-barra, .pnp-cor-azul-suave .pnp-uni-barra, .pnp-cor-lavanda .pnp-uni-barra{box-shadow:0 0 0 2px #FFFFFF;}
+
+/* atendimento aos marcos legais por unidade */
+.pnp-marcos{background:#F3F4F9;}
+.pnp-marco{display:grid; grid-template-columns:190px minmax(0, 1fr) 72px 72px 72px; align-items:center; gap:12px; padding:5px 0; font-size:13.5px;}
+.pnp-marco.sem{opacity:.45;}
+.pnp-marco-cab{padding:0 0 4px; font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:#5E5160;}
+.pnp-marco-cab span{text-align:center;} .pnp-marco-cab small{display:block; font-size:10.5px; font-weight:500; text-transform:none; letter-spacing:0; color:#8A7F88;}
+.pnp-marco-n{font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.pnp-marco.ifpb{border-bottom:1px solid var(--tab-borda); padding-bottom:9px; margin-bottom:4px;} .pnp-marco.ifpb .pnp-marco-n{font-weight:800; color:var(--tab-cab);}
+.pnp-marco-barra{position:relative; display:flex; height:20px; border-radius:6px; overflow:hidden; background:#FFFFFF;}
+.pnp-marco-barra i{display:flex; align-items:center; justify-content:center; height:100%;}
+.pnp-marco-barra i b{font-size:11px; font-weight:700; color:#FFFFFF;}
+.pnp-marco-barra i[style*="#C9CED8"] b{color:#4A4F5C;}
+.pnp-marco-barra .meta50{position:absolute; left:50%; top:-2px; bottom:-2px; border-left:2px dashed #1B1530; opacity:.55;}
+.pnp-marco-v{text-align:center; font-weight:700; font-size:13px;} .pnp-marco-v.ok{color:#2E7D32;} .pnp-marco-v.falta{color:#B3261E;}
+.pnp-leg-meta{width:0 !important; height:12px !important; border-radius:0 !important; border-left:2px dashed #1B1530; background:none !important;}
+@media (max-width:900px){ .pnp-marco{grid-template-columns:120px minmax(0, 1fr) 54px 54px 54px; gap:8px;} }
