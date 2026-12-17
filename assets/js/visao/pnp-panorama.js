@@ -155,10 +155,10 @@ function htmlPnpPessoal(p, f){
   if(t){
     out.push(`<section class="bt bt-c3 pnp-cor-laranja"><div class="bt-cab"><h3>Docentes</h3>${t.ant ? dif(t.ifpb.docentes, t.ant.docentes) : ''}</div>
       <div class="bt-num">${igNum(t.ifpb.docentes)}</div><div class="bt-sub">${igNum(t.ifpb.efetivos)} efetivos · ${igNum(t.ifpb.servidores)} servidores no total</div></section>`);
-    out.push(`<section class="bt bt-c3 pnp-cor-indigo"><div class="bt-cab"><h3>Titulação docente (ITCD)</h3></div>
-      <div class="bt-num">${t.ifpb.itcd != null ? t.ifpb.itcd.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) : '—'}</div><div class="bt-sub">de 1 (graduação) a 5 (doutorado) · Institutos Federais: ${t.ifs.itcd != null ? t.ifs.itcd.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) : '—'}</div></section>`);
+    out.push(`<section class="bt bt-c3 pnp-cor-indigo"><div class="bt-cab"><h3 title="Índice de Titulação do Corpo Docente: média da titulação dos docentes, de 1 (graduação) a 5 (doutorado)">Índice de titulação docente</h3></div>
+      <div class="bt-num">${t.ifpb.itcd != null ? t.ifpb.itcd.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) : '—'}</div><div class="bt-sub">ITCD, de 1 (graduação) a 5 (doutorado) · Institutos Federais: ${t.ifs.itcd != null ? t.ifs.itcd.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) : '—'}</div></section>`);
   }
-  if(ps.deIfpb != null) out.push(`<section class="bt bt-c3 pnp-cor-raca-forte"><div class="bt-cab"><h3>Docentes em dedicação exclusiva</h3></div>
+  if(ps.deIfpb != null) out.push(`<section class="bt bt-c3 pnp-cor-raca-forte"><div class="bt-cab"><h3 title="Docentes em regime de dedicação exclusiva">Docentes em DE</h3></div>
       <div class="bt-num">${pnpP1(ps.deIfpb)}</div><div class="bt-sub">${ps.jornada.map(x => `${escapeHtml(x.rotulo)} ${pnpP1(x.pIfpb)}`).join(' · ')} · Institutos Federais: ${pnpP1(ps.deIfs)} em DE</div></section>`);
   if(ps.taeTotal != null) out.push(`<section class="bt bt-c3 bt-escuro"><div class="bt-cab"><h3>Técnicos-administrativos</h3></div>
       <div class="bt-num">${igNum(ps.taeTotal)}</div><div class="bt-sub">${t ? `${pnpRazaoTxt(t.ifpb.docentes ? ps.taeTotal / t.ifpb.docentes : null)} por docente` : ''}</div></section>`);
