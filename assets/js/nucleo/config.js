@@ -133,7 +133,6 @@ const MODULOS = [
   { id: 'indicadores', titulo: 'Indicadores', telas: [
     { pagina: 'panoramaPnp', nome: 'Panorama PNP', icone: 'panorama', perfis: P_INDICADORES },   // v6.34
     { pagina: 'basePnp', nome: 'Base MDO', icone: 'base', perfis: P_INDICADORES },   // v6.32; v6.34: Base da Matriz de Distribuição Orçamentária
-    { pagina: 'historico', nome: 'Série Histórica', icone: 'serie', perfis: P_INDICADORES },
   ] },
   { id: 'analises', titulo: 'Análises Estratégicas', telas: [
     { pagina: 'pares', nome: 'Análise dos Pares', icone: 'pares', perfis: P_ORC, oculta: true },

@@ -144,7 +144,7 @@ function nomeUnidadeCurto(nome){
 }
 
 /* ================= Componente: dropdown de múltipla seleção =================
-   Usado por várias telas (Funções Gratificadas, Série Histórica, Formação do
+   Usado por várias telas (Funções Gratificadas, Formação do
    Orçamento) — fica aqui em utils.js por ser um componente de UI genérico, sem
    relação com nenhuma tela específica. Fica fechado como um <select> comum;
    ao clicar, abre um painel com checkboxes permitindo marcar vários itens

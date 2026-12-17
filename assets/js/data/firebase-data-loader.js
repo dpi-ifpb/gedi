@@ -4,7 +4,7 @@
  *
  * As variáveis abaixo são declaradas aqui vazias/undefined e só ganham valor
  * de verdade depois que carregarDadosEstaticos() roda com sucesso — todo o
- * resto do painel (Estrutura, Funções, Base, Série Histórica, simuladores)
+ * resto do painel (Estrutura, Funções, simuladores)
  * continua lendo essas mesmas variáveis globais, sem precisar saber que a
  * fonte mudou de arquivo estático para Firestore.
  */
@@ -13,7 +13,6 @@ let SERVIDORES_DATA = [];
 let TIPOLOGIA_DATA = null;
 let RFEPCT_BASELINE = null;
 let RFEPCT_DATA = [];
-let INDICADORES_HISTORICO_DATA = null;
 let MATRIZ_OT, MATRIZ_AE, MATRIZ_IEA_REDE, MATRIZ_PCT_IEA, MATRIZ_PCT_RAP, MATRIZ_PCT_IAML, NETWORK_INDICADORES;
 let MATRICULA_2024 = {}, ORCAMENTO_2026 = {};
 let IFPB_FUNC_REAL, FUNC_NETWORK_MT_TOTAL, FUNC_FLOOR, FUNC_F_CALIBRADO;
@@ -28,7 +27,6 @@ const FIRESTORE_DOCUMENTOS = [
   { doc: 'servidores', aplicar: d => { SERVIDORES_DATA = d.SERVIDORES_DATA || []; } },
   { doc: 'tipologia', aplicar: d => { TIPOLOGIA_DATA = d.TIPOLOGIA_DATA; } },
   { doc: 'indicadores_base', aplicar: d => { RFEPCT_BASELINE = d.RFEPCT_BASELINE; RFEPCT_DATA = d.RFEPCT_DATA || []; } },
-  { doc: 'indicadores_historico', aplicar: d => { INDICADORES_HISTORICO_DATA = d.INDICADORES_HISTORICO_DATA; } },
   { doc: 'rede_referencia', aplicar: d => {
       MATRIZ_OT = d.MATRIZ_OT; MATRIZ_AE = d.MATRIZ_AE; MATRIZ_IEA_REDE = d.MATRIZ_IEA_REDE;
       MATRIZ_PCT_IEA = d.MATRIZ_PCT_IEA; MATRIZ_PCT_RAP = d.MATRIZ_PCT_RAP; MATRIZ_PCT_IAML = d.MATRIZ_PCT_IAML;

@@ -165,6 +165,6 @@ function closeDetail(){
 }
 
 document.addEventListener('keydown', (e) => {
-  if(e.key === 'Escape'){ closeDetail(); closeChartModal(); }
+  if(e.key === 'Escape'){ closeDetail(); }
 });
 

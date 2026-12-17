@@ -1,3 +1,23 @@
+# Atualização v6.35.0 · Série Histórica removida (17/12/2026)
+
+## O que muda
+- **Indicadores:** a tela **Série Histórica** sai do menu. O módulo fica com **Panorama PNP** e **Base MDO**.
+- **Código removido:**
+  - `modulos/indicadores/` (`indicadores.js`, da antiga tela Base, e `indicadores-historico.js`);
+  - o modal de gráfico de indicadores;
+  - as notas explicativas dessas telas.
+- **Uma leitura a menos por login:** o GEDI deixa de ler `dados_estaticos/indicadores_historico`.
+- **O que fica:** `dados_estaticos/indicadores_base` continua sendo lido, porque a análise dos pares e o simulador de funcionamento usam esses dados.
+
+## 1 · GitHub
+Faça o merge do pull request. Não há mudança nas regras do Firestore nem no Apps Script.
+
+## 2 · Opcional
+O documento `dados_estaticos/indicadores_historico` não é mais usado. Se quiser, apague-o no console do Firebase (Firestore → `dados_estaticos`).
+
+---
+
+
 # Atualização v6.34.0 · Panorama PNP e Base MDO (16/12/2026)
 
 ## O que muda
