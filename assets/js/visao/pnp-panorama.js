@@ -9,6 +9,7 @@ const pnpP1 = v => `${(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 
 // cores dos grupos de curso (mesma família do panorama da assistência)
 const PNP_COR_GRUPO = { tec: '#3D63E0', sup: '#4DA157', pos: '#9B59B6', fic: '#E18C5C', out: '#98A4B6' };
 const PNP_MEDIDA_NOME = { matr: 'matrículas', ingr: 'ingressantes', concl: 'concluintes' };
+const pnpDasMedida = m => `${m === 'matr' ? 'das' : 'dos'} ${PNP_MEDIDA_NOME[m]}`;
 function pnpSpark(serie, anos){
   const v = anos.map(a => serie[a] || 0), max = Math.max(...v, 1), w = 96, h = 28;
   const pts = v.map((x, i) => `${(i * w / Math.max(1, v.length - 1)).toFixed(1)},${(h - 2 - x / max * (h - 4)).toFixed(1)}`).join(' ');
@@ -70,7 +71,7 @@ function htmlPnpSexo(p, f){
       <div class="pnp-sexo-barra"><span class="f" style="flex-basis:${fem.pIfpb.toFixed(2)}%"></span><span class="m" style="flex-basis:${mas.pIfpb.toFixed(2)}%"></span></div>
       <div class="bt-sub">Institutos Federais: ${pnpP1(fem.pIfs)} feminino · ${pnpP1(mas.pIfs)} masculino</div>`;
   })();
-  return `<section class="bt bt-c4 bt-suave"><div class="bt-cab"><h3>Sexo</h3><span class="bt-mini">% das ${pf ? PNP_MEDIDA_NOME[pf.medida] : 'matrículas'}${f.campus || f.modalidade ? ' · IFPB inteiro' : ''}</span></div>${corpo}</section>`;
+  return `<section class="bt bt-c4 bt-suave"><div class="bt-cab"><h3>Sexo</h3><span class="bt-mini">% ${pnpDasMedida(pf ? pf.medida : 'matr')}${f.campus || f.modalidade ? ' · IFPB inteiro' : ''}</span></div>${corpo}</section>`;
 }
 // barras do IFPB (%) com a marca dos Institutos Federais
 function htmlPnpBarrasPerfil(p, f, dim, titulo, cls, mini = '', colunas = false){
@@ -78,10 +79,10 @@ function htmlPnpBarrasPerfil(p, f, dim, titulo, cls, mini = '', colunas = false)
   if(!pf) return `<section class="bt ${cls}"><div class="bt-cab"><h3>${titulo}</h3></div>${pnpSemPerfil}</section>`;
   const linhas = pf.dims[dim], max = Math.max(...linhas.map(x => Math.max(x.pIfpb, x.pIfs)), 1);
   const leg = `<ul class="pnp-leg"><li><i class="ifpb"></i>IFPB</li><li><i class="ifs"></i>Institutos Federais</li></ul>`;
-  if(colunas) return `<section class="bt ${cls}"><div class="bt-cab"><h3>${titulo}</h3><span class="bt-mini">% das ${PNP_MEDIDA_NOME[pf.medida]}</span></div>
+  if(colunas) return `<section class="bt ${cls}"><div class="bt-cab"><h3>${titulo}</h3><span class="bt-mini">% ${pnpDasMedida(pf.medida)}</span></div>
       <div class="pnp-colunas">${linhas.map(x => `<div class="pnp-coluna" title="${escapeAttr(`${x.rotulo}: IFPB ${pnpP1(x.pIfpb)} (${igNum(x.ifpb)}) · Institutos Federais ${pnpP1(x.pIfs)}`)}">
         <small>${pnpP1(x.pIfpb)}</small><div class="pnp-col-trilho"><i class="ifpb" style="height:${(x.pIfpb / max * 100).toFixed(1)}%"></i><b class="ifs" style="bottom:${(x.pIfs / max * 100).toFixed(1)}%"></b></div><em>${escapeHtml(x.rotulo)}</em></div>`).join('')}</div>${leg}</section>`;
-  return `<section class="bt ${cls}"><div class="bt-cab"><h3>${titulo}</h3><span class="bt-mini">${mini || `% das ${PNP_MEDIDA_NOME[pf.medida]}`}</span></div>
+  return `<section class="bt ${cls}"><div class="bt-cab"><h3>${titulo}</h3><span class="bt-mini">${mini || `% ${pnpDasMedida(pf.medida)}`}</span></div>
       <div class="pnp-perfil">${linhas.map(x => `<div class="pnp-perfil-l" title="${escapeAttr(`${x.rotulo}: IFPB ${pnpP1(x.pIfpb)} (${igNum(x.ifpb)}) · Institutos Federais ${pnpP1(x.pIfs)}`)}">
         <span>${escapeHtml(x.rotulo)}</span><div class="pnp-perfil-trilho"><i class="ifpb" style="width:${(x.pIfpb / max * 100).toFixed(1)}%"></i><b class="ifs" style="left:${(x.pIfs / max * 100).toFixed(1)}%"></b></div><em>${pnpP1(x.pIfpb)}</em></div>`).join('')}</div>${leg}</section>`;
 }
