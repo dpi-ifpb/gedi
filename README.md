@@ -609,3 +609,9 @@ Desenvolvido para a DPI/REITORIA do IFPB. Sugestões: dpi@ifpb.edu.br.
 
   Cartões de barras com fundo suave e barra no tom forte da mesma família (cor/raça verde-água, renda âmbar, titulação docente laranja, técnicos-administrativos índigo).
 - **Leituras:** a tela lê o índice (1 leitura) e cada ano uma vez por versão do índice, guardado no navegador.
+- **v6.35:**
+  - **Visibilidade:** o módulo Indicadores fica visível para qualquer perfil (`P_INDICADORES = null`).
+  - **Concluintes por ano:** barras empilhadas com raio só nas pontas do empilhamento e rótulos dentro dos segmentos (plugin `ppRotulos`).
+  - **Filtros:** tipos de curso numa segunda linha da barra de filtros.
+  - **Detalhe:** com unidade no filtro, mostra só essa unidade.
+  - **Avisos** (`pnpSoIfpb`, `pnpSoTodosCursos`): perfil e pessoal são só do IFPB inteiro; marcos legais são sobre todos os cursos.
