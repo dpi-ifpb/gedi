@@ -1,3 +1,29 @@
+# Atualização v6.35.0 · Série Histórica removida, Indicadores para todos e ajustes do Panorama PNP (17/12/2026)
+
+## O que muda
+- **Indicadores:** a tela **Série Histórica** sai do menu. O módulo fica com **Panorama PNP** e **Base MDO**.
+- **Código removido:**
+  - `modulos/indicadores/` (`indicadores.js`, da antiga tela Base, e `indicadores-historico.js`);
+  - o modal de gráfico de indicadores;
+  - as notas explicativas dessas telas.
+- **Uma leitura a menos por login:** o GEDI deixa de ler `dados_estaticos/indicadores_historico`.
+- **O que fica:** `dados_estaticos/indicadores_base` continua sendo lido, porque a análise dos pares e o simulador de funcionamento usam esses dados.
+- **Indicadores para qualquer usuário:** Panorama PNP e Base MDO aparecem para qualquer usuário cadastrado, de qualquer perfil.
+- **Panorama PNP:**
+  - **Concluintes por ano e tipo de curso:** as barras seguem o formato dos marcos legais (segmentos colados, pontas arredondadas, números dentro) e continuam verticais.
+  - **Filtros:** os tipos de curso passam para uma segunda linha da barra.
+  - **Detalhe (matrículas, ingressantes, concluintes):** com uma unidade no filtro, o cartão por unidade e a tabela ao longo dos anos mostram só essa unidade.
+  - **Avisos:** o perfil dos estudantes e o pessoal avisam "IFPB inteiro" quando há filtro, porque a PNP só os entrega por instituição. Os marcos legais avisam que são calculados sobre todos os cursos e modalidades.
+
+## 1 · GitHub
+Faça o merge do pull request. Não há mudança nas regras do Firestore nem no Apps Script.
+
+## 2 · Opcional
+O documento `dados_estaticos/indicadores_historico` não é mais usado. Se quiser, apague-o no console do Firebase (Firestore → `dados_estaticos`).
+
+---
+
+
 # Atualização v6.34.0 · Panorama PNP e Base MDO (16/12/2026)
 
 ## O que muda

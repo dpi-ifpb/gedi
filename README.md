@@ -522,7 +522,6 @@ assets/js/dados/                   dados fixos baixados sob demanda: mapa-pb.js 
 assets/js/modulos/                 telas ainda não separadas em camadas (migração em andamento)
   orcamento/                       despesas.js, orcamento.js (painel, receitas, transferências), formacao-orcamento.js…
   pessoal/                         estrutura-organizacional.js, funcoes-gratificadas.js
-  indicadores/                     indicadores.js, indicadores-historico.js
   analises/                        análise dos pares e simuladores (ocultos no menu)
   administracao/                   administracao.js (cadastros, usuários), auditoria.js (#auditoria); Leituras do banco em modelo/visao/controle `leituras.js` (v6.31)
   pnp                              modelo/visao/controle `pnp.js` (v6.32): Integrações → Plataforma Nilo Peçanha, Indicadores → Panorama PNP e Indicadores → Base MDO
@@ -574,7 +573,7 @@ Desenvolvido para a DPI/REITORIA do IFPB. Sugestões: dpi@ifpb.edu.br.
 - **RAPP por CSV** (v6.33): `Ano;Instituição;Unidade;RAP;Matrículas Equivalentes - RAP;Professor Equivalente` (separado por ";"; vazio = "(Vide)"). Linhas do IFPB por unidade e uma linha "RFEPCT" por ano com a RAPP da Rede; a Reitoria fica de fora. Conferência campus × ano antes de gravar.
 - **Nomes de hoje** (v6.33, `pnpUnidade`): "Avançado João Pessoa Mangabeira" → João Pessoa Zona Sul; "Centro de Referência X" → campus X (somado). Aplicado na importação e na leitura dos anos já gravados.
 - **IEA da Rede** (v6.33): sem as Escolas Técnicas Vinculadas, como o parâmetro da Matriz. Os cursos de qualificação profissional, que a Matriz também exclui, não são separáveis no arquivo do Extrator.
-- **Tela** (v6.33): Indicadores → **PNP** (título "Indicadores PNP"); a antiga tela Base saiu do menu.
+- **Tela** (v6.33): Indicadores → **PNP** (título "Indicadores PNP"); a antiga tela Base saiu do menu. v6.35: a Série Histórica também saiu; o módulo Indicadores tem Panorama PNP e Base MDO.
 
 ## Panorama PNP (v6.34)
 - **Tela:** Indicadores → **Panorama PNP**. Modelo em `modelo/pnp-panorama.js`, visão em `visao/pnp-panorama.js` e controle em `controle/pnp.js`. A antiga tela "PNP" agora se chama **Base MDO** (Matriz de Distribuição Orçamentária).
@@ -610,3 +609,9 @@ Desenvolvido para a DPI/REITORIA do IFPB. Sugestões: dpi@ifpb.edu.br.
 
   Cartões de barras com fundo suave e barra no tom forte da mesma família (cor/raça verde-água, renda âmbar, titulação docente laranja, técnicos-administrativos índigo).
 - **Leituras:** a tela lê o índice (1 leitura) e cada ano uma vez por versão do índice, guardado no navegador.
+- **v6.35:**
+  - **Visibilidade:** o módulo Indicadores fica visível para qualquer perfil (`P_INDICADORES = null`).
+  - **Concluintes por ano:** barras empilhadas com raio só nas pontas do empilhamento e rótulos dentro dos segmentos (plugin `ppRotulos`).
+  - **Filtros:** tipos de curso numa segunda linha da barra de filtros.
+  - **Detalhe:** com unidade no filtro, mostra só essa unidade.
+  - **Avisos** (`pnpSoIfpb`, `pnpSoTodosCursos`): perfil e pessoal são só do IFPB inteiro; marcos legais são sobre todos os cursos.

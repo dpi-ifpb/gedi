@@ -156,11 +156,6 @@ updateCollapseIcon();
 
 /* ================= Modal reutilizável de notas explicativas ================= */
 const NOTES_CONTENT = {
-  indicadores: {
-    titulo: 'Sobre estes indicadores',
-    corpo: `
-    <p>Percentuais que orientaram a composição orçamentária das unidades, tanto na projeção da PLOA quanto na identificação dos valores das propostas em análise pela Reitoria. A linha "RFEPCT (referência)" é o valor médio/base da rede, usado como comparação para as unidades abaixo. Clique no nome de uma unidade para comparar seu perfil de indicadores com a Rede e o IFPB.</p>
-  `},
   extra: {
     titulo: 'Sobre as colunas',
     corpo: `
@@ -213,23 +208,6 @@ const NOTES_CONTENT = {
       </table>
     </div>
   `},
-  historico: {
-    titulo: 'Sobre a série histórica de indicadores',
-    corpo: `
-    <p><strong>Fundamental:</strong> os números de orçamento, totais e despesas exibidos hoje neste painel são influenciados pelos indicadores registrados em <strong>2024</strong> — por isso essa coluna vem destacada na tabela. A Matriz de Distribuição Orçamentária de um dado ano é sempre elaborada com base na PNP do ano anterior (Portaria MEC nº 243/2026, Anexo, item de metodologia).</p>
-    <p style="margin-top:10px;">Como cada indicador se relaciona com a Matriz (Portaria MEC nº 243/2026):</p>
-    <dl class="notes-dl">
-      <dt>Matrículas</dt>
-      <dd>Base do Bloco Funcionamento (80% do orçamento) e do Bloco Reitoria/Direção-Geral (10%) — art. 3º, I e II.</dd>
-      <dt>Eficiência Acadêmica (IEA)</dt>
-      <dd>Um dos três indicadores do Bloco Qualidade e Eficiência (10% do orçamento) — art. 4º, II.</dd>
-      <dt>Relação Aluno-Professor (RAP)</dt>
-      <dd>Corresponde à RAPP da Portaria, também usada no Bloco Qualidade e Eficiência — art. 4º, III.</dd>
-      <dt>Evasão, Ocupação de Vagas, Inscritos por Vaga, Titulação</dt>
-      <dd>Indicadores de acompanhamento acadêmico — não entram diretamente na fórmula da Matriz, mas ajudam a entender o contexto dos números acima.</dd>
-    </dl>
-    <p style="margin-top:10px;"><strong>Ciclo (Conclusão/Evasão/Retenção) e Eficiência Acadêmica:</strong> os três indicadores de ciclo somam sempre ~100% entre si (são os três desfechos possíveis de um aluno). A Conclusão fica próxima da Eficiência Acadêmica, mas não é idêntica a ela — os dados sugerem que o ciclo alimenta o cálculo da eficiência, mas a fórmula exata de conversão não está disponível nem na Portaria nem nos dados desta planilha. Trate a relação como indicativa, não como equivalência exata.</p>
-  `},
 };
 function openNotesModal(key){
   const item = NOTES_CONTENT[key];
@@ -251,11 +229,11 @@ setInterval(() => { refreshExtraData(); refreshFormacaoData(); }, AUTO_REFRESH_M
 switchPage('sobre');
 
 // As telas abaixo dependem dos dados do Firestore (Estrutura, Funções, Base,
-// Série Histórica, simuladores) — só rodam depois do login + carregamento,
+// simuladores) — só rodam depois do login + carregamento,
 // chamadas por showApp() em auth.js. Antes disso, essas variáveis estão vazias.
 function iniciarPainelComDados(){
   // cada tela isolada: se uma base estática faltar, as outras continuam funcionando
-  [renderHistoricoIndicadores, buildParesScreen, buildSimuladorScreen,
+  [buildParesScreen, buildSimuladorScreen,
    buildSimuladorFScreen, renderEstruturaOrganizacional, renderFuncoesGratificadas].forEach(fn => {
     try{ fn(); } catch(e){ console.warn(`Tela não montada (${fn.name}): base de dados ausente ou incompleta.`, e); }
   });

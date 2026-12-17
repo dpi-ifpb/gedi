@@ -63,7 +63,7 @@ const P_ORC = ['administrador', 'gestor_planejamento', 'gestor_orcamento', 'leit
 const P_RH = ['administrador', 'leitor_recursos_humanos'];
 const P_OBRAS = [...P_ORC, 'leitor_obras'];   // obras: quem lê o orçamento herda; o Leitor de Obras vê só as obras (IFPB inteiro)
 // Indicadores: todos os perfis de pessoas, menos o Leitor de Obras (que só tem o agrupador Obras)
-const P_INDICADORES = ['administrador', 'gestor_planejamento', 'gestor_orcamento', 'registrador_despesas', 'leitor_orcamentario_financeiro', 'leitor_recursos_humanos'];
+const P_INDICADORES = null;   // v6.35: o módulo Indicadores é visível para qualquer usuário cadastrado, de qualquer perfil
 const P_GESTAO = ['administrador', 'gestor_planejamento', 'gestor_orcamento']; // gestores (histórico, IDs, contadores)
 const P_REGISTRO = ['administrador', 'gestor_planejamento', 'registrador_despesas']; // registram despesas
 const P_ADMIN = ['administrador'];
@@ -133,7 +133,6 @@ const MODULOS = [
   { id: 'indicadores', titulo: 'Indicadores', telas: [
     { pagina: 'panoramaPnp', nome: 'Panorama PNP', icone: 'panorama', perfis: P_INDICADORES },   // v6.34
     { pagina: 'basePnp', nome: 'Base MDO', icone: 'base', perfis: P_INDICADORES },   // v6.32; v6.34: Base da Matriz de Distribuição Orçamentária
-    { pagina: 'historico', nome: 'Série Histórica', icone: 'serie', perfis: P_INDICADORES },
   ] },
   { id: 'analises', titulo: 'Análises Estratégicas', telas: [
     { pagina: 'pares', nome: 'Análise dos Pares', icone: 'pares', perfis: P_ORC, oculta: true },

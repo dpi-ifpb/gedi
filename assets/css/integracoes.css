@@ -820,3 +820,12 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 /* alinhamento: o cabeçalho e a linha IFPB reservam o mesmo espaço da barra de rolagem */
 .pnp-marcos-rolagem{padding-right:0; margin-right:0;}
 .pnp-marcos .pnp-marco-cab, .pnp-marcos .pnp-marco.ifpb{overflow-y:hidden; scrollbar-gutter:stable;}
+/* v6.35 · barra de filtros do panorama: tipos de curso numa segunda linha */
+.tb-cartao .filter-bar .pnp-quebra, .filter-bar .pnp-quebra{flex:1 1 100%; height:0; margin:0; padding:0;}
+.tb-cartao .filter-bar .filter-field.pnp-tipos, .filter-bar .filter-field.pnp-tipos{flex:1 1 100%; max-width:none;}
+.pnp-tipos .pnp-checks{gap:8px 28px; padding:4px 0 0;}
+/* aviso dos cartões que a PNP só entrega para o IFPB inteiro */
+.pnp-so-ifpb{margin:-4px 0 12px; padding:6px 10px; border-radius:8px; background:rgba(27,21,48,.06); color:#5E5160; font-size:12.5px; line-height:1.35;}
+.pnp-so-ifpb.curto{display:inline-block; margin:0 0 6px; padding:3px 9px; background:rgba(255,255,255,.2); color:#FFFFFF; font-size:11.5px; font-weight:600;}
+.pnp-marcos-escuro .pnp-so-ifpb{background:rgba(255,255,255,.12); color:rgba(255,255,255,.85);}
+.pnp-uni-grade.uma{grid-template-columns:minmax(0, 1fr);}
