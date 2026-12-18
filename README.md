@@ -618,3 +618,8 @@ Desenvolvido para a DPI/REITORIA do IFPB. Sugestões: dpi@ifpb.edu.br.
 - **v6.35.1:**
   - **Cartões que o filtro não alcança:** ficam esmaecidos (`.bt:has(.pnp-so-ifpb)`) e levam o selo "IFPB inteiro · sem filtro".
   - **Celular (até 760px):** gráficos e tabelas largas rolam na horizontal dentro do cartão (`.pnp-rola-x` com `.pnp-largo`).
+
+## Gravação de arquivos grandes (v6.35.2)
+- **Gravações pequenas:** as partes de um arquivo do Tesouro Gerencial vão para o Firestore em grupos de até 8 partes e ~700 KB.
+- **Divisão automática:** se o Firestore recusar por tamanho ("Transaction too big"), o grupo se divide ao meio até caber (`gravarDividindo` no Apps Script e em `Repo.integracoes.importar`). A primeira gravação leva o lote, o histórico e ao menos uma parte.
+- **Sem índice:** os campos `linhas`, `texto` e `obras` das subcoleções `partes` têm isenção de índice (`firebase/firestore.indexes.json`), porque nenhuma consulta filtra por eles. Equivalente em Postgres: guardar o conteúdo em coluna `jsonb` sem índice GIN.

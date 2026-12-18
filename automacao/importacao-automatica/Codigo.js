@@ -34,7 +34,7 @@ var GEDI = {
   PERIODO_DIAS: 30,          // procura submissões dos últimos N dias ainda não processadas
   MAX_EMAILS: 10,            // por verificação
   POR_GRAVACAO: 8,           // no máximo 8 partes por gravação (o mesmo do envio manual)
-  BYTES_GRAVACAO: 1500000,   // e no máximo ~1,5 MB de texto por gravação: o Firestore recusa envios grandes
+  BYTES_GRAVACAO: 700000,    // e no máximo ~700 KB de texto por gravação (v6.35.2: era 1,5 MB); se ainda for grande, a gravação se divide sozinha
                              // ("Transaction too big"; cada linha também conta no índice) — v6.30.2
   ARQUIVOS_MODELO: ['assets/js/lib/fflate.min.js', 'assets/js/modelo/tg-leitor.js', 'assets/js/modelo/integracoes.js', 'assets/js/modelo/importacao.js', 'assets/js/modelo/obras.js'],
   OBRAS_PAUSA_MS: 300,       // pausa entre as consultas de uma obra e da seguinte
@@ -208,24 +208,44 @@ function gruposDePartes(partes){
   if(atual.length) grupos.push(atual);
   return grupos;
 }
+// v6.35.2 · o Firestore recusa uma gravação grande demais ("Transaction too big"): nesse caso o grupo se divide
+// ao meio e cada metade é gravada em seguida (até uma escrita por vez); outros erros seguem adiante como antes
+function grandeDemais(e){ return /Transaction too big|Decrease transaction size|payload size|too large/i.test(String(e && e.message || e)); }
+function gravarDividindo(fb, escritas, rotulo){
+  try { fb.gravar(escritas); }
+  catch(e){
+    if(!grandeDemais(e)) throw e;
+    if(escritas.length < 2) throw new Error(rotulo + ': uma única parte passou do limite do Firestore (' + String(e.message || e).slice(0, 120) + ')');
+    var meio = Math.ceil(escritas.length / 2);
+    gravarDividindo(fb, escritas.slice(0, meio), rotulo);
+    gravarDividindo(fb, escritas.slice(meio), rotulo);
+  }
+}
 // grava o plano: o lote, o primeiro grupo de partes e o histórico juntos; os demais grupos em seguida
 function gravarPlano(fb, plano){
   var base = 'tg_lotes/' + plano.id, privado = plano.privado || [];
   var parte = function(i){ return fb.escrita(base + '/partes/p' + ('00' + i).slice(-3), { linhas: plano.partes[i] }, [], false, true); };
   var grupos = gruposDePartes(plano.partes);
-  var primeiras = [fb.escrita(base, plano.lote, ['criadoEm'], false, true)];
-  (grupos[0] || []).forEach(function(i){ primeiras.push(parte(i)); });
-  primeiras.push(fb.escrita('historico/tg_lotes_' + plano.id + '_1', plano.historico, ['em'], false, true));
-  primeiras.push(versaoLotes(fb));
-  fb.gravar(primeiras);
+  var cabeca = function(lista){
+    return [fb.escrita(base, plano.lote, ['criadoEm'], false, true)].concat(lista.map(parte))
+      .concat([fb.escrita('historico/tg_lotes_' + plano.id + '_1', plano.historico, ['em'], false, true), versaoLotes(fb)]);
+  };
+  // 1ª gravação: o lote, o histórico e o primeiro grupo; se for grande demais, vai com uma parte só e o resto do grupo segue depois
+  var primeiro = grupos[0] || [], depois = [];
+  try { fb.gravar(cabeca(primeiro)); }
+  catch(e){
+    if(!grandeDemais(e) || primeiro.length < 2) throw e;
+    fb.gravar(cabeca(primeiro.slice(0, 1)));
+    depois = primeiro.slice(1);
+  }
   try {
-    for(var g = 1; g < grupos.length; g++) fb.gravar(grupos[g].map(parte));
-    // ordens bancárias: o CPF completo (OB → CPF), à parte, em pag_privado (só a conta do GEDI lê)
-    for(var x = 0; x < privado.length; x += 4){
-      var grupo = [];
-      for(var y = x; y < Math.min(x + 4, privado.length); y++) grupo.push(fb.escrita('pag_privado/' + plano.id + '/partes/p' + ('00' + y).slice(-3), { texto: privado[y] }, [], false, true));
-      fb.gravar(grupo);
-    }
+    if(depois.length) gravarDividindo(fb, depois.map(parte), 'partes do arquivo');
+    for(var g = 1; g < grupos.length; g++) gravarDividindo(fb, grupos[g].map(parte), 'partes do arquivo');
+    // ordens bancárias: o CPF completo (OB → CPF), à parte, em pag_privado (só a conta do GEDI lê); grupos pelo tamanho também
+    var gp = gruposDePartes(privado);
+    gp.forEach(function(grupo){
+      gravarDividindo(fb, grupo.map(function(y){ return fb.escrita('pag_privado/' + plano.id + '/partes/p' + ('00' + y).slice(-3), { texto: privado[y] }, [], false, true); }), 'CPFs das ordens bancárias');
+    });
   } catch(e){
     // incompleta: fica removida, com motivo (o mesmo do envio manual)
     fb.gravar([fb.escrita(base, { status: 'removido', motivo: 'Envio interrompido: nem todas as partes do arquivo foram gravadas. Envie o arquivo de novo.',

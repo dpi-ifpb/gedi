@@ -884,7 +884,18 @@ const Repo = (() => {
       const ref = db().collection('tg_lotes').doc(id);
       // grupos de até 8 partes e ~1,5 MB de texto por gravação (v6.30.2: o Firestore recusa envios grandes —
       // "Transaction too big" —, e as ordens bancárias do ano inteiro passaram do limite com 8 partes)
-      const POR_GRAVACAO = 8, BYTES_GRAVACAO = 1500000;
+      // v6.35.2: ~700 KB por gravação e, se o Firestore ainda recusar, o grupo se divide ao meio até caber
+      const POR_GRAVACAO = 8, BYTES_GRAVACAO = 700000;
+      const grandeDemais = e => /Transaction too big|Decrease transaction size|payload size|too large/i.test(String(e && e.message || e));
+      const gravarDividindo = async (escreve, itens) => {
+        const bb = db().batch(); itens.forEach(x => escreve(bb, x));
+        try { await bb.commit(); }
+        catch(e){
+          if(!grandeDemais(e) || itens.length < 2) throw e;
+          const meio = Math.ceil(itens.length / 2);
+          await gravarDividindo(escreve, itens.slice(0, meio)); await gravarDividindo(escreve, itens.slice(meio));
+        }
+      };
       const grupos = []; let atual = [], bytes = 0;
       partes.forEach((linhas, i) => {
         const tam = JSON.stringify(linhas).length;
@@ -893,28 +904,28 @@ const Repo = (() => {
       });
       if(atual.length) grupos.push(atual);
       const doc = i => ref.collection('partes').doc('p' + String(i).padStart(3, '0'));
-      const b = db().batch();
-      b.set(ref, { ...lote, criadoEm: agora() });
-      (grupos[0] || []).forEach(i => b.set(doc(i), { linhas: partes[i] }));
-      b.set(db().collection('historico').doc(`tg_lotes_${id}_1`), { ...historico, em: agora() });
-      subirVersaoLotes(b);
-      await b.commit();
-      let gravadas = (grupos[0] || []).length;
+      const poeParte = (bb, i) => bb.set(doc(i), { linhas: partes[i] });
+      const cabeca = lista => { const b = db().batch(); b.set(ref, { ...lote, criadoEm: agora() }); lista.forEach(i => poeParte(b, i));
+        b.set(db().collection('historico').doc(`tg_lotes_${id}_1`), { ...historico, em: agora() }); subirVersaoLotes(b); return b; };
+      // 1ª gravação: o lote, o histórico e o primeiro grupo; grande demais → vai com uma parte só e o resto segue depois
+      let primeiro = grupos[0] || [], depois = [];
+      try { await cabeca(primeiro).commit(); }
+      catch(e){ if(!grandeDemais(e) || primeiro.length < 2) throw e; await cabeca(primeiro.slice(0, 1)).commit(); depois = primeiro.slice(1); }
+      let gravadas = primeiro.length - depois.length;
       if(aoProgredir) aoProgredir(gravadas, partes.length);
       try {
+        if(depois.length){ await gravarDividindo(poeParte, depois); gravadas += depois.length; if(aoProgredir) aoProgredir(gravadas, partes.length); }
         for(let g = 1; g < grupos.length; g++){
-          const bb = db().batch();
-          grupos[g].forEach(i => bb.set(doc(i), { linhas: partes[i] }));
-          await bb.commit();
+          await gravarDividindo(poeParte, grupos[g]);
           gravadas += grupos[g].length;
           if(aoProgredir) aoProgredir(gravadas, partes.length);
         }
-        // ordens bancárias: o CPF completo, à parte (só se grava; nenhum navegador lê de volta)
-        for(let i = 0; i < privado.length; i += 4){
-          const bb = db().batch();
-          privado.slice(i, i + 4).forEach((texto, j) => bb.set(db().collection('pag_privado').doc(id).collection('partes').doc('p' + String(i + j).padStart(3, '0')), { texto }));
-          await bb.commit();
-        }
+        // ordens bancárias: o CPF completo, à parte (só se grava; nenhum navegador lê de volta), em grupos pelo tamanho
+        const poePriv = (bb, i) => bb.set(db().collection('pag_privado').doc(id).collection('partes').doc('p' + String(i).padStart(3, '0')), { texto: privado[i] });
+        const gp = []; let at = [], by = 0;
+        privado.forEach((t, i) => { if(at.length && (at.length >= 4 || by + t.length > BYTES_GRAVACAO)){ gp.push(at); at = []; by = 0; } at.push(i); by += t.length; });
+        if(at.length) gp.push(at);
+        for(const g of gp) await gravarDividindo(poePriv, g);
       } catch(e){
         try { await integracoes.remover(id, 'Envio interrompido: nem todas as partes do arquivo foram gravadas. Envie o arquivo de novo.'); } catch(e2){ console.error(e2); }
         throw e;

@@ -1,3 +1,39 @@
+# Atualização v6.35.2 · Ordens bancárias: "Transaction too big" na gravação (17/12/2026)
+
+## O que muda
+- **O problema:** a importação automática das Ordens bancárias voltou a falhar em 12, 15 e 17/12 com "Firestore respondeu HTTP 400 em :commit (Transaction too big)". O arquivo do ano cresce a cada dia e os grupos de até 1,5 MB passaram do limite do Firestore. O limite conta também os índices que o Firestore cria para cada parte gravada.
+- **No Apps Script e no envio manual:**
+  - cada gravação passa a ter no máximo ~700 KB;
+  - se o Firestore ainda recusar por tamanho, o grupo se divide ao meio e cada metade é gravada em seguida, até caber;
+  - os CPFs das ordens bancárias (`pag_privado`) também passam a ser agrupados pelo tamanho.
+- **Isenção de índice:** as partes dos arquivos (`linhas`, `texto`, `obras` nas subcoleções `partes`) deixam de ser indexadas. Nenhuma consulta filtra por esses campos. Isso reduz o tamanho de cada gravação, o custo de escrita e o espaço ocupado. Fica registrado em `firebase/firestore.indexes.json`.
+
+- **Selos dentro de cartões** (ex.: "Atrasado: 2 dias úteis sem dados novos" nos cartões do Tesouro Gerencial): quebram em mais de uma linha em vez de passar da borda. Vale para todos os cartões do GEDI; nas tabelas, os selos continuam numa linha só.
+- **Botão de recolher/expandir o menu lateral:** fica sem borda, como os ícones das tabelas.
+
+## 1 · Isenções de índice (primeiro)
+Opcional, mas recomendado: a correção do código já resolve o erro sozinha. Firebase → Firestore → **Índices** → no alto, à direita, troque de **Manual** para **Automático** (índices de campo único) → **Adicionar isenção**, três vezes:
+
+| ID da coleção | Campo | Escopo |
+|---|---|---|
+| `partes` | `linhas` | marque **Coleção** e **Grupo de coleções**; desative todos os índices (crescente, decrescente, matriz) |
+| `partes` | `texto` | idem |
+| `partes` | `obras` | idem |
+
+A criação leva alguns minutos e não interrompe o uso.
+
+## 2 · Apps Script
+Abra o projeto da importação automática, substitua o conteúdo de `Codigo.js` pelo de `automacao/importacao-automatica/Codigo.js` e salve. Não há mudança nas propriedades nem nos acionadores.
+
+## 3 · GitHub
+Faça o merge do pull request.
+
+## 4 · Conferir
+A próxima execução da agenda deve importar as Ordens bancárias sem erro. O arquivo de cada dia traz o ano inteiro, então o de amanhã cobre o que falhou hoje. Se quiser antes disso, envie o arquivo de hoje em Integrações → Tesouro Gerencial (envio manual), que também já se divide sozinho.
+
+---
+
+
 # Atualização v6.35.1 · Panorama PNP no celular e cartões fora do alcance dos filtros (17/12/2026)
 
 ## O que muda
