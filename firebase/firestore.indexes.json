@@ -1,0 +1,8 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "partes", "fieldPath": "linhas", "indexes": [] },
+    { "collectionGroup": "partes", "fieldPath": "texto", "indexes": [] },
+    { "collectionGroup": "partes", "fieldPath": "obras", "indexes": [] }
+  ]
+}
