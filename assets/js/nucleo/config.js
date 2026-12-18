@@ -99,7 +99,7 @@ const MODULOS = [
     { pagina: 'panorama', nome: 'Orçamento e Finanças', icone: 'panorama', perfis: P_ORC },   // título: "Panorama Orçamentário e Financeiro"
     { pagina: 'assistPanorama', nome: 'Assistência Estudantil', icone: 'beneficios', perfis: P_ASSIST },
     { pagina: 'obras', nome: 'Obras', icone: 'obras', perfis: P_OBRAS },   // título: "Panorama das Obras"
-    { pagina: 'panoramaPnp', nome: 'Plataforma Nilo Peçanha', icone: 'base', perfis: P_INDICADORES },   // v6.34; título: "Panorama PNP"
+    { pagina: 'panoramaPnp', nome: 'PNP', icone: 'base', perfis: P_INDICADORES },   // v6.34; título: "Panorama da Plataforma Nilo Peçanha"
   ] },
   // Dentro de cada agrupamento, as telas em ordem alfabética.
   { id: 'planejamento', titulo: 'Planejamento', telas: [
