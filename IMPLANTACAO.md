@@ -1,3 +1,19 @@
+# Atualização v6.35.1 · Panorama PNP no celular e cartões fora do alcance dos filtros (17/12/2026)
+
+## O que muda
+- **Celular em pé:** Oferta e procura, Concluintes por ano e tipo de curso, Faixa etária e Atendimento aos marcos legais rolam na horizontal dentro do cartão. A página não rola para o lado.
+- **Cartões que o filtro não alcança:** ficam esmaecidos e levam o selo "IFPB inteiro · sem filtro". A explicação fica na dica do selo, e o cartão volta ao normal ao passar o mouse. São eles:
+  - perfil dos estudantes;
+  - pessoal;
+  - marcos legais, quando há filtro de tipo de curso ou modalidade.
+- **Mantido de propósito:** as telas ocultas (Análise dos Pares, Simulador QE e Simulador Funcionamento) e os documentos que elas leem em `dados_estaticos` (`indicadores_base`, `rede_referencia`, `matricula_pares`, `funcionamento_simulador`) continuam, para que possam ser retomadas.
+
+## 1 · GitHub
+Faça o merge do pull request. Não há mudança nas regras do Firestore nem no Apps Script.
+
+---
+
+
 # Atualização v6.35.0 · Série Histórica removida, Indicadores para todos e ajustes do Panorama PNP (17/12/2026)
 
 ## O que muda

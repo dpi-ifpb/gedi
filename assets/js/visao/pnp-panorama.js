@@ -17,9 +17,10 @@ function pnpSpark(serie, anos){
 }
 // cartões cujos dados a PNP entrega só para a instituição inteira: avisam quando há filtro que não os alcança
 const pnpTemFiltro = (p, f) => !!(f.campus || f.modalidade || p.gruposComDados.some(k => !p.tipos.includes(k)));
-const pnpSoIfpb = (p, f) => pnpTemFiltro(p, f) ? '<div class="pnp-so-ifpb" title="A PNP entrega estes dados só para o IFPB inteiro: não há recorte por unidade, modalidade ou tipo de curso">IFPB inteiro: a PNP não detalha estes dados por unidade, modalidade ou tipo de curso</div>' : '';
+// v6.35.1: o cartão fica esmaecido (aspecto de desabilitado) e leva um selo curto; o texto completo fica na dica
+const pnpSoIfpb = (p, f) => pnpTemFiltro(p, f) ? '<div class="pnp-so-ifpb" title="Os filtros não alcançam este cartão: a PNP entrega estes dados só para o IFPB inteiro, sem recorte por unidade, modalidade ou tipo de curso">IFPB inteiro · sem filtro</div>' : '';
 // marcos legais: por unidade, mas sobre todos os cursos e modalidades
-const pnpSoTodosCursos = (p, f) => f.modalidade || p.gruposComDados.some(k => !p.tipos.includes(k)) ? '<div class="pnp-so-ifpb">Percentuais sobre todos os cursos e modalidades: a PNP não os detalha por tipo de curso ou modalidade</div>' : '';
+const pnpSoTodosCursos = (p, f) => f.modalidade || p.gruposComDados.some(k => !p.tipos.includes(k)) ? '<div class="pnp-so-ifpb" title="Os filtros de tipo de curso e modalidade não alcançam este cartão: a PNP entrega os percentuais legais sobre todos os cursos e modalidades">Todos os cursos · sem filtro</div>' : '';
 const pnpDescTipos = p => { const m = p.gruposComDados.filter(k => p.tipos.includes(k)); return m.length === p.gruposComDados.length ? 'todos os cursos' : m.map(pnpNomeGrupo).join(', '); };
 function htmlPnpFiltros(p, f){
   const op = (lista, v) => lista.map(([k, n]) => `<option value="${escapeAttr(k)}"${k === v ? ' selected' : ''}>${escapeHtml(n)}</option>`).join('');
@@ -54,10 +55,10 @@ function htmlPnpResumo({ p, f }){
     `<section class="bt bt-c3 bt-escuro"><div class="bt-cab"><h3>Inscritos por vaga</h3></div>
       <div class="bt-num">${pnpRazaoTxt(pv)}</div><div class="bt-sub">${igNum(a.inscr)} inscritos · ${igNum(a.vagas)} vagas${pvAnt != null ? ` · ${pnpRazaoTxt(pvAnt)} em ${p.anoAnterior}` : ''}</div></section>`,
     `<section class="bt bt-c12"><div class="bt-cab"><h3>Oferta e procura</h3><span class="bt-mini">vagas, inscritos e ingressantes por ano</span></div>
-      <div class="bt-grafico" style="height:230px"><canvas id="cv-ppOferta"></canvas></div></section>`,
+      <div class="pnp-rola-x"><div class="bt-grafico pnp-largo" style="height:230px"><canvas id="cv-ppOferta"></canvas></div></div></section>`,
     htmlPnpMarcos(p, f),
     `<section class="bt bt-c8"><div class="bt-cab"><h3>Concluintes por ano e tipo de curso</h3><span class="bt-mini">${escapeHtml(f.campus ? pnpNomeCampus(f.campus) : 'IFPB')}</span></div>
-      <div class="bt-grafico" style="height:260px"><canvas id="cv-ppConcl"></canvas></div></section>`,
+      <div class="pnp-rola-x"><div class="bt-grafico pnp-largo" style="height:260px"><canvas id="cv-ppConcl"></canvas></div></div></section>`,
     `<section class="bt bt-c4 pnp-cor-procura"><div class="bt-cab"><h3>Inscritos por vaga, por unidade</h3><span class="bt-mini">${escapeHtml(p.ano)}</span></div>
       <div class="bt-bens pnp-lista">${procura.map(u => `<div class="bt-ben${f.campus && f.campus !== u.campus ? ' sem' : ''}" title="${escapeAttr(`${igNum(u.inscr)} inscritos · ${igNum(u.vagas)} vagas`)}"><div class="bt-ben-r"><span>${escapeHtml(u.nome)}</span><b>${pnpRazaoTxt(u.porVaga)}</b></div><div class="bt-ben-trilho"><i style="width:${Math.max(2, (u.porVaga || 0) / maxP * 100).toFixed(1)}%"></i></div></div>`).join('')}</div></section>`,
     ...htmlPnpPessoal(p, f),
@@ -87,8 +88,8 @@ function htmlPnpBarrasPerfil(p, f, dim, titulo, cls, mini = '', colunas = false)
   const linhas = pf.dims[dim], max = Math.max(...linhas.map(x => Math.max(x.pIfpb, x.pIfs)), 1);
   const leg = `<ul class="pnp-leg"><li><i class="ifpb"></i>IFPB</li><li><i class="ifs"></i>Institutos Federais</li></ul>`;
   if(colunas) return `<section class="bt ${cls}"><div class="bt-cab"><h3>${titulo}</h3><span class="bt-mini">% ${pnpDasMedida(pf.medida)}</span></div>${pnpSoIfpb(p, f)}
-      <div class="pnp-colunas">${linhas.map(x => `<div class="pnp-coluna" title="${escapeAttr(`${x.rotulo}: IFPB ${pnpP1(x.pIfpb)} (${igNum(x.ifpb)}) · Institutos Federais ${pnpP1(x.pIfs)}`)}">
-        <small>${pnpP1(x.pIfpb)}</small><div class="pnp-col-trilho"><i class="ifpb" style="height:${(x.pIfpb / max * 100).toFixed(1)}%"></i><b class="ifs" style="bottom:${(x.pIfs / max * 100).toFixed(1)}%"></b></div><em>${escapeHtml(x.rotulo)}</em></div>`).join('')}</div>${leg}</section>`;
+      <div class="pnp-rola-x"><div class="pnp-colunas pnp-largo">${linhas.map(x => `<div class="pnp-coluna" title="${escapeAttr(`${x.rotulo}: IFPB ${pnpP1(x.pIfpb)} (${igNum(x.ifpb)}) · Institutos Federais ${pnpP1(x.pIfs)}`)}">
+        <small>${pnpP1(x.pIfpb)}</small><div class="pnp-col-trilho"><i class="ifpb" style="height:${(x.pIfpb / max * 100).toFixed(1)}%"></i><b class="ifs" style="bottom:${(x.pIfs / max * 100).toFixed(1)}%"></b></div><em>${escapeHtml(x.rotulo)}</em></div>`).join('')}</div></div>${leg}</section>`;
   return `<section class="bt ${cls}"><div class="bt-cab"><h3>${titulo}</h3><span class="bt-mini">${mini || `% ${pnpDasMedida(pf.medida)}`}</span></div>${pnpSoIfpb(p, f)}
       <div class="pnp-perfil">${linhas.map(x => `<div class="pnp-perfil-l" title="${escapeAttr(`${x.rotulo}: IFPB ${pnpP1(x.pIfpb)} (${igNum(x.ifpb)}) · Institutos Federais ${pnpP1(x.pIfs)}`)}">
         <span>${escapeHtml(x.rotulo)}</span><div class="pnp-perfil-trilho"><i class="ifpb" style="width:${(x.pIfpb / max * 100).toFixed(1)}%"></i><b class="ifs" style="left:${(x.pIfs / max * 100).toFixed(1)}%"></b></div><em>${pnpP1(x.pIfpb)}</em></div>`).join('')}</div>${leg}</section>`;
@@ -154,10 +155,10 @@ function htmlPnpPessoal(p, f){
   if(t){
     out.push(`<section class="bt bt-c3 pnp-cor-laranja"><div class="bt-cab"><h3>Docentes</h3>${t.ant ? dif(t.ifpb.docentes, t.ant.docentes) : ''}</div>
       <div class="bt-num">${igNum(t.ifpb.docentes)}</div><div class="bt-sub">${igNum(t.ifpb.efetivos)} efetivos · ${igNum(t.ifpb.servidores)} servidores no total</div></section>`);
-    out.push(`<section class="bt bt-c3 pnp-cor-indigo"><div class="bt-cab"><h3>Titulação docente (ITCD)</h3></div>
-      <div class="bt-num">${t.ifpb.itcd != null ? t.ifpb.itcd.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) : '—'}</div><div class="bt-sub">de 1 (graduação) a 5 (doutorado) · Institutos Federais: ${t.ifs.itcd != null ? t.ifs.itcd.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) : '—'}</div></section>`);
+    out.push(`<section class="bt bt-c3 pnp-cor-indigo"><div class="bt-cab"><h3 title="Índice de Titulação do Corpo Docente: média da titulação dos docentes, de 1 (graduação) a 5 (doutorado)">Índice de titulação docente</h3></div>
+      <div class="bt-num">${t.ifpb.itcd != null ? t.ifpb.itcd.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) : '—'}</div><div class="bt-sub">ITCD, de 1 (graduação) a 5 (doutorado) · Institutos Federais: ${t.ifs.itcd != null ? t.ifs.itcd.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) : '—'}</div></section>`);
   }
-  if(ps.deIfpb != null) out.push(`<section class="bt bt-c3 pnp-cor-raca-forte"><div class="bt-cab"><h3>Docentes em dedicação exclusiva</h3></div>
+  if(ps.deIfpb != null) out.push(`<section class="bt bt-c3 pnp-cor-raca-forte"><div class="bt-cab"><h3 title="Docentes em regime de dedicação exclusiva">Docentes em DE</h3></div>
       <div class="bt-num">${pnpP1(ps.deIfpb)}</div><div class="bt-sub">${ps.jornada.map(x => `${escapeHtml(x.rotulo)} ${pnpP1(x.pIfpb)}`).join(' · ')} · Institutos Federais: ${pnpP1(ps.deIfs)} em DE</div></section>`);
   if(ps.taeTotal != null) out.push(`<section class="bt bt-c3 bt-escuro"><div class="bt-cab"><h3>Técnicos-administrativos</h3></div>
       <div class="bt-num">${igNum(ps.taeTotal)}</div><div class="bt-sub">${t ? `${pnpRazaoTxt(t.ifpb.docentes ? ps.taeTotal / t.ifpb.docentes : null)} por docente` : ''}</div></section>`);
@@ -167,7 +168,7 @@ function htmlPnpPessoal(p, f){
         <span>${escapeHtml(x.rotulo)}</span><div class="pnp-perfil-trilho"><i class="ifpb" style="width:${(x.pIfpb / max * 100).toFixed(1)}%"></i><b class="ifs" style="left:${(x.pIfs / max * 100).toFixed(1)}%"></b></div><em>${pnpP1(x.pIfpb)}</em></div>`).join('')}</div>
       <ul class="pnp-leg"><li><i class="ifpb"></i>IFPB</li><li><i class="ifs"></i>Institutos Federais</li></ul></section>`; };
   // os quatro cartões de pessoal: aviso compacto quando há filtro
-  if(pnpTemFiltro(p, f)) for(let i = 0; i < out.length; i++) out[i] = out[i].replace('<div class="bt-num">', '<div class="pnp-so-ifpb curto" title="A PNP entrega os dados de pessoal só para o IFPB inteiro">IFPB inteiro</div><div class="bt-num">');
+  if(pnpTemFiltro(p, f)) for(let i = 0; i < out.length; i++) out[i] = out[i].replace('<div class="bt-num">', '<div class="pnp-so-ifpb curto" title="Os filtros não alcançam este cartão: a PNP entrega os dados de pessoal só para o IFPB inteiro">IFPB inteiro · sem filtro</div><div class="bt-num">');
   if(ps.docTit) out.push(barras('Titulação dos docentes', ps.docTit, 'pnp-cor-doc'));
   if(ps.tae) out.push(barras('Titulação dos técnicos-administrativos', ps.tae, 'pnp-cor-tae'));
   return out;
@@ -185,8 +186,10 @@ function htmlPnpMarcos(p, f){
       <span class="pnp-marco-v ${x.tec >= 50 ? 'ok' : 'falta'}">${p1(x.tec)}</span><span class="pnp-marco-v ${x.form >= 20 ? 'ok' : 'falta'}">${p1(x.form)}</span><span class="pnp-marco-v ${x.eja >= 10 ? 'ok' : 'falta'}">${p1(x.eja)}</span>
     </div>`;
   return `<section class="bt bt-c12 pnp-marcos pnp-marcos-escuro"><div class="bt-cab"><h3>Atendimento aos marcos legais por unidade</h3><span class="bt-mini">${escapeHtml(p.ano)} · % das matrículas equivalentes · o PROEJA também conta nos técnicos</span></div>${pnpSoTodosCursos(p, f)}
+      <div class="pnp-rola-x"><div class="pnp-marcos-corpo pnp-largo">
       <div class="pnp-marco pnp-marco-cab"><span></span><span></span><span>Técnicos<small>mín. 50%</small></span><span>Formação<small>mín. 20%</small></span><span>PROEJA<small>mín. 10%</small></span></div>
       ${m.ifpb ? linha(m.ifpb, 'ifpb') : ''}
       <div class="pnp-marcos-rolagem">${m.unidades.map(x => linha(x)).join('')}</div>
+      </div></div>
       <ul class="pnp-leg">${PNP_MARCOS.map(([, n, cor]) => `<li><i style="background:${cor}"></i>${n}</li>`).join('')}<li><i class="pnp-leg-meta"></i>50% (mínimo de técnicos)</li></ul></section>`;
 }

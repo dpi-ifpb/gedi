@@ -522,7 +522,7 @@ assets/js/dados/                   dados fixos baixados sob demanda: mapa-pb.js 
 assets/js/modulos/                 telas ainda não separadas em camadas (migração em andamento)
   orcamento/                       despesas.js, orcamento.js (painel, receitas, transferências), formacao-orcamento.js…
   pessoal/                         estrutura-organizacional.js, funcoes-gratificadas.js
-  analises/                        análise dos pares e simuladores (ocultos no menu)
+  analises/                        análise dos pares e simuladores (ocultos no menu; mantidos para retomada, com os documentos de dados_estaticos que leem)
   administracao/                   administracao.js (cadastros, usuários), auditoria.js (#auditoria); Leituras do banco em modelo/visao/controle `leituras.js` (v6.31)
   pnp                              modelo/visao/controle `pnp.js` (v6.32): Integrações → Plataforma Nilo Peçanha, Indicadores → Panorama PNP e Indicadores → Base MDO
   ajuda/                           perguntas.js (conteúdo das perguntas frequentes), ajuda.js (tela)
@@ -615,3 +615,6 @@ Desenvolvido para a DPI/REITORIA do IFPB. Sugestões: dpi@ifpb.edu.br.
   - **Filtros:** tipos de curso numa segunda linha da barra de filtros.
   - **Detalhe:** com unidade no filtro, mostra só essa unidade.
   - **Avisos** (`pnpSoIfpb`, `pnpSoTodosCursos`): perfil e pessoal são só do IFPB inteiro; marcos legais são sobre todos os cursos.
+- **v6.35.1:**
+  - **Cartões que o filtro não alcança:** ficam esmaecidos (`.bt:has(.pnp-so-ifpb)`) e levam o selo "IFPB inteiro · sem filtro".
+  - **Celular (até 760px):** gráficos e tabelas largas rolam na horizontal dentro do cartão (`.pnp-rola-x` com `.pnp-largo`).
