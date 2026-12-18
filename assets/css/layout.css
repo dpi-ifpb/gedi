@@ -69,7 +69,7 @@ body{font-size:15.5px; line-height:1.55;}
 }
 .faixa-menu{
   width:44px; height:44px; flex:none; display:grid; place-items:center; border-radius:10px;
-  border:1px solid var(--border); background:#FFFFFF; color:var(--c1); cursor:pointer; padding:0;
+  border:0; background:transparent; color:var(--c1); cursor:pointer; padding:0;   /* v6.35.2: sem borda, como os ícones das tabelas */
 }
 .faixa-menu:hover{background:var(--c4);}
 .faixa-menu svg{width:20px; height:20px;}
@@ -471,3 +471,8 @@ tr.linha-sub td:first-child{padding-left:30px;}
 /* foco nos campos dos filtros das tabelas: a mesma borda magenta dos formulários (v6.27.1) */
 .filter-bar .filter-field input:focus, .filter-bar .filter-field select:focus, .filter-bar .filter-field textarea:focus{border-color:var(--c2); outline:none;}
 .filter-bar .combo:focus-within .combo-caixa{border-color:var(--c2);}
+
+/* v6.35.2 · selos (chips, pílulas) dentro de cartões nunca passam da borda: quebram em mais de uma linha.
+   Nas tabelas continuam numa linha só. */
+.kpi-card, .bt, .ig-sit{min-width:0;}
+:is(.kpi-card, .bt, .caixa, .ig-sit) :is(.ig-chip, .st-pill, .bt-chip, .pnp-sit, .ob-sit){white-space:normal; max-width:100%; line-height:1.35; overflow-wrap:anywhere; box-sizing:border-box; border-radius:10px;}

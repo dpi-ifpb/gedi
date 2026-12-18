@@ -8,8 +8,11 @@
   - os CPFs das ordens bancárias (`pag_privado`) também passam a ser agrupados pelo tamanho.
 - **Isenção de índice:** as partes dos arquivos (`linhas`, `texto`, `obras` nas subcoleções `partes`) deixam de ser indexadas. Nenhuma consulta filtra por esses campos. Isso reduz o tamanho de cada gravação, o custo de escrita e o espaço ocupado. Fica registrado em `firebase/firestore.indexes.json`.
 
+- **Selos dentro de cartões** (ex.: "Atrasado: 2 dias úteis sem dados novos" nos cartões do Tesouro Gerencial): quebram em mais de uma linha em vez de passar da borda. Vale para todos os cartões do GEDI; nas tabelas, os selos continuam numa linha só.
+- **Botão de recolher/expandir o menu lateral:** fica sem borda, como os ícones das tabelas.
+
 ## 1 · Isenções de índice (primeiro)
-Firebase → Firestore Database → **Índices** → aba **Campo único** (ou "Isenções") → **Adicionar isenção**, três vezes:
+Opcional, mas recomendado: a correção do código já resolve o erro sozinha. Firebase → Firestore → **Índices** → no alto, à direita, troque de **Manual** para **Automático** (índices de campo único) → **Adicionar isenção**, três vezes:
 
 | ID da coleção | Campo | Escopo |
 |---|---|---|
