@@ -27,7 +27,7 @@ const PERFIS = {
   registrador_despesas: 'Demandante de Despesas',
   leitor_orcamentario_financeiro: 'Leitor Orçamentário-Financeiro',
   leitor_recursos_humanos: 'Leitor de Recursos Humanos',
-  leitor_obras: 'Leitor de Obras',
+  leitor_obras: 'Leitor do Panorama de Obras',
   assistencia_estudantil: 'Gestor da Assistência Estudantil',
   exporta_pagamentos: 'Exportação de pagamentos',    // permissão: soma-se a quem vê Financeiro → Pagamentos
   exporta_mec: 'Exportação para o MEC',               // permissão: soma-se a quem vê Assistência Estudantil
@@ -55,7 +55,7 @@ const GRUPOS_PERFIS = [
   { titulo: 'Planejamento', perfis: ['gestor_planejamento', 'registrador_despesas'] },
   { titulo: 'Orçamento e Financeiro', perfis: ['gestor_orcamento', 'leitor_orcamentario_financeiro', 'exporta_pagamentos'] },
   { titulo: 'Assistência Estudantil', perfis: ['assistencia_estudantil', 'exporta_mec'] },
-  { titulo: 'Obras', perfis: ['leitor_obras'] },
+  { titulo: 'Panoramas', perfis: ['leitor_obras'] },   // v6.36: leitores só de panoramas
   { titulo: 'Organização e Pessoal', perfis: ['leitor_recursos_humanos'] },
 ];
 const PERMISSOES_EXPORTACAO = ['exporta_pagamentos', 'exporta_mec'];
@@ -92,14 +92,22 @@ const MODULOS = [
     { pagina: 'sobre', nome: 'Início', icone: 'inicio', perfis: null },
     { pagina: 'ajuda', nome: 'Perguntas frequentes', icone: 'ajuda', perfis: null },
   ] },
-  // Dentro de cada agrupamento, as telas em ordem alfabética; Panorama e painéis vêm primeiro.
+  // v6.36 · Panoramas: todos os panoramas num agrupador só, logo abaixo de Início; os módulos ficam com as telas de trabalho.
+  // Cada panorama mantém os perfis de antes (quem lê o módulo vê o panorama dele); o Leitor de Obras vê o de Obras;
+  // o PNP é de todos. Os leitores dos panoramas de Orçamento e da Assistência virão com os resumos pré-calculados.
+  { id: 'panoramas', titulo: 'Panoramas', telas: [
+    { pagina: 'panorama', nome: 'Orçamento e Finanças', icone: 'panorama', perfis: P_ORC },   // título: "Panorama Orçamentário e Financeiro"
+    { pagina: 'assistPanorama', nome: 'Assistência Estudantil', icone: 'beneficios', perfis: P_ASSIST },
+    { pagina: 'obras', nome: 'Obras', icone: 'obras', perfis: P_OBRAS },   // título: "Panorama das Obras"
+    { pagina: 'panoramaPnp', nome: 'Plataforma Nilo Peçanha', icone: 'base', perfis: P_INDICADORES },   // v6.34; título: "Panorama PNP"
+  ] },
+  // Dentro de cada agrupamento, as telas em ordem alfabética.
   { id: 'planejamento', titulo: 'Planejamento', telas: [
     { pagina: 'lista', nome: 'Demandas', icone: 'despesas', perfis: [...P_ORC, 'registrador_despesas'], contador: 'navListaBadge' },
     { pagina: 'formacao', nome: 'Formação do Orçamento', icone: 'formacao', perfis: P_ORC },
     { pagina: 'transferencias', nome: 'Transferências', icone: 'transferencias', perfis: P_ORC },
   ] },
   { id: 'orcamento', titulo: 'Orçamento', telas: [
-    { pagina: 'panorama', nome: 'Panorama', icone: 'panorama', perfis: P_ORC },   // título: "Panorama Orçamentário e Financeiro"
     { pagina: 'balanco', nome: 'Balanço', icone: 'balanco', perfis: P_ORC },
     // dados do Tesouro Gerencial (importados em Integrações → Tesouro Gerencial); a dotação só na visão sistêmica
     { pagina: 'creditos', nome: 'Créditos', icone: 'creditos', perfis: P_ORC },
@@ -115,12 +123,8 @@ const MODULOS = [
     { pagina: 'pagamentos', nome: 'Pagamentos', icone: 'pagamentos', perfis: P_FIN },
   ]},
   { id: 'assistencia', titulo: 'Assistência Estudantil', telas: [
-    { pagina: 'assistPanorama', nome: 'Panorama', icone: 'panorama', perfis: P_ASSIST },
     { pagina: 'beneficios', nome: 'Benefícios', icone: 'beneficios', perfis: P_ASSIST },
   ]},
-  { id: 'obras', titulo: 'Obras', telas: [
-    { pagina: 'obras', nome: 'Panorama', icone: 'obras', perfis: P_OBRAS },   // no menu, o agrupador distingue; o título é "Panorama das Obras"
-  ] },
   { id: 'integracoes', titulo: 'Integrações', telas: [
     { pagina: 'obrasgov', nome: 'ObrasGov', icone: 'obrasgov', perfis: P_ORC },
     { pagina: 'integracoes', nome: 'Tesouro Gerencial', icone: 'integracoes', perfis: P_ORC },
@@ -131,7 +135,6 @@ const MODULOS = [
     { pagina: 'funcoes', nome: 'Funções Gratificadas', icone: 'funcoes', perfis: P_RH },
   ] },
   { id: 'indicadores', titulo: 'Indicadores', telas: [
-    { pagina: 'panoramaPnp', nome: 'Panorama PNP', icone: 'panorama', perfis: P_INDICADORES },   // v6.34
     { pagina: 'basePnp', nome: 'Base MDO', icone: 'base', perfis: P_INDICADORES },   // v6.32; v6.34: Base da Matriz de Distribuição Orçamentária
   ] },
   { id: 'analises', titulo: 'Análises Estratégicas', telas: [

@@ -17,3 +17,14 @@ Itens pedidos e ainda não implementados, na ordem combinada. Ao implementar um 
    Antes, confirmar com a contabilidade do IFPB se os contratos de obra (e os aditivos) são registrados nessas contas, e qual é a conta de obras.
 
 **Ligação:** contrato ↔ obra (processo ou CNPJ) ↔ empenhos (processo e favorecido).
+
+## Panoramas: leitores e acesso externo (registrado em 18/12/2026)
+- **Feito na v6.36:** agrupador **Panoramas** no menu.
+- **Próximo: resumos pré-calculados por panorama** (`panoramas/{panorama}_{ano}`), refeitos a cada importação e edição. Permitem:
+  - leitores de panorama sem acesso às coleções de trabalho;
+  - 1 leitura por panorama.
+- **Próximo: leitores do Panorama de Orçamento e Finanças e do Panorama da Assistência Estudantil**, que dependem dos resumos.
+- **Depois: acesso externo, sem login, um panorama por vez.**
+  - Formato: instantâneo estático (JSON) publicado no GitHub Pages ao fim da importação diária, com zero leitura do Firestore por visita.
+  - Ordem: começar pelo PNP e depois Obras.
+  - Assistência: só agregados, com supressão de recortes pequenos.
