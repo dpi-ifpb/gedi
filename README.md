@@ -623,3 +623,9 @@ Desenvolvido para a DPI/REITORIA do IFPB. Sugestões: dpi@ifpb.edu.br.
 - **Gravações pequenas:** as partes de um arquivo do Tesouro Gerencial vão para o Firestore em grupos de até 8 partes e ~700 KB.
 - **Divisão automática:** se o Firestore recusar por tamanho ("Transaction too big"), o grupo se divide ao meio até caber (`gravarDividindo` no Apps Script e em `Repo.integracoes.importar`). A primeira gravação leva o lote, o histórico e ao menos uma parte.
 - **Sem índice:** os campos `linhas`, `texto` e `obras` das subcoleções `partes` têm isenção de índice (`firebase/firestore.indexes.json`), porque nenhuma consulta filtra por eles. Equivalente em Postgres: guardar o conteúdo em coluna `jsonb` sem índice GIN.
+
+## Agrupador Panoramas (v6.36)
+- **Onde ficam:** todos os panoramas ficam no módulo `panoramas` de `MODULOS` (config.js), logo abaixo de Início. São eles: Orçamento e Finanças (`panorama`), Assistência Estudantil (`assistPanorama`), Obras (`obras`) e PNP (`panoramaPnp`).
+- **Módulos:** guardam só as telas de trabalho.
+- **Perfis:** cada panorama mantém os perfis da tela. Leitores só de panoramas ficam no grupo "Panoramas" da tela de Usuários; por enquanto, o Leitor do Panorama de Obras.
+- **Próximos leitores:** os de Orçamento e da Assistência dependem dos resumos pré-calculados (REQUISITOS.md), para não dar acesso às coleções de trabalho.

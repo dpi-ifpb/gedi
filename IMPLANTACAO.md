@@ -1,3 +1,28 @@
+# Atualização v6.36.0 · Agrupador Panoramas no menu (18/12/2026)
+
+## O que muda
+- **Menu:** novo agrupador **Panoramas**, logo abaixo de Início, com:
+  - Orçamento e Finanças;
+  - Assistência Estudantil;
+  - Obras;
+  - PNP (título da tela: "Panorama da Plataforma Nilo Peçanha").
+- **Módulos:** ficam com as telas de trabalho. O módulo Obras, que só tinha o panorama, deixa de aparecer.
+- **Quem vê cada panorama:** não muda.
+  - Orçamento e Finanças: quem lê o orçamento.
+  - Assistência Estudantil: a gestão da assistência.
+  - Obras: quem lê o orçamento e o **Leitor do Panorama de Obras** (o antigo "Leitor de Obras", agora no grupo "Panoramas" da tela de Usuários).
+  - PNP: todos.
+- **REQUISITOS.md:** registra os próximos passos:
+  - resumos pré-calculados dos panoramas;
+  - leitores dos panoramas de Orçamento e da Assistência;
+  - acesso externo, um panorama por vez, por instantâneo estático.
+
+## 1 · GitHub
+Faça o merge do pull request. Não há mudança nas regras do Firestore nem no Apps Script.
+
+---
+
+
 # Atualização v6.35.2 · Ordens bancárias: "Transaction too big" na gravação (17/12/2026)
 
 ## O que muda
