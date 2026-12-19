@@ -1,7 +1,7 @@
 /* ================= Visão · Panorama Orçamentário e Financeiro =================
  * Tela principal (resumo em cards, composição, gráfico, por ação, peça) e telas de detalhe:
  * sem direcionamento, execução por unidade, créditos de outros órgãos e o caminho do crédito numa UG.
- * Os cliques chamam o controle (panIr, panAbrirAcao, panFecharAcao, panOutrosVer, panOutrosBuscar).
+ * Os cliques chamam o controle (panIr, panAbrirAcao, panOutrosVer, panOutrosBuscar).
  */
 let panGraficoInstancia = null;
 
@@ -48,7 +48,8 @@ function htmlSeletorOrigem(ch, vm, extra){
 
 /* ---------------- tela principal ---------------- */
 // vm = montarPanorama(...); o exercício é escolhido na faixa do topo e a origem do crédito no seletor da tela
-function htmlPanorama(vm, chaveOrigem){
+// extra: os cartões de contratos (v6.37), entre o gráfico do ano e a tabela por ação
+function htmlPanorama(vm, chaveOrigem, extra){
   const { ano, escopo, sistemico, P, vigPeca, faltam, descasadas, demandas, priorPorAcao, priorTotal, empDemandas, previstoUni, confPeca, outros } = vm;
   const { dot: vDot, nc: vNc, ex: vEx } = vm.v;
   const origem = vm.origens[chaveOrigem] || vm.origens.todos;
@@ -88,14 +89,16 @@ function htmlPanorama(vm, chaveOrigem){
     <div class="panel pan-graf"><div class="pan-graf-rot">Ao longo do ano</div><canvas id="panGrafico" height="110" aria-label="Crédito disponível e direcionado acumulados, por mês"></canvas></div>
     <p class="form-nota ig-nota">${ch === 'descentralizado' ? 'Crédito = recebido dos outros órgãos, acumulado até o fim de cada mês.' : sistemico ? `Crédito disponível = dotação atualizada menos o indisponível${ch === 'todos' ? ', mais o recebido dos outros órgãos' : ''}, acumulado até o fim de cada mês.` : 'Crédito = provisões recebidas, acumuladas até o fim de cada mês.'} A distância entre as duas linhas é o disponível sem direcionamento naquele momento.</p>
 
+    ${extra || ''}
+
     ${sistemico || ch === 'descentralizado' ? `
-    <h3 class="ig-h3 pan-sec">Por Ação do Orçamento <span class="pan-sec-sub">clique no código para ver a descrição</span></h3>
+    <h3 class="ig-h3 pan-sec">Por Ação do Orçamento <span class="pan-sec-sub">clique no código para abrir a ação</span></h3>
     <div class="panel"><table class="pan-acoes">
       <thead><tr><th>Ação</th><th class="num th-center">Crédito previsto</th><th class="num th-center">Disponível</th><th class="th-center">Direcionamento</th><th class="num th-center">A apropriar</th>${ch !== 'descentralizado' ? '<th class="num th-center">Priorizado</th>' : ''}<th class="num th-center">Indisponível</th></tr></thead>
       <tbody>${origem.porAcao.map(g => {
         const p = g.disponivel > 0 ? g.direcionado / g.disponivel : 0;
         return `<tr>
-          <td><button type="button" class="link-tabela" onclick="panAbrirAcao('${escapeAttr(g.acao)}')" aria-label="Ver a descrição da ação ${escapeAttr(g.acao)}">${escapeHtml(g.acao)}</button></td>
+          <td><button type="button" class="link-tabela" onclick="panAbrirAcao('${escapeAttr(g.acao)}')" aria-label="Abrir a ação ${escapeAttr(g.acao)}">${escapeHtml(g.acao)}</button></td>
           <td class="num">${cel(g.credito)}</td><td class="num">${cel(g.disponivel)}</td>
           <td><div class="pan-barra pan-barra-dir" title="direcionado ${fmtBRL(g.direcionado)} · sem direcionamento ${fmtBRL(g.semDirecionamento)}"><i style="width:${Math.min(100, Math.max(0, p * 100)).toFixed(1)}%"></i></div><div class="fase-pct" style="text-align:center;">${pct(g.direcionado, g.disponivel)}</div></td>
           <td class="num">${cel(g.empenhado - g.liquidado)}</td>
@@ -200,7 +203,7 @@ function htmlPanSemDirUG(vm, ug, ch){
       <thead><tr><th>Ação</th><th class="num th-center">Crédito disponível</th><th class="num th-center">Pré-empenhado</th><th class="num th-center">Empenhado</th><th class="num th-center">Sem direcionamento</th><th class="th-center">Direcionado / crédito</th><th class="num th-center">A apropriar</th><th class="num th-center">A pagar</th><th class="num th-center">Pago</th></tr></thead>
       <tbody>${L.map(a => {
         const p = a.credito > 0 ? a.direcionado / a.credito : 0;
-        return `<tr class="${a.semDirecionamento >= 0.005 ? '' : 'pan-ok'}"><td><button type="button" class="link-tabela" onclick="panAbrirAcao('${escapeAttr(a.acao)}')" aria-label="Ver a descrição da ação ${escapeAttr(a.acao)}">${escapeHtml(a.acao)}</button></td>
+        return `<tr class="${a.semDirecionamento >= 0.005 ? '' : 'pan-ok'}"><td><button type="button" class="link-tabela" onclick="panAbrirAcao('${escapeAttr(a.acao)}')" aria-label="Abrir a ação ${escapeAttr(a.acao)}">${escapeHtml(a.acao)}</button></td>
         <td class="num">${cel(a.credito)}</td><td class="num">${cel(a.preEmpenhado)}</td><td class="num">${cel(a.empenhado)}</td><td class="num"><b>${cel(a.semDirecionamento)}</b></td>
         <td><div class="pan-barra pan-barra-dir" title="direcionado ${fmtBRL(a.direcionado)} · sem direcionamento ${fmtBRL(a.semDirecionamento)}"><i style="width:${Math.min(100, Math.max(0, p * 100)).toFixed(1)}%"></i></div><div class="fase-pct" style="text-align:center;">${pct(a.direcionado, a.credito)}</div></td>
         <td class="num">${cel(a.empenhado - a.liquidado)}</td><td class="num">${cel(a.liquidado - a.pago)}</td><td class="num">${cel(a.pago)}</td></tr>`;
@@ -318,19 +321,18 @@ function htmlPanCaminho(vm, c){
     <p class="form-nota ig-nota">As linhas “Origem” mostram de onde veio o crédito (o destaque recebido pela UG que repassou, na mesma unidade orçamentária e ação); não entram no saldo desta UG. Pagamentos de restos a pagar ficam em Orçamento → Execuções e Empenhos. Pessoas físicas aparecem sem nome.</p>`;
 }
 
-/* ---------------- popup: descrição da ação ---------------- */
-function htmlPopupAcao(g, priorizado){
-  const dd = (rot, v) => `<div><dt>${rot}</dt><dd>${fmtBRL(v)}</dd></div>`;
+/* ---------------- tela da ação do orçamento ---------------- */
+function htmlPanAcao(vm, g, priorizado){
   const nome = descricaoAcao(g.acao);
-  return `<div class="pan-pop" role="presentation" onclick="if(event.target===this) panFecharAcao()">
-    <div class="pan-pop-card" role="dialog" aria-modal="true" aria-labelledby="panPopTit">
-      <div class="pan-pop-cab"><h3 id="panPopTit">Ação do orçamento · ${escapeHtml(g.acao)}</h3></div>
-      <div class="pan-pop-corpo">
-        <dl class="chave-valor"><div class="cv-largo"><dt>Ação</dt><dd>${escapeHtml(nome || 'Sem descrição no cadastro de ações')}</dd></div>
-          ${dd('Crédito', g.credito)}${dd('Disponível', g.disponivel)}${dd('Direcionado', g.direcionado)}${dd('Sem direcionamento', g.semDirecionamento)}${dd('A apropriar', g.empenhado - g.liquidado)}${dd('Priorizado', priorizado || 0)}</dl>
-        <button type="button" class="pan-pop-fechar" onclick="panFecharAcao()">Fechar</button>
-      </div>
-    </div></div>`;
+  return `${htmlCabDetalhePan(vm, `Ação ${escapeHtml(g.acao)}`, escapeHtml(nome ? nome + '.' : 'Sem descrição no cadastro de ações.'))}
+    <div class="kpi-row pan-kpis">
+      ${panCardFixo('Crédito', fmtBRL(g.credito), 'dotação e créditos recebidos')}
+      ${panCardFixo('Disponível', fmtBRL(g.disponivel), 'crédito disponível na ação')}
+      ${panCardFixo('Direcionado', fmtBRL(g.direcionado), 'para as unidades')}
+      ${panCardFixo('Sem direcionamento', fmtBRL(g.semDirecionamento), 'disponível sem destino', g.semDirecionamento >= 0.005 ? 'pan-semdir' : '')}
+      ${panCardFixo('A apropriar', fmtBRL(g.empenhado - g.liquidado), 'empenhado ainda não liquidado')}
+      ${panCardFixo('Priorizado', fmtBRL(priorizado || 0), 'nas priorizações do exercício')}
+    </div>`;
 }
 
 function desenharGraficoPanorama(P, sistemico, rotuloCredito){

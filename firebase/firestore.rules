@@ -132,7 +132,8 @@ service cloud.firestore {
     match /usuarios/{email} {
       // a conta do GEDI lê o cadastro de quem pede uma exportação (perfil e permissão), no serviço de exportação
       allow get: if logado() && (email == emailAtual() || admin() || importador());
-      allow list: if admin();
+      // v6.37: a conta do GEDI lista os usuários para mandar o resumo da importação automática aos administradores
+      allow list: if admin() || importador();
       allow create: if admin() && email == email.lower() && email.matches('.*@(academico[.])?ifpb[.]edu[.]br$')
         && perfisValidos(novo().perfis) && escoposValidos(novo())
         && auditadoCriar('usuarios', email);
@@ -396,9 +397,9 @@ service cloud.firestore {
     match /tg_lotes/{id} {
       // ordens bancárias (pagamentos, CPF mascarado): quem lê o orçamento e o gestor da assistência, que lê também
       // dotação, créditos e execuções (o panorama da assistência mostra a execução das ações dela)
-      allow read: if importador() || (leitorOrc() && (resource.data.tipo in ['nc', 'execucao', 'eventos', 'pagamentos'] || visaoSistemica()))
+      allow read: if importador() || (leitorOrc() && (resource.data.tipo in ['nc', 'execucao', 'eventos', 'pagamentos', 'contratos', 'contratosId'] || visaoSistemica()))
         || (assistencia() && resource.data.tipo in ['pagamentos', 'dotacao', 'nc', 'execucao']);
-      allow create: if novo().tipo in ['dotacao', 'nc', 'execucao', 'eventos', 'pagamentos'] && novo().ano is int && novo().ano >= 2000 && novo().ano <= 2100
+      allow create: if novo().tipo in ['dotacao', 'nc', 'execucao', 'eventos', 'pagamentos', 'contratos', 'contratosId'] && novo().ano is int && novo().ano >= 2000 && novo().ano <= 2100
         && novo().arquivo is string && novo().digital is string
         && novo().resumo is map && novo().partes is int && novo().partes > 0 && novo().partes <= 200
         && (novo().tipo != 'pagamentos' || admin() || importador())
@@ -428,7 +429,7 @@ service cloud.firestore {
 
       match /partes/{parte} {
         allow read: if importador() || (leitorOrc() && (visaoSistemica()
-          || get(/databases/$(database)/documents/tg_lotes/$(id)).data.tipo in ['nc', 'execucao', 'eventos', 'pagamentos']))
+          || get(/databases/$(database)/documents/tg_lotes/$(id)).data.tipo in ['nc', 'execucao', 'eventos', 'pagamentos', 'contratos', 'contratosId']))
           || (assistencia() && get(/databases/$(database)/documents/tg_lotes/$(id)).data.tipo in ['pagamentos', 'dotacao', 'nc', 'execucao']);
         allow create: if (orcaSistemico() || importador()) && parte.matches('^p[0-9]{3}$')
           && request.resource.data.keys().hasOnly(['linhas']) && request.resource.data.linhas is list
@@ -520,6 +521,26 @@ service cloud.firestore {
     }
     // resumo financeiro das obras: empenhado, liquidado e pago só dos empenhos das obras, calculado pela conta do GEDI
     // a partir dos relatórios de execuções. É o que permite ao Leitor de Obras ver esses valores sem ler o Tesouro Gerencial.
+    // ---------- contratos (v6.37): bases montadas pela conta do GEDI a partir das importações do Tesouro Gerencial ----------
+    // contratos_base/{ano} (+ partes/{pNNN}: { linhas: [texto] }) — quem lê o orçamento e o financeiro; contratos_obras/atual —
+    // o cruzamento com o ObrasGov, lido também pelo Leitor do Panorama de Obras. Só a conta do GEDI grava.
+    match /contratos_base/{ano} {
+      allow read: if leitorOrc() || importador();
+      allow create, update: if importador() && request.resource.data.ano is int && request.resource.data.partes is int && request.resource.data.chave is string;
+      allow delete: if false;
+      match /partes/{parte} {
+        allow read: if leitorOrc() || importador();
+        allow create, update: if importador() && parte.matches('^p[0-9]{3}$') && request.resource.data.keys().hasOnly(['linhas'])
+          && request.resource.data.linhas is list && request.resource.data.linhas.size() <= 1000;
+        allow delete: if importador();
+      }
+    }
+    match /contratos_obras/{doc} {
+      allow read: if leitorObras() || importador();
+      allow create, update: if importador() && doc == 'atual' && request.resource.data.porObra is map && request.resource.data.chave is string;
+      allow delete: if false;
+    }
+
     match /obras_financeiro/{doc} {
       allow read: if leitorObras() || importador();
       allow create, update: if importador() && doc == 'atual' && request.resource.data.empenhos is map && request.resource.data.chave is string;

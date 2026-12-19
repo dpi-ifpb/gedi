@@ -44,7 +44,7 @@ function mudarExercicio(v){
   try { sessionStorage.setItem(EXERCICIO_CHAVE, String(ano)); } catch(e){}
   aplicarExercicio();
   if(typeof listaFiltros !== 'undefined') listaFiltros.ano = String(ano);
-  const render = { sobre: 'renderInicio', panorama: 'renderPanorama', peca: 'renderPeca', integracoes: 'renderIntegracoes', dotacoes: 'renderTelaTG', creditos: 'renderTelaTG', execucoes: 'renderTelaTG', empenhos: 'renderTelaTG', balanco: 'renderTelaTG', lista: 'renderLista', pagamentos: 'renderPagamentos', assistPanorama: 'renderAssistPanorama', beneficios: 'renderBeneficios' }[paginaAtual];
+  const render = { sobre: 'renderInicio', panorama: 'renderPanorama', peca: 'renderPeca', integracoes: 'renderIntegracoes', dotacoes: 'renderTelaTG', creditos: 'renderTelaTG', execucoes: 'renderTelaTG', empenhos: 'renderTelaTG', balanco: 'renderTelaTG', lista: 'renderLista', pagamentos: 'renderPagamentos', contratos: 'renderContratos', assistPanorama: 'renderAssistPanorama', beneficios: 'renderBeneficios' }[paginaAtual];
   if(render && typeof window[render] === 'function') window[render]();
   desenharSeletorExercicio();
 }

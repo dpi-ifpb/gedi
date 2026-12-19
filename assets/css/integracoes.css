@@ -847,3 +847,20 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
   .pnp-marcos-corpo .pnp-marco{grid-template-columns:150px minmax(0, 1fr) 64px 64px 64px;}
 }
 .pnp-panorama .bt > .pnp-so-ifpb{align-self:flex-start;}
+/* ---------- Financeiro → Contratos (v6.37) ---------- */
+.ct-doc, .ct-cod .link-tabela{font-family:'JetBrains Mono', ui-monospace, monospace; font-size:14.5px; white-space:nowrap;}
+.ct-tabela td.ct-cod{white-space:nowrap;}
+.ct-tabela td:nth-child(2){min-width:220px;}
+.ct-tabela td.num, .ct-tabela th.num{white-space:nowrap;}
+.ct-tabela td.num .ct-barra{margin:8px 0 0 auto; width:120px; min-width:0;}
+.ct-tabela td.num .ct-pct{text-align:right;}
+.ct-fonte{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px;}
+.ct-resumo{margin-bottom:28px;}
+/* detalhe: três cartões com as cores dos panoramas */
+.ct-bento{margin-bottom:28px;}
+.ct-bento .bt-num{font-size:34px;}
+.ct-cor-exec{background:#E2F3F0;} .ct-cor-exec .bt-num{color:#0E5F57;}
+.ct-cor-falta{background:#FCF1DA;} .ct-cor-falta .bt-num{color:#8A5208;}
+.ct-cor-pct{background:#ECEBFA;} .ct-cor-pct .bt-num{color:#3C3295;}
+.ct-trilho{height:10px; border-radius:999px; background:#FFFFFF; overflow:hidden; margin-top:10px;}
+.ct-trilho i{display:block; height:100%; background:#3C3295; border-radius:999px;}

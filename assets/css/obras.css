@@ -114,3 +114,7 @@ span.pan-tag{cursor:default;}
 .caixa .ini-int:first-child{padding-top:0;}
 .caixa .ini-int:last-child{border-bottom:0; padding-bottom:0;}
 .caixa .ini-kpis{grid-template-columns:repeat(auto-fit, minmax(210px, 1fr));}
+/* v6.37: execução financeira (contratos do Tesouro Gerencial) ao lado da física */
+.ob-barra-cheio.ob-fin{--cor:var(--gf3);}
+.ob-pop-graf{position:relative; height:220px; margin-top:4px;}
+.ob-tabela .ob-atu-motivo{white-space:normal; max-width:260px;}

@@ -23,7 +23,7 @@ function cartaoSituacao(tipo, v, podeEnviar){
   const atraso = diasUteisDesde(v.resumo.cobreAte);
   const emDia = atraso !== null && atraso <= 1;
   return `<div class="kpi-card ig-sit">
-    <div class="kpi-label">${rel.nome} · ${v.ano}</div>
+    <div class="kpi-label">${rel.nome} · ${tipo === 'contratosId' && v.resumo.anos && v.resumo.anos.length > 1 ? `${v.resumo.anos[0]}–${v.resumo.anos[v.resumo.anos.length - 1]}` : v.ano}</div>
     <div class="ig-sit-v">Dados até ${igData(v.resumo.cobreAte)}</div>
     <div class="kpi-sub"><span class="ig-chip ${emDia ? 'ok' : 'alerta'}">${emDia ? 'Em dia' : `Atrasado: ${atraso} ${atraso === 1 ? 'dia útil' : 'dias úteis'} sem dados novos`}</span></div>
     <div class="kpi-sub">Importado em ${igDataHora(v.em)} · ${v.origem === 'automatica' ? 'importação automática' : 'envio manual'} · ${igNum(v.resumo.linhas)} linhas</div>
@@ -143,6 +143,8 @@ function htmlPrevia(p, fila){
   const tot = p.tipo === 'nc' ? `${igNum(x.documentos)} notas de crédito`
     : p.tipo === 'execucao' ? `${igNum(x.empenhos)} empenhos: empenhado ${igBRL(x.empenhado)}, liquidado ${igBRL(x.liquidado)} e pago ${igBRL(x.pago)} no exercício; restos a pagar pagos ${igBRL(x.rpPago)}`
     : p.tipo === 'pagamentos' ? `${igNum(x.obs)} ordens bancárias pagas, ${igBRL(x.pago)}, das quais ${igNum(x.pessoasFisicas)} a pessoas físicas (CPF mascarado; o completo fica à parte, só para a exportação)`
+    : p.tipo === 'contratos' ? `${igNum(x.contratos)} contratos: ${igBRL(x.aExecutar)} a executar e ${igBRL(x.executado)} executados no exercício`
+    : p.tipo === 'contratosId' ? `identificação de ${igNum(x.contratos)} contratos, lançamentos de ${x.anos.length > 1 ? `${x.anos[0]} a ${x.anos[x.anos.length - 1]}` : x.anos[0]}${x.pessoasFisicas ? ` (${igNum(x.pessoasFisicas)} linha(s) de pessoa física, sem CPF, nome nem observação)` : ''}`
     : p.tipo === 'eventos' ? `${igNum(x.emissoes)} emissões, ${igNum(x.reforcos)} reforços e ${igNum(x.anulacoes)} anulações de empenho, além de ${igNum(x.cancelamentosRP)} cancelamentos de restos a pagar`
     : `dotação atualizada de ${igBRL(x.atualizada)}`;
   const naFila = fila.length ? `<p class="form-nota">Depois deste: ${fila.map(f => escapeHtml(f.name)).join(', ')}.</p>` : '';

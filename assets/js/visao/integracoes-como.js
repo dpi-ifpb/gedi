@@ -79,6 +79,25 @@ function htmlComoFuncionaTG(){
         </tbody></table></div>
       </section>
       <section>
+        <h3 class="ig-h3">Relatórios 5 e 6 · ${R.contratos.nome} e ${R.contratosId.nome}</h3>
+        <p>Os contratos das UGs do IFPB pelas contas de controle 8.1.2.3.1. Filtros dos dois: Órgão UGE = 26417 e Conta Contábil (Número como texto) começa com 81231. A conta 71231 não precisa entrar: repete o total, sem o contrato.</p>
+        <h4 class="ig-h4">${R.contratos.nome}</h4>
+        <p>${R.contratos.descricao} Filtro de Ano Lançamento com <b>um ano só</b>. Linhas: UG Executora, Conta Contábil, Conta Corrente e Mês Lançamento; métricas Movim. Líquido – R$ (Conta Contábil) e Saldo – R$ (Conta Contábil). Sem Documento, Favorecido ou Observação, que multiplicam as linhas.</p>
+        ${tabelaCols(R.contratos)}
+        <h4 class="ig-h4">${R.contratosId.nome}</h4>
+        <p>${R.contratosId.descricao} Linhas: UG Executora, Conta Corrente, Favorecido Doc. e Doc – Observação; métrica Movim. Líquido – R$ (Conta Contábil); sem Documento e sem mês. O ano ou os anos vêm do filtro de Ano Lançamento.</p>
+        ${tabelaCols(R.contratosId)}
+        <h4 class="ig-h4">Regras de leitura</h4>
+        <ul class="ig-lista">
+          <li>Conta 8123101TT01 = em execução (o que falta executar; o saldo passa de um ano para o outro) e 8123101TT02 = executados (começa em zero a cada ano). TT é o tipo do contrato: 01 seguros, 02 serviços, 03 aluguéis, 04 fornecimento de bens, 09 serviços com PC/RC. "000/AAAA" é o saldo de abertura.</li>
+          <li>A conta corrente é o código que cada UG dá ao contrato no SIAFI (IC + sigla + sequencial). Quem é o contratado e qual é o objeto vêm do lançamento de registro (o de maior valor) do relatório de identificações, buscado em todos os anos importados.</li>
+          <li>Um contrato antigo, ainda com saldo, foi registrado no ano em que foi firmado: para identificá-lo, importe as identificações desse ano (um arquivo pode trazer vários anos; cada arquivo substitui o que tem o mesmo primeiro ano).</li>
+          <li>A categoria (obras, energia, água, limpeza, vigilância…) vem da natureza da despesa paga ao mesmo CNPJ pela mesma UG nas ordens bancárias do exercício e, na falta dela, de palavras da observação do registro e do nome do contratado.</li>
+          <li>Favorecido pessoa física: nem o CPF, nem o nome, nem a observação são guardados. O contrato aparece como "Pessoa física".</li>
+          <li>A base da tela de Contratos e do Panorama das Obras é montada pela conta do GEDI em até 15 minutos de cada importação.</li>
+        </ul>
+      </section>
+      <section>
         <h3 class="ig-h3">Como cada valor chega a uma unidade</h3>
         <ul class="ig-lista">
           <li>Pela <b>UG executora</b>, ligada à unidade no cadastro (Administração → Cadastros → Unidades). A ligação respeita o exercício: as unidades que passam ao IF Sertão-PB valem até 2026; as novas, a partir do ano em que começam.</li>

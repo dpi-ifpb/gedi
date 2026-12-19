@@ -356,8 +356,26 @@ O Tesouro Gerencial envia as submissões dos relatórios, em zip, ao e-mail inst
 - **Cuidado com diferenças fortes.** Arquivo idêntico a uma importação já feita é ignorado. Se a nova importação perde mais de 2% das linhas da vigente, tem total menor em mais de 5% ou dados mais antigos, ela fica **aguardando revisão** e só vale depois que alguém aprova; descartar exige motivo.
 - **Segurança.** O script não guarda senha nem chave: roda como a conta do GEDI e entra no GEDI com a identidade dela, num perfil próprio (**Importador automático**) que as regras do Firestore limitam a criar importações automáticas, ler a agenda e registrar as verificações. O e-mail é lido só em modo leitura; remetente e assunto aceitos ficam nas propriedades do script, fora do repositório. O zip passa por limites de tamanho e só pode conter CSV; o registro de execução tem só contagens, nenhum dado dos relatórios.
 - **Acompanhamento.** A aba mostra a próxima verificação, a última e o resultado de cada uma (importadas, em revisão, idênticas, erros).
+- **Resumo por e-mail** (v6.37). A cada verificação (agenda ou "Verificar agora"), a conta do GEDI manda um e-mail a **todos os administradores ativos**: o que foi importado (com a data dos dados), o que ficou em revisão, os idênticos, os erros e os relatórios que **não chegaram** nesta verificação. Só nomes de arquivo, contagens e datas, nenhum dado dos relatórios. A frequência de cada relatório é controlada no próprio Tesouro Gerencial (agendamento das submissões): o que não está na caixa simplesmente não é importado, e o e-mail avisa.
 
-### 6.4 Próximas etapas
+### 6.4 Contratos (v6.37)
+
+Dois relatórios do Tesouro Gerencial, com os filtros **Órgão UGE = 26417** e **Conta Contábil (Número como texto) começa com 81231** (contas de controle de contratos do PCASP; a 71231 repete o total sem o contrato e é ignorada):
+
+| Relatório | Linhas | Métricas | Ano |
+|---|---|---|---|
+| **Contratos** (`contratos`) | UG Executora, Conta Contábil, Conta Corrente, Mês Lançamento | Movim. Líquido e Saldo – R$ (Conta Contábil) | um por arquivo; cada arquivo substitui o do mesmo exercício |
+| **Contratos e identificações** (`contratosId`) | UG Executora, Conta Corrente, Favorecido Doc., Doc – Observação | Movim. Líquido – R$ (Conta Contábil) | um ou vários (filtro); o exercício da importação é o primeiro ano do filtro e cada arquivo substitui o de mesmo primeiro ano |
+
+- **Contas:** 8123101**TT**01 = em execução (o que falta executar; o saldo passa de um ano para o outro) e …02 = executados (zera a cada ano). TT = tipo: 01 seguros, 02 serviços, 03 aluguéis, 04 bens, 09 serviços com PC/RC. "000/AAAA" é o saldo de abertura.
+- **O contrato** é a conta corrente: o código que cada UG cria no SIAFI (IC + sigla + sequencial). **Contratado e objeto** vêm do lançamento de registro (o de maior valor) nas identificações de **todos os anos importados** — um contrato antigo foi registrado no ano em que foi firmado.
+- **Categoria:** natureza da despesa paga ao mesmo CNPJ pela mesma UG (ordens bancárias do exercício; na falta, por qualquer UG) e, sem ela, palavras da observação e do nome do contratado (`CT_CATEGORIAS` em `modelo/contratos.js`).
+- **Pessoa física:** nem o CPF, nem o nome, nem a observação são guardados (a leitura em `tg-leitor.js` já os descarta).
+- **Base pré-calculada:** a conta do GEDI monta `contratos_base/{ano}` (um contrato por linha de texto, ~2 documentos para 839 contratos) e `contratos_obras/atual` (o cruzamento com o ObrasGov) em até 15 minutos de cada importação; as telas só leem essas bases.
+- **Telas:** Financeiro → **Contratos** (lista com filtros, inclusive várias categorias; o % executado na célula do executado; o detalhe em tela própria) e, no **Panorama de Orçamento e Finanças**, os cartões de contratos e a tela Contratos (por categoria e mês a mês).
+- **Anos:** ficam no GEDI os contratos dos exercícios importados. Para a análise completa de um exercício, importam-se os documentos dos anos anteriores de que ele precisa (ex.: as identificações dos anos em que os contratos ainda com saldo foram firmados; os relatórios "Contratos" dos anos anteriores, para o executado acumulado das obras).
+
+### 6.5 Próximas etapas
 
 - **Fila de não conciliados**: NEs sem ID nem processo reconhecível, para o gestor ligar à demanda; e a tela Execução da demanda passando a mostrar as NEs do SIAFI no lugar do lançamento manual.
 
@@ -374,7 +392,9 @@ O Tesouro Gerencial envia as submissões dos relatórios, em zip, ao e-mail inst
 
 Regras: até 4 chamadas por obra, juntas, com pausa de 0,3 s entre as obras e até 3 tentativas por chamada; se a API falhar ou vier vazia, **nada é gravado** e a importação anterior continua valendo; se nada mudou, a consulta fica registrada, mas não cria nova versão; a importação nova e a anterior guardam as obras, as mais antigas só o resumo. Em cada acionamento do script roda uma importação só: o Tesouro Gerencial tem a vez e as obras ficam para o acionamento seguinte (15 minutos).
 
-**Panorama das Obras** (agrupador Obras, item **Panorama** no menu; quem lê o orçamento e o Leitor de Obras). A tela tem três partes:
+**Execução pelo Tesouro Gerencial; ObrasGov como cadastro a manter em dia** (v6.37). O avanço das obras passa a ser acompanhado pelos **contratos** no Tesouro Gerencial (registros do SIAFI, prioridade dos pagamentos): **execução financeira** = executado ÷ (executado + a executar) dos contratos da obra, achados pelo CNPJ do fornecedor e pelo número do contrato informados no ObrasGov (o executado dos anos anteriores entra quando os relatórios "Contratos" desses anos estão importados). O ObrasGov, ferramenta normatizada, continua sendo atualizado, e o GEDI aponta quando a atualização está **devida**: houve execução no contrato depois da última atualização da execução física ou ela passou de 45 dias (`ctAtualizacaoObra`). Também lista os **contratos de obra fora do ObrasGov** (com saldo e sem obra correspondente). Na tela: mapa e cartão pela execução financeira, coluna "Atualização no ObrasGov" (data e motivo), telas "Atualização devida no ObrasGov" e "Contratos de obra fora do ObrasGov", e a **tela da obra** (no lugar do popup), com a curva financeira mês a mês e o ponto da execução física.
+
+**Panorama das Obras** (agrupador Panoramas; quem lê o orçamento e o Leitor do Panorama de Obras). A tela tem três partes:
 - **Cards**, sem título: investido nas obras em execução, execução física em valores, pago, **obras em atraso** e obras sem atualização há mais de 45 dias. Obra em atraso é a que tem previsão de término vencida e não foi concluída; o card informa também quantas obras deveriam ser entregues no ano corrente e quantas destas já foram concluídas.
 - **Resumo** (os cards) e **Situação**: o filtro (Em execução, que já vem marcado, Paralisadas, Concluídas, Todas) vale para o mapa e para a tabela.
   - O **mapa da Paraíba** mostra os 223 municípios (`assets/js/dados/mapa-pb.js`, malha do IBGE simplificada, baixada só nesta tela) e um marcador por obra: a cor indica a faixa de execução física, o tamanho indica o investimento previsto e o contorno tracejado marca obra paralisada.
@@ -382,7 +402,7 @@ Regras: até 4 chamadas por obra, juntas, com pausa de 0,3 s entre as obras e at
   - A **tabela** traz a situação em uma letra (E, P, C, ✓, com o nome completo ao passar o mouse), obra (e há quanto tempo está atrasada), município, investimento previsto, empenhado (soma dos empenhos, com a quantidade), pago (com o percentual do empenhado) e execução física (com a data da atualização).
 - **Integrações**, por último.
 
-O popup da obra é mais largo em telas grandes e lista cada empenho com o empenhado e o pago.
+A tela da obra (v6.37, no lugar do popup) lista cada empenho com o empenhado e o pago.
 
 **Empenhado e pago** não vêm do ObrasGov: a conta do GEDI (no mesmo script) cruza os empenhos de cada obra com os relatórios de **execuções do Tesouro Gerencial** e grava um resumo só com os empenhos das obras (`obras_financeiro/atual`), refeito quando muda a importação das obras ou alguma importação de execuções (inclusive as enviadas à mão), em até 15 minutos; todos os perfis leem esse resumo. O cruzamento vai do ano do empenho mais antigo até o atual — empenhado no ano de emissão; pago no ano de emissão mais os restos a pagar pagos nos anos seguintes. A chave do empenho é UG + gestão (26417) + número; sem a UG no ObrasGov, vale a única UG com aquele número no Tesouro Gerencial (havendo mais de uma, a Reitoria, 158138). Um empenho em mais de uma obra conta em cada obra, mas uma vez só nos totais. Faltando o relatório de execuções de algum desses anos, a tela avisa. **Pagamento** = pago ÷ empenhado. **Em execução** = situação "Em execução" no ObrasGov (paralisadas ficam fora dos cards). **Execução física em valores** = média da execução física ponderada pelo investimento previsto.
 
@@ -440,7 +460,10 @@ O popup da obra é mais largo em telas grandes e lista cada empenho com o empenh
 - **Títulos.** N1 título da tela (`.topbar h1`): Oswald, caixa alta, roxo escuro. Logo abaixo dele, a **trilha** (`.trilha`, criada por `definirTrilha`), só nas telas de detalhe, sempre a partir do módulo (Orçamento › Panorama › …), em letra menor. N2 subtela (`.titulo-n2`): caixa alta, roxo escuro, sobre um fio fino magenta com um trecho grosso no início; o texto vem logo abaixo (`.texto-n2`), na largura do conteúdo. N3 seção (`.ig-h3`; também os títulos de seção dos Cadastros, da execução da demanda e do Painel do Orçamento): roxo escuro, sobre um fio fino coral com um trecho grosso no início. N4 subseção (`.ig-h4`, monoespaçada em caixa alta). Espaços: `--esp-antes-titulo` antes de N2 e N3 e `--esp-apos-fio` do fio até o texto.
 - **Faixa do topo.** Exercício, **Módulo** (só o nome do módulo, sem a tela) e Escopo; à direita, só as **iniciais** do usuário: o clique abre o cartão com nome, perfis e **Sair**.
 - **Textos clicáveis em tabelas** (`.link-tabela`): na cor dos títulos, em negrito e sublinhados; o link já visitado não muda. Botões de ação das tabelas mantêm o formato próprio.
-- **Chave/valor nos popups** (`.chave-valor`): rótulo na cor dos títulos, valor na cor do texto básico.
+- **Sem popups** (v6.37): todo detalhamento abre uma **tela nova**, e a **trilha** (`definirTrilha`) guarda o caminho e serve de navegação de volta. Quando a tela de detalhe é aberta a partir de uma lista intermediária (ex.: Obras › Atualização devida no ObrasGov › obra; Orçamento e Finanças › Crédito sem direcionamento › Ação 20RL), a trilha inclui esse passo. Popup fica só para confirmações e formulários.
+- **Detalhe de um registro** (v6.37; contrato): caixa de dados (`.caixa.as-resumo`), em seguida **três cartões coloridos** no estilo dos panoramas (`.bento .bt`: verde-água = executado, areia = a executar, lavanda = percentual, com trilho) e o indicador mês a mês. Sem títulos de nível 2.
+- **Barra de percentual na célula do valor** (v6.37): quando o percentual se refere a um valor da linha (ex.: executado do contrato), a barra e o percentual vão na mesma célula, abaixo do valor, em vez de uma coluna própria.
+- **Chave/valor** (`.chave-valor`): rótulo na cor dos títulos, valor na cor do texto básico.
 - **Títulos de nível 1** (v6.32; nome da tela e dos formulários): Oswald 44px em caixa alta, em **preto** `#000000`.
 - **Padrão das tabelas** (v6.32; variáveis `--tab-*` em base.css):
   - **barra de ícones** (resumo, olho, filtro): lavanda `#E0E1ED`, resumo em `#243363` 14,5px, ícones em `#32267D`;
@@ -629,3 +652,9 @@ Desenvolvido para a DPI/REITORIA do IFPB. Sugestões: dpi@ifpb.edu.br.
 - **Módulos:** guardam só as telas de trabalho.
 - **Perfis:** cada panorama mantém os perfis da tela. Leitores só de panoramas ficam no grupo "Panoramas" da tela de Usuários; por enquanto, o Leitor do Panorama de Obras.
 - **Próximos leitores:** os de Orçamento e da Assistência dependem dos resumos pré-calculados (REQUISITOS.md), para não dar acesso às coleções de trabalho.
+
+## Contratos (v6.37)
+- **Fontes, base e regras:** seção 6.4. Leitura em `tg-leitor.js` (tipos `contratos` e `contratosId`); regras e cálculos em `modelo/contratos.js`; telas em `visao/contratos.js` e `controle/contratos.js`; leitura em `Repo.contratos` (`base(ano)`, `dasObras()`).
+- **Gravação:** só a conta do GEDI (`atualizarContratos` no Apps Script), com prévia de 3 leituras (versão da lista de importações, consulta às obras e digital de `contratos.js`): sem mudança, nada é relido.
+- **Regras do Firestore:** `contratos_base` (quem lê o orçamento) e `contratos_obras` (também o Leitor do Panorama de Obras); gravação só pelo importador automático.
+- **E-mail aos administradores:** `enviarResumoImportacao`, a cada verificação do Tesouro Gerencial; a conta do GEDI lista `usuarios` só para isso.

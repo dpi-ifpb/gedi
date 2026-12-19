@@ -207,12 +207,14 @@ async function avisoAssociacoesTG(){
 }
 function abaImportacoes(el){
   const lotes = IG.lotes || [], ano = IG.ano;
-  const tipos = [...(podeVerDotacao() ? ['dotacao'] : []), 'nc', 'execucao', 'eventos'];
+  const tipos = [...(podeVerDotacao() ? ['dotacao'] : []), 'nc', 'execucao', 'eventos', 'contratos'];
   setTimeout(avisoAssociacoesTG, 0);
   el.innerHTML = '<div id="igAvisoAssoc"></div>' + htmlImportacoes({
     lotes, ano, podeEnviar: podeImportarTG(),
     situacoes: new Map(lotes.map(l => [l.id, situacaoDoLote(lotes, l)])),
-    cartoes: tipos.map(t => [t, ano ? loteVigente(t, ano) : null]),
+    cartoes: [...tipos.map(t => [t, ano ? loteVigente(t, ano) : null]),
+      // identificações de contratos: arquivos de vários anos; vale a mais recente
+      ['contratosId', lotes.filter(l => l.tipo === 'contratosId' && l.status === 'ativo' && !l.partesDescartadas).sort((a, b) => (b.em || 0) - (a.em || 0))[0] || null]],
     ex: ano ? loteVigente('execucao', ano) : null, ev: ano ? loteVigente('eventos', ano) : null,
     emRevisao: lotes.filter(l => l.status === 'revisao'),
     auto: IG.auto ? IG.auto.agenda : null, proxima: IG.auto ? proximaVerificacao(IG.auto.agenda) : null,
@@ -419,7 +421,7 @@ async function confirmarImportacaoTG(){
     mostrarToast(`Importação de ${TG.RELATORIOS_TG[p.tipo].nome} ${p.ano} concluída.`);
     await carregarLotesTG(true);
     descartarLinhasAntigasTG(p.tipo, p.ano);
-    if(p.ano !== EXERCICIO.ano) mudarExercicio(p.ano);
+    if(p.ano !== EXERCICIO.ano && p.tipo !== 'contratosId') mudarExercicio(p.ano);   // a identificação traz vários anos: não muda o exercício
     if(proximoDaFilaTG()) return;
     // execução nova: se apareceram associações entre demandas e empenhos, vai direto para a revisão
     if(p.tipo === 'execucao' && planejaDemandas()){

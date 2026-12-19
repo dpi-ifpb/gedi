@@ -54,6 +54,8 @@ const TG = (() => {
     'OB':                    ['ob'],
     'Fonte Recursos Detalhada': ['fonte', 'fonteNome'],
     'Item Informação':       ['item', 'itemNome'],
+    'Conta Corrente':        ['cc'],
+    'Mês Lançamento':        ['mesLanc'],
   };
 
   // itens de informação do relatório de dotação (código → campo do GEDI)
@@ -97,7 +99,8 @@ const TG = (() => {
     '45': 'Restos a pagar não processados liquidados a pagar',
   };
   // campos de valor de cada relatório (para somar repetidos e comparar com a importação vigente)
-  const CAMPOS_VALOR = { dotacao: CAMPOS_DOTACAO, nc: ['valor'], execucao: CAMPOS_EXECUCAO, eventos: CAMPOS_EVENTOS, pagamentos: ['valor'] };
+  const CAMPOS_VALOR = { dotacao: CAMPOS_DOTACAO, nc: ['valor'], execucao: CAMPOS_EXECUCAO, eventos: CAMPOS_EVENTOS, pagamentos: ['valor'],
+    contratos: ['movim', 'saldo'], contratosId: ['valor'] };
 
   const RELATORIOS_TG = {
     dotacao: {
@@ -139,6 +142,23 @@ const TG = (() => {
       opcionais: ['UG Responsável', 'Item Informação', 'Resultado Primário Lei', 'NE CCor', 'Fonte Recursos Detalhada', 'Natureza Despesa Detalhada', 'Doc - Observação'],
       chave: ['ob', 'item', 'acao', 'fonte', 'natureza', 'ne', 'ugr'],
       substitui: true,
+    },
+    // v6.37: contratos pelas contas de controle 8.1.2.3.1 (filtro: Órgão UGE 26417, Conta Contábil começando com 81231)
+    contratos: {
+      nome: 'Contratos',
+      descricao: 'Saldos mensais dos contratos (em execução e executados) nas contas de controle 81231, por UG e código do contrato (conta corrente). Um arquivo por exercício.',
+      obrigatorios: ['UG Executora', 'Conta Contábil', 'Conta Corrente', 'Mês Lançamento'],
+      opcionais: [],
+      chave: ['ug', 'conta', 'cc', 'mes'],
+      substitui: true,
+    },
+    contratosId: {
+      nome: 'Contratos e identificações',
+      descricao: 'Favorecido e observação dos lançamentos de cada contrato nas contas 81231 (identifica o contratado, o número e o objeto). Um ou mais anos por arquivo; contratado pessoa física não é guardado.',
+      obrigatorios: ['UG Executora', 'Conta Corrente', 'Favorecido Doc.'],
+      opcionais: ['Doc - Observação'],
+      chave: ['ug', 'cc', 'fav', 'obs'],
+      substitui: true,   // cada arquivo substitui o que tem o mesmo primeiro ano do filtro
     },
   };
 
@@ -381,9 +401,10 @@ const TG = (() => {
 
     // qual relatório é?
     const tem = g => cab.grupos.includes(g);
+    if(tem('Conta Corrente')) return lerContratos(linhas, cab, res);
     res.tipo = tem('OB') && tem('Favorecido Doc.') ? 'pagamentos' : tem('NE CCor') ? (tem('Evento') && !tem('Natureza Despesa Detalhada') ? 'eventos' : 'execucao')
       : tem('Documento Origem') || tem('Conta Contábil') ? 'nc' : (tem('Evento') || tem('Dia Lançamento') ? 'dotacao' : null);
-    if(!res.tipo){ res.erros.push('As colunas não correspondem a nenhum relatório conhecido (Dotações, Créditos, Execuções, Execuções – eventos ou Ordens bancárias).'); return res; }
+    if(!res.tipo){ res.erros.push('As colunas não correspondem a nenhum relatório conhecido (Dotações, Créditos, Execuções, Execuções – eventos, Ordens bancárias, Contratos ou Contratos e identificações).'); return res; }
     if(res.tipo === 'execucao' && tem('Evento')) res.erros.push('O relatório de execuções não deve ter a coluna Evento: ela derruba as colunas de liquidado e pago. Os eventos vêm no relatório "Execuções – eventos", só com Dia Lançamento, NE CCor e Evento.');
     if(res.tipo === 'execucao' && tem('Documento Origem')) res.erros.push('Retire a coluna Documento Origem do relatório de execuções: ela repete a NE de origem e multiplica o arquivo (cada pagamento de bolsa vira uma linha).');
     const rel = RELATORIOS_TG[res.tipo];
@@ -565,6 +586,87 @@ const TG = (() => {
     }
     return res;
   }
+  /* ---------------- contratos (v6.37) ----------------
+   * "Contratos": UG Executora, Conta Contábil, Conta Corrente, Mês Lançamento × Movim. Líquido e Saldo (Conta Contábil).
+   *   "000/AAAA" é o saldo de abertura (mês 0). Só as contas 81231 (a 71231 repete o total sem o contrato).
+   * "Contratos e identificações": UG Executora, Conta Corrente, Favorecido Doc., Doc – Observação × Movim. Líquido.
+   *   Os anos vêm do filtro do relatório; o exercício da importação é o primeiro deles (cada arquivo substitui o de
+   *   mesmo primeiro ano). Favorecido pessoa física: nem CPF, nem nome, nem observação são guardados.
+   * Os dados vão até a data de emissão do relatório (1ª linha do arquivo, dd/mm/aaaa). */
+  const MESES_TG = ['000', 'JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+  function lerContratos(linhas, cab, res){
+    const tem = g => cab.grupos.includes(g);
+    res.tipo = tem('Mês Lançamento') ? 'contratos' : 'contratosId';
+    const rel = RELATORIOS_TG[res.tipo];
+    const faltam = rel.obrigatorios.filter(g => !tem(g));
+    if(faltam.length) res.erros.push(`Faltam colunas obrigatórias no relatório de ${rel.nome}: ${faltam.join(', ')}.`);
+    const r0 = linhas[cab.linha];
+    const colMet = re => r0.findIndex(c => re.test(norm(c)));
+    const cMov = colMet(/^movim\. liquido/), cSal = colMet(/^saldo/);
+    if(cMov < 0) res.erros.push('Falta a métrica "Movim. Líquido - R$ (Conta Contábil)".');
+    if(res.tipo === 'contratos' && cSal < 0) res.erros.push('Falta a métrica "Saldo - R$ (Conta Contábil)".');
+    if(res.tipo === 'contratos' && tem('Documento Origem')) res.erros.push('Retire as colunas de documento (Documento, Favorecido, Observação) do relatório de contratos: elas multiplicam as linhas. A identificação vem no relatório "Contratos e identificações".');
+    if(res.erros.length) return res;
+    const col = {}; cab.colunas.forEach((c, i) => { if(c && col[c.campo] == null) col[c.campo] = i; });
+    const val = (r, campo) => col[campo] == null ? '' : limparTexto(r[col[campo]]);
+    const emitido = dataISO(limparTexto((linhas[0] || [])[0]));
+    const filtro = linhas.slice(0, cab.linha).map(l => (l || []).join(' ')).join(' ');
+    const porChave = new Map(), anos = {};
+    let ultimoMes = 0;
+    for(let i = cab.linha + 1; i < linhas.length; i++){
+      const r = linhas[i], nd = i + 1;
+      if(!r || !val(r, 'ug')) continue;
+      const ug = val(r, 'ug'), cc = val(r, 'cc');
+      if(!/^\d{6}$/.test(ug) || !cc){ res.ignoradas++; continue; }
+      const mov = numeroBR(r[cMov]);
+      if(Number.isNaN(mov)){ res.erros.push(`Linha ${nd}: valor que não é número.`); continue; }
+      if(res.tipo === 'contratos'){
+        const conta = val(r, 'conta');
+        if(!/^81231\d{4}$/.test(conta)){ res.ignoradas++; continue; }   // 71231 e outras: fora
+        const m = /^([A-Z0-9]{3})\/(\d{4})$/.exec(val(r, 'mesLanc').toUpperCase());
+        const mes = m ? MESES_TG.indexOf(m[1]) : -1;
+        if(mes < 0){ res.avisos.length < 5 && res.avisos.push(`Linha ${nd}: mês "${val(r, 'mesLanc')}" não reconhecido; linha ignorada.`); res.ignoradas++; continue; }
+        anos[m[2]] = (anos[m[2]] || 0) + 1;
+        const saldo = numeroBR(r[cSal]);
+        if(Number.isNaN(saldo)){ res.erros.push(`Linha ${nd}: saldo que não é número.`); continue; }
+        if(mes > ultimoMes && Math.abs(mov || 0) >= 0.005) ultimoMes = mes;
+        const linha = { ug, ugNome: val(r, 'ugNome'), conta, contaNome: val(r, 'contaNome'), cc, mes, movim: mov || 0, saldo: saldo || 0 };
+        juntar(porChave, chaveDe(linha, rel.chave), linha, res, CAMPOS_VALOR.contratos);
+      } else {
+        const doc = digitos(val(r, 'ugFavorecida')), pf = doc.length === 11;
+        if(pf) res.pessoasFisicas = (res.pessoasFisicas || 0) + 1;
+        const favBruto = val(r, 'ugFavorecida');
+        const linha = { ug, ugNome: val(r, 'ugNome'), cc,
+          fav: pf ? 'PF' : /^-[89]$/.test(favBruto) ? '' : (doc.length === 14 || doc.length === 6 ? doc : favBruto),
+          favNome: pf || /^-[89]$/.test(favBruto) ? '' : val(r, 'ugFavorecidaNome'),
+          obs: pf ? '' : mascararTexto(val(r, 'observacao')).slice(0, 400), valor: mov || 0 };
+        if(!linha.valor && !linha.fav){ res.ignoradas++; continue; }
+        juntar(porChave, chaveDe(linha, rel.chave), linha, res, CAMPOS_VALOR.contratosId);
+      }
+    }
+    res.linhas = [...porChave.values()];
+    if(res.tipo === 'contratos'){
+      const lista = Object.keys(anos).sort();
+      if(lista.length > 1) res.erros.push(`O arquivo mistura anos (${lista.join(', ')}). Envie um arquivo de contratos por exercício.`);
+      res.ano = lista.length ? Number(lista[lista.length - 1]) : null;
+      res.ultimoMes = ultimoMes;
+      res.cobreAte = emitido && res.ano && emitido.startsWith(String(res.ano)) ? emitido
+        : res.ano ? `${res.ano}-${String(Math.max(1, ultimoMes)).padStart(2, '0')}-${String(new Date(res.ano, Math.max(1, ultimoMes), 0).getDate()).padStart(2, '0')}` : null;
+      res.contratos = new Set(res.linhas.map(l => l.ug + '|' + l.cc)).size;
+    } else {
+      const f = /Ano Lan[cç]amento\}\s*(?:=|Na Lista)\s*\(?([\d,\s]+)\)?/i.exec(filtro);
+      res.anos = f ? [...new Set(f[1].split(',').map(x => Number(x.trim())).filter(x => x >= 2000 && x <= 2100))].sort() : [];
+      if(!res.anos.length) res.erros.push('Não encontrei no filtro do relatório o(s) ano(s) de lançamento (ex.: "{Ano Lançamento} = 2026"). Exporte o relatório com o filtro de anos.');
+      res.ano = res.anos.length ? res.anos[0] : null;
+      res.cobreAte = emitido || null;
+      res.contratos = new Set(res.linhas.map(l => l.ug + '|' + l.cc)).size;
+      if(res.pessoasFisicas) res.avisos.push(`${res.pessoasFisicas} linha(s) com favorecido pessoa física: o CPF, o nome e a observação não são guardados (o contrato aparece como "Pessoa física").`);
+      if(res.anos.length > 1) res.avisos.push(`Anos de ${res.anos[0]} a ${res.anos[res.anos.length - 1]}: este arquivo substitui o que tiver o mesmo primeiro ano (${res.anos[0]}).`);
+    }
+    if(!res.linhas.length && !res.erros.length) res.erros.push('O arquivo não tem nenhuma linha das contas de contratos (81231).');
+    return res;
+  }
+
   // UGR vazia, '-8'/'-9' (sem informação) ou igual à UG executora = sem UGR
   const ugrDe = reg => { const u = String(reg.ugr || '').trim(); return /^\d{6}$/.test(u) && u !== reg.ug ? u : ''; };
   const chaveDe = (l, campos) => campos.map(c => l[c] || '').join('|');
@@ -606,8 +708,10 @@ const TG = (() => {
     execucao: ['dia', 'ne', 'ugr', 'natureza', 'pi', 'fonte', 'rp', 'uo', 'acao', 'po', ...CAMPOS_EXECUCAO],
     eventos: ['dia', 'ne', 'evento', ...CAMPOS_EVENTOS],
     pagamentos: ['dia', 'ob', 'ug', 'ugr', 'tipoDoc', 'doc', 'favorecido', 'item', 'rp', 'acao', 'fonte', 'natureza', 'ne', 'obs', 'valor'],
+    contratos: ['ug', 'conta', 'cc', 'mes', 'movim', 'saldo'],
+    contratosId: ['ug', 'cc', 'fav', 'favNome', 'obs', 'valor'],
   };
-  const NUMERICOS = new Set([...CAMPOS_DOTACAO, 'valor', ...CAMPOS_EXECUCAO]);
+  const NUMERICOS = new Set([...CAMPOS_DOTACAO, 'valor', ...CAMPOS_EXECUCAO, 'mes', 'movim', 'saldo']);
   // dicionário de NEs (execução): linhas que começam com "@", gravadas junto com as demais
   const CAMPOS_NE = ['descricao', 'processo', 'favorecido', 'favorecidoNome'];
   const MARCA_NE = '@';
@@ -618,6 +722,8 @@ const TG = (() => {
     execucao: [['ug', 'ugNome'], ['ugr', 'ugrNome'], ['natureza', 'naturezaNome'], ['pi', 'piNome'], ['rp', 'rpNome'], ['acao', 'acaoNome'], ['po', 'poNome', 'acao']],
     eventos: [['evento', 'eventoNome']],
     pagamentos: [['ug', 'ugNome'], ['ugr', 'ugrNome'], ['rp', 'rpNome'], ['acao', 'acaoNome'], ['fonte', 'fonteNome'], ['natureza', 'naturezaNome']],
+    contratos: [['ug', 'ugNome'], ['conta', 'contaNome']],
+    contratosId: [['ug', 'ugNome']],
   };
   function compactar(tipo, linhas){
     const campos = CAMPOS_GRAVADOS[tipo];
