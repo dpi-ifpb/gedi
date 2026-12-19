@@ -117,6 +117,7 @@ function switchPage(page){
   if(page === 'panorama' && typeof renderPanorama === 'function'){ if(typeof PAN !== 'undefined') PAN.tela = 'resumo'; renderPanorama(); }
   if(page === 'peca' && typeof renderPeca === 'function') renderPeca();
   if(page === 'pagamentos' && typeof renderPagamentos === 'function') renderPagamentos();
+  if(page === 'contratos' && typeof renderContratos === 'function') renderContratos();
   if(page === 'assistPanorama' && typeof renderAssistPanorama === 'function') renderAssistPanorama();
   if(page === 'beneficios' && typeof renderBeneficios === 'function') renderBeneficios();
   if(page === 'configuracoes' && typeof renderConfiguracoes === 'function') renderConfiguracoes();

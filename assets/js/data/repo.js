@@ -1007,6 +1007,32 @@ const Repo = (() => {
     },
   };
 
+  /* ---------------- contratos (contas de controle 81231 do Tesouro Gerencial) ----------------
+   * Montados pela conta do GEDI (automacao/importacao-automatica) a cada importação dos relatórios de contratos:
+   * contratos_base/{ano}: { ano, ate (último mês), cobreAte, anosId, chave, partes, geradoEm } e partes/{pNNN}: { linhas },
+   *   um contrato por linha de texto (modelo/contratos.js · ctCompactar). 839 contratos ≈ 2 documentos.
+   * contratos_obras/atual: { ano, ate, anos, porObra: { obraId: [linha] }, semObra: [linha], calculadoEm }, o cruzamento
+   *   com o ObrasGov, lido também pelo Leitor do Panorama de Obras (que não vê o Financeiro). */
+  const contratos = {
+    async base(ano){
+      const ref = db().collection('contratos_base').doc(String(ano));
+      const d = await ref.get();
+      if(!d.exists) return null;
+      const x = d.data();
+      const s = await ref.collection('partes').get();
+      const linhas = s.docs.sort((a, b) => a.id.localeCompare(b.id)).flatMap(p => p.data().linhas || []);
+      return { ...x, geradoEm: quando(x.geradoEm), contratos: linhas.map(ctExpandir) };
+    },
+    async dasObras(){
+      const d = await db().collection('contratos_obras').doc('atual').get();
+      if(!d.exists) return null;
+      const x = d.data();
+      const porObra = {};
+      Object.entries(x.porObra || {}).forEach(([id, l]) => { porObra[id] = (l || []).map(ctExpandir); });
+      return { ...x, porObra, semObra: (x.semObra || []).map(ctExpandir), calculadoEm: quando(x.calculadoEm) };
+    },
+  };
+
   /* ---------------- pagamentos (ordens bancárias por favorecido) ----------------
    * O relatório "Ordens bancárias" entra como os demais do Tesouro Gerencial: tg_lotes/{id} (tipo pagamentos) e as
    *   partes, com o CPF já mascarado (tg-leitor.js). Leem: quem vê o Financeiro e o gestor da assistência.
@@ -1163,7 +1189,7 @@ const Repo = (() => {
   };
 
   return {
-    automatica, obras, pagamentos, config, assistencia, emailAtual,
+    automatica, obras, pagamentos, contratos, config, assistencia, emailAtual,
     pnp, usoLeituras, usuarios, unidades, ugrs, pecas, origens, acoes, ptres, posicoes, financiadores, transferencias, despesas, historico,
     aplicarDadosBasicos, ID_REGEX, ID_LEGADO_REGEX, montarIdBase, idCompleto, codificarBeneficiarias,
     decodificarBeneficiarias, precisaTransferencia, statusTransferencia, TIPOS_TRANSF, integracoes,

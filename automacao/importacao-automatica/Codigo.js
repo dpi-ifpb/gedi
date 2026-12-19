@@ -36,7 +36,7 @@ var GEDI = {
   POR_GRAVACAO: 8,           // no máximo 8 partes por gravação (o mesmo do envio manual)
   BYTES_GRAVACAO: 700000,    // e no máximo ~700 KB de texto por gravação (v6.35.2: era 1,5 MB); se ainda for grande, a gravação se divide sozinha
                              // ("Transaction too big"; cada linha também conta no índice) — v6.30.2
-  ARQUIVOS_MODELO: ['assets/js/lib/fflate.min.js', 'assets/js/modelo/tg-leitor.js', 'assets/js/modelo/integracoes.js', 'assets/js/modelo/importacao.js', 'assets/js/modelo/obras.js'],
+  ARQUIVOS_MODELO: ['assets/js/lib/fflate.min.js', 'assets/js/modelo/tg-leitor.js', 'assets/js/modelo/integracoes.js', 'assets/js/modelo/importacao.js', 'assets/js/modelo/obras.js', 'assets/js/modelo/contratos.js'],
   OBRAS_PAUSA_MS: 300,       // pausa entre as consultas de uma obra e da seguinte
   OBRAS_TENTATIVAS: 3,       // cada chamada que falha é repetida até 3 vezes
   OBRAS_LIMITE_MS: 5 * 60 * 1000,   // o Apps Script encerra em 6 minutos: passou disso, desiste sem gravar
@@ -86,7 +86,12 @@ function verificar(){
     var motivo = agenda.pedido ? 'pedido' : (janela && janela !== estado.ultimaJanela ? 'agenda' : null);
     // sem Tesouro Gerencial nesta vez: as obras podem rodar; sem obras, o resumo financeiro das obras, se ficou velho
     if(!motivo){
-      if(!verificarObras(fb, cod, local)){ try { atualizarFinanceiroObras(fb, cod); } catch(e){ Logger.log('Obras · resumo financeiro: erro: ' + String(e && e.message || e).slice(0, 200)); } }
+      if(!verificarObras(fb, cod, local)){
+        var feito = false;
+        try { feito = atualizarFinanceiroObras(fb, cod); } catch(e){ Logger.log('Obras · resumo financeiro: erro: ' + String(e && e.message || e).slice(0, 200)); }
+        // v6.37: sem nada mais a fazer, a base de contratos e o cruzamento com as obras, se alguma importação mudou
+        if(!feito) try { atualizarContratos(fb, cod); } catch(e){ Logger.log('Contratos · base: erro: ' + String(e && e.message || e).slice(0, 300)); }
+      }
       return;
     }
     var res = executar(fb, cod, motivo);
@@ -102,6 +107,8 @@ function verificar(){
     fb.gravar(escritas);
     Logger.log('Verificação (' + motivo + '): ' + res.emails + ' e-mail(s), ' + res.arquivos + ' arquivo(s), ' + res.importados + ' importado(s), ' +
       res.revisao + ' em revisão, ' + res.identicos + ' idêntico(s), ' + res.erros.length + ' erro(s).');
+    // v6.37: o resumo vai por e-mail a todos os administradores (o que entrou, o que ficou em revisão, os erros e o que não chegou)
+    try { enviarResumoImportacao(fb, cod, motivo, res, agora); } catch(e){ Logger.log('Resumo por e-mail não enviado: ' + String(e && e.message || e).slice(0, 200)); }
   } finally {
     if(fb) try { registrarLeituras(fb); } catch(e){ Logger.log('Aviso · leituras não registradas: ' + String(e && e.message || e).slice(0, 200)); }
     trava.releaseLock();
@@ -123,7 +130,7 @@ function registrarLeituras(fb){
 // procura as submissões novas, abre os zips e importa os relatórios de todas elas juntos, na mesma ordem
 // do envio manual (execuções antes de eventos; do e-mail mais antigo para o mais novo)
 function executar(fb, cod, motivo){
-  var res = { emails: 0, arquivos: 0, importados: 0, revisao: 0, identicos: 0, erros: [] };
+  var res = { emails: 0, arquivos: 0, importados: 0, revisao: 0, identicos: 0, erros: [], itens: [] };
   var msgs = procurarEmails(), lidos = [], leituras = [];
   for(var m = 0; m < msgs.length && lidos.length < GEDI.MAX_EMAILS; m++){
     var msgId = msgs[m].id;
@@ -153,7 +160,10 @@ function executar(fb, cod, motivo){
     try {
       var lotes = lotesDaExecucao || (lotesDaExecucao = fb.listarLotes());   // v6.31: relida só depois de uma gravação
       cod.IMPORTACAO.conferir(r, contextoDaConferencia(fb, cod, lotes, r));
+      var item = { tipo: r.tipo, ano: r.ano, anos: r.anos || null, arquivo: r.arquivo, cobreAte: r.cobreAte || null };
+      res.itens.push(item);
       if(r.jaImportado){
+        item.situacao = 'idêntico ao vigente';
         res.identicos++; info.resumo.identicos++;
         // idêntico ao vigente: a fonte foi conferida agora, sem mudanças (a etiqueta fica verde e com a data do dia)
         // O carimbo não muda dado nenhum: se falhar, fica só o aviso no log (o e-mail não volta e não conta como erro).
@@ -169,14 +179,14 @@ function executar(fb, cod, motivo){
         email: { id: info.id, recebidoEm: info.recebidoEm }, carimbo: Utilities.formatDate(new Date(), 'UTC', 'yyyyMMddHHmmss'), sufixo: Utilities.getUuid().slice(0, 4) });
       lotesDaExecucao = null;
       gravarPlano(fb, plano);
-      if(plano.lote.status === 'revisao'){ res.revisao++; info.resumo.revisao++; }
+      if(plano.lote.status === 'revisao'){ res.revisao++; info.resumo.revisao++; item.situacao = 'aguardando revisão (' + (plano.lote.motivosRevisao || []).join('; ') + ')'; }
       else {
-        res.importados++; info.resumo.importados++;
+        res.importados++; info.resumo.importados++; item.situacao = 'importado';
         // como no envio manual: só as importações mais recentes guardam as linhas
         cod.lotesParaDescartar(fb.listarLotes(), r.tipo, r.ano).forEach(function(l){ descartarPartes(fb, l.id, l.privado); });
         lotesDaExecucao = null;
       }
-    } catch(e){ res.erros.push(r.arquivo + ': ' + e.message); info.resumo.erros++; info.tentarDeNovo = true; }
+    } catch(e){ res.erros.push(r.arquivo + ': ' + e.message); info.resumo.erros++; info.tentarDeNovo = true; if(item) item.situacao = 'erro: ' + e.message; }
   });
   // e-mails processados não são lidos de novo; os que tiveram falha de comunicação (Gmail ou banco) voltam na
   // próxima verificação — o que já foi importado deles aparece como idêntico e é ignorado
@@ -279,6 +289,97 @@ function conferido(fb, caminho, campo){
 // máscara vazia pode ser tratada como substituição do documento inteiro, e as regras a recusam: HTTP 403.)
 function carimbo(fb, caminho, campo){
   return { transform: { document: fb.nome(caminho), fieldTransforms: [{ fieldPath: campo, setToServerValue: 'REQUEST_TIME' }] }, currentDocument: { exists: true } };
+}
+
+/* ---------------- resumo da importação por e-mail (v6.37) ----------------
+ * A cada verificação da caixa (agenda ou "Verificar agora"), um e-mail a todos os administradores do GEDI (perfil
+ * "administrador", ativos): os relatórios importados, os que ficaram em revisão, os idênticos, os erros e os relatórios
+ * que não chegaram nesta verificação. Só contagens, nomes de arquivo e datas: nenhum dado dos relatórios. */
+function enviarResumoImportacao(fb, cod, motivo, res, agora){
+  var admins = fb.listarDocs('usuarios').filter(function(d){ return (d.dados.perfis || []).indexOf('administrador') >= 0 && d.dados.ativo !== false; })
+    .map(function(d){ return d.id; }).filter(function(e){ return /@/.test(e); });
+  if(!admins.length){ Logger.log('Resumo por e-mail: nenhum administrador cadastrado.'); return; }
+  var R = cod.TG.RELATORIOS_TG, quando = Utilities.formatDate(agora, GEDI.FUSO, 'dd/MM/yyyy HH:mm');
+  var nome = function(x){ return (R[x.tipo] ? R[x.tipo].nome : x.tipo) + ' ' + (x.anos && x.anos.length > 1 ? x.anos[0] + '–' + x.anos[x.anos.length - 1] : (x.ano || '')); };
+  var data = function(iso){ return iso ? String(iso).split('-').reverse().join('/') : ''; };
+  var chegaram = {}; res.itens.forEach(function(x){ chegaram[x.tipo] = true; });
+  var faltaram = Object.keys(R).filter(function(t){ return !chegaram[t]; }).map(function(t){ return R[t].nome; });
+  var linhas = [];
+  linhas.push('Verificação da caixa de e-mail do GEDI em ' + quando + ' (' + (motivo === 'pedido' ? 'pedida na aplicação' : 'pela agenda') + ').');
+  linhas.push('');
+  linhas.push(res.emails ? res.emails + ' e-mail(s) novo(s) do Tesouro Gerencial, ' + res.arquivos + ' arquivo(s).' : 'Nenhum e-mail novo do Tesouro Gerencial: nada foi importado.');
+  var grupo = function(titulo, lista){ if(!lista.length) return; linhas.push(''); linhas.push(titulo); lista.forEach(function(x){ linhas.push(' • ' + x); }); };
+  grupo('Importados (' + res.importados + '):', res.itens.filter(function(x){ return x.situacao === 'importado'; }).map(function(x){ return nome(x) + (x.cobreAte ? ' · dados até ' + data(x.cobreAte) : '') + ' · ' + x.arquivo; }));
+  grupo('Aguardando revisão (' + res.revisao + '): só valem depois de aprovados em Integrações → Tesouro Gerencial.', res.itens.filter(function(x){ return /^aguardando/.test(x.situacao || ''); }).map(function(x){ return nome(x) + ' · ' + x.situacao.replace(/^aguardando revisão /, ''); }));
+  grupo('Idênticos ao vigente (' + res.identicos + '): sem mudanças; a fonte fica conferida hoje.', res.itens.filter(function(x){ return x.situacao === 'idêntico ao vigente'; }).map(nome));
+  grupo('Erros (' + res.erros.length + '):', res.erros.slice(0, 20));
+  if(faltaram.length){ linhas.push(''); linhas.push('Não chegaram nesta verificação (não estavam na caixa): ' + faltaram.join(', ') + '.'); }
+  linhas.push('');
+  linhas.push('GEDI: ' + siteGEDI() + ' (menu Integrações → Tesouro Gerencial).');
+  linhas.push('Este e-mail é enviado a cada verificação aos administradores do GEDI.');
+  var assunto = 'GEDI · importação de ' + Utilities.formatDate(agora, GEDI.FUSO, 'dd/MM') + ': ' + (res.erros.length ? res.erros.length + ' erro(s)' : res.importados + ' importado(s)')
+    + (res.revisao ? ', ' + res.revisao + ' em revisão' : '') + (!res.emails ? ' · nenhum arquivo recebido' : '');
+  MailApp.sendEmail({ to: admins.join(','), subject: assunto, body: linhas.join('\n'), name: 'GEDI' });
+  Logger.log('Resumo por e-mail enviado a ' + admins.length + ' administrador(es).');
+}
+
+/* ---------------- contratos (v6.37) ----------------
+ * Base de contratos de cada exercício (contratos_base/{ano} + partes) e o cruzamento com as obras (contratos_obras/atual),
+ * montados com o modelo do site (modelo/contratos.js) a partir das importações vigentes: "Contratos" do exercício, todas
+ * as "Contratos e identificações" e as ordens bancárias do exercício (natureza paga a cada CNPJ, para a categoria).
+ * Roda quando a lista de importações ou a consulta às obras mudou (prévia de 3 leituras, como o resumo financeiro das obras). */
+function atualizarContratos(fb, cod){
+  var atual = fb.ler('contratos_obras/atual');
+  var meta = fb.ler('tg_meta/lotes') || {};
+  var estObras = fb.ler('obras_automatica/estado') || {};
+  var previa = String(meta.versao || 0) + '|' + String(estObras.ultimaEm && estObras.ultimaEm.getTime ? estObras.ultimaEm.getTime() : (estObras.ultimaEm || '')) + '|' + (cod.digitais['contratos.js'] || '');
+  if(meta.versao && atual && atual.previa === previa) return false;
+  var lotes = fb.listarLotes();
+  var ativos = function(tipo){ return lotes.filter(function(l){ return l.tipo === tipo && l.status === 'ativo' && !l.partesDescartadas; }); };
+  var anosCt = ativos('contratos').map(function(l){ return l.ano; }).filter(function(a, i, v){ return v.indexOf(a) === i; }).sort();
+  var anosId = ativos('contratosId').map(function(l){ return l.ano; }).filter(function(a, i, v){ return v.indexOf(a) === i; }).sort();
+  var idLotes = anosId.map(function(a){ return cod.loteVigenteEm(lotes, 'contratosId', a); }).filter(Boolean);
+  var idents = null;
+  var bases = [];
+  anosCt.forEach(function(ano){
+    var vig = cod.loteVigenteEm(lotes, 'contratos', ano), pag = cod.loteVigenteEm(lotes, 'pagamentos', ano);
+    var chave = [vig.id, idLotes.map(function(l){ return l.id; }).join(','), pag ? pag.id : '-', cod.digitais['contratos.js'] || ''].join('|');
+    var doc = fb.ler('contratos_base/' + ano);
+    if(doc && doc.chave === chave){
+      var partes = fb.listarDocs('contratos_base/' + ano + '/partes').sort(function(a, b){ return a.id < b.id ? -1 : 1; });
+      var lst = []; partes.forEach(function(p){ (p.dados.linhas || []).forEach(function(t){ lst.push(cod.ctExpandir(t)); }); });
+      bases.push({ ano: ano, ate: doc.ate, chave: chave, contratos: lst });
+      return;
+    }
+    if(!idents) idents = idLotes.map(function(l){ return cod.TG.expandir('contratosId', fb.lerPartes(l.id), l.nomes); });
+    var saldos = { ano: ano, cobreAte: vig.resumo.cobreAte || null, linhas: cod.TG.expandir('contratos', fb.lerPartes(vig.id), vig.nomes) };
+    var nat = pag ? cod.ctNaturezaPorFavorecido(cod.TG.expandir('pagamentos', fb.lerPartes(pag.id), pag.nomes)) : {};
+    var base = cod.ctMontarBase(saldos, idents, nat);
+    var linhas = base.contratos.map(cod.ctCompactar), n = Math.max(1, Math.ceil(linhas.length / cod.CT_POR_PARTE));
+    var anosIdent = []; idLotes.forEach(function(l){ (l.resumo.anos || [l.ano]).forEach(function(a){ if(anosIdent.indexOf(a) < 0) anosIdent.push(a); }); });
+    for(var i = 0; i < n; i++){
+      fb.gravar([fb.escrita('contratos_base/' + ano + '/partes/p' + ('00' + i).slice(-3), { linhas: linhas.slice(i * cod.CT_POR_PARTE, (i + 1) * cod.CT_POR_PARTE) })]);
+    }
+    var sobra = [];
+    for(var j = n; j < (doc && doc.partes || 0); j++) sobra.push({ delete: 'contratos_base/' + ano + '/partes/p' + ('00' + j).slice(-3) });
+    fb.gravar(sobra.concat([fb.escrita('contratos_base/' + ano, { ano: ano, ate: base.ate, cobreAte: base.cobreAte, chave: chave, partes: n, contratos: linhas.length,
+      anosId: anosIdent.sort(), loteEm: vig.em || null, conferidoEm: vig.conferidoEm || null, versao: cod.versao }, ['geradoEm'])]));
+    Logger.log('Contratos · base ' + ano + ': ' + linhas.length + ' contrato(s), identificações de ' + (anosIdent.join(', ') || 'nenhum ano'));
+    bases.push({ ano: ano, ate: base.ate, chave: chave, contratos: base.contratos });
+  });
+  // cruzamento com as obras do ObrasGov (o exercício mais recente; o executado dos anos anteriores entra como exAnt)
+  var obras = [], vigObras = null;
+  var lotesObras = fb.listarDocs('obras_lotes').map(function(d){ var v = d.dados; v.id = d.id; v.em = v.criadoEm || null; return v; });
+  vigObras = cod.loteObrasVigente(lotesObras);
+  if(vigObras) obras = fb.listarDocs('obras_lotes/' + vigObras.id + '/partes').sort(function(a, b){ return a.id < b.id ? -1 : 1; })
+    .reduce(function(t, d){ return t.concat(d.dados.obras || []); }, []);
+  var chaveObras = (vigObras ? vigObras.id : '-') + '|' + bases.map(function(b){ return b.chave; }).join(';');
+  if(atual && atual.chave === chaveObras){ fb.gravar([fb.escrita('contratos_obras/atual', { previa: previa }, [], true)]); return true; }
+  var r = bases.length ? cod.ctResumoObras(obras, bases) : { ano: null, ate: null, anos: [], porObra: {}, semObra: [] };
+  fb.gravar([fb.escrita('contratos_obras/atual', { chave: chaveObras, previa: previa, ano: r.ano, ate: r.ate, anos: r.anos, porObra: r.porObra, semObra: r.semObra,
+    loteObras: vigObras ? vigObras.id : null, versao: cod.versao }, ['calculadoEm'])]);
+  Logger.log('Contratos · obras: ' + Object.keys(r.porObra).length + ' obra(s) com contrato, ' + r.semObra.length + ' contrato(s) de obra fora do ObrasGov');
+  return true;
 }
 
 /* ---------------- obras (API pública do ObrasGov) ---------------- */
@@ -437,10 +538,11 @@ function carregarCodigo(){
   // os arquivos do modelo rodam isolados, como no navegador, e devolvem só o que a importação usa
   var fabrica = new Function(
     'var module = { exports: {} }, exports = module.exports;\n' + fontes[0] + '\nvar fflate = module.exports; module = undefined; exports = undefined;\n' +
-    fontes[1] + '\n' + fontes[2] + '\n' + fontes[3] + '\n' + fontes[4] + '\n' +
+    fontes[1] + '\n' + fontes[2] + '\n' + fontes[3] + '\n' + fontes[4] + '\n' + fontes[5] + '\n' +
     'return { fflate: fflate, TG: TG, IMPORTACAO: IMPORTACAO, loteVigenteEm: loteVigenteEm, lotesParaDescartar: lotesParaDescartar, janelaDaAgenda: janelaDaAgenda,' +
     ' OBRAS: OBRAS, cnpjDaAgenda: cnpjDaAgenda, normalizarObra: normalizarObra, anosNecessarios: anosNecessarios, financeiroPorEmpenho: financeiroPorEmpenho,' +
-    ' resumoFinanceiroObras: resumoFinanceiroObras, chaveFinanceiroObras: chaveFinanceiroObras, planoObras: planoObras, loteObrasVigente: loteObrasVigente, dataDaAtualizacao: dataDaAtualizacao };');
+    ' resumoFinanceiroObras: resumoFinanceiroObras, chaveFinanceiroObras: chaveFinanceiroObras, planoObras: planoObras, loteObrasVigente: loteObrasVigente, dataDaAtualizacao: dataDaAtualizacao,' +
+    ' ctMontarBase: ctMontarBase, ctNaturezaPorFavorecido: ctNaturezaPorFavorecido, ctCompactar: ctCompactar, ctExpandir: ctExpandir, ctResumoObras: ctResumoObras, CT_POR_PARTE: CT_POR_PARTE };');
   var cod = fabrica();
   cod.versao = versao; cod.digitais = digitais;
   return cod;

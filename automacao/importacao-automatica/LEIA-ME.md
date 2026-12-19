@@ -110,3 +110,7 @@ O que fica registrado: cada exportação em `exportacoes/` (quem, quando, tipo, 
 | Exportação: `O serviço de exportação ainda não foi implantado` | Faça a seção 5 e salve o endereço `/exec` em Configurações. |
 | Exportação: `Sessão expirada` | A pessoa deve sair e entrar de novo no GEDI. |
 | Verificação com erro em um arquivo | O motivo aparece em **Últimas verificações**. Um arquivo recusado não impede os demais. Se for preciso, envie o zip pela aba **Enviar arquivo**: o processamento é o mesmo. |
+
+## v6.37 · Contratos e resumo por e-mail
+- **Contratos:** quando não há Tesouro Gerencial nem obras a importar, o script monta a base de contratos de cada exercício (`contratos_base/{ano}`) e o cruzamento com as obras (`contratos_obras/atual`) com o modelo do site (`modelo/contratos.js`, incluído em `ARQUIVOS_MODELO`). Só refaz quando a lista de importações, a consulta às obras ou o modelo mudam.
+- **Resumo por e-mail:** a cada verificação do Tesouro Gerencial, um e-mail aos administradores ativos (perfil `administrador`) com o que foi importado, o que ficou em revisão, os erros e os relatórios que não chegaram. Usa `MailApp` (escopo `script.send_mail`, já no `appsscript.json`); o script lista `usuarios` para achar os administradores (regra do Firestore da v6.37).

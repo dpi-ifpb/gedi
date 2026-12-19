@@ -5,7 +5,7 @@
  */
 const PAN_ORIGEM_CHAVE = 'gedi.panorama.origem', PAN_EMENDA_CHAVE = 'gedi.panorama.emenda';
 const PAN = { semdirUG: '', bruto: null, emenda: (() => { try { return sessionStorage.getItem(PAN_EMENDA_CHAVE) || ''; } catch(e){ return ''; } })(), origem: (() => { try { const v = sessionStorage.getItem(PAN_ORIGEM_CHAVE); if(['todos', 'proprio', 'descentralizado'].includes(v)) return v; } catch(e){} return 'todos'; })(), ano: null, carregando: false, tela: 'resumo', ug: null, versao: 0, calc: null, focoAntes: null, outrosVer: 'ug', outrosBusca: '', semdirAcao: '' };
-const PAN_TELAS = ['resumo', 'semdir', 'semdirug', 'execucao', 'outros', 'caminho'];
+const PAN_TELAS = ['resumo', 'semdir', 'semdirug', 'execucao', 'outros', 'caminho', 'acao', 'contratos'];
 
 
 // carrega as importações vigentes e calcula o panorama (guardado em PAN.calc enquanto nada muda).
@@ -56,6 +56,12 @@ async function renderPanorama(){
   const { vm, l } = calc;
   if(PAN.tela === 'caminho' && !PAN.ug) PAN.tela = 'outros';
   if(PAN.tela === 'semdirug' && !PAN.ug) PAN.tela = 'semdir';
+  const acaoG = PAN.tela === 'acao' ? panGrupoDaAcao(vm, PAN.acao) : null;
+  // contratos (v6.37): a base do exercício é lida à parte (≈ 3 documentos); quando chega, a tela se redesenha
+  const ctPan = contratosDoPanorama(PAN.ano);
+  if(!ctPan && (CTS.ano !== PAN.ano || CTS.base === undefined)) carregarContratos(PAN.ano).then(() => { if(paginaAtual === 'panorama' && ['resumo', 'contratos'].includes(PAN.tela) && contratosDoPanorama(PAN.ano)) renderPanorama(); });
+  if(PAN.tela === 'contratos' && !ctPan) PAN.tela = 'resumo';
+  if(PAN.tela === 'acao' && !acaoG) PAN.tela = PAN.acaoDe || 'resumo';
   // a origem do crédito escolhida acompanha o usuário nas telas de detalhe
   if(PAN.semdirUG && !vm.P.ugs.some(u => u.ug === PAN.semdirUG)) PAN.semdirUG = '';
   if(PAN.semdirAcao && !acoesSemDirecionamento(vm.P, PAN.origem, PAN.semdirUG).includes(PAN.semdirAcao)) PAN.semdirAcao = '';
@@ -64,10 +70,13 @@ async function renderPanorama(){
     : PAN.tela === 'execucao' ? htmlPanExecucao(vm, PAN.origem)
     : PAN.tela === 'outros' ? htmlPanOutros(vm, PAN.outrosVer, PAN.outrosBusca)
     : PAN.tela === 'caminho' ? htmlPanCaminho(vm, caminhoDoCredito(PAN.ug, l.nc, l.ex))
-    : htmlPanorama(vm, PAN.origem);
-  el.innerHTML = `${html}<div id="panPopup"></div>`;
+    : PAN.tela === 'acao' ? htmlPanAcao(vm, acaoG, vm.priorPorAcao.get(PAN.acao))
+    : PAN.tela === 'contratos' ? htmlPanContratos(vm, ctPan)
+    : htmlPanorama(vm, PAN.origem, htmlPanContratosCartoes(ctPan));
+  el.innerHTML = html;
   desenharTrilhaPanorama(vm);
   if(PAN.tela === 'outros' && PAN.outrosBusca) panOutrosBuscar(PAN.outrosBusca);
+  if(PAN.tela === 'contratos') desenharPanContratos(ctPan);
   if(PAN.tela === 'resumo'){
     const o = vm.origens[PAN.origem] || vm.origens.todos;
     desenharGraficoPanorama(o, vm.sistemico, o.chave === 'descentralizado' ? 'Crédito recebido dos outros órgãos (acumulado)' : null);
@@ -84,11 +93,18 @@ function panIr(tela, ug){
 }
 // trilha acima do título (só nas telas de detalhe): parte sempre do módulo › Panorama
 function desenharTrilhaPanorama(vm){
-  const nomes = { semdir: 'Crédito sem direcionamento', execucao: 'Execução por unidade', outros: 'Créditos de outros órgãos' };
+  const nomes = { semdir: 'Crédito sem direcionamento', execucao: 'Execução por unidade', outros: 'Créditos de outros órgãos', contratos: 'Contratos' };
   const ug = () => { const u = vm.P.ugs.find(x => x.ug === PAN.ug); return u ? panNomeUG(u) : `UG ${PAN.ug}`; };
-  const itens = PAN.tela === 'semdirug' ? [{ rotulo: nomes.semdir, onclick: "panIr('semdir')" }, { rotulo: ug() }]
-    : PAN.tela === 'caminho' ? [{ rotulo: nomes.outros, onclick: "panIr('outros')" }, { rotulo: `Caminho do crédito · ${ug()}` }]
-    : nomes[PAN.tela] ? [{ rotulo: nomes[PAN.tela] }] : [];
+  const trilhaDe = tela => tela === 'semdirug' ? [{ rotulo: nomes.semdir, onclick: "panIr('semdir')" }, { rotulo: ug() }]
+    : tela === 'caminho' ? [{ rotulo: nomes.outros, onclick: "panIr('outros')" }, { rotulo: `Caminho do crédito · ${ug()}` }]
+    : nomes[tela] ? [{ rotulo: nomes[tela] }] : [];
+  // a ação abre a partir da tela em que se estava: a trilha guarda esse caminho, e o item anterior leva de volta a ela
+  let itens = trilhaDe(PAN.tela);
+  if(PAN.tela === 'acao'){
+    itens = trilhaDe(PAN.acaoDe);
+    if(itens.length) itens[itens.length - 1] = { ...itens[itens.length - 1], onclick: `panIr('${PAN.acaoDe}')` };
+    itens.push({ rotulo: `Ação ${PAN.acao}` });
+  }
   definirTrilha('panorama', "panIr('resumo')", itens);
 }
 
@@ -130,25 +146,12 @@ function panOutrosBuscar(termo){
   const c = document.getElementById('panOutrosConta'); if(c) c.textContent = `${n} linha(s)`;
 }
 
-/* ---------------- popup da ação ---------------- */
-function panAbrirAcao(cod){
-  const caixa = document.getElementById('panPopup');
-  const vmA = PAN.calc && PAN.calc.vm, o = vmA && (vmA.origens[PAN.origem] || vmA.origens.todos);
-  const g = o && (o.porAcao.find(x => x.acao === cod) || vmA.P.porAcao.find(x => x.acao === cod));
-  if(!caixa || !g) return;
-  PAN.focoAntes = document.activeElement;
-  caixa.innerHTML = htmlPopupAcao(g, PAN.calc.vm.priorPorAcao.get(cod));
-  const b = caixa.querySelector('.pan-pop-fechar'); if(b) b.focus();
-  document.addEventListener('keydown', panTeclaPopup);
+/* ---------------- ação do orçamento: tela própria, a partir da tela em que se estava ---------------- */
+function panGrupoDaAcao(vm, cod){
+  const o = vm.origens[PAN.origem] || vm.origens.todos;
+  return o.porAcao.find(x => x.acao === cod) || vm.P.porAcao.find(x => x.acao === cod) || null;
 }
-function panFecharAcao(){
-  const caixa = document.getElementById('panPopup');
-  if(caixa) caixa.innerHTML = '';
-  document.removeEventListener('keydown', panTeclaPopup);
-  if(PAN.focoAntes && PAN.focoAntes.focus) PAN.focoAntes.focus();
-  PAN.focoAntes = null;
-}
-function panTeclaPopup(e){ if(e.key === 'Escape') panFecharAcao(); }
+function panAbrirAcao(cod){ PAN.acao = cod; if(PAN.tela !== 'acao') PAN.acaoDe = PAN.tela; panIr('acao'); }
 
 aoMudarDadosRegistrar(['despesas', 'unidades', 'ugrs', 'pecas', 'acoes'], () => {
   PAN.versao++;

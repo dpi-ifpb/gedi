@@ -6,7 +6,7 @@
 const IG_MANTER_LINHAS = 10;   // importações por relatório e exercício que guardam as linhas
 // execuções são grandes e chegam todo dia: guardam-se as linhas das 5 mais recentes; ordens bancárias (com CPF à
 // parte), só a vigente e a anterior
-const igManter = tipo => tipo === 'pagamentos' ? 2 : ['execucao', 'eventos'].includes(tipo) ? 5 : IG_MANTER_LINHAS;
+const igManter = tipo => tipo === 'pagamentos' ? 2 : ['execucao', 'eventos'].includes(tipo) ? 5 : ['contratos', 'contratosId'].includes(tipo) ? 3 : IG_MANTER_LINHAS;
 
 /* ---------------- situação de uma fonte importada (a mesma regra em todas as telas) ----------------
  * A fonte está em dia quando foi conferida hoje: importação nova ou arquivo recebido idêntico ao vigente (sem
@@ -115,6 +115,8 @@ function resumoDaImportacao(p){
   else if(p.tipo === 'execucao'){ resumo.empenhos = p.empenhos; resumo.empenhado = somaC('empenhado'); resumo.liquidado = somaC('liquidado'); resumo.pago = somaC('pago'); resumo.rpPago = Math.round((somaC('rppPago') + somaC('rpnpPago')) * 100) / 100; }
   else if(p.tipo === 'eventos'){ resumo.empenhado = somaC('empenhado'); }
   else if(p.tipo === 'pagamentos'){ resumo.pago = somaC('valor'); resumo.obs = p.obs; resumo.pessoasFisicas = Object.keys(p.privado || {}).length; }
+  else if(p.tipo === 'contratos'){ const x = totaisDaPrevia(p); resumo.contratos = x.contratos; resumo.aExecutar = x.aExecutar; resumo.executado = x.executado; resumo.ultimoMes = p.ultimoMes || 0; }
+  else if(p.tipo === 'contratosId'){ resumo.contratos = p.contratos; resumo.anos = p.anos || []; resumo.pessoasFisicas = p.pessoasFisicas || 0; }
   else resumo.atualizada = Math.round(p.linhas.reduce((s, l) => s + TG.atualizada(l), 0) * 100) / 100;
   if(p.cruzamento) resumo.divergenciasPar = p.cruzamento.divergencias.length;
   return resumo;
@@ -126,6 +128,15 @@ function totaisDaPrevia(p){
   if(p.tipo === 'nc') return { documentos: new Set(p.linhas.map(l => l.documento)).size };
   if(p.tipo === 'execucao') return { empenhos: p.empenhos, empenhado: soma('empenhado'), liquidado: soma('liquidado'), pago: soma('pago'), rpPago: soma('rppPago') + soma('rpnpPago') };
   if(p.tipo === 'pagamentos') return { obs: p.obs, pago: soma('valor'), pessoasFisicas: Object.keys(p.privado || {}).length };
+  // contratos: saldo no último mês de cada contrato, nas contas "em execução" (…01) e "executados" (…02)
+  if(p.tipo === 'contratos'){
+    const ult = new Map();
+    p.linhas.forEach(l => { const k = `${l.ug}|${l.cc}|${l.conta}`, u = ult.get(k); if(!u || l.mes > u.mes) ult.set(k, l); });
+    let aExecutar = 0, executado = 0;
+    ult.forEach(l => { if(String(l.conta).endsWith('01')) aExecutar += l.saldo; else if(String(l.conta).endsWith('02')) executado += l.saldo; });
+    return { contratos: p.contratos, aExecutar: Math.round(aExecutar * 100) / 100, executado: Math.round(executado * 100) / 100 };
+  }
+  if(p.tipo === 'contratosId') return { contratos: p.contratos, anos: p.anos || [], pessoasFisicas: p.pessoasFisicas || 0 };
   if(p.tipo === 'eventos') return { emissoes: contaMov('emissao'), reforcos: contaMov('reforco'), anulacoes: contaMov('anulacao'), cancelamentosRP: p.linhas.filter(l => l.rppCancelado || l.rpnpCancelado).length };
   return { atualizada: p.linhas.reduce((s, l) => s + TG.atualizada(l), 0) };
 }

@@ -4,7 +4,7 @@
  * visão (visao/obras.js) e responde aos cliques. As obras não dependem do exercício escolhido no topo.
  * O mapa (assets/js/dados/mapa-pb.js, ~90 KB) só é baixado quando a tela de Obras abre.
  */
-const OB = { finCarregado: false, lotes: null, obras: null, vigente: null, auto: null, autoEdicao: null, autoSalvando: false, carregando: null, erro: '',
+const OB = { tela: 'lista', obra: null, ctObras: undefined, finCarregado: false, lotes: null, obras: null, vigente: null, auto: null, autoEdicao: null, autoSalvando: false, carregando: null, erro: '',
   filtro: 'execucao', aba: 'importacoes', fin: null, finChave: '', calc: null, focoAntes: null, busca: '' };
 const OBRAS_AGENDA_PADRAO = { ativa: false, dias: [0], horarios: ['07:00'], cnpj: OBRAS.CNPJ_IFPB };
 const podeConfigurarObras = () => temPerfil(P_ADMIN);
@@ -63,10 +63,37 @@ async function renderObras(){
     try { await carregarFinanceiroObras(); } catch(e){ console.warn('Obras · empenhos:', e); }
     if(paginaAtual !== 'obras') return;
   }
-  const vm = { ...calcularObras(), filtro: OB.filtro, zoom: OB.zoom, comFinanceiro: !!OB.fin,
+  // contratos das obras (contas de controle do Tesouro Gerencial × ObrasGov): o avanço financeiro ao lado do físico
+  if(OB.ctObras === undefined){ try { OB.ctObras = await Repo.contratos.dasObras(); } catch(e){ console.warn('Obras · contratos:', e); OB.ctObras = null; } if(paginaAtual !== 'obras') return; }
+  const calc = calcularObras();
+  // com os contratos, a execução vem do Tesouro Gerencial (cor do mapa) e o ObrasGov é conferido quanto à atualização
+  if(OB.ctObras) calc.lista.forEach(o => {
+    o.cts = OB.ctObras.porObra[o.id] || null; o.ctFin = ctAvancoFinanceiro(o.cts);
+    o.faixa = faixaDaObra(o.ctFin && o.ctFin.pct != null ? o.ctFin.pct * 100 : null);
+    o.atu = o.situacao === OBRAS.EM_EXECUCAO ? ctAtualizacaoObra(o, o.cts, OB.ctObras.ano, OBRAS.DIAS_DESATUALIZADA) : null;
+  });
+  const vm = { ...calc, comContratos: !!OB.ctObras, ctObras: OB.ctObras, filtro: OB.filtro, zoom: OB.zoom, comFinanceiro: !!OB.fin,
     fonte: { atualizadaEm: OB.vigente.fonteAtualizadaEm, obras: situacaoDaFonte(OB.vigente), execucao: situacaoDaFonteFinanceiro(OB.fin),
       calculadoEm: OB.fin ? OB.fin.calculadoEm : null } };
-  el.innerHTML = htmlObras(vm) + '<div id="obPopup"></div>';
+  // telas de detalhe (a trilha guarda o caminho): a obra, as obras com atualização devida e os contratos fora do ObrasGov
+  const nomes = { devidas: 'Atualização devida no ObrasGov', semcad: 'Contratos de obra fora do ObrasGov' };
+  const o = OB.tela === 'obra' ? calc.lista.find(x => x.id === OB.obra) : null;
+  if(OB.tela === 'obra' && !o) OB.tela = OB.obraDe || 'lista';
+  if(OB.tela === 'obra'){
+    const itens = OB.obraDe && nomes[OB.obraDe] ? [{ rotulo: nomes[OB.obraDe], onclick: `obIr('${OB.obraDe}')` }] : [];
+    definirTrilha('obras', "obIr('lista')", [...itens, { rotulo: o.nome || o.id }]);
+    el.innerHTML = htmlObraDetalhe(o, vm);
+    if(o.ctFin) desenharAvancoObra(o, OB.ctObras);
+    return;
+  }
+  if(nomes[OB.tela] && OB.ctObras){
+    definirTrilha('obras', "obIr('lista')", [{ rotulo: nomes[OB.tela] }]);
+    el.innerHTML = `<h2 class="titulo-n2 pan-n2">${nomes[OB.tela]}</h2>${OB.tela === 'devidas' ? htmlObrasDevidas(vm) : htmlObrasSemCadastro(vm)}`;
+    return;
+  }
+  OB.tela = 'lista';
+  definirTrilha('obras', null, []);
+  el.innerHTML = htmlObras(vm);
   obMapaLigar();
 }
 /* ---------------- zoom do mapa ----------------
@@ -194,22 +221,9 @@ function obMapaLigar(){
 function obPinClique(e, id){ if(OB.arrastou) return; obAbrirObra(id); }
 
 function obFiltro(f){ OB.filtro = f; renderObras(); }
-function obAbrirObra(id){
-  const caixa = document.getElementById('obPopup');
-  const o = calcularObras().lista.find(x => x.id === id);
-  if(!caixa || !o) return;
-  OB.focoAntes = document.activeElement;
-  caixa.innerHTML = htmlPopupObra(o, !!OB.fin);
-  const b = caixa.querySelector('.pan-pop-fechar'); if(b) b.focus();
-  document.addEventListener('keydown', obTeclaPopup);
-}
-function obFecharObra(){
-  const caixa = document.getElementById('obPopup'); if(caixa) caixa.innerHTML = '';
-  document.removeEventListener('keydown', obTeclaPopup);
-  if(OB.focoAntes && OB.focoAntes.focus) OB.focoAntes.focus();
-  OB.focoAntes = null;
-}
-function obTeclaPopup(e){ if(e.key === 'Escape') obFecharObra(); }
+// navegação entre as telas do Panorama das Obras (sempre do topo)
+function obIr(tela){ OB.tela = tela; renderObras(); const main = document.querySelector('.main'); if(main) main.scrollTop = 0; window.scrollTo(0, 0); }
+function obAbrirObra(id){ OB.obraDe = OB.tela === 'obra' ? OB.obraDe : OB.tela; OB.obra = id; obIr('obra'); }
 
 /* ---------------- Integrações · ObrasGov ---------------- */
 async function renderObrasGov(){

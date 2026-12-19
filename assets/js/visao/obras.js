@@ -29,7 +29,9 @@ function cardsObras(c, irPara, extras){
 const OB_COORD_REF = { 'João Pessoa': [-7.1153, -34.861], 'Campina Grande': [-7.2306, -35.8811], 'Patos': [-7.0177, -37.2747], 'Sousa': [-6.7515, -38.2311], 'Cajazeiras': [-6.8897, -38.5577], 'Monteiro': [-7.8836, -37.1263] };
 // zoom = { k, x, y } (escala e deslocamento, em unidades do viewBox). Os marcadores e os textos mantêm o tamanho na tela
 // ao aproximar (raio ÷ escala), para que obras próximas se separem.
-function htmlMapaObras(lista, zoom){
+// op = { rotulo, semInfo, pct(o) }: o que a cor mostra (a física do ObrasGov ou a financeira do Tesouro Gerencial)
+function htmlMapaObras(lista, zoom, op){
+  op = op || { rotulo: 'Execução física', semInfo: 'sem execução informada', pct: o => o.execucaoFisica };
   if(typeof MAPA_PB === 'undefined') return `<div class="state-box"><div class="spinner"></div><h3>Carregando o mapa…</h3></div>`;
   const M = MAPA_PB, comObra = new Set(lista.map(o => String(o.codIbge)));
   const z = zoom || { k: 1, x: 0, y: 0 };
@@ -44,16 +46,16 @@ function htmlMapaObras(lista, zoom){
   const pos = visiveis.map(o => { const [x, y] = M.ponto(o.lon, o.lat); return { o, x, y, r: 7 + Math.min(9, Math.sqrt((o.investimentoPrevisto || 0) / 1e6) * 2.6), dx: 0, dy: 0 }; });
   // maiores primeiro, para os pequenos ficarem por cima
   const pins = pos.sort((a, b) => (b.o.investimentoPrevisto || 0) - (a.o.investimentoPrevisto || 0)).map(({ o, x, y, r, dx, dy }) => {
-    const rot = `${o.nome || 'Obra'} · ${o.municipio || ''} · ${obPct(o.execucaoFisica)} executada`;
+    const rot = `${o.nome || 'Obra'} · ${o.municipio || ''} · ${obPct(op.pct(o))} de ${op.rotulo.toLowerCase()}`;
     return `<g class="ob-pin ${o.faixa ? o.faixa.cls : 'of0'}${o.situacao === 'Paralisada' ? ' ob-pin-paralisada' : ''}" tabindex="0" role="button" aria-label="${escapeAttr(rot)}"
       onclick="obPinClique(event, '${escapeAttr(o.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();obAbrirObra('${escapeAttr(o.id)}')}">
       <circle cx="${(x + dx / z.k).toFixed(2)}" cy="${(y + dy / z.k).toFixed(2)}" r="${(r / z.k).toFixed(2)}" data-r="${r.toFixed(2)}" data-x="${x.toFixed(2)}" data-y="${y.toFixed(2)}" data-dx="${dx.toFixed(2)}" data-dy="${dy.toFixed(2)}"/><title>${escapeHtml(rot)}</title></g>`;
   }).join('');
   const leg = [...OBRAS.FAIXAS.map(f => `<span class="ob-leg"><i class="ob-leg-pt ${f.cls}"></i>${f.rotulo}</span>`),
-    `<span class="ob-leg"><i class="ob-leg-pt of0"></i>sem execução informada</span>`,
+    `<span class="ob-leg"><i class="ob-leg-pt of0"></i>${op.semInfo}</span>`,
     `<span class="ob-leg"><i class="ob-leg-pt of3 ob-leg-paralisada"></i>paralisada (contorno)</span>`].join('');
   return `<div class="panel ob-mapa-box">
-      <div class="ob-mapa-cab"><span class="pan-graf-rot">Execução física · ${visiveis.length} ${visiveis.length === 1 ? 'obra' : 'obras'} no mapa${semLocal ? ` · ${semLocal} sem localização no ObrasGov` : ''}</span>
+      <div class="ob-mapa-cab"><span class="pan-graf-rot">${op.rotulo} · ${visiveis.length} ${visiveis.length === 1 ? 'obra' : 'obras'} no mapa${semLocal ? ` · ${semLocal} sem localização no ObrasGov` : ''}</span>
         <span class="pan-graf-rot ob-mapa-dica">tamanho = investimento previsto · clique numa obra para ver os dados</span></div>
       <div class="ob-mapa-area">
         <svg class="ob-mapa" id="obMapa" viewBox="-12 -12 ${M.largura + 24} ${M.altura + 24}" role="group" aria-label="Mapa da Paraíba com as obras do IFPB. Use os botões de zoom para aproximar."
@@ -98,13 +100,15 @@ function htmlObras(vm){
       <td class="num">${o.investimentoPrevisto == null ? '<span class="muted">—</span>' : igCel(o.investimentoPrevisto)}</td>
       ${fin ? `<td class="num">${achados ? fmtBRLCell(o.fin.empenhado) : '<span class="muted">—</span>'}${nEmp > 1 ? `<div class="ob-atualizada">${nEmp} empenhos${achados < nEmp ? ` · ${nEmp - achados} sem valor` : ''}</div>` : nEmp && !achados ? '<div class="ob-atualizada">sem valor no Tesouro Gerencial</div>' : ''}</td>
       <td class="num">${achados ? fmtBRLCell(o.fin.pago) : '<span class="muted">—</span>'}${o.pctPago != null ? `<div class="ob-atualizada">${obPct(o.pctPago * 100)} do empenhado</div>` : ''}</td>` : ''}
-      <td>${obBarra(o.execucaoFisica, o.faixa ? o.faixa.cls : '')}${o.execucaoAtualizadaEm ? `<div class="ob-atualizada${o.desatualizada ? ' ob-atrasada' : ''}">em ${obData(o.execucaoAtualizadaEm)}${o.desatualizada ? ` · há ${o.dias} dias` : ''}</div>` : ''}</td>
+      ${vm.comContratos ? `<td>${o.ctFin ? obBarra(o.ctFin.pct == null ? null : o.ctFin.pct * 100, 'ob-fin') : '<span class="muted">sem contrato no Tesouro Gerencial</span>'}</td>
+      <td>${htmlAtualizacaoObrasGov(o)}</td>`
+      : `<td>${obBarra(o.execucaoFisica, o.faixa ? o.faixa.cls : '')}${o.execucaoAtualizadaEm ? `<div class="ob-atualizada${o.desatualizada ? ' ob-atrasada' : ''}">em ${obData(o.execucaoAtualizadaEm)}${o.desatualizada ? ` · há ${o.dias} dias` : ''}</div>` : ''}</td>`}
     </tr>`;
   };
   const presentes = [...new Set(lista.map(o => o.situacao))];
   return `
     <h2 class="titulo-n2 pan-n2">Resumo</h2>
-    <div class="kpi-row pan-kpis ob-kpis">${cardsObras(c, false, {
+    <div class="kpi-row pan-kpis ob-kpis">${vm.comContratos ? cardsObrasContratos(vm) : cardsObras(c, false, {
       pago: fin ? obCard('Pago nas obras em execução', fmtBRL(c.pago), `${igPct(c.pago, c.empenhado)} do empenhado (${fmtBRL(c.empenhado)})`) : '',
       atraso: obCardAtraso(c) })}
     </div>
@@ -113,13 +117,14 @@ function htmlObras(vm){
     <h2 class="titulo-n2 pan-n2">Situação</h2>
     <div class="seg ob-seg" role="group" aria-label="Situação das obras mostradas no mapa e na tabela">${OB_FILTROS.map(([id, rot, teste]) =>
       `<button type="button" class="seg-b${f[0] === id ? ' ativa' : ''}" aria-pressed="${f[0] === id}" onclick="obFiltro('${id}')">${rot} <span class="ob-seg-n">${vm.lista.filter(teste).length}</span></button>`).join('')}</div>
-    ${htmlMapaObras(lista, vm.zoom)}
+    ${htmlMapaObras(lista, vm.zoom, vm.comContratos ? { rotulo: 'Execução financeira', semInfo: 'sem contrato no Tesouro Gerencial', pct: o => o.ctFin && o.ctFin.pct != null ? o.ctFin.pct * 100 : null } : null)}
     <div class="result-count ob-tab-cab">${lista.length} ${lista.length === 1 ? 'obra' : 'obras'} · ordenadas pelo investimento previsto</div>
     <div class="panel ob-tabela-box"><table class="ob-tabela">
-      <thead><tr><th class="ob-col-sit"><span class="sr-only">Situação</span></th><th>Obra</th><th>Município</th><th class="num th-center">Investimento previsto</th>${fin ? '<th class="num th-center">Empenhado</th><th class="num th-center">Pago</th>' : ''}<th class="th-center">Execução física</th></tr></thead>
-      <tbody>${lista.slice().sort((a, b) => (b.investimentoPrevisto || 0) - (a.investimentoPrevisto || 0)).map(linha).join('') || `<tr><td colspan="7" class="muted" style="padding:24px 26px;">Nenhuma obra nesta situação.</td></tr>`}</tbody>
+      <thead><tr><th class="ob-col-sit"><span class="sr-only">Situação</span></th><th>Obra</th><th>Município</th><th class="num th-center">Investimento previsto</th>${fin ? '<th class="num th-center">Empenhado</th><th class="num th-center">Pago</th>' : ''}${vm.comContratos ? '<th class="th-center">Execução financeira</th><th>Atualização no ObrasGov</th>' : '<th class="th-center">Execução física</th>'}</tr></thead>
+      <tbody>${lista.slice().sort((a, b) => (b.investimentoPrevisto || 0) - (a.investimentoPrevisto || 0)).map(linha).join('') || `<tr><td colspan="8" class="muted" style="padding:24px 26px;">Nenhuma obra nesta situação.</td></tr>`}</tbody>
     </table></div>
     <div class="ob-legenda ob-legenda-sit">${presentes.map(sit => `<span class="ob-leg">${tagSituacaoObra(sit)}${escapeHtml(sit || 'Sem situação')}</span>`).join('')}</div>
+    ${vm.comContratos ? `<p class="form-nota ig-nota">Execução financeira: executado ÷ (executado + a executar) dos contratos da obra nas contas de controle do Tesouro Gerencial (o contrato é achado pelo CNPJ do fornecedor e pelo número que o ObrasGov informa).${vm.ctObras.anos && vm.ctObras.anos[0] > 2018 ? ` O executado conta a partir de ${vm.ctObras.anos[0]}: para as obras com contrato anterior, o percentual fica menor do que é até que os relatórios "Contratos" dos anos anteriores sejam importados.` : ''}</p>` : ''}
     <p class="form-nota ig-nota">Investimento previsto, situação, previsão de término, execução física e localização vêm do ObrasGov. ${fin ? `Empenhado e pago somam os empenhos que o ObrasGov liga a cada obra, com os valores dos relatórios de execuções do Tesouro Gerencial importados no GEDI (cruzamento feito pela conta do GEDI em ${igDataHora(vm.fonte.calculadoEm)}): o empenhado no ano de emissão e o pago no ano de emissão mais os restos a pagar pagos depois.${vm.compartilhados.size ? ` ${vm.compartilhados.size} empenho(s) aparecem em mais de uma obra: contam em cada obra, mas uma vez só nos totais.` : ''}` : ''}</p>
 
     <h2 class="titulo-n2 pan-n2">Integrações</h2>
@@ -130,31 +135,91 @@ function htmlObras(vm){
     </div>`;
 }
 
-function htmlPopupObra(o, comFinanceiro){
-  const dd = (rot, v, largo) => `<div${largo ? ' class="cv-largo"' : ''}><dt>${rot}</dt><dd>${v}</dd></div>`;
+/* ---------------- execução pelo Tesouro Gerencial; ObrasGov como cadastro a manter atualizado ---------------- */
+const obMi = v => `R$ ${eixoMilhoes(Math.round(v))}`;
+// célula "Atualização no ObrasGov": a data e, quando devida, o motivo
+function htmlAtualizacaoObrasGov(o){
+  const a = o.atu;
+  if(!a) return '<span class="muted">—</span>';
+  const data = o.execucaoAtualizadaEm ? `${obData(o.execucaoAtualizadaEm)} · há ${a.dias} ${a.dias === 1 ? 'dia' : 'dias'}` : 'nunca atualizada';
+  const motivos = [a.execucao >= 0.005 ? `${obMi(a.execucao)} executados depois` : '', a.prazo ? `mais de ${OBRAS.DIAS_DESATUALIZADA} dias` : ''].filter(Boolean);
+  return `<div class="ob-atu${a.devida ? ' ob-atu-devida' : ''}">${data}</div>${a.devida ? `<div class="ob-atualizada ob-atrasada ob-atu-motivo">atualização devida: ${motivos.join('; ')}</div>` : '<div class="ob-atualizada">em dia</div>'}`;
+}
+function cardsObrasContratos(vm){
+  const ex = vm.lista.filter(o => o.situacao === OBRAS.EM_EXECUCAO);
+  const comCt = ex.filter(o => o.ctFin);
+  const executado = comCt.reduce((s, o) => s + o.ctFin.executado, 0), total = comCt.reduce((s, o) => s + o.ctFin.total, 0);
+  const devidas = ex.filter(o => o.atu && o.atu.devida), comExec = devidas.filter(o => o.atu.execucao >= 0.005);
+  const sem = vm.ctObras.semObra || [];
+  return `
+    ${obCard('Investido em obras em execução', fmtBRL(vm.cenario.investido), `${ex.length} ${ex.length === 1 ? 'obra' : 'obras'} em execução · investimento previsto no ObrasGov`)}
+    ${obCard('Execução financeira', total ? obPct(executado / total * 100) : '—', `${obMi(executado)} executados de ${obMi(total)} contratados · ${comCt.length} de ${ex.length} obras com contrato no Tesouro Gerencial`)}
+    ${obCardAtraso(vm.cenario)}
+    ${obCard('Atualização devida no ObrasGov', devidas.length ? `${devidas.length} ${devidas.length === 1 ? 'obra' : 'obras'}` : 'Nenhuma',
+      devidas.length ? `${comExec.length} com execução no Tesouro Gerencial depois da última atualização (${obMi(comExec.reduce((s, o) => s + o.atu.execucao, 0))}) · ${devidas.filter(o => o.atu.prazo).length} há mais de ${OBRAS.DIAS_DESATUALIZADA} dias` : 'todas as obras em execução estão em dia no ObrasGov',
+      devidas.length ? 'pan-alerta' : '', devidas.length ? "obIr('devidas')" : null)}
+    ${obCard('Contratos de obra fora do ObrasGov', sem.length ? `${sem.length} ${sem.length === 1 ? 'contrato' : 'contratos'}` : 'Nenhum',
+      sem.length ? `${obMi(sem.reduce((s, ct) => s + ctUltimo(ct.ax), 0))} a executar sem obra correspondente no ObrasGov: cadastro a conferir` : 'todo contrato de obra com saldo tem obra no ObrasGov',
+      sem.length ? 'pan-alerta' : '', sem.length ? "obIr('semcad')" : null)}`;
+}
+
+// tela da obra (Panoramas › Obras › obra)
+function htmlObraDetalhe(o, vm){
+  const dd = (rot, v, largo) => `<div class="form-field${largo ? ' span-2' : ''}"><label>${rot}</label><span class="as-val">${v}</span></div>`;
+  const a = o.atu, f = o.ctFin, comFin = vm.comFinanceiro;
   const emp = o.fin.porEmpenho;
-  const tabEmp = !emp.length ? '—' : !comFinanceiro ? emp.map(e => escapeHtml(e.nr)).join(' · ')
-    : `<table class="ob-pop-emp"><thead><tr><th>Empenho</th><th class="num">Empenhado</th><th class="num">Pago</th></tr></thead><tbody>${emp.map(e => `<tr><td class="ob-mono">${escapeHtml(e.nr)}</td>
-        ${e.chave ? `<td class="num">${fmtBRL(e.empenhado)}</td><td class="num">${fmtBRL(e.pago)}</td>` : '<td class="num muted" colspan="2">não encontrado no Tesouro Gerencial</td>'}</tr>`).join('')}
-        ${emp.length > 1 ? `<tr class="ob-pop-emp-tot"><td>Total</td><td class="num">${fmtBRL(o.fin.empenhado)}</td><td class="num">${fmtBRL(o.fin.pago)}</td></tr>` : ''}</tbody></table>`;
-  return `<div class="pan-pop" role="presentation" onclick="if(event.target===this) obFecharObra()">
-    <div class="pan-pop-card ob-pop" role="dialog" aria-modal="true" aria-labelledby="obPopTit">
-      <div class="pan-pop-cab"><h3 id="obPopTit">Obra · ${escapeHtml(o.id)}</h3></div>
-      <div class="pan-pop-corpo">
-        <dl class="chave-valor ob-pop-cv">
-          ${dd('Obra', escapeHtml(o.nome || '—'), true)}
-          ${dd('Município', escapeHtml(o.municipio || '—'))}${dd('Situação', escapeHtml(o.situacao || '—'))}${dd('Investimento previsto', o.investimentoPrevisto == null ? '—' : fmtBRL(o.investimentoPrevisto))}
-          ${dd('Execução física', obPct(o.execucaoFisica))}${dd('Atualizada em', o.execucaoAtualizadaEm ? `${obData(o.execucaoAtualizadaEm)}${o.dias != null ? ` (há ${o.dias} dias)` : ''}` : '—')}
-          ${dd('Previsão', `${obData(o.inicioPrevisto)} a ${obData(o.fimPrevisto)}${o.atraso != null ? `<div class="ob-atrasada">atrasada há ${o.atraso} ${o.atraso === 1 ? 'dia' : 'dias'}</div>` : ''}`)}
-          ${comFinanceiro ? `${dd('Empenhado', fmtBRL(o.fin.empenhado))}${dd('Pago', `${fmtBRL(o.fin.pago)}${o.pctPago != null ? ` (${obPct(o.pctPago * 100)})` : ''}`)}` : ''}
-          ${dd('Contratos', (o.contratos || []).map(c => escapeHtml(`${c.numero || '—'}${c.fornecedor ? ' · ' + c.fornecedor : ''}${c.vigenciaFim ? ' · vigência até ' + obData(c.vigenciaFim) : ''}`)).join('<br>') || '—', true)}
-          ${dd(`Empenhos${emp.length > 1 ? ` (${emp.length})` : ''}`, tabEmp, true)}
-          ${!comFinanceiro ? dd('Empenhado e pago', 'Ainda não calculados: aparecem depois que a conta do GEDI cruzar as obras com os relatórios de execuções.', true)
-            : o.fin.faltam.length ? dd('Atenção', `Faltam no GEDI os relatórios de execuções de ${o.fin.faltam.join(', ')}: empenhado e pago estão incompletos.`, true) : ''}
-        </dl>
-        <button type="button" class="pan-pop-fechar" onclick="obFecharObra()">Fechar</button>
-      </div>
-    </div></div>`;
+  const motivos = a ? [a.execucao >= 0.005 ? `o Tesouro Gerencial registra ${fmtBRL(a.execucao)} executados no contrato depois da última atualização` : '',
+    a.prazo ? (o.execucaoAtualizadaEm ? `a última atualização foi há ${a.dias} dias (limite de ${OBRAS.DIAS_DESATUALIZADA})` : 'a execução física nunca foi informada') : ''].filter(Boolean) : [];
+  const meses = f ? f.serie.slice(1).map(x => `<tr><td>${MESES_NOMES[x.mes - 1]}</td><td class="num">${igValor(x.executado)}</td><td class="num">${igValor(x.aExecutar)}</td><td class="num-ind">${x.pct == null ? '—' : obPct(x.pct * 100)}</td></tr>`).join('') : '';
+  return `
+    <div class="caixa as-resumo"><div class="form-grid as-resumo-grade">
+      ${dd('Obra', escapeHtml(o.nome || '—'), true)}
+      ${dd('Código no ObrasGov', `<span class="ob-mono">${escapeHtml(o.id)}</span>`)}
+      ${dd('Município', escapeHtml(o.municipio || '—'))}
+      ${dd('Situação', escapeHtml(o.situacao || '—'))}
+      ${dd('Investimento previsto', o.investimentoPrevisto == null ? '—' : fmtBRL(o.investimentoPrevisto))}
+      ${dd('Previsão', `${obData(o.inicioPrevisto)} a ${obData(o.fimPrevisto)}${o.atraso != null ? `<div class="ob-atrasada">atrasada há ${o.atraso} ${o.atraso === 1 ? 'dia' : 'dias'}</div>` : ''}`)}
+      ${dd('Contratos', (o.contratos || []).map(c => escapeHtml(`${c.numero || '—'}${c.fornecedor ? ' · ' + c.fornecedor : ''}${c.vigenciaFim ? ' · vigência até ' + obData(c.vigenciaFim) : ''}`)).join('<br>') || '—', true)}
+    </div></div>
+
+    <h2 class="titulo-n2 pan-n2">Execução no Tesouro Gerencial</h2>
+    ${f ? `<div class="caixa"><div class="kpi-row">
+      ${obCard('Execução financeira', obPct(f.pct == null ? null : f.pct * 100), 'executado ÷ (executado + a executar)')}
+      ${obCard('Executado', fmtBRL(f.executado), vm.ctObras.anos ? `desde ${vm.ctObras.anos[0]}` : '')}
+      ${obCard('A executar', fmtBRL(f.total - f.executado), `saldo ${o.cts.length === 1 ? 'do contrato' : `dos ${o.cts.length} contratos`} no fim de ${MESES_NOMES[f.serie.length - 2].toLowerCase()}`)}
+    </div></div>
+    ${htmlIndicador({ id: 'obAvanco', titulo: 'Mês a mês', nivel: 2, altura: 300,
+      descricao: 'Execução financeira acumulada (linha) e a execução física informada no ObrasGov (ponto, no mês da atualização).',
+      tabela: `<table class="sem-ordenacao"><thead><tr><th>Mês</th><th class="num">Executado</th><th class="num">A executar</th><th class="th-center">Execução financeira</th></tr></thead><tbody>${meses}</tbody></table>` })}`
+    : `<div class="state-box"><h3>Contrato não encontrado</h3><p>Nenhum contrato das contas de controle do Tesouro Gerencial corresponde ao CNPJ e ao número de contrato informados no ObrasGov.</p></div>`}
+
+    <h2 class="titulo-n2 pan-n2">ObrasGov</h2>
+    <div class="caixa"><div class="kpi-row">
+      ${obCard('Execução física informada', obPct(o.execucaoFisica), f && a && a.divergencia != null ? `${Math.abs(Math.round(a.divergencia))} pontos ${a.divergencia > 0 ? 'abaixo' : 'acima'} da financeira` : 'no ObrasGov')}
+      ${obCard('Última atualização', o.execucaoAtualizadaEm ? obData(o.execucaoAtualizadaEm) : 'Nunca', a && a.dias != null ? `há ${a.dias} ${a.dias === 1 ? 'dia' : 'dias'}` : 'execução física não informada')}
+      ${obCard('Atualização', a && a.devida ? 'Devida' : 'Em dia', a && a.devida ? motivos.join('; ') : 'sem execução no Tesouro Gerencial depois da última atualização', a && a.devida ? 'pan-alerta' : '')}
+    </div></div>
+
+    ${emp.length ? `<h2 class="titulo-n2 pan-n2">Empenhos</h2>
+    <div class="panel"><table class="sem-ordenacao"><thead><tr><th>Empenho</th>${comFin ? '<th class="num">Empenhado</th><th class="num">Pago</th>' : ''}</tr></thead><tbody>${emp.map(e => `<tr><td class="ob-mono">${escapeHtml(e.nr)}</td>${comFin ? (e.chave ? `<td class="num">${fmtBRL(e.empenhado)}</td><td class="num">${fmtBRL(e.pago)}</td>` : '<td class="num muted" colspan="2">não encontrado no Tesouro Gerencial</td>') : ''}</tr>`).join('')}</tbody></table></div>` : ''}
+    <p class="form-nota ig-nota">A execução vem dos contratos da obra nas contas de controle do Tesouro Gerencial (o contrato é achado pelo CNPJ do fornecedor e pelo número informados no ObrasGov). O ObrasGov é o cadastro oficial e precisa ser atualizado: o GEDI aponta a atualização devida quando o Tesouro Gerencial registra execução depois dela ou quando passa de ${OBRAS.DIAS_DESATUALIZADA} dias.${vm.ctObras.anos && vm.ctObras.anos[0] > 2018 ? ` O executado conta a partir de ${vm.ctObras.anos[0]}.` : ''}</p>`;
+}
+
+// listas de alerta: obras com atualização devida e contratos de obra fora do ObrasGov
+function htmlObrasDevidas(vm){
+  const l = vm.lista.filter(o => o.situacao === OBRAS.EM_EXECUCAO && o.atu && o.atu.devida).sort((x, y) => y.atu.execucao - x.atu.execucao || (y.atu.dias || 1e9) - (x.atu.dias || 1e9));
+  return `<p class="texto-n2">Obras em execução cuja execução física no ObrasGov precisa ser atualizada: houve execução no Tesouro Gerencial depois da última atualização ou ela passou de ${OBRAS.DIAS_DESATUALIZADA} dias.</p>
+    <div class="panel"><table class="ob-tabela"><thead><tr><th>Obra</th><th>Município</th><th class="num">Executado depois da atualização</th><th>Última atualização</th><th class="th-center">Física</th><th class="th-center">Financeira</th></tr></thead>
+    <tbody>${l.map(o => `<tr><td class="desc-cell ob-nome"><button type="button" class="link-tabela" onclick="obAbrirObra('${escapeAttr(o.id)}')">${escapeHtml(o.nome || 'Obra')}</button></td><td>${escapeHtml(o.municipio || '—')}</td>
+      <td class="num">${o.atu.execucao >= 0.005 ? igValor(o.atu.execucao) : '<span class="muted">—</span>'}</td><td>${o.execucaoAtualizadaEm ? `${obData(o.execucaoAtualizadaEm)} · há ${o.atu.dias} dias` : 'nunca'}</td>
+      <td class="num-ind">${obPct(o.execucaoFisica)}</td><td class="num-ind">${o.ctFin && o.ctFin.pct != null ? obPct(o.ctFin.pct * 100) : '—'}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Nenhuma obra com atualização devida.</td></tr>'}</tbody></table></div>`;
+}
+function htmlObrasSemCadastro(vm){
+  const l = (vm.ctObras.semObra || []).slice().sort((x, y) => ctUltimo(y.ax) - ctUltimo(x.ax));
+  return `<p class="texto-n2">Contratos de obra com saldo a executar no Tesouro Gerencial que não correspondem a nenhuma obra do ObrasGov pelo CNPJ e pelo número do contrato. Pode ser obra ainda não cadastrada ou contrato cadastrado sem esses dados.</p>
+    <div class="panel"><table><thead><tr><th>Contrato</th><th>Contratado</th><th>Unidade</th><th class="num">Executado no ano</th><th class="num">A executar</th></tr></thead>
+    <tbody>${l.map(ct => `<tr><td class="ob-mono">${escapeHtml(ct.num || ct.cc)}</td><td>${escapeHtml(ct.nome ? capitalizarNome(ct.nome) : 'Sem identificação')}${ct.tipoFav === 'CNPJ' ? `<div class="ob-atualizada ob-mono">${escapeHtml(formatarCNPJ(ct.fav))}</div>` : ''}</td>
+      <td>${escapeHtml(nomeUnidadeCurto(nomeUnidade((unidadeDaExecucao(ct.ug, null, vm.ctObras.ano) || {}).unidade) || ct.ug))}</td><td class="num">${igValor(ctUltimo(ct.ex))}</td><td class="num">${igValor(ctUltimo(ct.ax))}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 /* ---------------- Integrações · ObrasGov ---------------- */
@@ -306,4 +371,19 @@ function htmlInicio(vm){
   if(!secOrc && !secObras && !secInt) return `<div class="state-box"><h3>Bem-vindo ao GEDI</h3><p>Use o menu ao lado para abrir as telas do seu perfil.</p></div>`;
   return `${secOrc}${secObras}${secInt}
     <p class="form-nota ig-nota ini-nota">Clique num card${vm.integracoes.some(g => g.onclick) ? ' ou numa etiqueta' : ''} para abrir a tela com os detalhes.${secOrc ? ' O orçamento segue o exercício escolhido no alto da tela e as unidades do seu perfil.' : ''}${secObras && secOrc ? ' As obras não dependem do exercício.' : ''}</p>`;
+}
+
+// avanço da obra: execução financeira acumulada (linha) e a física do ObrasGov (ponto no mês da atualização)
+function desenharAvancoObra(o, ctObras){
+  const ano = ctObras.ano, serie = o.ctFin.serie.slice(1);
+  const fis = serie.map(() => null);
+  if(o.execucaoFisica != null && o.execucaoAtualizadaEm && Number(String(o.execucaoAtualizadaEm).slice(0, 4)) === ano){
+    const m = Number(String(o.execucaoAtualizadaEm).slice(5, 7)); if(m >= 1 && m <= serie.length) fis[m - 1] = o.execucaoFisica;
+  }
+  const fin = corGrafico(3), fisCor = corGrafico('-ok', '#526863');
+  novoGrafico('obAvanco', { type: 'line', data: { labels: serie.map(x => MESES_NOMES[x.mes - 1].slice(0, 3).toLowerCase()), datasets: [
+    { label: 'Execução financeira (Tesouro Gerencial)', data: serie.map(x => x.pct == null ? null : Math.round(x.pct * 1000) / 10), borderColor: fin, backgroundColor: fin, pointBackgroundColor: fin, pointBorderColor: '#fff', pointBorderWidth: 2, pointRadius: 4, tension: .3, cubicInterpolationMode: 'monotone' },
+    { label: `Execução física (ObrasGov, ${obData(o.execucaoAtualizadaEm)})`, data: fis, borderColor: fisCor, backgroundColor: fisCor, pointRadius: 8, pointBorderColor: '#fff', pointBorderWidth: 2, showLine: false },
+  ] }, options: { plugins: { legend: { labels: { usePointStyle: true, pointStyle: 'circle' } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.raw.toLocaleString('pt-BR')}%` } } },
+    scales: { y: { min: 0, max: 100, ticks: { callback: v => v + '%' }, grid: { color: '#E6E1EA', borderDash: [4, 4] } }, x: { grid: { display: false } } } } });
 }

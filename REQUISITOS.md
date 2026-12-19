@@ -2,21 +2,11 @@
 
 Itens pedidos e ainda não implementados, na ordem combinada. Ao implementar um item, ele sai daqui e vai para o IMPLANTACAO.md da versão.
 
-## 1 · Valor dos contratos das obras (próximo)
-**Necessidade:** saber o valor contratado de cada obra, com aditivos e apostilas, para comparar com o que foi empenhado, liquidado e pago.
-
-**Situação:** nenhum relatório importado hoje traz o contrato. "Contrato" aparece só em textos livres, na descrição de alguns empenhos e na observação de notas de crédito. O valor empenhado não substitui o valor do contrato.
-
-**Fontes, pela ordem a verificar:**
-1. **ObrasGov** (`/contrato`, já importado toda semana). Conferir se traz o valor. Se trouxer, basta passar a guardá-lo.
-2. **Dados abertos de compras / Contratos.gov.br.** Valor global, inicial e aditivos por contrato.
-3. **Novo relatório do Tesouro Gerencial** com as contas de controle de contratos (classe 8 do PCASP, 8.1.2.3.1… "em execução"):
-   - linhas: UG executora, conta contábil e conta corrente (identifica o contrato);
-   - coluna: saldo.
-
-   Antes, confirmar com a contabilidade do IFPB se os contratos de obra (e os aditivos) são registrados nessas contas, e qual é a conta de obras.
-
-**Ligação:** contrato ↔ obra (processo ou CNPJ) ↔ empenhos (processo e favorecido).
+## 1 · Contratos: o que ficou para depois da v6.37
+- **Classificação pelos empenhos:** usar também a natureza dos empenhos (Execuções, favorecido da NE) para os contratos que ainda não tiveram pagamento no exercício e caem em "Outros serviços".
+- **Executado acumulado das obras:** importar os relatórios "Contratos" de 2022 a 2025 (um por ano) quando o Tesouro Gerencial voltar; o cálculo já os usa.
+- **Início:** os cartões de obras da tela inicial ainda usam a execução física do ObrasGov; alinhar com o Panorama das Obras (execução financeira e atualização devida).
+- **Prazo de atualização do ObrasGov:** confirmar o prazo da norma e trocar o limite de 45 dias, se for o caso.
 
 ## Panoramas: leitores e acesso externo (registrado em 18/12/2026)
 - **Feito na v6.36:** agrupador **Panoramas** no menu.

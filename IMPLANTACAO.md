@@ -1,3 +1,61 @@
+# Atualização v6.37.0 · Contratos pelo Tesouro Gerencial, obras pela execução, resumo por e-mail e sem popups (19/12/2026)
+
+## O que muda
+- **Financeiro → Contratos** (perfis do Financeiro):
+  - a tela é a lista: filtros (busca, unidade, **várias categorias**, tipo, situação) e tabela, sem títulos de nível 2;
+  - o % executado vai como barra na célula do executado;
+  - ao clicar no contrato, o **detalhe** abre em tela própria (Financeiro › Contratos › Contrato): caixa de dados, três cartões coloridos e o mês a mês.
+- **Panorama de Orçamento e Finanças:** cartões de contratos (a executar, executado no ano, parados há 3 meses, sem execução no ano) e a tela **Contratos**, por categoria e mês a mês.
+- **Panorama das Obras:**
+  - a execução vem dos contratos no Tesouro Gerencial (mapa, cartão e coluna "Execução financeira");
+  - o ObrasGov aparece como cadastro a manter em dia: coluna "Atualização no ObrasGov", cartões e telas **Atualização devida no ObrasGov** e **Contratos de obra fora do ObrasGov**;
+  - a obra abre em **tela própria**, no lugar do popup.
+- **Sem popups:** a ação do orçamento no Panorama também virou tela própria. A regra está no README (projeto gráfico).
+- **Integrações → Tesouro Gerencial:** dois relatórios novos, **Contratos** e **Contratos e identificações**, no envio manual e na importação automática. Cartões na aba Importações; colunas e regras em "Como funciona".
+- **Resumo por e-mail:** a cada verificação da caixa, os administradores recebem o que foi importado, o que ficou em revisão, os erros e os relatórios que não chegaram.
+- **Privacidade:** contratado pessoa física não tem CPF, nome nem observação guardados.
+
+## 1 · Regras do Firestore (primeiro)
+Firebase → Firestore → **Regras**: cole o conteúdo de `firebase/firestore.rules` e **Publicar**. Mudanças:
+- `tg_lotes`: aceitam os tipos `contratos` e `contratosId`;
+- `contratos_base` e `contratos_obras`: leitura por quem lê o orçamento (e o Leitor do Panorama de Obras, nas obras); gravação só pela conta do GEDI;
+- `usuarios`: a conta do GEDI pode listar os usuários (para achar os administradores do e-mail).
+
+A isenção de índice das subcoleções `partes` (campo `linhas`, feita na v6.35.2) já vale para as novas bases. Não há índice novo.
+
+## 2 · GitHub
+Faça o merge do pull request e espere o GitHub Pages publicar, cerca de 1 minuto. Confira em `https://dpi-ifpb.github.io/gedi/versao.json` se aparece **6.37.0**. O Apps Script carrega o modelo do site publicado, por isso o site vem antes.
+
+## 3 · Apps Script
+1. Substitua o `Codigo.js` pelo do repositório (`automacao/importacao-automatica/Codigo.js`) e salve.
+2. Rode a função `testar` uma vez pelo editor. O Google pode pedir de novo a autorização para **enviar e-mail como você**; o escopo `script.send_mail` já estava no `appsscript.json`. Aceite.
+3. Não há propriedade nova. O acionador de 15 minutos continua o mesmo.
+
+## 4 · Carga inicial dos contratos (envio manual)
+Integrações → Tesouro Gerencial → **Enviar arquivo**. Pode enviar os quatro de uma vez:
+
+| Arquivo | Origem | Para quê |
+|---|---|---|
+| `Contratos_2026.csv` | enviado nesta conversa: o seu "Contratos.csv" sem as linhas da conta 71231, como sai com o filtro só de 81231 | saldos mensais de 2026 |
+| `Contratos e identificações.csv` | o seu, o primeiro (só 2026), sem mudança | identificação dos contratos registrados em 2026 |
+| `Contratos e identificações_1.csv` | o seu, 2022 a 2026, sem mudança | identificação dos contratos firmados de 2022 a 2025 que ainda têm saldo em 2026 |
+| `Contratos e identificações_2.csv` | o seu, 2018 a 2021, sem mudança | identificação dos contratos firmados de 2018 a 2021 que ainda têm saldo em 2026 |
+
+- **Os dois arquivos de vários anos:** o relatório de identificações não tem coluna de ano, então não dá para separá-los por ano. O GEDI aceita como estão: cada um vale pelo primeiro ano do filtro (2018 e 2022). Com eles, 99% do valor dos contratos de 2026 fica identificado; só com o de 2026, cerca de 80%.
+- **Depois do envio:** a importação de 2018–2021 **não** troca o exercício da tela. Em até 15 minutos, a conta do GEDI monta a base. Confira em Financeiro → Contratos (839 contratos) e no Panorama das Obras.
+- **Depois da carga:** apague as cópias locais que não forem mais necessárias. Os arquivos de identificação trazem CPF de favorecidos pessoa física, que o GEDI não guarda.
+
+## 5 · Tesouro Gerencial (quando voltar)
+- **Agendamento:** os dois relatórios, com o mesmo destino e o mesmo formato (zip) das outras submissões ao e-mail do GEDI, **uma vez por semana**:
+  - "Contratos" com **Ano Lançamento = ano corrente**;
+  - "Contratos e identificações" com **Ano Lançamento = ano corrente**.
+
+  A importação automática continua diária. O que não estiver na caixa não é importado, e o e-mail do dia avisa.
+- **Opcional, uma vez:** "Contratos" de 2022, 2023, 2024 e 2025, um arquivo por ano, para o executado acumulado das obras com contrato anterior a 2026.
+
+---
+
+
 # Atualização v6.36.0 · Agrupador Panoramas no menu (18/12/2026)
 
 ## O que muda

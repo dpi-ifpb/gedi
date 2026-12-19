@@ -11,7 +11,7 @@
 const IMPORTACAO = (() => {
   // limites do zip recebido (proteção contra arquivos malformados ou "bombas" de compressão)
   const LIMITES = { arquivosNoZip: 10, bytesZip: 30e6, bytesCSV: 150e6, bytesTotal: 300e6 };
-  const ORDEM = { dotacao: 0, nc: 1, execucao: 2, eventos: 3, pagamentos: 4 };
+  const ORDEM = { dotacao: 0, nc: 1, execucao: 2, eventos: 3, pagamentos: 4, contratosId: 5, contratos: 6 };
   const ehZip = b => b && b.length > 4 && b[0] === 0x50 && b[1] === 0x4B && b[2] === 0x03 && b[3] === 0x04;
   const ehPlanilhaExcel = nome => /\.xlsx$/i.test(nome || '');
 
