@@ -27,7 +27,7 @@ const PAG_COLUNAS = [
   { id: 'valor',      titulo: 'Valor (R$)' },
 ];
 const PAG_ITENS = { exercicio: 'Exercício', rp: 'Restos a pagar' };
-const PAG_POR_PAGINA = 50;   // padrão de paginação de todo o GEDI (v6.27); ver nucleo/paginacao.js
+const PAG_POR_PAGINA = 25;   // padrão de paginação de todo o GEDI (25 por página desde a v6.38); ver nucleo/paginacao.js
 
 const pagDigitos = s => String(s || '').replace(/\D/g, '');
 // ***.456.789-** : ficam à vista os dígitos 4 a 9

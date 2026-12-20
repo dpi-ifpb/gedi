@@ -1,3 +1,29 @@
+# Atualização v6.38.0 · Ajustes de contratos, trilha acima do título, barra de integrações e 25 por página (20/12/2026)
+
+## O que muda
+- **Trilha acima do título** em todas as telas e formulários: o título não muda de lugar.
+- **25 registros por página** em todas as tabelas do GEDI.
+- **Barra de integrações nas telas de lista:** as tags das fontes ficam numa barra logo abaixo do título, com cor própria e tags sem borda. A faixa "Contas de controle de contratos do Tesouro Gerencial…" saiu.
+- **Financeiro → Contratos:**
+  - a lista começa nos contratos **em execução**;
+  - nova situação **Concluído (sem saldo a executar)**;
+  - o filtro Tipo saiu;
+  - **Categorias** foi para a segunda linha dos filtros;
+  - a coluna passou a se chamar **Unidade executora**;
+  - o CNPJ saiu da lista;
+  - o resumo da lista mostra só o executado no exercício.
+- **Detalhe do contrato:**
+  - trilha só com o número do contrato;
+  - CNPJ, natureza da despesa e situação em campos próprios;
+  - sem o título "Mês a mês";
+  - legenda embaixo, à esquerda (também no mês a mês do Panorama).
+
+## Implantação
+Só o site: faça o merge do pull request e confira `versao.json` (**6.38.0**). Não há mudança nas regras do Firestore nem no Apps Script.
+
+---
+
+
 # Atualização v6.37.0 · Contratos pelo Tesouro Gerencial, obras pela execução, resumo por e-mail e sem popups (19/12/2026)
 
 ## O que muda

@@ -86,13 +86,18 @@ body{font-size:15.5px; line-height:1.55;}
 .topbar h1{font-family:'Oswald', 'Plus Jakarta Sans', system-ui, sans-serif; font-size:44px; line-height:1.1; font-weight:700; text-transform:uppercase; letter-spacing:.005em; color:#000000; margin-top:0;}   /* v6.32: títulos de nível 1 em preto */
 @media (max-width:768px){ .topbar h1{font-size:32px;} }
 .topbar p{font-size:15.5px; color:#5E5160; margin-top:4px; max-width:none;}
-.topbar-left{flex:1 1 auto; min-width:0;}
+.topbar-left{flex:1 1 auto; min-width:0; position:relative;}
+/* v6.37.1: a trilha fica ANTES do título, no espaço de cima (48 px): o título não sai do lugar, com ou sem trilha */
+.topbar-left > .trilha, .form-topo > .trilha{position:absolute; left:0; right:0; bottom:100%; margin:0 0 10px !important; flex-wrap:nowrap; overflow:hidden; white-space:nowrap;}
+.topbar-left > .trilha > *, .form-topo > .trilha > *{flex:none;}
+.topbar-left > .trilha [aria-current], .form-topo > .trilha [aria-current]{flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis;}
+@media (max-width:768px){ .topbar-left > .trilha, .form-topo > .trilha{right:auto; width:max-content; max-width:calc(100vw - 32px);} }
 
 /* ---------- hierarquia de títulos ----------
    N1 título da tela (.topbar h1): Oswald, caixa alta, roxo escuro.
    N2 subtela (.titulo-n2): caixa alta, roxo escuro, sobre fio fino magenta com trecho grosso no início; texto (.texto-n2) abaixo.
    N3 seção (.ig-h3 e equivalentes): roxo escuro, sobre fio fino coral com trecho grosso no início.
-   N4 subseção (.ig-h4, monoespaçada em caixa alta). A trilha (.trilha) fica logo abaixo do título da tela.
+   N4 subseção (.ig-h4, monoespaçada em caixa alta). A trilha (.trilha) fica acima do título da tela, no espaço de cima, sem mover o título (v6.37.1).
    Espaços: --esp-antes-titulo antes de N2 e N3; --esp-apos-fio depois do fio, até o texto. */
 .trilha{display:flex; flex-wrap:wrap; align-items:center; gap:2px 7px; margin:8px 0 0; font-size:13px; line-height:1.4; color:#6B5F69;}
 /* com trilha, ela fica perto da faixa do topo; dela ao título, o mesmo espaço que a faixa tem do título sem trilha */
@@ -148,7 +153,7 @@ body{font-size:15.5px; line-height:1.55;}
 /* ---------- formulário dentro da área principal ---------- */
 .form-pagina{padding:24px 32px 48px; display:flex; flex-direction:column; gap:18px;}
 .form-pagina.hidden{display:none;}
-.form-topo{display:flex; flex-direction:column; gap:4px;}
+.form-topo{display:flex; flex-direction:column; gap:4px; position:relative;}
 .form-voltar{
   align-self:flex-start; display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:0; margin-bottom:4px;
   border:0; background:none; font-family:inherit; font-size:14.5px; font-weight:600; color:var(--c2); cursor:pointer;
@@ -476,3 +481,18 @@ tr.linha-sub td:first-child{padding-left:30px;}
    Nas tabelas continuam numa linha só. */
 .kpi-card, .bt, .ig-sit{min-width:0;}
 :is(.kpi-card, .bt, .caixa, .ig-sit) :is(.ig-chip, .st-pill, .bt-chip, .pnp-sit, .ob-sit){white-space:normal; max-width:100%; line-height:1.35; overflow-wrap:anywhere; box-sizing:border-box; border-radius:10px;}
+
+/* ---------- barra de integrações das telas de lista (v6.38) ----------
+   Logo abaixo do título, perto dele (14 px); o espaço depois dela é o mesmo de uma tela sem barra.
+   Cor própria, usada só aqui (--int-barra); as tags (verde = importado hoje, laranja = não conferido hoje,
+   lilás = outras) ficam sem borda, como na seção Integrações dos panoramas. */
+:root{--int-barra:#ECEFF3; --int-barra-texto:#4A4F5C;}
+.barra-int{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; padding:10px 14px; border-radius:12px; background:var(--int-barra); color:var(--int-barra-texto);}
+.barra-int[hidden]{display:none;}
+.barra-int .ig-chip{font-size:12px; padding:4px 12px; border:0; cursor:pointer; font-family:var(--mono); background:#E9E0F6; color:var(--c1);}
+.barra-int span.ig-chip{cursor:default;}
+.barra-int .ig-chip.ok{background:#DDF1E4; color:#1E6E46;}
+.barra-int .ig-chip.pan-tag-falta{background:#FDE2CF; color:#9A4410;}
+.barra-int button.ig-chip:hover, .barra-int button.ig-chip:focus-visible{outline:2px solid currentColor; outline-offset:1px;}
+/* campo que ocupa a linha de baixo na barra de filtros (ex.: seleção cumulativa de categorias) */
+.tb-cartao .filter-bar .filter-field.filter-linha, .filter-bar .filter-field.filter-linha{flex:1 1 100%; max-width:none;}

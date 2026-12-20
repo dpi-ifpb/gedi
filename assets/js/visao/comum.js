@@ -16,6 +16,17 @@ function tagFonte(s, rotulo, texto){
 const htmlTagFonte = (t, onclick) => onclick
   ? `<button type="button" class="ig-chip pan-tag ${t.cls || ''}" onclick="${onclick}"${t.title ? ` title="${escapeAttr(t.title)}"` : ''}>${escapeHtml(t.rot)}</button>`
   : `<span class="ig-chip pan-tag ${t.cls || ''}"${t.title ? ` title="${escapeAttr(t.title)}"` : ''}>${escapeHtml(t.rot)}</span>`;
+/* Barra de integrações das telas de lista (v6.38): logo abaixo do título, com as tags das fontes dos dados.
+ * Fica na própria .topbar-left (perto do título); o espaço depois dela é o mesmo de uma tela sem barra.
+ * Panoramas e as telas de Integrações não usam a barra (têm a sua seção de integrações). Sem tags, a barra some. */
+function definirBarraIntegracoes(pagina, tags, onclick){
+  const alvo = document.querySelector(`#page-${pagina} .topbar-left`);
+  if(!alvo) return;
+  let barra = alvo.querySelector(':scope > .barra-int');
+  if(!barra){ barra = document.createElement('div'); barra.className = 'barra-int'; barra.setAttribute('role', 'group'); barra.setAttribute('aria-label', 'Dados importados'); alvo.appendChild(barra); }
+  barra.innerHTML = (tags || []).map(t => htmlTagFonte(t, onclick)).join('');
+  barra.hidden = !(tags || []).length;
+}
 const MESES_NOMES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 // valor sem o símbolo da moeda, para tabelas largas (ex.: meses em colunas)
 const igValor = v => (Math.abs(v) < 0.005 ? 0 : v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -139,7 +150,7 @@ function htmlIndicador({ id, titulo, descricao, tabela, altura, grafico, nivel }
   // com a descrição e o seletor Gráfico | Tabela no alto. Nível 3 só dentro de um bloco de nível 2.
   const modo = VIS_IND[id] || 'grafico';
   const bt = (m, rot) => `<button type="button" role="tab" class="${modo === m ? 'on' : ''}" aria-selected="${modo === m}" onclick="visIndicador('${id}', '${m}')">${rot}</button>`;
-  const tit = nivel === 2 ? `<h2 class="titulo-n2">${titulo}</h2>` : `<h3 class="ig-h3 ind-h3">${titulo}</h3>`;
+  const tit = !titulo ? '' : nivel === 2 ? `<h2 class="titulo-n2">${titulo}</h2>` : `<h3 class="ig-h3 ind-h3">${titulo}</h3>`;   // sem título: só a caixa
   return `<section class="ind-bloco" id="ind-${id}">${tit}
     <div class="caixa ind">
       <div class="ind-cab"><p class="ind-desc">${descricao || ''}</p><div class="ind-vis" role="tablist" aria-label="Forma de ver">${bt('grafico', 'Gráfico')}${bt('tabela', 'Tabela')}</div></div>
