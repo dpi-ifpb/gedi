@@ -1,11 +1,11 @@
 /* ================= Paginação das tabelas (v6.27) =================
- * Padrão de todo o GEDI: tabelas com mais de 50 linhas mostram 50 por vez, com o rodapé "1 – 50 de 924 ‹ ›".
+ * Padrão de todo o GEDI: tabelas com mais de 25 linhas mostram 25 por vez, com o rodapé "1 – 25 de 924 ‹ ›" (v6.38; antes, 50).
  * Funciona em qualquer tela, sem mudar o código dela: um observador pagina, a cada desenho, as tabelas da área
  * principal. Ficam de fora: tabelas em formulários e popups, as que já têm paginação própria (rodapé da tela,
  * ex.: Pagamentos e Benefícios), as de edição (com campos), as dinâmicas (tabela dinâmica da Peça, árvore da
  * Estrutura) e as marcadas com .sem-paginacao. Linhas escondidas pela busca não contam; a ordenação refaz as páginas.
  */
-const PAG_PADRAO = 50;
+const PAG_PADRAO = 25;
 const PAG_ATUAL = {};   // chave da tabela → página
 let pagSeq = 0;
 const PAG_FORA = 'form, .form-pagina, .modal-overlay, .modal-card, [role="dialog"]';

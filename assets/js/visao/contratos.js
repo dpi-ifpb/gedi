@@ -3,7 +3,9 @@
  * títulos de nível 2: filtros e tabela. O detalhe de um contrato abre em tela própria (trilha), com a caixa de dados,
  * três cartões e o mês a mês. Cartões e gráficos do conjunto ficam no Panorama de Orçamento e Finanças.
  */
-const CT_SITUACOES = { execucao: 'Em execução', parado: 'Parado há 3 meses ou mais', semano: 'Sem execução no ano', executado: 'Sem saldo a executar' };
+// situações: "em execução" = ainda há saldo a executar (inclui os parados e os sem execução no ano); "concluído" = saldo a
+// executar zerado (todo o contratado foi executado ou o saldo foi baixado no SIAFI)
+const CT_SITUACOES = { execucao: 'Em execução', parado: 'Parado há 3 meses ou mais', semano: 'Sem execução no ano', executado: 'Concluído (sem saldo a executar)' };
 const ctMes = m => m ? MESES_NOMES[m - 1].slice(0, 3).toLowerCase() : 'abertura';
 const ctMesLongo = (m, ano) => m ? `${MESES_NOMES[m - 1].toLowerCase()} de ${ano}` : `abertura de ${ano}`;
 const ctPct = p => p == null ? '—' : `${(p * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
@@ -21,25 +23,22 @@ function htmlContratos(vm){
   const opt = (lista, val) => lista.map(([v, t]) => `<option value="${escapeAttr(v)}"${String(val) === String(v) ? ' selected' : ''}>${escapeHtml(t)}</option>`).join('');
   const linha = ct => `<tr>
     <td class="ct-cod"><button type="button" class="link-tabela" onclick="ctAbrir('${escapeAttr(ct.ug + '|' + ct.cc)}')">${escapeHtml(ctRotulo(ct))}</button></td>
-    <td class="desc-cell">${escapeHtml(ct.nome || 'Sem identificação')}${ctDoc(ct) ? `<div class="fase-pct">${escapeHtml(ctDoc(ct))}</div>` : ''}</td>
+    <td class="desc-cell">${escapeHtml(ct.nome || 'Sem identificação')}</td>
     <td>${escapeHtml(ctUnidadeNome(ct, vm))}</td>
     <td>${escapeHtml(ctCategoria(ct.cat).nome)}</td>
     <td class="num">${igValor(ct.n.executado)}${ctBarra(ct.n.pct)}</td>
     <td class="num">${igValor(ct.n.aExecutar)}</td></tr>`;
   return `
-    <div class="aviso-box discreto ct-fonte"><span>Contas de controle de contratos do Tesouro Gerencial · executado em ${base.ano} e saldo a executar · valores em R$</span>
-      ${vm.tags.map(t => htmlTagFonte(t, vm.podeIntegrar ? "switchPage('integracoes')" : null)).join('')}</div>
     <div class="filter-bar" id="ctFiltros">
       <div class="filter-field"><label for="ctBusca">Buscar</label><input id="ctBusca" autocomplete="off" placeholder="Contratado, CNPJ, número, código ou registro" value="${escapeAttr(f.busca)}" oninput="ctBuscar(this)"></div>
-      <div class="filter-field"><label for="ctUnidade">Unidade</label><select id="ctUnidade" onchange="ctFiltro('unidade', this.value)"><option value="">Todas</option>${opt(vm.unidades.map(u => [u, nomeUnidadeCurto(nomeUnidade(u))]), f.unidade)}</select></div>
-      <div class="filter-field filter-field-largo"><label for="ctCats">Categorias</label>${htmlCombo({ id: 'ctCats', opcoes: vm.categorias.map(c => ({ valor: c, texto: `${ctCategoria(c).nome} (${vm.porCat[c] || 0})` })), valor: f.cats, multiplo: true, aoMudar: 'ctCatsMudou', placeholder: 'Todas · digite para incluir categorias…' })}</div>
-      <div class="filter-field"><label for="ctTipo">Tipo</label><select id="ctTipo" onchange="ctFiltro('tipo', this.value)"><option value="">Todos</option>${opt(vm.tipos.map(t => [t, CT_TIPOS[t] || t]), f.tipo)}</select></div>
+      <div class="filter-field"><label for="ctUnidade">Unidade executora</label><select id="ctUnidade" onchange="ctFiltro('unidade', this.value)"><option value="">Todas</option>${opt(vm.unidades.map(u => [u, nomeUnidadeCurto(nomeUnidade(u))]), f.unidade)}</select></div>
       <div class="filter-field"><label for="ctSituacao">Situação</label><select id="ctSituacao" onchange="ctFiltro('situacao', this.value)"><option value="">Todas</option>${opt(Object.entries(CT_SITUACOES), f.situacao)}</select></div>
       <button type="button" class="filter-clear" onclick="ctLimpar()">Limpar filtros</button>
+      <div class="filter-field filter-linha"><label for="ctCats">Categorias</label>${htmlCombo({ id: 'ctCats', opcoes: vm.categorias.map(c => ({ valor: c, texto: `${ctCategoria(c).nome} (${vm.porCat[c] || 0})` })), valor: f.cats, multiplo: true, aoMudar: 'ctCatsMudou', placeholder: 'Todas · digite para incluir categorias…' })}</div>
     </div>
-    <div class="result-count">${igNum(vm.lista.length)} contrato(s) · ${fmtBRL(vm.r.executado)} executado · ${fmtBRL(vm.r.aExecutar)} a executar</div>
+    <div class="result-count">${igNum(vm.lista.length)} contrato(s)${f.situacao ? ' · ' + escapeHtml(CT_SITUACOES[f.situacao].toLowerCase()) : ''} · ${fmtBRL(vm.r.executado)} executado em ${base.ano}</div>
     <div class="panel"><div class="tabela-wrap"><table class="ct-tabela">
-      <thead><tr><th>Contrato</th><th>Contratado</th><th>Unidade</th><th>Categoria</th><th class="num">Executado em ${base.ano}</th><th class="num">A executar</th></tr></thead>
+      <thead><tr><th>Contrato</th><th>Contratado</th><th>Unidade executora</th><th>Categoria</th><th class="num">Executado em ${base.ano}</th><th class="num">A executar</th></tr></thead>
       <tbody>${vm.lista.map(linha).join('') || '<tr><td colspan="6" class="muted">Nenhum contrato nos filtros.</td></tr>'}</tbody>
     </table></div></div>
     <p class="form-nota ig-nota">Saldos das contas 8.1.2.3.1 (contratos em execução e executados) até ${ctMesLongo(base.ate, base.ano)}; o executado começa em zero a cada ano e o saldo a executar passa de um ano para o outro. A barra é o % executado: executado ÷ (executado + a executar). O contratado e o objeto vêm do lançamento de registro do contrato; contrato com pessoa física aparece sem nome.</p>`;
@@ -55,10 +54,13 @@ function htmlContratoDetalhe(ct, vm){
     <div class="caixa as-resumo ct-resumo"><div class="form-grid as-resumo-grade">
       ${dd('Contrato', escapeHtml(ct.num || 'Número não informado no registro'))}
       ${dd('Código no SIAFI', `<span class="ct-doc">${escapeHtml(ct.cc)}</span>`)}
-      ${dd('Unidade', escapeHtml(ctUnidadeNome(ct, vm)))}
+      ${dd('Unidade executora', escapeHtml(ctUnidadeNome(ct, vm)))}
       ${dd('Tipo', escapeHtml(CT_TIPOS[ct.tp] || ct.tp))}
-      ${dd('Contratado', `${escapeHtml(ct.nome || 'Sem identificação')}${ctDoc(ct) ? ` <span class="muted ct-doc">${escapeHtml(ctDoc(ct))}</span>` : ''}`, true)}
-      ${dd('Categoria', `${escapeHtml(ctCategoria(ct.cat).nome)}${nat ? ` <span class="muted">natureza ${nat}</span>` : ''}`, true)}
+      ${dd('Contratado', escapeHtml(ct.nome || 'Sem identificação'), true)}
+      ${dd(ct.tipoFav === 'UG' ? 'UG contratada' : 'CNPJ', ct.tipoFav === 'CNPJ' ? `<span class="ct-doc">${escapeHtml(formatarCNPJ(ct.fav))}</span>` : ct.tipoFav === 'UG' ? `<span class="ct-doc">${escapeHtml(ct.fav)}</span>` : '<span class="muted">—</span>')}
+      ${dd('Categoria', escapeHtml(ctCategoria(ct.cat).nome))}
+      ${dd('Natureza da despesa', nat ? `<span class="ct-doc">${nat}</span>` : '<span class="muted">não identificada</span>')}
+      ${dd('Situação', escapeHtml(CT_SITUACOES[n.situacao === 'execucao' ? (n.ultimoMov ? (base.ate - n.ultimoMov >= 3 ? 'parado' : 'execucao') : 'semano') : 'executado']))}
       ${ct.obj ? dd('Observação do registro', escapeHtml(ct.obj), true) : ''}
     </div></div>
 
@@ -75,11 +77,13 @@ function htmlContratoDetalhe(ct, vm){
         <div class="bt-sub">executado ÷ (executado + a executar)</div></section>
     </div>
 
-    ${htmlIndicador({ id: 'ctDet', titulo: 'Mês a mês', nivel: 3, altura: 300,
+    ${htmlIndicador({ id: 'ctDet', titulo: '', altura: 300,
       descricao: 'Executado em cada mês (colunas), executado acumulado no ano e saldo a executar no fim do mês (linhas).',
       tabela: `<table class="sem-ordenacao"><thead><tr><th>Mês</th><th class="num">Executado no mês</th><th class="num">Executado no ano</th><th class="num">A executar</th></tr></thead><tbody>${meses}</tbody></table>` })}`;
 }
 
+// legenda dos gráficos mês a mês: embaixo, alinhada à esquerda
+const CT_LEGENDA = { position: 'bottom', align: 'start', labels: { usePointStyle: true, pointStyle: 'circle', padding: 18 } };
 // gráfico do mês a mês de um contrato
 function desenharContratoDetalhe(ct){
   const ok = corGrafico('-ok', '#526863'), falta = corGrafico('-falta', '#F2BB13'), acum = corGrafico(3);
@@ -89,7 +93,7 @@ function desenharContratoDetalhe(ct){
     { type: 'bar', label: 'Executado no mês', data: meses.map(m => ct.n.porMes[m]), backgroundColor: ok, borderRadius: 6, order: 2 },
     linha('Executado no ano', meses.map(m => ct.ex[m]), acum, 1),
     linha('A executar', meses.map(m => ct.ax[m]), falta, 0),
-  ] }, options: { plugins: { legend: { labels: { usePointStyle: true, pointStyle: 'circle' } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmtBRL(c.raw)}` } } },
+  ] }, options: { plugins: { legend: CT_LEGENDA, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmtBRL(c.raw)}` } } },
     scales: { y: { ticks: { callback: v => 'R$ ' + eixoMilhoes(v) }, grid: { color: '#E6E1EA', borderDash: [4, 4] } }, x: { grid: { display: false } } } } });
 }
 
@@ -134,6 +138,6 @@ function desenharPanContratos(c){
   novoGrafico('ctMes', { data: { labels: ms.map(x => ctMes(x.mes)), datasets: [
     { type: 'bar', label: 'Executado no mês', data: ms.map(x => x.executado), backgroundColor: ok, borderRadius: 6, yAxisID: 'y', order: 2 },
     { type: 'line', label: 'A executar no fim do mês', data: ms.map(x => x.aExecutar), borderColor: falta, backgroundColor: falta, pointBackgroundColor: falta, pointBorderColor: '#fff', pointBorderWidth: 2, pointRadius: 4, tension: .3, cubicInterpolationMode: 'monotone', yAxisID: 'y2', order: 1 },
-  ] }, options: { plugins: { legend: { labels: { usePointStyle: true, pointStyle: 'circle' } }, tooltip: tip },
+  ] }, options: { plugins: { legend: CT_LEGENDA, tooltip: tip },
     scales: { y: { ...eixo, position: 'left', title: { display: true, text: 'Executado no mês' } }, y2: { ...eixo, position: 'right', grid: { display: false }, title: { display: true, text: 'A executar' } }, x: { grid: { display: false } } } } });
 }

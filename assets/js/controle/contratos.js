@@ -5,7 +5,7 @@
  * A mesma base alimenta os cartões e a tela "Contratos" do Panorama de Orçamento e Finanças (contratosDoPanorama).
  */
 const CTS = { ano: null, base: undefined, erro: null, desenho: 0, detalhe: null, carregando: null,
-  f: { unidade: '', cats: [], tipo: '', situacao: '', busca: '' } };
+  f: { unidade: '', cats: [], situacao: 'execucao', busca: '' } };   // a lista começa sempre nos contratos em execução
 const unidadeDoContrato = ct => (unidadeDaExecucao(ct.ug, null, CTS.ano) || {}).unidade || '';
 
 // uma leitura por exercício (≈ 3 documentos), compartilhada pela tela e pelo panorama
@@ -45,13 +45,14 @@ async function renderContratos(){
   }
   if(CTS.erro){ el.innerHTML = estadoErro(CTS.erro); return; }
   const b = CTS.base;
-  if(!b){ definirTrilha('contratos', null, []); el.innerHTML = htmlSemContratos(ano); return; }
+  if(!b){ definirTrilha('contratos', null, []); definirBarraIntegracoes('contratos', []); el.innerHTML = htmlSemContratos(ano); return; }
   const todos = contratosVisiveis(b);
   const vm = { base: b, f: CTS.f, unidadeDe: unidadeDoContrato };
   if(CTS.detalhe){
     const ct = todos.find(x => x.ug + '|' + x.cc === CTS.detalhe);
     if(ct){
-      definirTrilha('contratos', 'ctVoltar()', [{ rotulo: `${ct.num ? 'Contrato ' + ct.num : ct.cc}${ct.nome ? ' · ' + ct.nome : ''}` }]);
+      definirTrilha('contratos', 'ctVoltar()', [{ rotulo: ct.num || ct.cc }]);
+      definirBarraIntegracoes('contratos', []);
       el.innerHTML = htmlContratoDetalhe(ct, vm);
       desenharContratoDetalhe(ct);
       return;
@@ -59,6 +60,7 @@ async function renderContratos(){
     CTS.detalhe = null;
   }
   definirTrilha('contratos', null, []);
+  definirBarraIntegracoes('contratos', [tagContratos(b)], podeVerPagina('integracoes') ? "switchPage('integracoes')" : null);
   const recorte = { parado: ct => ctParado(ct, b.ate), semano: ctSemAno }[CTS.f.situacao];
   let lista = ctFiltrar(todos, { ...CTS.f, situacao: recorte ? '' : CTS.f.situacao }, unidadeDoContrato);
   if(recorte) lista = lista.filter(recorte);
@@ -67,8 +69,7 @@ async function renderContratos(){
   el.innerHTML = htmlContratos({ ...vm, lista, r: ctResumo(lista, b.ate), porCat,
     unidades: [...new Set(todos.map(unidadeDoContrato).filter(Boolean))].sort((x, y) => nomeUnidade(x).localeCompare(nomeUnidade(y))),
     categorias: CT_CATEGORIAS.map(c => c.id).filter(c => porCat[c]),
-    tipos: [...new Set(todos.map(ct => ct.tp))].sort(),
-    tags: [tagContratos(b)], podeIntegrar: podeVerPagina('integracoes') });
+  });
   if(CTS.abrirCats){ CTS.abrirCats = false; const i = el.querySelector('#ctCats .combo-input'); if(i) i.focus(); }
 }
 
@@ -89,6 +90,6 @@ function ctFiltro(campo, valor){ CTS.f[campo] = valor; CTS.detalhe = null; rende
 function ctCatsMudou(id){ const v = valorCombo(id) || []; CTS.f.cats = CT_CATEGORIAS.map(c => c.id).filter(c => v.includes(c)); CTS.abrirCats = true; renderContratos(); }
 let ctBuscaEspera = null;
 function ctBuscar(el){ clearTimeout(ctBuscaEspera); const v = el.value; ctBuscaEspera = setTimeout(() => { if(CTS.f.busca !== v.trim()) ctFiltro('busca', v.trim()); }, 250); }
-function ctLimpar(){ CTS.f = { unidade: '', cats: [], tipo: '', situacao: '', busca: '' }; renderContratos(); }
+function ctLimpar(){ CTS.f = { unidade: '', cats: [], situacao: 'execucao', busca: '' }; renderContratos(); }
 function ctAbrir(chave){ CTS.detalhe = chave; renderContratos(); const main = document.querySelector('.main'); if(main) main.scrollTop = 0; window.scrollTo(0, 0); }
 function ctVoltar(){ CTS.detalhe = null; renderContratos(); }
