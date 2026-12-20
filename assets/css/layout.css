@@ -484,10 +484,9 @@ tr.linha-sub td:first-child{padding-left:30px;}
 
 /* ---------- barra de integrações das telas de lista (v6.38) ----------
    Logo abaixo do título, perto dele (14 px); o espaço depois dela é o mesmo de uma tela sem barra.
-   Estilo próprio, usado só aqui: cartão branco com sombra, sem borda (--int-barra, --int-barra-sombra); as tags,
-   sem borda, nas cores de sempre: verde = importado hoje, laranja = não conferido hoje, lilás = outras. */
-:root{--int-barra:#FFFFFF; --int-barra-texto:#4A4F5C; --int-barra-sombra:0 1px 3px rgba(42,20,88,.06), 0 10px 28px rgba(42,20,88,.09);}   /* v6.38: cartão branco com sombra, sem borda */
-.barra-int{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; padding:10px 14px; border:0; border-radius:14px; background:var(--int-barra); color:var(--int-barra-texto); box-shadow:var(--int-barra-sombra);}
+   Só as tags, sem caixa em volta; as tags, sem borda, nas cores de sempre: verde = importado hoje,
+   laranja = não conferido hoje, lilás = outras. */
+.barra-int{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; padding:0; border:0; background:none; box-shadow:none;}
 .barra-int[hidden]{display:none;}
 .barra-int .ig-chip{font-size:12px; padding:4px 12px; border:0; cursor:pointer; font-family:var(--mono); background:#E9E0F6; color:var(--c1);}
 .barra-int span.ig-chip{cursor:default;}
