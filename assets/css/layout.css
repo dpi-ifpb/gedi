@@ -484,15 +484,15 @@ tr.linha-sub td:first-child{padding-left:30px;}
 
 /* ---------- barra de integrações das telas de lista (v6.38) ----------
    Logo abaixo do título, perto dele (14 px); o espaço depois dela é o mesmo de uma tela sem barra.
-   Cor própria, usada só aqui (--int-barra); as tags (verde = importado hoje, laranja = não conferido hoje,
-   lilás = outras) ficam sem borda, como na seção Integrações dos panoramas. */
-:root{--int-barra:#ECEFF3; --int-barra-texto:#4A4F5C;}
+   Cor própria, usada só aqui (--int-barra, pêssego); as tags ficam sem borda: verde = importado hoje,
+   ardósia clara (texto laranja) = não conferido hoje, lilás = outras. */
+:root{--int-barra:#FDE2CF; --int-barra-texto:#9A4410; --int-tag-falta:#E3EAF2;}   /* v6.38: fundo pêssego (a antiga cor da tag laranja); a tag laranja passa a ardósia clara */
 .barra-int{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; padding:10px 14px; border-radius:12px; background:var(--int-barra); color:var(--int-barra-texto);}
 .barra-int[hidden]{display:none;}
 .barra-int .ig-chip{font-size:12px; padding:4px 12px; border:0; cursor:pointer; font-family:var(--mono); background:#E9E0F6; color:var(--c1);}
 .barra-int span.ig-chip{cursor:default;}
 .barra-int .ig-chip.ok{background:#DDF1E4; color:#1E6E46;}
-.barra-int .ig-chip.pan-tag-falta{background:#FDE2CF; color:#9A4410;}
+.barra-int .ig-chip.pan-tag-falta{background:var(--int-tag-falta); color:#9A4410;}
 .barra-int button.ig-chip:hover, .barra-int button.ig-chip:focus-visible{outline:2px solid currentColor; outline-offset:1px;}
 /* campo que ocupa a linha de baixo na barra de filtros (ex.: seleção cumulativa de categorias) */
 .tb-cartao .filter-bar .filter-field.filter-linha, .filter-bar .filter-field.filter-linha{flex:1 1 100%; max-width:none;}
