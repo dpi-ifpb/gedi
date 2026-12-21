@@ -5,7 +5,7 @@
  */
 const PAN_ORIGEM_CHAVE = 'gedi.panorama.origem', PAN_EMENDA_CHAVE = 'gedi.panorama.emenda';
 const PAN = { semdirUG: '', bruto: null, emenda: (() => { try { return sessionStorage.getItem(PAN_EMENDA_CHAVE) || ''; } catch(e){ return ''; } })(), origem: (() => { try { const v = sessionStorage.getItem(PAN_ORIGEM_CHAVE); if(['todos', 'proprio', 'descentralizado'].includes(v)) return v; } catch(e){} return 'todos'; })(), ano: null, carregando: false, tela: 'resumo', ug: null, versao: 0, calc: null, focoAntes: null, outrosVer: 'ug', outrosBusca: '', semdirAcao: '' };
-const PAN_TELAS = ['resumo', 'semdir', 'semdirug', 'execucao', 'outros', 'caminho', 'acao', 'contratos'];
+const PAN_TELAS = ['resumo', 'semdir', 'semdirug', 'execucao', 'outros', 'caminho', 'acao', 'contratos', 'empenhos', 'empUnidade'];
 
 
 // carrega as importações vigentes e calcula o panorama (guardado em PAN.calc enquanto nada muda).
@@ -62,6 +62,7 @@ async function renderPanorama(){
   if(!ctPan && (CTS.ano !== PAN.ano || CTS.base === undefined)) carregarContratos(PAN.ano).then(() => { if(paginaAtual === 'panorama' && ['resumo', 'contratos'].includes(PAN.tela) && contratosDoPanorama(PAN.ano)) renderPanorama(); });
   if(PAN.tela === 'contratos' && !ctPan) PAN.tela = 'resumo';
   if(PAN.tela === 'acao' && !acaoG) PAN.tela = PAN.acaoDe || 'resumo';
+  if(PAN.tela === 'empUnidade' && !EMP.u) PAN.tela = 'empenhos';
   // a origem do crédito escolhida acompanha o usuário nas telas de detalhe
   if(PAN.semdirUG && !vm.P.ugs.some(u => u.ug === PAN.semdirUG)) PAN.semdirUG = '';
   if(PAN.semdirAcao && !acoesSemDirecionamento(vm.P, PAN.origem, PAN.semdirUG).includes(PAN.semdirAcao)) PAN.semdirAcao = '';
@@ -72,11 +73,14 @@ async function renderPanorama(){
     : PAN.tela === 'caminho' ? htmlPanCaminho(vm, caminhoDoCredito(PAN.ug, l.nc, l.ex))
     : PAN.tela === 'acao' ? htmlPanAcao(vm, acaoG, vm.priorPorAcao.get(PAN.acao))
     : PAN.tela === 'contratos' ? htmlPanContratos(vm, ctPan)
+    : PAN.tela === 'empenhos' ? htmlPanEmpenhos(vm, empCalcular(vm))
+    : PAN.tela === 'empUnidade' ? htmlPanEmpUnidade(vm, empCalcularUnidade(vm))
     : htmlPanorama(vm, PAN.origem, htmlPanContratosCartoes(ctPan));
   el.innerHTML = html;
   desenharTrilhaPanorama(vm);
   if(PAN.tela === 'outros' && PAN.outrosBusca) panOutrosBuscar(PAN.outrosBusca);
   if(PAN.tela === 'contratos') desenharPanContratos(ctPan);
+  if(PAN.tela === 'empenhos') desenharPanEmpenhos(EMP.ultimo);
   if(PAN.tela === 'resumo'){
     const o = vm.origens[PAN.origem] || vm.origens.todos;
     desenharGraficoPanorama(o, vm.sistemico, o.chave === 'descentralizado' ? 'Crédito recebido dos outros órgãos (acumulado)' : null);
@@ -93,10 +97,11 @@ function panIr(tela, ug){
 }
 // trilha acima do título (só nas telas de detalhe): parte sempre do módulo › Panorama
 function desenharTrilhaPanorama(vm){
-  const nomes = { semdir: 'Crédito sem direcionamento', execucao: 'Execução por unidade', outros: 'Créditos de outros órgãos', contratos: 'Contratos' };
+  const nomes = { semdir: 'Crédito sem direcionamento', execucao: 'Execução por unidade', outros: 'Créditos de outros órgãos', contratos: 'Contratos', empenhos: 'Empenhos do exercício' };
   const ug = () => { const u = vm.P.ugs.find(x => x.ug === PAN.ug); return u ? panNomeUG(u) : `UG ${PAN.ug}`; };
   const trilhaDe = tela => tela === 'semdirug' ? [{ rotulo: nomes.semdir, onclick: "panIr('semdir')" }, { rotulo: ug() }]
     : tela === 'caminho' ? [{ rotulo: nomes.outros, onclick: "panIr('outros')" }, { rotulo: `Caminho do crédito · ${ug()}` }]
+    : tela === 'empUnidade' ? [{ rotulo: nomes.empenhos, onclick: "panIr('empenhos')" }, { rotulo: nomeUnidadeCurto(nomeUnidade(EMP.u)) || EMP.u }]
     : nomes[tela] ? [{ rotulo: nomes[tela] }] : [];
   // a ação abre a partir da tela em que se estava: a trilha guarda esse caminho, e o item anterior leva de volta a ela
   let itens = trilhaDe(PAN.tela);
@@ -157,3 +162,48 @@ aoMudarDadosRegistrar(['despesas', 'unidades', 'ugrs', 'pecas', 'acoes'], () => 
   PAN.versao++;
   if(typeof paginaAtual !== 'undefined' && paginaAtual === 'panorama' && IG.lotes) renderPanorama();
 });
+
+
+/* ---------------- Empenhos do exercício (v6.39) ----------------
+ * As linhas vêm do mesmo lote de execução do Panorama (sem pessoal e dívida), sem o filtro de emendas da tela inicial:
+ * aqui a origem do recurso é um filtro da própria tela. A unidade escolhida no filtro muda o gráfico (linhas mês a mês). */
+const EMP = { acoesAssist: null, f: { unidade: '', acao: '', origem: '', grupo: '', cat: '' }, u: '', aba: 'ne', chave: '', xs: null, ultimo: null };
+function empBase(vm){
+  const chave = PAN.bruto.chave;
+  if(!EMP.acoesAssist){   // ações da assistência: Configurações (config/assistencia); até chegar, as padrão
+    EMP.acoesAssist = ASSIST_ACOES_PADRAO.slice();
+    Repo.config.ler('assistencia').then(c => { if(c && c.acoes && c.acoes.join() !== EMP.acoesAssist.join()){ EMP.acoesAssist = c.acoes.slice(); EMP.chave = ''; if(paginaAtual === 'panorama' && /^emp/.test(PAN.tela)) renderPanorama(); } }).catch(() => {});
+  }
+  if(EMP.chave !== chave){ EMP.chave = chave; EMP.xs = empLinhas(PAN.bruto.l.ex, vm.ano, vm.escopo, EMP.acoesAssist); }
+  return EMP.xs;
+}
+function empOpcoes(xs, f){
+  // cada lista considera os outros filtros, para não oferecer combinações vazias
+  const de = (campo, fn) => [...new Set(empFiltrar(xs, { ...f, [campo]: '' }).map(fn).filter(v => v !== undefined && v !== null && v !== ''))];
+  const ordemOrig = Object.keys(EMP_ORIGENS);
+  return { unidades: de('unidade', x => x.u).sort((a, b) => (nomeUnidadeCurto(nomeUnidade(a)) || a).localeCompare(nomeUnidadeCurto(nomeUnidade(b)) || b, 'pt-BR')),
+    acoes: de('acao', x => x.l.acao).sort(), origens: de('origem', x => x.origem).sort((a, b) => ordemOrig.indexOf(a) - ordemOrig.indexOf(b)),
+    grupos: de('grupo', x => x.grupo).sort(), cats: de('cat', x => x.cat).sort((a, b) => empNomeCat(a).localeCompare(empNomeCat(b), 'pt-BR')) };
+}
+const empUltimoMes = vm => vm.dataRef && vm.dataRef.startsWith(String(vm.ano)) ? Number(vm.dataRef.slice(5, 7)) : 12;
+function empCalcular(vm){
+  const xs = empBase(vm), f = EMP.f, sel = empFiltrar(xs, f);
+  EMP.ultimo = { f: { ...f }, opcoes: empOpcoes(xs, f), tot: empSoma(sel), porUnidade: empPorUnidade(sel), porMes: f.unidade ? empPorMes(sel, empUltimoMes(vm)) : [], porCat: empPorCategoria(sel) };
+  if(f.unidade) EMP.ultimo.catMes = empCatPorMes(sel, empUltimoMes(vm), EMP.ultimo.porCat.cats);
+  return EMP.ultimo;
+}
+function empCalcularUnidade(vm){
+  const f = { ...EMP.f, unidade: EMP.u, acoesAssist: EMP.acoesAssist }, sel = empFiltrar(empBase(vm), f);
+  // ordens bancárias: o lote de pagamentos é lido só quando a aba é aberta
+  let obs = null;
+  if(EMP.aba === 'ob'){
+    if(PG.ano === vm.ano && PG.lote !== undefined) obs = empOBs(PG.linhas, vm.ano, f, vm.escopo);
+    else carregarBasePagamentos(vm.ano).then(() => { if(paginaAtual === 'panorama' && PAN.tela === 'empUnidade') renderPanorama(); });
+    if(PG.ano === vm.ano && PG.lote === null && !PG.erro) obs = [];
+  }
+  return { u: EMP.u, aba: EMP.aba, f, tot: empSoma(sel), nes: empPorNE(sel), obs };
+}
+function empFiltro(campo, valor){ EMP.f[campo] = valor || ''; renderPanorama(); }
+function empLimpar(){ EMP.f = { unidade: '', acao: '', origem: '', grupo: '', cat: '' }; renderPanorama(); }
+function empAbrirUnidade(u){ EMP.u = u; EMP.aba = 'ne'; panIr('empUnidade'); }
+function empAba(a){ EMP.aba = a === 'ob' ? 'ob' : 'ne'; renderPanorama(); }

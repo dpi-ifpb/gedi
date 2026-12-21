@@ -1,3 +1,28 @@
+# Atualização v6.39.0 · Empenhos do exercício e Panorama de Orçamento no padrão dos panoramas (20/12/2026)
+
+## O que muda
+- **Panorama de Orçamento e Finanças no padrão dos panoramas:** todos os cartões (resumo, contratos e telas de detalhe) seguem o padrão do PNP e da Assistência.
+- **Novo cartão Empenhos do exercício** (no lugar de "Apropriado (liquidado)" e "Pago"): empenhado, com o liquidado e o pago numa barra aninhada.
+- **Nova tela Empenhos do exercício:** só os empenhos emitidos no ano (restos a pagar de anos anteriores não entram).
+  - filtros de unidade, ação, origem do recurso (orçamento do IFPB, emendas RP 6 a 9, outros órgãos), categoria e grupo de despesa (custeio ou investimento);
+  - por unidade: barras aninhadas no padrão do PNP ou tabela; com uma unidade, linhas mês a mês;
+  - categorias: tabela unidade × categoria e gráfico de linhas, uma por categoria.
+- **Tela da unidade** (clique no nome): abas **Empenhos** e **Ordens bancárias**, com a diferença entre o pago e as OBs (retenções e outros documentos).
+- **Categorias de despesa:** as dos contratos mais Assistência estudantil (pelas ações da assistência das Configurações), Diárias e Demais despesas. Só pela ação e pela natureza da despesa, sem palavras-chave. A relação fica em **Administração › Configurações › Categorias de despesa**.
+- **Princípio registrado no README:** correlações diretas, sem palavras-chave; o que for aproximado vira sugestão a confirmar.
+
+## Implantação
+Só o site: faça o merge do pull request e confira `versao.json` (**6.39.0**). Não há mudança nas regras do Firestore nem no Apps Script.
+
+## Como conferir
+1. Panoramas › Orçamento e Finanças: o cartão **Empenhos do exercício** mostra o mesmo empenhado, liquidado e pago que o Panorama mostrava antes.
+2. Clique no cartão: o total da linha de resultado é igual ao do cartão. Troque Gráfico/Tabela e escolha uma unidade (linhas mês a mês).
+3. Clique numa unidade na tabela: a aba Ordens bancárias pede o lote de pagamentos do ano (Integrações) e mostra a diferença para o pago.
+4. Administração › Configurações › Categorias de despesa: confira as naturezas de cada categoria e as ações da assistência.
+
+---
+
+
 # Atualização v6.38.0 · Ajustes de contratos, trilha acima do título, barra de integrações e 25 por página (20/12/2026)
 
 ## O que muda

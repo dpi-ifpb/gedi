@@ -3,7 +3,8 @@
 Itens pedidos e ainda não implementados, na ordem combinada. Ao implementar um item, ele sai daqui e vai para o IMPLANTACAO.md da versão.
 
 ## 1 · Contratos: o que ficou para depois da v6.37
-- **Classificação pelos empenhos:** usar também a natureza dos empenhos (Execuções, favorecido da NE) para os contratos que ainda não tiveram pagamento no exercício e caem em "Outros serviços".
+- **Classificação pelos empenhos, sem palavras-chave** (princípio da v6.39: correlações diretas): classificar os contratos pela tabela de naturezas dos Empenhos do exercício (`EMP_NATUREZAS`), usando a natureza dos empenhos e dos pagamentos ao mesmo CNPJ + UG. Fornecedor com mais de uma natureza: a que mais se aproxima do valor do contrato. Sem correlação (contratado sem CNPJ, sem empenho nem pagamento): **sugestão a confirmar** pelo usuário, não palavras no objeto. Medir quanto do valor hoje sai das palavras.
+- **Alimentação de restaurante fora das ações da assistência:** só com uma correlação direta (PI próprio, a combinar com os campi) ela passa a contar como Assistência estudantil.
 - **Executado acumulado das obras:** importar os relatórios "Contratos" de 2022 a 2025 (um por ano) quando o Tesouro Gerencial voltar; o cálculo já os usa.
 - **Início:** os cartões de obras da tela inicial ainda usam a execução física do ObrasGov; alinhar com o Panorama das Obras (execução financeira e atualização devida).
 - **Prazo de atualização do ObrasGov:** confirmar o prazo da norma e trocar o limite de 45 dias, se for o caso.

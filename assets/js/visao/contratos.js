@@ -104,8 +104,8 @@ function htmlPanContratosCartoes(c){
   const r = c.r;
   return `
     <h3 class="ig-h3 pan-sec">Contratos <span class="pan-sec-sub">contas de controle do Tesouro Gerencial até ${ctMesLongo(c.base.ate, c.base.ano)}</span></h3>
-    <div class="kpi-row pan-kpis pan-kpis-4">
-      ${panCard('contratos', 'A executar', fmtBRL(r.aExecutar), `saldo de ${igNum(r.ativos)} dos ${igNum(r.contratos)} contratos`, 'Por categoria')}
+    <div class="bento pan-bento pan-bento-auto">
+      ${panCard('contratos', 'A executar', fmtBRL(r.aExecutar), `saldo de ${igNum(r.ativos)} dos ${igNum(r.contratos)} contratos`, 'Por categoria', 'pnp-cor-raca-forte')}
       ${panCard('contratos', `Executado em ${c.base.ano}`, fmtBRL(r.executado), `${igPct(r.executado, r.executado + r.aExecutar)} do executado + a executar`, 'Mês a mês')}
       ${panCard('contratos', 'Parados há 3 meses ou mais', `${igNum(c.parados.n)} contratos`, `${fmtBRL(c.parados.valor)} a executar · executaram no ano e pararam`, 'Ver', c.parados.n ? 'pan-alerta' : '')}
       ${panCard('contratos', `Sem execução em ${c.base.ano}`, `${igNum(c.semAno.n)} contratos`, `${fmtBRL(c.semAno.valor)} a executar · ${igNum(c.semAno.antigos)} de anos anteriores: saldos a conferir`, 'Ver', c.semAno.n ? 'pan-alerta' : '')}
