@@ -330,12 +330,14 @@ function modeloNC(linhas, f, ano, vis){
 
 /* ---------------- telas Execuções e Empenhos ---------------- */
 // f = { todas, unidade, acao, busca, ne, situacao }; vis = unidades visíveis (null = todas)
+// f.acao: lista de ações (cumulativa, v6.39.3); vazia = todas. Um código solto (texto) também vale.
+const igAcaoEm = (f, a) => { const v = f.acao; return !v || !v.length || (Array.isArray(v) ? v.includes(a) : v === a); };
 function modeloExecucao(linhas, f, ano, vis){
   const atrib = atribuicaoTG(ano);
   const base = linhas.filter(l => (f.todas || TG.RP_ACOMPANHADOS.includes(l.rp)) && (vis === null || vis.includes(atrib(l.ug, l.ugr).unidade)));
   // por unidade (antes do filtro de unidade, para a tabela de unidades)
   const porGrupo = new Map();
-  base.filter(l => !f.acao || l.acao === f.acao).forEach(l => {
+  base.filter(l => igAcaoEm(f, l.acao)).forEach(l => {
     const a = atrib(l.ug, l.ugr);
     if(!porGrupo.has(a.chave)) porGrupo.set(a.chave, { ...a, ...execucaoVazia() });
     somarExecucao(porGrupo.get(a.chave), l);
@@ -343,7 +345,7 @@ function modeloExecucao(linhas, f, ano, vis){
   const ordem = g => g.chave === 'u:RE' ? 0 : g.chave.startsWith('u:') ? 1 : g.chave.startsWith('s:') ? 2 : 3;
   const grupos = [...porGrupo.values()].sort((a, b) => ordem(a) - ordem(b) || a.nome.localeCompare(b.nome));
   // filtros de linha → empenhos
-  const filtradas = base.filter(l => (!f.acao || l.acao === f.acao) && (!f.unidade || atrib(l.ug, l.ugr).chave === f.unidade));
+  const filtradas = base.filter(l => igAcaoEm(f, l.acao) && (!f.unidade || atrib(l.ug, l.ugr).chave === f.unidade));
   const tot = filtradas.reduce(somarExecucao, execucaoVazia());
   const todosEmp = TG.resumoEmpenhos(linhas, ano);
   const vinc = vinculosDemandasTG([...todosEmp.values()]);
@@ -385,7 +387,7 @@ function modeloMovimentos(linhas, ev, f, ano, vis, m){
     const e = m.todosEmp.get(l.ne);
     const rp = e ? e.rp : '';
     if(!f.todas && rp && !TG.RP_ACOMPANHADOS.includes(rp)) return;
-    if(f.acao && (e ? e.acao : '') !== f.acao) return;
+    if(!igAcaoEm(f, e ? e.acao : '')) return;
     const a = m.atrib(e ? e.ug : l.ne.slice(0, 6), e ? e.ugr : '');
     if(vis !== null && !vis.includes(a.unidade)) return;
     if(f.unidade && a.chave !== f.unidade) return;

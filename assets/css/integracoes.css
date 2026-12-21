@@ -586,13 +586,13 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 
 /* ---------- Empenhos › Movimentos por dia (v6.30) ---------- */
 /* filtros de Execuções e Empenhos em duas linhas (v6.30) */
-.filter-bar.ig-filtros-ex{display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:12px 14px; align-items:end;}
+.filter-bar.ig-filtros-ex{display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:12px 14px; align-items:start;}   /* v6.39.3: topo, como as outras barras */
 .ig-filtros-ex .filter-field{min-width:0; max-width:none;}
 .ig-filtros-ex .ig-busca{grid-column:span 4;}
 .ig-filtros-ex .ig-f-sit{grid-column:span 2;}
 .ig-filtros-ex .ig-f-uni, .ig-filtros-ex .ig-f-acao{grid-column:span 2;}
 .ig-filtros-ex .ig-f-sit select{max-width:none; width:100%;}
-.ig-f-fim{grid-column:span 2; display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:38px;}
+.ig-f-fim{grid-column:span 2; display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; margin-top:var(--ig-rotulo, 27px);}   /* na altura das caixas, abaixo dos rótulos */
 .ig-f-fim .filter-check{padding-bottom:0; white-space:nowrap;}
 .ig-f-fim .filter-clear{margin:0; align-self:center;}
 @media (max-width:900px){
