@@ -875,10 +875,10 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .bt-escuro .pnp-ver{color:#FFFFFF;} .bt-escuro .bt-num{color:#FFFFFF;} .bt-escuro .bt-sub{color:rgba(255,255,255,.8);}
 @media (min-width:701px) and (max-width:1100px){ .pan-bento:not(.pan-bento-auto) > .bt-c3{grid-column:span 6;} .pan-bento:not(.pan-bento-auto) > .bt-c6{grid-column:span 12;} }
 /* barra aninhada do cartão "Empenhos do exercício": empenhado (trilho) ⊃ liquidado ⊃ pago */
-.pan-aninhada{position:relative; height:14px; margin:12px 0 8px; border-radius:7px; background:rgba(255,255,255,.28); overflow:hidden;}
-.pan-aninhada i{position:absolute; left:0; border-radius:7px;}
-.pan-aninhada i.liq{top:0; bottom:0; background:rgba(255,255,255,.6);}
-.pan-aninhada i.pag{top:3px; bottom:3px; background:#FFFFFF;}
+.pan-aninhada{display:flex; height:14px; margin:12px 0 8px; border-radius:99px; background:rgba(255,255,255,.28); overflow:hidden;}
+.pan-aninhada i{display:flex; height:100%; border-radius:99px;}
+.pan-aninhada i.liq{background:rgba(255,255,255,.6);}
+.pan-aninhada i.pag{background:#FFFFFF;}
 .pan-aninhada-leg{display:flex; flex-wrap:wrap; gap:4px 16px; font-size:12.5px; color:rgba(255,255,255,.92);}
 .pan-aninhada-leg span{display:inline-flex; align-items:center; gap:6px;} .pan-aninhada-leg b{color:#FFFFFF;}
 .pan-aninhada-leg i{display:inline-block; width:10px; height:10px; border-radius:50%;}
@@ -905,7 +905,7 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .emp-cats thead th{white-space:normal; min-width:104px; max-width:130px; vertical-align:bottom; line-height:1.25;}
 .emp-cats th:first-child, .emp-cats td:first-child{position:sticky; left:0; z-index:1; background:inherit; text-align:left; min-width:170px; max-width:none;}
 .emp-cats tbody tr:nth-child(odd) td:first-child{background:#FFFFFF;} .emp-cats tbody tr:nth-child(even) td:first-child{background:#F9F6F2;}
-.emp-cats thead th:first-child{z-index:2; background:var(--tab-cab, #22104A);} .emp-cats tfoot td:first-child{background:#E4E2EF;}
+.emp-cats thead th:first-child{z-index:7; background:var(--tab-cab);}   /* acima dos outros títulos (z-index 5 em tables.css) */ .emp-cats tfoot td:first-child{background:#E4E2EF;}
 .emp-cats .emp-pc{justify-content:flex-end;}
 .emp-cat-ponto{display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; vertical-align:baseline;}
 /* Configurações › Categorias de despesa */
@@ -914,3 +914,13 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .cfg-cats td, .cfg-cats th{padding-top:8px; padding-bottom:8px;}
 .cfg-cats{table-layout:fixed; width:100%;} .cfg-cats th:nth-child(1){width:26%;} .cfg-cats th:nth-child(2){width:18%;}
 .cfg-chip{white-space:normal; max-width:100%;}
+/* v6.39.1: botão de percentuais ao lado de Gráfico | Tabela (só no modo tabela) */
+.ind-cab .ind-desc{flex:1 1 auto;}
+.ind-acoes{display:inline-flex; gap:8px; flex:none;}
+.ind-pct{width:36px; height:36px; border:0; border-radius:10px; background:transparent; color:#5E5160; font:700 14px 'Plus Jakarta Sans', system-ui, sans-serif; cursor:pointer;}
+.ind-pct:hover{color:var(--c1);} .ind-pct.on{background:var(--c1); color:#FFFFFF;}
+/* filtros dos empenhos: digitáveis, em duas linhas */
+.tb-cartao .filter-bar .filter-field.emp-ff, .filter-bar .filter-field.emp-ff{flex:1 1 240px; max-width:none;}
+.ind-acoes[hidden]{display:none;}
+.emp-tabela td.emp-c, .emp-cats td.emp-c, .emp-cats-u td.emp-c{text-align:center;}
+.cfg-alerta{color:#9A2E1E; margin-top:6px;}

@@ -1,3 +1,21 @@
+# Atualização v6.39.1 · Ajustes dos Empenhos do exercício (21/12/2026)
+
+## O que muda
+- **Filtros cumulativos e digitáveis** na tela Empenhos do exercício (unidades, ações, origens, categorias e grupos de despesa), em duas linhas. Uma unidade escolhida → visão mês a mês; várias → comparação entre elas.
+- **Barras de filtro alinhadas pelo topo** em todo o GEDI (duas linhas de campos).
+- **Tabelas: valores ou percentuais**, nunca os dois na mesma célula. Ícone **%** (sem borda) ao lado de Gráfico | Tabela, só no modo tabela; os títulos das colunas dizem a base do percentual. Percentuais centralizados.
+- **Sem marcadores de cor nas tabelas** (ficam só nas legendas dos gráficos).
+- **Coluna Unidade fixa:** o título da coluna agora também fica fixo ao rolar para o lado.
+- **Cartão Empenhos do exercício:** a barra segue a da tela de detalhe (empenhado ⊃ liquidado ⊃ pago, sem bordas internas).
+- **Configurações › Ações da assistência:** sem ações salvas, a tela mostra as padrão (21IH, 21IV, 2994), que são as que os módulos usam, com um aviso para salvá-las. A tabela de categorias passa a mostrar as mesmas.
+
+## Implantação
+1. Faça o merge e confira `versao.json` (**6.39.1**).
+2. Em **Administração › Configurações**, se aparecer o aviso "Nenhuma ação está salva", confira as ações e clique em **Salvar ações**.
+
+---
+
+
 # Atualização v6.39.0 · Empenhos do exercício e Panorama de Orçamento no padrão dos panoramas (20/12/2026)
 
 ## O que muda

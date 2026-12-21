@@ -25,8 +25,9 @@ const panCardFixo = (rotulo, valor, sub, cls, col) => panBt({ rotulo, valor, sub
 // cartão "Empenhos do exercício": empenhado e, numa barra aninhada, o liquidado e o pago
 function panCardEmpenhos(e, ano, col){
   const p = (x, y) => y > 0 ? Math.min(100, Math.max(0, x / y * 100)) : 0;
+  // mesma barra da tela de detalhe: trilho = empenhado; dentro, liquidado; dentro deste, pago (sem bordas internas)
   const barra = `<div class="pan-aninhada" role="img" aria-label="liquidado ${igPct(e.liquidado, e.empenhado)} e pago ${igPct(e.pago, e.empenhado)} do empenhado">
-      <i class="liq" style="width:${p(e.liquidado, e.empenhado).toFixed(1)}%"></i><i class="pag" style="width:${p(e.pago, e.empenhado).toFixed(1)}%"></i></div>
+      <i class="liq" style="width:${p(e.liquidado, e.empenhado).toFixed(1)}%"><i class="pag" style="width:${p(e.pago, e.liquidado).toFixed(1)}%"></i></i></div>
     <div class="pan-aninhada-leg"><span><i class="emp"></i>Empenhado</span><span><i class="liq"></i>Liquidado <b>${panNum(fmtBRL(e.liquidado))}</b> · ${igPct(e.liquidado, e.empenhado)}</span><span><i class="pag"></i>Pago <b>${panNum(fmtBRL(e.pago))}</b> · ${igPct(e.pago, e.empenhado)}</span></div>`;
   return panBt({ tela: 'empenhos', rotulo: 'Empenhos do exercício', valor: fmtBRL(e.empenhado), extra: barra,
     sub: `empenhos emitidos em ${ano} · restos a pagar de anos anteriores não entram`, ir: 'Por unidade', cls: 'bt-cor-azul pan-bt-emp', col: col || 'bt-c6' });
@@ -389,59 +390,70 @@ function desenharGraficoPanorama(P, sistemico, rotuloCredito){
  * tabela por unidade (formato principal), com gráfico de barras aninhadas (todas as unidades) ou de linhas acumuladas
  * mês a mês (uma unidade). Clicar na unidade abre os empenhos e as ordens bancárias que formam os números. */
 const EMP_AVISO = ano => `Só empenhos emitidos em ${ano}: o empenhado, o liquidado e o pago dessas NEs. Restos a pagar de anos anteriores, mesmo liquidados ou pagos em ${ano}, não entram (estão no cartão "Restos a pagar pagos").`;
-const empPctCel = (x, y) => y > 0 ? `<div class="emp-pc" title="${igPct(x, y)} do empenhado"><span class="emp-barra"><i style="width:${Math.min(100, Math.max(0, x / y * 100)).toFixed(1)}%"></i></span><span>${igPct(x, y)}</span></div>` : '';
+// valores ou percentuais (EMP.pct[id], ícone % ao lado de Gráfico | Tabela, só na tabela): uma informação por célula
+const empPctIcone = (id, on) => `<button type="button" class="ind-pct${on ? ' on' : ''}" aria-pressed="${on}" title="${on ? 'Ver valores' : 'Ver percentuais'}" aria-label="${on ? 'Ver valores' : 'Ver percentuais'}" onclick="empAlternarPct('${id}')">%</button>`;
+const empPctTxt = (x, y) => y > 0 ? igPct(x, y) : '—';
+const empCelPct = (x, y) => `<td class="num emp-c">${empPctTxt(x, y)}</td>`;   // percentuais centralizados; valores à direita
 function htmlEmpFiltros(E){
-  const opt = (lista, val) => lista.map(([v, t]) => `<option value="${escapeAttr(v)}"${String(val) === String(v) ? ' selected' : ''}>${escapeHtml(t)}</option>`).join('');
-  const f = E.f;
-  return `<div class="filter-bar" id="empFiltros">
-      <div class="filter-field"><label for="empUnidade">Unidade</label><select id="empUnidade" onchange="empFiltro('unidade', this.value)"><option value="">Todas</option>${opt(E.opcoes.unidades.map(u => [u, nomeUnidadeCurto(nomeUnidade(u)) || u]), f.unidade)}</select></div>
-      <div class="filter-field"><label for="empAcao">Ação do orçamento</label><select id="empAcao" onchange="empFiltro('acao', this.value)"><option value="">Todas</option>${opt(E.opcoes.acoes.map(a => [a, `${a} · ${descricaoAcao(a) || ''}`.replace(/ · $/, '')]), f.acao)}</select></div>
-      <div class="filter-field"><label for="empOrigem">Origem do recurso</label><select id="empOrigem" onchange="empFiltro('origem', this.value)"><option value="">Todas</option>${opt(E.opcoes.origens.map(o => [o, EMP_ORIGENS[o]]), f.origem)}</select></div>
-      <div class="filter-field"><label for="empCat">Categoria</label><select id="empCat" onchange="empFiltro('cat', this.value)"><option value="">Todas</option>${opt(E.opcoes.cats.map(c => [c, empNomeCat(c)]), f.cat)}</select></div>
-      <div class="filter-field"><label for="empGrupo">Grupo de despesa</label><select id="empGrupo" onchange="empFiltro('grupo', this.value)"><option value="">Todos</option>${opt(E.opcoes.grupos.map(g => [g, EMP_GRUPOS[g] || 'GND ' + g]), f.grupo)}</select></div>
+  const combo = (id, rot, opcoes, valor, ph) => `<div class="filter-field emp-ff"><label for="${id}">${rot}</label>${htmlCombo({ id, opcoes, valor, multiplo: true, aoMudar: 'empComboMudou', placeholder: ph })}</div>`;
+  const f = E.f, O = E.opcoes;
+  return `<div class="filter-bar emp-filtros" id="empFiltros">
+      ${combo('empFUnidade', 'Unidades', O.unidades.map(u => ({ valor: u, texto: nomeUnidadeCurto(nomeUnidade(u)) || u })), f.unidade, 'Todas · digite para incluir…')}
+      ${combo('empFAcao', 'Ações do orçamento', O.acoes.map(a => ({ valor: a, texto: `${a} · ${descricaoAcao(a) || ''}`.replace(/ · $/, '') })), f.acao, 'Todas · digite o código ou o nome…')}
+      <span class="pnp-quebra" aria-hidden="true"></span>
+      ${combo('empFOrigem', 'Origens do recurso', O.origens.map(o => ({ valor: o, texto: EMP_ORIGENS[o] })), f.origem, 'Todas · digite para incluir…')}
+      ${combo('empFCat', 'Categorias', O.cats.map(c => ({ valor: c, texto: empNomeCat(c) })), f.cat, 'Todas · digite para incluir…')}
+      ${combo('empFGrupo', 'Grupos de despesa', O.grupos.map(g => ({ valor: g, texto: EMP_GRUPOS[g] || 'GND ' + g })), f.grupo, 'Todos')}
       <button type="button" class="filter-clear" onclick="empLimpar()">Limpar filtros</button>
     </div>`;
 }
 function htmlPanEmpenhos(vm, E){
-  const t = E.tot, umaUni = !!E.f.unidade;
+  const t = E.tot, uni = E.uni, umaUni = !!uni, pct = !!EMP.pct.empUni;
   const nomeU = u => nomeUnidadeCurto(nomeUnidade(u)) || (u ? u : 'Sem unidade identificada');
-  const linhaU = x => `<tr><td>${x.u ? `<button type="button" class="link-tabela" onclick="empAbrirUnidade('${escapeAttr(x.u)}')">${escapeHtml(nomeU(x.u))}</button>` : escapeHtml(nomeU(x.u))}</td>
-    <td class="num">${igValor(x.empenhado)}</td><td class="num">${igValor(x.liquidado)}${empPctCel(x.liquidado, x.empenhado)}</td><td class="num">${igValor(x.pago)}${empPctCel(x.pago, x.empenhado)}</td></tr>`;
+  const nomeCel = x => x.u ? `<button type="button" class="link-tabela" onclick="empAbrirUnidade('${escapeAttr(x.u)}')">${escapeHtml(nomeU(x.u))}</button>` : escapeHtml(nomeU(x.u));
+  const linhaU = x => pct
+    ? `<tr><td>${nomeCel(x)}</td>${empCelPct(x.empenhado, t.empenhado)}${empCelPct(x.liquidado, x.empenhado)}${empCelPct(x.pago, x.empenhado)}</tr>`
+    : `<tr><td>${nomeCel(x)}</td><td class="num">${igValor(x.empenhado)}</td><td class="num">${igValor(x.liquidado)}</td><td class="num">${igValor(x.pago)}</td></tr>`;
   const linhaM = x => `<tr><td>${MESES_NOMES[x.mes - 1]}</td><td class="num">${igValor(x.empenhado)}</td><td class="num">${igValor(x.liquidado)}</td><td class="num">${igValor(x.pago)}</td></tr>`;
+  const cab = pct ? ['Empenhado (% do total)', 'Liquidado (% do empenhado)', 'Pago (% do empenhado)'] : ['Empenhado', 'Liquidado', 'Pago'];
   const tabela = umaUni
     ? `<table class="sem-ordenacao"><thead><tr><th>Mês</th><th class="num">Empenhado (acumulado)</th><th class="num">Liquidado (acumulado)</th><th class="num">Pago (acumulado)</th></tr></thead><tbody>${E.porMes.map(linhaM).join('')}</tbody></table>
-       <p class="form-nota ig-nota emp-ir-uni"><button type="button" class="link-tabela" onclick="empAbrirUnidade('${escapeAttr(E.f.unidade)}')">Ver os empenhos e as ordens bancárias de ${escapeHtml(nomeU(E.f.unidade))} ›</button></p>`
-    : `<table class="emp-tabela"><thead><tr><th>Unidade</th><th class="num th-center">Empenhado</th><th class="num th-center">Liquidado</th><th class="num th-center">Pago</th></tr></thead>
+       <p class="form-nota ig-nota emp-ir-uni"><button type="button" class="link-tabela" onclick="empAbrirUnidade('${escapeAttr(uni)}')">Ver os empenhos e as ordens bancárias de ${escapeHtml(nomeU(uni))} ›</button></p>`
+    : `<table class="emp-tabela"><thead><tr><th>Unidade</th>${cab.map(c => `<th class="num th-center">${c}</th>`).join('')}</tr></thead>
        <tbody>${E.porUnidade.map(linhaU).join('') || '<tr><td colspan="4" class="muted">Nenhum empenho nos filtros.</td></tr>'}</tbody>
-       ${E.porUnidade.length ? `<tfoot><tr><td>Total</td><td class="num">${igValor(t.empenhado)}</td><td class="num">${igValor(t.liquidado)}${empPctCel(t.liquidado, t.empenhado)}</td><td class="num">${igValor(t.pago)}${empPctCel(t.pago, t.empenhado)}</td></tr></tfoot>` : ''}</table>`;
+       ${E.porUnidade.length ? `<tfoot><tr><td>Total</td>${pct ? `<td class="num emp-c">100%</td>${empCelPct(t.liquidado, t.empenhado)}${empCelPct(t.pago, t.empenhado)}` : `<td class="num">${igValor(t.empenhado)}</td><td class="num">${igValor(t.liquidado)}</td><td class="num">${igValor(t.pago)}</td>`}</tr></tfoot>` : ''}</table>`;
   return `<div class="aviso-box discreto emp-aviso"><span>${EMP_AVISO(vm.ano)} Sem pessoal e dívida. Dados até ${igData(vm.dataRef)}.</span></div>
     ${htmlEmpFiltros(E)}
-    <div class="result-count">${umaUni ? escapeHtml(nomeU(E.f.unidade)) : `${igNum(E.porUnidade.length)} unidade(s)`} · empenhado ${fmtBRL(t.empenhado)} · liquidado ${fmtBRL(t.liquidado)} (${igPct(t.liquidado, t.empenhado)}) · pago ${fmtBRL(t.pago)} (${igPct(t.pago, t.empenhado)})</div>
-    ${htmlIndicador({ id: umaUni ? 'empMes' : 'empUni', titulo: '', altura: 320, tabela, grafico: umaUni ? undefined : htmlEmpAninhadas(E.porUnidade, nomeU) })}
+    <div class="result-count">${umaUni ? escapeHtml(nomeU(uni)) : `${igNum(E.porUnidade.length)} unidade(s)`} · empenhado ${fmtBRL(t.empenhado)} · liquidado ${fmtBRL(t.liquidado)} (${igPct(t.liquidado, t.empenhado)}) · pago ${fmtBRL(t.pago)} (${igPct(t.pago, t.empenhado)})</div>
+    ${htmlIndicador({ id: umaUni ? 'empMes' : 'empUni', titulo: '', altura: 320, tabela, grafico: umaUni ? undefined : htmlEmpAninhadas(E.porUnidade, nomeU), acoesTabela: umaUni ? '' : empPctIcone('empUni', pct) })}
     ${htmlEmpCategorias(E, nomeU)}`;
 }
-// categorias (as mesmas dos contratos): todas as unidades → tabela unidade × categoria e linhas (uma por categoria,
+// categorias (as mesmas dos contratos): várias unidades → tabela unidade × categoria e linhas (uma por categoria,
 // as unidades no eixo); uma unidade → tabela por categoria e linhas do empenhado acumulado mês a mês
 const EMP_COR_CAT = ['#3D63E0', '#4DA157', '#E0A422', '#9B59B6', '#E18C5C', '#0E6F66', '#D2477A', '#2AA5C9', '#8A6D3B', '#6C7A89', '#B5C33A', '#5B3F8C', '#C0392B', '#1B6CA8', '#7FA37F', '#C77DBA', '#A0522D', '#98A4B6'];
-const empCorCat = c => EMP_COR_CAT[Math.max(0, empCats().findIndex(x => x.id === c)) % EMP_COR_CAT.length];   // cor fixa por categoria, em qualquer filtro
+const empCorCat = c => EMP_COR_CAT[Math.max(0, empCats().findIndex(x => x.id === c)) % EMP_COR_CAT.length];   // cor fixa por categoria (gráficos)
 const empInt = v => Math.round(v).toLocaleString('pt-BR');
 function htmlEmpCategorias(E, nomeU){
   const C = E.porCat, cats = C.cats;
   if(!cats.length) return '';
+  const id = E.uni ? 'empCatMes' : 'empCat', pct = !!EMP.pct[id];
   let tabela;
-  if(E.f.unidade){
+  if(E.uni){
     const tot = E.tot.empenhado;
-    tabela = `<table class="emp-cats-u"><thead><tr><th>Categoria</th><th class="num th-center">Empenhado</th><th class="num th-center">Liquidado</th><th class="num th-center">Pago</th></tr></thead>
-      <tbody>${cats.map(c => { const v = C.valor(E.f.unidade, c); return `<tr><td><span class="emp-cat-ponto" style="background:${empCorCat(c, cats)}"></span>${escapeHtml(empNomeCat(c))}</td><td class="num">${igValor(v.empenhado)}<div class="emp-pc"><span>${igPct(v.empenhado, tot)} da unidade</span></div></td><td class="num">${igValor(v.liquidado)}${empPctCel(v.liquidado, v.empenhado)}</td><td class="num">${igValor(v.pago)}${empPctCel(v.pago, v.empenhado)}</td></tr>`; }).join('')}</tbody></table>`;
+    const cab = pct ? ['Empenhado (% da unidade)', 'Liquidado (% do empenhado)', 'Pago (% do empenhado)'] : ['Empenhado', 'Liquidado', 'Pago'];
+    tabela = `<table class="emp-cats-u sem-ordenacao"><thead><tr><th>Categoria</th>${cab.map(c => `<th class="num th-center">${c}</th>`).join('')}</tr></thead>
+      <tbody>${cats.map(c => { const v = C.valor(E.uni, c); return `<tr><td>${escapeHtml(empNomeCat(c))}</td>${pct
+        ? `${empCelPct(v.empenhado, tot)}${empCelPct(v.liquidado, v.empenhado)}${empCelPct(v.pago, v.empenhado)}`
+        : `<td class="num">${igValor(v.empenhado)}</td><td class="num">${igValor(v.liquidado)}</td><td class="num">${igValor(v.pago)}</td>`}</tr>`; }).join('')}</tbody></table>`;
   } else {
     const us = E.porUnidade, totCat = c => us.reduce((s, x) => s + C.valor(x.u, c).empenhado, 0);
-    const cel = (v, t) => `<td class="num">${v ? empInt(v) : '—'}${v ? `<div class="emp-pc"><span>${igPct(v, t)}</span></div>` : ''}</td>`;
-    tabela = `<div class="emp-cats-rola"><table class="emp-cats sem-ordenacao sem-paginacao"><thead><tr><th>Unidade</th>${cats.map(c => `<th class="num th-center"><span class="emp-cat-ponto" style="background:${empCorCat(c, cats)}"></span>${escapeHtml(empNomeCat(c))}</th>`).join('')}<th class="num th-center">Total</th></tr></thead>
-      <tbody>${us.map(x => `<tr><td>${escapeHtml(nomeU(x.u))}</td>${cats.map(c => cel(C.valor(x.u, c).empenhado, x.empenhado)).join('')}<td class="num"><b>${empInt(x.empenhado)}</b></td></tr>`).join('')}</tbody>
-      <tfoot><tr><td>Total</td>${cats.map(c => cel(totCat(c), E.tot.empenhado)).join('')}<td class="num">${empInt(E.tot.empenhado)}</td></tr></tfoot></table></div>
-      <p class="form-nota ig-nota">Empenhado em reais; abaixo, a parte do empenhado da unidade que cabe à categoria.</p>`;
+    const cel = (v, t) => `<td class="num${pct ? ' emp-c' : ''}">${!v ? '—' : pct ? empPctTxt(v, t) : empInt(v)}</td>`;
+    tabela = `<div class="emp-cats-rola"><table class="emp-cats sem-ordenacao sem-paginacao"><thead><tr><th>Unidade</th>${cats.map(c => `<th class="num th-center">${escapeHtml(empNomeCat(c))}</th>`).join('')}<th class="num th-center">Total</th></tr></thead>
+      <tbody>${us.map(x => `<tr><td>${escapeHtml(nomeU(x.u))}</td>${cats.map(c => cel(C.valor(x.u, c).empenhado, x.empenhado)).join('')}<td class="num${pct ? ' emp-c' : ''}"><b>${pct ? '100%' : empInt(x.empenhado)}</b></td></tr>`).join('')}</tbody>
+      <tfoot><tr><td>Total</td>${cats.map(c => cel(totCat(c), E.tot.empenhado)).join('')}<td class="num${pct ? ' emp-c' : ''}">${pct ? '100%' : empInt(E.tot.empenhado)}</td></tr></tfoot></table></div>
+      <p class="form-nota ig-nota">${pct ? 'Percentual do empenhado da unidade (na linha Total, do empenhado de todas) que cabe a cada categoria.' : 'Empenhado em reais.'}</p>`;
   }
-  return htmlIndicador({ id: E.f.unidade ? 'empCatMes' : 'empCat', titulo: '', altura: 360, tabela });
+  return htmlIndicador({ id, titulo: '', altura: 360, tabela, acoesTabela: empPctIcone(id, pct) });
 }
 // barras aninhadas no padrão do PNP (barras em pílula, nome e valor em cima): o trilho é o empenhado, proporcional
 // à maior unidade; dentro dele, o liquidado e, dentro deste, o pago (proporcionais ao empenhado da unidade)
@@ -459,7 +471,8 @@ function htmlPanEmpUnidade(vm, U){
   const nomeU = nomeUnidadeCurto(nomeUnidade(U.u)) || U.u;
   const abas = `<div class="seg" role="tablist" aria-label="Documentos">${[['ne', 'Empenhos', U.nes.length], ['ob', 'Ordens bancárias', U.obs ? U.obs.length : null]].map(([id, rot, n]) =>
     `<button type="button" role="tab" class="seg-b ${aba === id ? 'ativa' : ''}" aria-selected="${aba === id}" onclick="empAba('${id}')">${rot} <span class="n">${n != null ? igNum(n) : ''}</span></button>`).join('')}</div>`;
-  const filtros = [U.f.acao && `ação ${U.f.acao}`, U.f.origem && EMP_ORIGENS[U.f.origem].toLowerCase(), U.f.grupo && (EMP_GRUPOS[U.f.grupo] || '').toLowerCase(), U.f.cat && empNomeCat(U.f.cat).toLowerCase()].filter(Boolean);
+  const lst = (xs, fn) => (xs || []).map(fn).join(', ');
+  const filtros = [U.f.acao.length && `ação ${U.f.acao.join(', ')}`, U.f.origem.length && lst(U.f.origem, o => EMP_ORIGENS[o].toLowerCase()), U.f.grupo.length && lst(U.f.grupo, g => (EMP_GRUPOS[g] || '').toLowerCase()), U.f.cat.length && lst(U.f.cat, empNomeCat).toLowerCase()].filter(Boolean);
   const neCurta = ne => String(ne).replace(/^\d{11}/, '');
   const corpoNE = `<div class="result-count">${igNum(U.nes.length)} empenho(s) · empenhado ${fmtBRL(t.empenhado)} · liquidado ${fmtBRL(t.liquidado)} · pago ${fmtBRL(t.pago)}</div>
     <div class="panel"><div class="tabela-wrap"><table class="emp-ne">
@@ -474,7 +487,7 @@ function htmlPanEmpUnidade(vm, U){
     const soma = U.obs.reduce((s, o) => s + (o.valor || 0), 0), dif = t.pago - soma;
     return `<div class="aviso-caixa ig-info emp-conc"><strong>Pago nos empenhos × ordens bancárias</strong>
       <p>Pago nos empenhos da unidade: <b>${fmtBRL(t.pago)}</b> · soma das ordens bancárias: <b>${fmtBRL(soma)}</b> · diferença: <b>${fmtBRL(dif)}</b>.
-      A diferença são os pagamentos que não saem em ordem bancária: tributos e contribuições retidos (DARF, GPS, DAR), GRU e compensações por NS${U.f.origem === 'outros' ? '. O relatório de ordens bancárias não traz a UO: os créditos de outros órgãos não são separados nesta aba' : ''}.</p></div>
+      A diferença são os pagamentos que não saem em ordem bancária: tributos e contribuições retidos (DARF, GPS, DAR), GRU e compensações por NS${U.f.origem.includes('outros') ? '. O relatório de ordens bancárias não traz a UO: os créditos de outros órgãos não são separados nesta aba' : ''}.</p></div>
     <div class="result-count">${igNum(U.obs.length)} ordem(ns) bancária(s) · ${fmtBRL(soma)}</div>
     <div class="panel"><div class="tabela-wrap"><table class="emp-ob">
       <thead><tr><th>Ordem bancária</th><th>Saque</th><th>Favorecido</th><th>Ação</th><th class="num">Valor</th></tr></thead>
@@ -496,11 +509,11 @@ function htmlPanEmpUnidade(vm, U){
 function desenharEmpCategorias(E){
   const C = E.porCat, cats = C.cats; if(!cats.length) return;
   const leg = { position: 'bottom', align: 'start', labels: { usePointStyle: true, pointStyle: 'circle', padding: 14 } };
-  const ds = (rotulos, dados) => cats.map((c, i) => { const cor = empCorCat(c, cats); return { label: empNomeCat(c), data: dados(c), hidden: !E.f.cat && i >= 5,
+  const ds = (rotulos, dados) => cats.map((c, i) => { const cor = empCorCat(c, cats); return { label: empNomeCat(c), data: dados(c), hidden: !E.f.cat.length && i >= 5,
     borderColor: cor, backgroundColor: cor, borderWidth: 2.5, tension: .3, pointRadius: 3, pointBackgroundColor: cor, pointBorderColor: '#FFFFFF', pointBorderWidth: 1.5 }; });
   const op = { interaction: { mode: 'index', intersect: false }, plugins: { legend: leg, tooltip: { itemSort: (a, b) => b.raw - a.raw, callbacks: { label: c => `${c.dataset.label}: ${fmtBRL(c.raw)}` } } },
     scales: { y: { beginAtZero: true, ticks: { callback: v => 'R$ ' + eixoMilhoes(v) }, grid: { color: '#E6E1EA', borderDash: [4, 4] } }, x: { grid: { display: false }, ticks: { autoSkip: false, maxRotation: 60, minRotation: 0 } } } };
-  if(E.f.unidade){
+  if(E.uni){
     const m = E.catMes, n = m[cats[0]].length;
     novoGrafico('empCatMes', { type: 'line', data: { labels: MESES_NOMES.slice(0, n).map(x => x.slice(0, 3).toLowerCase()), datasets: ds(null, c => m[c]) }, options: op });
   } else {
@@ -515,7 +528,7 @@ function desenharPanEmpenhos(E){
   const leg = { position: 'bottom', align: 'start', labels: { usePointStyle: true, pointStyle: 'circle', padding: 18 } };
   const tip = { callbacks: { label: c => `${c.dataset.label}: ${fmtBRL(c.raw)}` } };
   const eixo = { ticks: { callback: v => 'R$ ' + eixoMilhoes(v) }, grid: { color: '#E6E1EA', borderDash: [4, 4] } };
-  if(E.f.unidade){
+  if(E.uni){
     desenharEmpCategorias(E);
     novoGrafico('empMes', { type: 'line', data: { labels: E.porMes.map(x => MESES_NOMES[x.mes - 1].slice(0, 3).toLowerCase()),
       datasets: ['empenhado', 'liquidado', 'pago'].map(k => ({ label: k.charAt(0).toUpperCase() + k.slice(1), data: E.porMes.map(x => x[k]),
