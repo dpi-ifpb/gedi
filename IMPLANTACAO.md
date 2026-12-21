@@ -1,3 +1,15 @@
+# Atualização v6.39.3 · Ação cumulativa em Execuções e Empenhos (21/12/2026)
+
+## O que muda
+- **Orçamento › Execuções e Empenhos:** o filtro **Ação** passa a aceitar várias ações ao mesmo tempo (digite e escolha uma por uma; cada ação vira um chip). A tabela de unidades, os cartões e a lista de empenhos somam as ações escolhidas. Sem nenhuma, valem todas.
+- A barra de filtros dessas telas passa a alinhar os campos pelo topo, como as demais.
+
+## Implantação
+Só o site: merge e conferir `versao.json` (**6.39.3**).
+
+---
+
+
 # Atualização v6.39.2 · Lista dos filtros digitáveis inteira (21/12/2026)
 
 ## O que muda

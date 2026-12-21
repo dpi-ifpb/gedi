@@ -16,7 +16,7 @@ const IG = {
   dot: { todas: false, acao: '', tipoTempo: '' },
   nc: { acao: '', rp: '', mes: '', ug: '', externos: true },
   // situacao 'exercicio' por padrão (v6.30): só os empenhos do ano; 'ultimo' e '7dias' mostram os movimentos por dia
-  ex: { todas: false, unidade: '', acao: '', busca: '', ne: '', situacao: 'exercicio', dia: '' },
+  ex: { todas: false, unidade: '', acao: [], busca: '', ne: '', situacao: 'exercicio', dia: '' },
   ru: { tipo: '', acoes: [] },   // Balanço (ações: várias)
   fila: [],              // arquivos escolhidos juntos, aguardando a vez
   confEx: null,          // conferência execuções × eventos já calculada
@@ -185,10 +185,13 @@ function igVerNE(ne){
 }
 function igFecharNE(){ IG.ex.ne = ''; renderTelaTG(); }
 // Execuções e Empenhos: limpar filtros (volta aos empenhos do exercício)
-const EX_PADRAO = () => ({ todas: false, unidade: '', acao: '', busca: '', ne: '', situacao: 'exercicio', dia: '' });
+const EX_PADRAO = () => ({ todas: false, unidade: '', acao: [], busca: '', ne: '', situacao: 'exercicio', dia: '' });
 function igLimparEx(){ IG.ex = EX_PADRAO(); renderTelaTG(); }
 // unidade e ação: caixas digitáveis
-function igExCombo(id){ igFiltro('ex', id === 'igExUniC' || id === 'igEmpUniC' ? 'unidade' : 'acao', valorCombo(id) || ''); }
+function igExCombo(id){
+  const uni = id === 'igExUniC' || id === 'igEmpUniC';
+  igFiltro('ex', uni ? 'unidade' : 'acao', uni ? valorCombo(id) || '' : valorCombo(id) || []);   // ação: lista cumulativa
+}
 // Empenhos › movimentados: um dia da janela de 7 dias (clicar de novo volta à janela toda)
 function igMovDia(dia){ IG.ex.dia = IG.ex.dia === dia ? '' : dia; renderTelaTG(); }
 // das Execuções para os Empenhos, com os mesmos filtros (e a unidade escolhida)

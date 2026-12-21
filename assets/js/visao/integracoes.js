@@ -320,12 +320,12 @@ function htmlAbaExecucao(vm){
     <p class="ig-ir-emp"><button type="button" class="link-tabela" onclick="igVerEmpenhos()">Ver os ${igNum(m.nEmp)} empenho(s) destes filtros →</button></p>`;
 }
 /* ---------------- filtros das Execuções e dos Empenhos (os mesmos, compartilhados) ----------------
- * v6.30: duas linhas — Buscar e Empenhos; Unidade ou setor e Ação (digitáveis), "Incluir RP 0 e RP 1" e Limpar filtros.
+ * v6.30: duas linhas — Buscar e Empenhos; Unidade ou setor e Ação (digitáveis; Ação cumulativa desde a v6.39.3), "Incluir RP 0 e RP 1" e Limpar filtros.
  * px: prefixo dos ids (cada tela tem os seus: igEx nas Execuções, igEmp nos Empenhos)
  * op.movimentos: só nos Empenhos, as opções "Movimentados no último dia / nos últimos 7 dias" (o dia vem no resumo) */
 function htmlFiltrosExecucao(m, f, ano, px, op = {}){
   const opUni = [{ valor: '', texto: 'Todas' }, ...m.grupos.map(g => ({ valor: g.chave, texto: g.nome }))];
-  const opAcao = [{ valor: '', texto: 'Todas' }, ...m.acoes.map(a => ({ valor: a, texto: `${a} · ${(descricaoAcao(a) || 'sem nome nos relatórios importados').slice(0, 70)}` }))];
+  const opAcao = [...m.acoes.map(a => ({ valor: a, texto: `${a} · ${(descricaoAcao(a) || 'sem nome nos relatórios importados').slice(0, 70)}` }))];
   const sits = [['exercicio', `Do exercício (${ano})`],
     ...(op.movimentos ? [['ultimo', 'Movimentados no último dia'], ['7dias', 'Movimentados nos últimos 7 dias']] : []),
     ['rp', 'Restos a pagar (anos anteriores)'], ['saldo', 'Com saldo a pagar'], ['demanda', 'Ligados a demandas do GEDI'], ['', 'Todos, inclusive restos a pagar']];
@@ -335,7 +335,7 @@ function htmlFiltrosExecucao(m, f, ano, px, op = {}){
       <div class="filter-field ig-f-sit"><label for="${px}Sit">Empenhos</label><select id="${px}Sit" onchange="igFiltro('ex', 'situacao', this.value)">
         ${sits.map(([k, r]) => `<option value="${k}"${k === (f.situacao || '') ? ' selected' : ''}>${r}</option>`).join('')}</select></div>
       <div class="filter-field ig-f-uni"><label>Unidade ou setor</label>${htmlCombo({ id: `${px}UniC`, opcoes: opUni, valor: f.unidade, aoMudar: 'igExCombo', placeholder: 'Todas · digite para buscar' })}</div>
-      <div class="filter-field ig-f-acao"><label>Ação</label>${htmlCombo({ id: `${px}AcaoC`, opcoes: opAcao, valor: f.acao, aoMudar: 'igExCombo', placeholder: 'Todas · digite o código ou o nome' })}</div>
+      <div class="filter-field ig-f-acao"><label>Ação</label>${htmlCombo({ id: `${px}AcaoC`, opcoes: opAcao, valor: Array.isArray(f.acao) ? f.acao : f.acao ? [f.acao] : [], multiplo: true, aoMudar: 'igExCombo', placeholder: 'Todas · digite o código ou o nome' })}</div>
       <div class="ig-f-fim">
         <label class="filter-check"><input type="checkbox" id="${px}Todas"${f.todas ? ' checked' : ''} onchange="igFiltro('ex', 'todas', this.checked)"> Incluir RP 0 e RP 1</label>
         <button type="button" class="filter-clear" onclick="igLimparEx()">Limpar filtros</button>
