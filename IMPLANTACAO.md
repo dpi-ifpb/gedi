@@ -1,3 +1,14 @@
+# Atualização v6.39.4 · Medidor da Assistência Estudantil no celular (21/12/2026)
+
+## O que muda
+- **Panorama da Assistência Estudantil › Execução do crédito:** no celular (tela vertical), os blocos do medidor apareciam esticados e sobrepostos. Os blocos usavam a mesma classe (`seg`) do seletor segmentado, que no celular recebe largura de 100%. O medidor passou a usar uma classe própria (`md-seg`) e volta a mostrar os 17 blocos em meia-volta.
+
+## Implantação
+Só o site: merge e conferir `versao.json` (**6.39.4**).
+
+---
+
+
 # Atualização v6.39.3 · Ação cumulativa em Execuções e Empenhos (21/12/2026)
 
 ## O que muda

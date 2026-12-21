@@ -137,11 +137,12 @@ const asP0 = v => `${(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1
 const asChip = (pct, txt) => `<span class="bt-chip bt-${faixaExecucao(pct)}">${txt || asP0(pct)}</span>`;
 // semicírculo em segmentos arredondados (como um medidor): os preenchidos na cor da faixa, em degradê
 function svgMedidor(pct, cor, vazio){
-  // 17 blocos arredondados ao longo de meia-volta, cada um girado para o centro
+  // 17 blocos arredondados ao longo de meia-volta, cada um girado para o centro. Classe md-seg (não "seg": essa é a do
+  // seletor segmentado, cujo width:100% no celular esticava os blocos — v6.39.4)
   const N = 17, R = 112, cx = 140, cy = 140, on = Math.round(Math.min(100, Math.max(0, pct)) / 100 * N);
   const bloco = i => { const a = Math.PI - (i + .5) * Math.PI / N, x = cx + R * Math.cos(a), y = cy - R * Math.sin(a), rot = 90 - a * 180 / Math.PI;
     return `<rect x="${(x - 7.5).toFixed(1)}" y="${(y - 17).toFixed(1)}" width="15" height="34" rx="7" transform="rotate(${rot.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})"
-      class="seg ${i < on ? 'on' : 'off'}"${cor ? ` fill="${i < on ? cor : (vazio || '#EEE8E4')}"` : ''} fill-opacity="${i < on ? (.55 + .45 * (i + 1) / Math.max(on, 1)).toFixed(2) : 1}"/>`; };
+      class="md-seg ${i < on ? 'on' : 'off'}"${cor ? ` fill="${i < on ? cor : (vazio || '#EEE8E4')}"` : ''} fill-opacity="${i < on ? (.55 + .45 * (i + 1) / Math.max(on, 1)).toFixed(2) : 1}"/>`; };
   return `<svg viewBox="0 0 280 156" class="bt-medidor" aria-hidden="true">${Array.from({ length: N }, (_, i) => bloco(i)).join('')}</svg>`;
 }
 // anel com o arco do percentual e pontos no restante (bloco escuro)

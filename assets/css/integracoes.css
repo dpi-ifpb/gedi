@@ -507,7 +507,7 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .bt-exec-amarelo{--x-fundo:#E9B526; --x-fundo2:#F6D777; --x-txt:#4A3500; --x-suave:rgba(74,53,0,.75); --x-linha:rgba(74,53,0,.18); --x-caixa:rgba(255,255,255,.32); --g-off:rgba(255,255,255,.38);}
 .bt-exec-verde-claro{--x-fundo:#5FB45A; --x-fundo2:#9BD592; --x-txt:#123D10; --x-suave:rgba(18,61,16,.75); --x-linha:rgba(18,61,16,.18); --x-caixa:rgba(255,255,255,.3); --g-off:rgba(255,255,255,.36);}
 .bt-exec-verde{--x-fundo:#1E7A3C; --x-fundo2:#47A35B;}
-.bt-exec .seg.on{fill:var(--g-on);} .bt-exec .seg.off{fill:var(--g-off);}
+.bt-exec .md-seg.on{fill:var(--g-on);} .bt-exec .md-seg.off{fill:var(--g-off);}
 .bt-exec .bt-cab h3, .bt-exec .bt-medidor-txt b, .bt-exec .bt-lista dd, .bt-exec .bt-par b{color:var(--x-txt);}
 .bt-exec .bt-mini, .bt-exec .bt-medidor-txt span, .bt-exec .bt-eixo, .bt-exec .bt-lista dt, .bt-exec .bt-par-cab, .bt-exec .bt-par small{color:var(--x-suave);}
 .bt-exec .bt-lista div{border-bottom-color:var(--x-linha);}
