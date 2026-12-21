@@ -863,3 +863,54 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .ct-cor-pct{background:#ECEBFA;} .ct-cor-pct .bt-num{color:#3C3295;}
 .ct-trilho{height:10px; border-radius:999px; background:#FFFFFF; overflow:hidden; margin-top:10px;}
 .ct-trilho i{display:block; height:100%; background:#3C3295; border-radius:999px;}
+
+/* ---------- Panorama de Orçamento e Finanças no padrão bento (v6.39) ---------- */
+.pan-bento{margin-bottom:18px;}
+.pan-bento .bt-num{font-size:clamp(24px, 2.4vw, 34px); overflow-wrap:anywhere;}
+.pan-bento-auto{grid-template-columns:repeat(auto-fit, minmax(230px, 1fr));}
+.pan-bento-auto > .bt{grid-column:auto;}
+.pan-bento .bt:not([class*="cor"]):not(.bt-escuro) .pnp-ver{color:var(--c1);}
+.pan-bento .bt:not([class*="cor"]):not(.bt-escuro).pnp-clica:hover{box-shadow:0 12px 28px rgba(42,20,88,.16);}
+.pan-bt-alerta{background:#FCEBE5;} .pan-bt-alerta .bt-cab h3{color:#9A2E1E;}
+.bt-escuro .pnp-ver{color:#FFFFFF;} .bt-escuro .bt-num{color:#FFFFFF;} .bt-escuro .bt-sub{color:rgba(255,255,255,.8);}
+@media (min-width:701px) and (max-width:1100px){ .pan-bento:not(.pan-bento-auto) > .bt-c3{grid-column:span 6;} .pan-bento:not(.pan-bento-auto) > .bt-c6{grid-column:span 12;} }
+/* barra aninhada do cartão "Empenhos do exercício": empenhado (trilho) ⊃ liquidado ⊃ pago */
+.pan-aninhada{position:relative; height:14px; margin:12px 0 8px; border-radius:7px; background:rgba(255,255,255,.28); overflow:hidden;}
+.pan-aninhada i{position:absolute; left:0; border-radius:7px;}
+.pan-aninhada i.liq{top:0; bottom:0; background:rgba(255,255,255,.6);}
+.pan-aninhada i.pag{top:3px; bottom:3px; background:#FFFFFF;}
+.pan-aninhada-leg{display:flex; flex-wrap:wrap; gap:4px 16px; font-size:12.5px; color:rgba(255,255,255,.92);}
+.pan-aninhada-leg span{display:inline-flex; align-items:center; gap:6px;} .pan-aninhada-leg b{color:#FFFFFF;}
+.pan-aninhada-leg i{display:inline-block; width:10px; height:10px; border-radius:50%;}
+.pan-aninhada-leg i.emp{background:rgba(255,255,255,.28); box-shadow:inset 0 0 0 1px rgba(255,255,255,.6);} .pan-aninhada-leg i.liq{background:rgba(255,255,255,.6);} .pan-aninhada-leg i.pag{background:#FFFFFF;}
+/* telas de empenhos */
+.emp-aviso{margin-bottom:14px;}
+.emp-pc{display:flex; align-items:center; justify-content:flex-end; gap:8px; margin-top:3px; font-size:11.5px; color:#7A6E78; font-weight:500;}
+.emp-barra{display:block; width:70px; height:5px; border-radius:3px; background:#ECE7EE; overflow:hidden;} .emp-barra i{display:block; height:100%; background:#3D63E0; border-radius:3px;}
+.emp-tabela tbody td, .emp-tabela tfoot td{padding-top:9px; padding-bottom:9px;}
+.emp-cod{font-variant-numeric:tabular-nums; white-space:nowrap; font-weight:600;}
+.emp-desc{white-space:normal; max-width:520px;}
+.emp-conc{margin:12px 0 4px;}
+.seg + .result-count, .seg{margin-top:6px;}
+/* barras aninhadas (padrão PNP): trilho = empenhado; dentro, liquidado; dentro deste, pago */
+.emp-aninh{margin-top:4px;}
+.emp-aninh .emp-aninh-n{font-size:13px; font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left;}
+.emp-aninh-barra{display:flex; height:14px; border-radius:99px; overflow:hidden; min-width:6px; background:#C9CED8;}
+.emp-aninh-barra i{display:flex; height:100%; border-radius:99px;}
+.emp-aninh-barra i.liq{background:#3D63E0;} .emp-aninh-barra i.pag{background:#4DA157;}
+/* categorias × unidades: primeira coluna fixa, rolagem horizontal */
+.emp-cats-rola{overflow-x:auto;}
+.emp-cats{min-width:100%; width:max-content;}
+.emp-cats th, .emp-cats td{white-space:nowrap;}
+.emp-cats thead th{white-space:normal; min-width:104px; max-width:130px; vertical-align:bottom; line-height:1.25;}
+.emp-cats th:first-child, .emp-cats td:first-child{position:sticky; left:0; z-index:1; background:inherit; text-align:left; min-width:170px; max-width:none;}
+.emp-cats tbody tr:nth-child(odd) td:first-child{background:#FFFFFF;} .emp-cats tbody tr:nth-child(even) td:first-child{background:#F9F6F2;}
+.emp-cats thead th:first-child{z-index:2; background:var(--tab-cab, #22104A);} .emp-cats tfoot td:first-child{background:#E4E2EF;}
+.emp-cats .emp-pc{justify-content:flex-end;}
+.emp-cat-ponto{display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; vertical-align:baseline;}
+/* Configurações › Categorias de despesa */
+.cfg-cats td{vertical-align:top;} .cfg-cats td[rowspan]{background:#FFFFFF; border-right:1px solid var(--tab-borda, #E6E1EA);}
+.cfg-chips{line-height:2;} .cfg-chip{display:inline-block; padding:1px 8px; border-radius:99px; background:#EFEDF5; color:#3B2F57; font-size:12px; white-space:nowrap; margin:0 2px 0 0;}
+.cfg-cats td, .cfg-cats th{padding-top:8px; padding-bottom:8px;}
+.cfg-cats{table-layout:fixed; width:100%;} .cfg-cats th:nth-child(1){width:26%;} .cfg-cats th:nth-child(2){width:18%;}
+.cfg-chip{white-space:normal; max-width:100%;}

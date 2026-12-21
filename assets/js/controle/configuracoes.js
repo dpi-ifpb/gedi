@@ -2,6 +2,7 @@
  * Ajustes do sistema que só o administrador altera (o gestor da assistência só os usa). Cada assunto é uma seção;
  * hoje: Assistência Estudantil — as ações que contam como benefício e o cadastro de programas e benefícios (códigos
  * do MEC, cada benefício num programa; carga inicial com a lista do PNAES)
+ * Categorias de despesa — consulta da relação categoria × ação/natureza/palavras usada nos Empenhos do exercício;
  * e Serviços — o endereço do serviço de exportação com CPF completo (aplicativo web do Apps Script).
  * Dados: config/assistencia e config/servicos (Repo.config).
  */
@@ -53,6 +54,7 @@ async function renderConfiguracoes(){
         <td>${cfgSituacao(b)}</td><td><button type="button" class="link-tabela" onclick="cfgBeneficio(${i})">Editar</button></td></tr>`).join('')
         || '<tr><td colspan="6" class="muted">Nenhum benefício cadastrado.</td></tr>'}</tbody>
     </table></div></div>
+    ${htmlCfgCategorias(a.acoes || [])}
     <h2 class="titulo-n2 pan-n2">Serviços</h2>
     <h3 class="ig-h3">Exportação com CPF completo</h3>
     <div class="panel cfg-bloco">
@@ -154,4 +156,22 @@ function cfgBeneficio(i){
       fecharFormModal(); mostrarToast(b ? 'Benefício alterado.' : 'Benefício cadastrado.'); renderConfiguracoes();
     },
   });
+}
+
+/* Categorias de despesa (v6.39): só consulta. A relação sai das mesmas listas que classificam os empenhos
+ * (empRegrasCategorias), então o que aparece aqui é o que vale; a única parte editável são as ações da assistência, acima. */
+function htmlCfgCategorias(acoesAssist){
+  const regras = empRegrasCategorias(acoesAssist);
+  const chips = itens => itens.map(i => `<span class="cfg-chip">${escapeHtml(i)}</span>`).join(' ');
+  return `<h2 class="titulo-n2 pan-n2">Categorias de despesa</h2>
+    <div class="panel cfg-bloco">
+      <p class="form-nota">Usadas no Panorama de Orçamento e Finanças › Empenhos do exercício: as mesmas categorias dos contratos, mais Assistência estudantil, Diárias e Demais despesas.
+      Primeiro a <b>ação</b>: o que é empenhado numa ação da assistência estudantil (seção acima) é Assistência estudantil, qualquer que seja a natureza.
+      Depois a <b>natureza da despesa</b>: vale o código mais detalhado da tabela que seja início da natureza do empenho (3.3.90.39.43 vence 3.3.90.39…).
+      Sem palavras-chave. As naturezas são fixas no código e mudam por atualização do GEDI.</p>
+    </div>
+    <div class="panel"><div class="tabela-wrap"><table class="cfg-cats sem-ordenacao sem-paginacao">
+      <thead><tr><th>Categoria</th><th>Critério</th><th>Valores</th></tr></thead>
+      <tbody>${regras.map(c => c.regras.map(r => `<tr><td><b>${escapeHtml(c.nome)}</b></td><td>${escapeHtml(r.tipo)}</td><td class="cfg-chips">${c.id === 'demais' ? `<span class="muted">${escapeHtml(r.itens[0])}</span>` : chips(r.itens) || '<span class="muted">nenhuma</span>'}</td></tr>`).join('')).join('')}</tbody>
+    </table></div></div>`;
 }

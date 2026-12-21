@@ -422,3 +422,132 @@ function caminhoDoCredito(ug, nc, ex){
   return { ug, movs, recebido: soma(m => m.sinal === 1), repassado: soma(m => m.sinal === -1 && m.tipo !== 'empenho' && m.tipo !== 'anulacao'),
     empenhado: soma(m => m.tipo === 'empenho' || m.tipo === 'anulacao'), pago, saldo };
 }
+
+/* ================= Empenhos do exercício (v6.39) =================
+ * Só os empenhos emitidos no exercício: empenhado, liquidado e pago das NEs do ano (os itens "controle empenho" do
+ * relatório de execuções). Restos a pagar de anos anteriores, liquidados ou pagos no ano, ficam fora.
+ * Mesmo recorte do panorama: sem pessoal e dívida (GND 1, 2 e 6), resultados primários acompanhados e créditos de
+ * outros órgãos. A unidade vem da UG executora e da UGR (unidadeDaExecucao). */
+const EMP_GRUPOS = { '3': 'Custeio', '4': 'Investimento', '5': 'Inversões financeiras' };
+// origem do recurso: orçamento do IFPB (sem emendas), emendas por modalidade ou créditos de outros órgãos
+const empOrigem = l => (l.uo || UO_IFPB) !== UO_IFPB ? 'outros' : EMENDAS[l.rp] ? 'rp' + l.rp : 'ifpb';
+const EMP_ORIGENS = { ifpb: 'Orçamento do IFPB (sem emendas)', rp6: 'Emendas individuais (RP 6)', rp7: 'Emendas de bancada (RP 7)', rp8: 'Emendas de comissão (RP 8)', rp9: 'Emendas de relator (RP 9)', outros: 'Créditos de outros órgãos (TED e destaques)' };
+// as linhas de execução que entram: do ano, com algum valor do próprio empenho, no escopo
+// acoesAssist: ações da assistência estudantil (Configurações › Assistência Estudantil); definem a categoria antes da natureza
+function empLinhas(ex, ano, escopo, acoesAssist){
+  const acomp = l => TG.RP_ACOMPANHADOS.includes(l.rp) || (l.uo || UO_IFPB) !== UO_IFPB;
+  return ex.filter(l => acomp(l) && (Math.abs(l.empenhado || 0) + Math.abs(l.liquidado || 0) + Math.abs(l.pago || 0)) >= 0.005)
+    .map(l => ({ l, u: (unidadeDaExecucao(l.ug, l.ugr, ano) || {}).unidade || '', origem: empOrigem(l), grupo: gndDaLinha(l), cat: empCategoria(l, acoesAssist) }))
+    .filter(x => escopo === null || escopo.includes(x.u));
+}
+// f = { unidade, acao, origem, grupo, cat }
+const empFiltrar = (xs, f) => xs.filter(x => (!f.unidade || x.u === f.unidade) && (!f.acao || x.l.acao === f.acao) && (!f.origem || x.origem === f.origem) && (!f.grupo || x.grupo === f.grupo) && (!f.cat || x.cat === f.cat));
+const empSoma = xs => xs.reduce((s, x) => { s.empenhado += x.l.empenhado || 0; s.liquidado += x.l.liquidado || 0; s.pago += x.l.pago || 0; return s; }, { empenhado: 0, liquidado: 0, pago: 0 });
+function empPorUnidade(xs){
+  const m = new Map();
+  xs.forEach(x => { if(!m.has(x.u)) m.set(x.u, []); m.get(x.u).push(x); });
+  return [...m.entries()].map(([u, l]) => ({ u, ...empSoma(l) })).sort((a, b) => b.empenhado - a.empenhado);
+}
+// acumulado até o fim de cada mês (1..ate)
+function empPorMes(xs, ate){
+  const m = Array.from({ length: 12 }, () => ({ empenhado: 0, liquidado: 0, pago: 0 }));
+  xs.forEach(x => { const k = Number(String(x.l.dia || '').slice(5, 7)) - 1; if(k >= 0 && k < 12){ m[k].empenhado += x.l.empenhado || 0; m[k].liquidado += x.l.liquidado || 0; m[k].pago += x.l.pago || 0; } });
+  const r = []; let e = 0, li = 0, p = 0;
+  for(let k = 0; k < ate; k++){ e += m[k].empenhado; li += m[k].liquidado; p += m[k].pago; r.push({ mes: k + 1, empenhado: e, liquidado: li, pago: p }); }
+  return r;
+}
+// uma linha por NE: os totais que explicam os números da unidade
+function empPorNE(xs){
+  const m = new Map();
+  xs.forEach(x => {
+    const l = x.l;
+    if(!m.has(l.ne)) m.set(l.ne, { ne: l.ne, favorecido: l.favorecidoNome || l.favorecido || '', descricao: l.descricao || '', acao: l.acao, natureza: l.natureza, origem: x.origem, primeiro: l.dia, empenhado: 0, liquidado: 0, pago: 0 });
+    const y = m.get(l.ne); y.empenhado += l.empenhado || 0; y.liquidado += l.liquidado || 0; y.pago += l.pago || 0;
+    if(l.dia && l.dia < y.primeiro) y.primeiro = l.dia;
+    if(!y.descricao && l.descricao) y.descricao = l.descricao;
+  });
+  return [...m.values()].sort((a, b) => b.empenhado - a.empenhado);
+}
+// ordens bancárias de empenhos do exercício: item "exercício" do relatório (as de restos a pagar ficam fora; quando o
+// relatório traz a NE, vale o ano da NE). Mesmos filtros da tela; a origem vem do resultado primário (o relatório de
+// ordens bancárias não traz a UO: créditos de outros órgãos entram como orçamento do IFPB).
+const empNEdoAno = (ne, ano) => String(ne || '').includes(`${ano}NE`);
+function empOBs(linhasPag, ano, f, escopo){
+  return (linhasPag || []).filter(o => {
+    if(o.ne ? !empNEdoAno(o.ne, ano) : o.item !== 'exercicio') return false;
+    const u = (unidadeDaExecucao(o.ug, o.ugr, ano) || {}).unidade || '';
+    if(escopo !== null && !escopo.includes(u)) return false;
+    if(f.unidade && u !== f.unidade) return false;
+    if(f.acao && o.acao !== f.acao) return false;
+    if(f.grupo && String(o.natureza || '').charAt(0) !== f.grupo) return false;
+    if(f.origem && f.origem !== (EMENDAS[o.rp] ? 'rp' + o.rp : 'ifpb')) return false;
+    if(f.cat && empCategoria({ natureza: o.natureza, descricao: o.obs, favorecidoNome: o.favorecido, acao: o.acao }, f.acoesAssist) !== f.cat) return false;   // aproximação: observação da OB no lugar da descrição da NE
+    return !['1', '2', '6'].includes(String(o.natureza || '').charAt(0));
+  }).sort((a, b) => String(b.dia).localeCompare(String(a.dia)) || b.valor - a.valor);
+}
+
+/* Categorias dos empenhos (v6.39): as mesmas dos contratos (CT_CATEGORIAS), mais Assistência estudantil, Diárias e
+ * "Demais despesas". Só por critérios padronizados do SIAFI, sem palavras-chave:
+ *   1. ação da assistência estudantil (Configurações › Assistência Estudantil) → Assistência estudantil, qualquer natureza;
+ *   2. natureza da despesa: vale o código mais detalhado da tabela abaixo que seja início da natureza do empenho
+ *      (3.3.90.39.43 vence 3.3.90.39); nenhum → Demais despesas.
+ * A tabela é a única fonte: classifica e aparece em Configurações › Categorias de despesa. */
+const EMP_NATUREZAS = {
+  obras:       ['449051'],
+  energia:     ['33903943'],
+  agua:        ['33903944'],
+  limpeza:     ['33903702', '33903022'],
+  vigilancia:  ['33903703'],
+  fundacao:    ['33903965'],
+  apoio:       ['339037'],
+  manutencao:  ['33903916', '33903917', '33903919', '33903920', '33903024'],
+  alimentacao: ['33903941', '33903007'],
+  tic:         ['339040', '33903958', '44905235', '44905237', '44905241'],
+  transporte:  ['33903303', '33903001', '33903039'],
+  bens:        ['339030', '449052'],
+  seguros:     ['33903969'],
+  alugueis:    ['33903910', '33903615'],
+  diarias:     ['339014', '339015', '339114', '335014'],
+  servicos:    ['339039', '339036', '339034', '339139'],
+};
+// modelo/contratos.js é carregado depois deste arquivo: a lista se monta na primeira chamada
+const empCats = () => [...CT_CATEGORIAS.map(c => ({ id: c.id, nome: c.nome })), { id: 'assistencia', nome: 'Assistência estudantil' }, { id: 'diarias', nome: 'Diárias' }, { id: 'demais', nome: 'Demais despesas' }];
+const empNomeCat = id => { const l = empCats(); return (l.find(c => c.id === id) || l[l.length - 1]).nome; };
+const EMP_PREFIXOS = Object.entries(EMP_NATUREZAS).flatMap(([cat, ps]) => ps.map(p => [p, cat])).sort((a, b) => b[0].length - a[0].length);
+function empCategoria(l, acoesAssist){
+  if(acoesAssist && acoesAssist.includes(l.acao)) return 'assistencia';   // a ação manda: tudo o que é empenhado nela
+  const nat = String(l.natureza || '').replace(/\D/g, '');
+  const m = EMP_PREFIXOS.find(([p]) => nat.startsWith(p));
+  return m ? m[1] : 'demais';
+}
+// matriz unidade × categoria (empenhado, liquidado e pago), com as categorias em ordem de valor
+function empPorCategoria(xs){
+  const cats = new Map(), m = new Map();
+  xs.forEach(x => {
+    const k = x.u + '|' + x.cat;
+    if(!m.has(k)) m.set(k, { empenhado: 0, liquidado: 0, pago: 0 });
+    const v = m.get(k); v.empenhado += x.l.empenhado || 0; v.liquidado += x.l.liquidado || 0; v.pago += x.l.pago || 0;
+    cats.set(x.cat, (cats.get(x.cat) || 0) + (x.l.empenhado || 0));
+  });
+  const ordem = [...cats.entries()].filter(([, v]) => Math.abs(v) >= 0.005).sort((a, b) => b[1] - a[1]).map(([c]) => c);
+  return { cats: ordem, valor: (u, c) => m.get(u + '|' + c) || { empenhado: 0, liquidado: 0, pago: 0 } };
+}
+// uma unidade: empenhado acumulado por mês, uma série por categoria
+function empCatPorMes(xs, ate, cats){
+  const s = Object.fromEntries(cats.map(c => [c, Array(12).fill(0)]));
+  xs.forEach(x => { const k = Number(String(x.l.dia || '').slice(5, 7)) - 1; if(k >= 0 && k < 12 && s[x.cat]) s[x.cat][k] += x.l.empenhado || 0; });
+  return Object.fromEntries(cats.map(c => { let a = 0; return [c, s[c].slice(0, ate).map(v => (a += v))]; }));
+}
+
+/* Relação categoria × critérios, para consulta (Configurações › Categorias de despesa), em ordem alfabética.
+ * Sai das mesmas listas que classificam: o que está aqui é exatamente o que vale. */
+const empFmtNat = n => { const d = String(n); const p = [d[0], d[1], d.slice(2, 4), d.slice(4, 6), d.slice(6, 8)].filter(Boolean); return p.join('.') + (d.length < 8 ? '…' : ''); };
+function empRegrasCategorias(acoesAssist){
+  const nomeAcao = a => `${a} · ${typeof descricaoAcao === 'function' ? (descricaoAcao(a) || '') : ''}`.replace(/ · $/, '');
+  return empCats().filter(c => c.id !== 'fundacao' || EMP_NATUREZAS.fundacao).map(c => ({ id: c.id, nome: c.nome,
+    regras: c.id === 'assistencia' ? [{ tipo: 'Ação do orçamento', itens: (acoesAssist || []).map(nomeAcao) }]
+      : c.id === 'demais' ? [{ tipo: 'Natureza', itens: ['qualquer natureza fora desta tabela (auxílios e bolsas a estudantes, contribuições, indenizações…)'] }]
+      : EMP_NATUREZAS[c.id] ? [{ tipo: 'Natureza', itens: EMP_NATUREZAS[c.id].map(empFmtNat) }] : [] }))
+    .filter(c => c.regras.length)
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+}
