@@ -80,7 +80,10 @@ async function renderPanorama(){
   desenharTrilhaPanorama(vm);
   if(PAN.tela === 'outros' && PAN.outrosBusca) panOutrosBuscar(PAN.outrosBusca);
   if(PAN.tela === 'contratos') desenharPanContratos(ctPan);
-  if(PAN.tela === 'empenhos') desenharPanEmpenhos(EMP.ultimo);
+  if(PAN.tela === 'empenhos'){
+    desenharPanEmpenhos(EMP.ultimo); iniciarCombos(document.getElementById('empFiltros'));
+    if(EMP.foco){ const i = document.querySelector('#' + EMP.foco + ' .combo-input'); EMP.foco = ''; if(i) i.focus(); }   // continua digitando no mesmo filtro
+  }
   if(PAN.tela === 'resumo'){
     const o = vm.origens[PAN.origem] || vm.origens.todos;
     desenharGraficoPanorama(o, vm.sistemico, o.chave === 'descentralizado' ? 'Crédito recebido dos outros órgãos (acumulado)' : null);
@@ -167,7 +170,8 @@ aoMudarDadosRegistrar(['despesas', 'unidades', 'ugrs', 'pecas', 'acoes'], () => 
 /* ---------------- Empenhos do exercício (v6.39) ----------------
  * As linhas vêm do mesmo lote de execução do Panorama (sem pessoal e dívida), sem o filtro de emendas da tela inicial:
  * aqui a origem do recurso é um filtro da própria tela. A unidade escolhida no filtro muda o gráfico (linhas mês a mês). */
-const EMP = { acoesAssist: null, f: { unidade: '', acao: '', origem: '', grupo: '', cat: '' }, u: '', aba: 'ne', chave: '', xs: null, ultimo: null };
+const EMP_F0 = () => ({ unidade: [], acao: [], origem: [], grupo: [], cat: [] });
+const EMP = { acoesAssist: null, pct: {}, f: EMP_F0(), u: '', aba: 'ne', chave: '', xs: null, ultimo: null };
 function empBase(vm){
   const chave = PAN.bruto.chave;
   if(!EMP.acoesAssist){   // ações da assistência: Configurações (config/assistencia); até chegar, as padrão
@@ -179,7 +183,7 @@ function empBase(vm){
 }
 function empOpcoes(xs, f){
   // cada lista considera os outros filtros, para não oferecer combinações vazias
-  const de = (campo, fn) => [...new Set(empFiltrar(xs, { ...f, [campo]: '' }).map(fn).filter(v => v !== undefined && v !== null && v !== ''))];
+  const de = (campo, fn) => [...new Set(empFiltrar(xs, { ...f, [campo]: [] }).map(fn).filter(v => v !== undefined && v !== null && v !== ''))];
   const ordemOrig = Object.keys(EMP_ORIGENS);
   return { unidades: de('unidade', x => x.u).sort((a, b) => (nomeUnidadeCurto(nomeUnidade(a)) || a).localeCompare(nomeUnidadeCurto(nomeUnidade(b)) || b, 'pt-BR')),
     acoes: de('acao', x => x.l.acao).sort(), origens: de('origem', x => x.origem).sort((a, b) => ordemOrig.indexOf(a) - ordemOrig.indexOf(b)),
@@ -188,12 +192,12 @@ function empOpcoes(xs, f){
 const empUltimoMes = vm => vm.dataRef && vm.dataRef.startsWith(String(vm.ano)) ? Number(vm.dataRef.slice(5, 7)) : 12;
 function empCalcular(vm){
   const xs = empBase(vm), f = EMP.f, sel = empFiltrar(xs, f);
-  EMP.ultimo = { f: { ...f }, opcoes: empOpcoes(xs, f), tot: empSoma(sel), porUnidade: empPorUnidade(sel), porMes: f.unidade ? empPorMes(sel, empUltimoMes(vm)) : [], porCat: empPorCategoria(sel) };
-  if(f.unidade) EMP.ultimo.catMes = empCatPorMes(sel, empUltimoMes(vm), EMP.ultimo.porCat.cats);
+  EMP.ultimo = { f: { ...f }, opcoes: empOpcoes(xs, f), tot: empSoma(sel), porUnidade: empPorUnidade(sel), uni: f.unidade.length === 1 ? f.unidade[0] : '', porMes: f.unidade.length === 1 ? empPorMes(sel, empUltimoMes(vm)) : [], porCat: empPorCategoria(sel) };
+  if(f.unidade.length === 1) EMP.ultimo.catMes = empCatPorMes(sel, empUltimoMes(vm), EMP.ultimo.porCat.cats);
   return EMP.ultimo;
 }
 function empCalcularUnidade(vm){
-  const f = { ...EMP.f, unidade: EMP.u, acoesAssist: EMP.acoesAssist }, sel = empFiltrar(empBase(vm), f);
+  const f = { ...EMP.f, unidade: [EMP.u], acoesAssist: EMP.acoesAssist }, sel = empFiltrar(empBase(vm), f);
   // ordens bancárias: o lote de pagamentos é lido só quando a aba é aberta
   let obs = null;
   if(EMP.aba === 'ob'){
@@ -203,7 +207,12 @@ function empCalcularUnidade(vm){
   }
   return { u: EMP.u, aba: EMP.aba, f, tot: empSoma(sel), nes: empPorNE(sel), obs };
 }
-function empFiltro(campo, valor){ EMP.f[campo] = valor || ''; renderPanorama(); }
-function empLimpar(){ EMP.f = { unidade: '', acao: '', origem: '', grupo: '', cat: '' }; renderPanorama(); }
+function empFiltro(campo, valor){ EMP.f[campo] = Array.isArray(valor) ? valor : valor ? [valor] : []; renderPanorama(); }
+// filtros digitáveis e cumulativos (htmlCombo): o id do combo diz o campo
+const EMP_COMBO = { empFUnidade: 'unidade', empFAcao: 'acao', empFOrigem: 'origem', empFCat: 'cat', empFGrupo: 'grupo' };
+function empComboMudou(id){ const campo = EMP_COMBO[id]; if(campo){ EMP.foco = id; empFiltro(campo, valorCombo(id) || []); } }
+// tabelas: valores ↔ percentuais (o ícone ao lado de Gráfico | Tabela)
+function empAlternarPct(id){ EMP.pct[id] = !EMP.pct[id]; renderPanorama(); }
+function empLimpar(){ EMP.f = EMP_F0(); renderPanorama(); }
 function empAbrirUnidade(u){ EMP.u = u; EMP.aba = 'ne'; panIr('empUnidade'); }
 function empAba(a){ EMP.aba = a === 'ob' ? 'ob' : 'ne'; renderPanorama(); }

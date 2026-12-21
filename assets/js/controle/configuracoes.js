@@ -23,16 +23,19 @@ async function renderConfiguracoes(){
     catch(e){ el.innerHTML = estadoErro(traduzirErro(e)); return; }
   }
   const a = CFG.assist;
+  // sem ações salvas, os módulos usam as padrão (ASSIST_ACOES_PADRAO): a tela mostra as que valem, com o aviso
+  const acoesSalvas = !!(a.acoes && a.acoes.length), acoesEf = acoesSalvas ? a.acoes : ASSIST_ACOES_PADRAO.slice();
   const faltaPNAES = cargaPNAES(a).nBen + cargaPNAES(a).nProg > 0;
-  const codigosAcoes = [...new Set([...TABELAS.acoes.map(x => x.codigo), ...NOMES_ACOES_TG.keys(), ...(a.acoes || [])])].sort();
+  const codigosAcoes = [...new Set([...TABELAS.acoes.map(x => x.codigo), ...NOMES_ACOES_TG.keys(), ...acoesEf])].sort();
   const opAcoes = codigosAcoes.map(c => ({ valor: c, texto: `${c} · ${descricaoAcao(c).slice(0, 70) || 'sem nome'}` }));
   el.innerHTML = `
     <h2 class="titulo-n2 pan-n2">Assistência Estudantil</h2>
     <h3 class="ig-h3">Ações da assistência</h3>
     <div class="panel cfg-bloco">
-      <p class="form-nota">Os pagamentos a estudantes (CPF) nestas ações formam o módulo Assistência Estudantil e o arquivo do MEC.</p>
+      <p class="form-nota">Os pagamentos a estudantes (CPF) nestas ações formam o módulo Assistência Estudantil e o arquivo do MEC; os empenhos nelas formam a categoria Assistência estudantil do Panorama.</p>
+      ${acoesSalvas ? '' : `<p class="form-nota cfg-alerta">Nenhuma ação está salva nas configurações: valem as padrão (${ASSIST_ACOES_PADRAO.join(', ')}), mostradas abaixo. Clique em <b>Salvar ações</b> para registrá-las.</p>`}
       <div class="cfg-linha">
-        <div class="cfg-campo">${htmlCombo({ id: 'cfgAcoesAssist', opcoes: opAcoes, valor: a.acoes || [], multiplo: true, placeholder: 'Digite o código ou parte do nome para incluir ações…' })}</div>
+        <div class="cfg-campo">${htmlCombo({ id: 'cfgAcoesAssist', opcoes: opAcoes, valor: acoesEf, multiplo: true, placeholder: 'Digite o código ou parte do nome para incluir ações…' })}</div>
         <button type="button" class="acao-btn" onclick="cfgSalvarAcoes()">Salvar ações</button>
       </div>
     </div>
@@ -54,7 +57,7 @@ async function renderConfiguracoes(){
         <td>${cfgSituacao(b)}</td><td><button type="button" class="link-tabela" onclick="cfgBeneficio(${i})">Editar</button></td></tr>`).join('')
         || '<tr><td colspan="6" class="muted">Nenhum benefício cadastrado.</td></tr>'}</tbody>
     </table></div></div>
-    ${htmlCfgCategorias(a.acoes || [])}
+    ${htmlCfgCategorias(acoesEf)}
     <h2 class="titulo-n2 pan-n2">Serviços</h2>
     <h3 class="ig-h3">Exportação com CPF completo</h3>
     <div class="panel cfg-bloco">

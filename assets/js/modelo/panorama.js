@@ -440,8 +440,10 @@ function empLinhas(ex, ano, escopo, acoesAssist){
     .map(l => ({ l, u: (unidadeDaExecucao(l.ug, l.ugr, ano) || {}).unidade || '', origem: empOrigem(l), grupo: gndDaLinha(l), cat: empCategoria(l, acoesAssist) }))
     .filter(x => escopo === null || escopo.includes(x.u));
 }
-// f = { unidade, acao, origem, grupo, cat }
-const empFiltrar = (xs, f) => xs.filter(x => (!f.unidade || x.u === f.unidade) && (!f.acao || x.l.acao === f.acao) && (!f.origem || x.origem === f.origem) && (!f.grupo || x.grupo === f.grupo) && (!f.cat || x.cat === f.cat));
+// f = { unidade: [], acao: [], origem: [], grupo: [], cat: [] }
+// cada filtro é uma lista (cumulativa); lista vazia = todos
+const empEm = (lista, v) => !lista || !lista.length || lista.includes(v);
+const empFiltrar = (xs, f) => xs.filter(x => empEm(f.unidade, x.u) && empEm(f.acao, x.l.acao) && empEm(f.origem, x.origem) && empEm(f.grupo, x.grupo) && empEm(f.cat, x.cat));
 const empSoma = xs => xs.reduce((s, x) => { s.empenhado += x.l.empenhado || 0; s.liquidado += x.l.liquidado || 0; s.pago += x.l.pago || 0; return s; }, { empenhado: 0, liquidado: 0, pago: 0 });
 function empPorUnidade(xs){
   const m = new Map();
@@ -477,11 +479,9 @@ function empOBs(linhasPag, ano, f, escopo){
     if(o.ne ? !empNEdoAno(o.ne, ano) : o.item !== 'exercicio') return false;
     const u = (unidadeDaExecucao(o.ug, o.ugr, ano) || {}).unidade || '';
     if(escopo !== null && !escopo.includes(u)) return false;
-    if(f.unidade && u !== f.unidade) return false;
-    if(f.acao && o.acao !== f.acao) return false;
-    if(f.grupo && String(o.natureza || '').charAt(0) !== f.grupo) return false;
-    if(f.origem && f.origem !== (EMENDAS[o.rp] ? 'rp' + o.rp : 'ifpb')) return false;
-    if(f.cat && empCategoria({ natureza: o.natureza, descricao: o.obs, favorecidoNome: o.favorecido, acao: o.acao }, f.acoesAssist) !== f.cat) return false;   // aproximação: observação da OB no lugar da descrição da NE
+    if(!empEm(f.unidade, u) || !empEm(f.acao, o.acao) || !empEm(f.grupo, String(o.natureza || '').charAt(0))) return false;
+    if(!empEm(f.origem, EMENDAS[o.rp] ? 'rp' + o.rp : 'ifpb')) return false;
+    if(f.cat && f.cat.length && !f.cat.includes(empCategoria({ natureza: o.natureza, descricao: o.obs, favorecidoNome: o.favorecido, acao: o.acao }, f.acoesAssist))) return false;   // a OB traz ação e natureza: a mesma regra dos empenhos
     return !['1', '2', '6'].includes(String(o.natureza || '').charAt(0));
   }).sort((a, b) => String(b.dia).localeCompare(String(a.dia)) || b.valor - a.valor);
 }
