@@ -1,3 +1,14 @@
+# Atualização v6.39.2 · Lista dos filtros digitáveis inteira (21/12/2026)
+
+## O que muda
+- A lista de opções dos filtros digitáveis (Unidades, Ações, Origens, Categorias e Grupos de despesa, em Empenhos do exercício; Categorias, em Contratos) era cortada pela borda do cartão dos filtros. Agora, enquanto a lista está aberta, ela aparece inteira por cima do conteúdo de baixo; fechada, o cartão volta ao normal.
+
+## Implantação
+Só o site: merge e conferir `versao.json` (**6.39.2**).
+
+---
+
+
 # Atualização v6.39.1 · Ajustes dos Empenhos do exercício (21/12/2026)
 
 ## O que muda
