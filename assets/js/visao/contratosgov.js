@@ -10,7 +10,7 @@ const CG_VINCULOS = { numero: 'ligado pelo número', fornecedor: 'ligado pelo fo
 
 function htmlContratosGov(vm){
   const abas = [['enviar', 'Enviar arquivo'], ['importacoes', 'Importações'], ['como', 'Como funciona']];
-  const seg = `<div class="seg" role="tablist" aria-label="ContratosGov">${abas.map(([id, rot]) => `<button type="button" role="tab" class="seg-b ${vm.aba === id ? 'ativa' : ''}" aria-selected="${vm.aba === id}" onclick="cgAba('${id}')">${rot}</button>`).join('')}</div>`;
+  const seg = `<div class="seg cg-abas" role="tablist" aria-label="ContratosGov">${abas.map(([id, rot]) => `<button type="button" role="tab" class="seg-b ${vm.aba === id ? 'ativa' : ''}" aria-selected="${vm.aba === id}" onclick="cgAba('${id}')">${rot}</button>`).join('')}</div>`;
   const corpo = vm.aba === 'importacoes' ? htmlCgImportacoes(vm) : vm.aba === 'como' ? htmlCgComo(vm) : htmlCgEnviar(vm);
   return `${htmlCgPendencia(vm)}${seg}${corpo}`;
 }

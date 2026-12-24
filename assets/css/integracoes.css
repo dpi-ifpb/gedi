@@ -26,7 +26,7 @@
 .ig-tot{margin:14px 0; font-size:15px;}
 
 /* envio */
-.ig-envio{padding:18px; border-radius:16px;}
+.ig-envio{padding:0; border-radius:16px;}   /* v6.40.1: a caixa de envio ocupa toda a largura; o respiro vem de .ig-cab (18px) */
 .ig-soltar{position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:140px; padding:22px;
   border:2px dashed var(--border); border-radius:14px; background:#FBF7F4; text-align:center; cursor:pointer; transition:border-color .15s ease, background .15s ease;}
 .ig-soltar:hover, .ig-soltar.sobre{border-color:var(--c2); background:#FFF7F2;}
@@ -955,3 +955,4 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .ct-gov-ok{margin-bottom:14px;}
 .ct-sogov td{background:#FBF8F3;}
 .ct-gov{margin-top:6px; font-family:"Plus Jakarta Sans", system-ui, sans-serif;} .ct-gov .cg-sit{font-size:11px; padding:1px 8px;}
+.cg-abas{margin-bottom:18px;}   /* v6.40.1: mesmo respiro do Tesouro Gerencial entre as abas e o conteúdo */
