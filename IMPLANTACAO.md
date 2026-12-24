@@ -1,3 +1,15 @@
+# Atualização v6.40.1 · Respiro e largura das caixas de envio (24/12/2026)
+
+## O que muda
+- **Integrações → ContratosGov**: 18px entre as abas e o conteúdo (Enviar arquivo, Importações, Como funciona), como no Tesouro Gerencial.
+- **Integrações → Tesouro Gerencial**: a caixa "Escolha ou arraste os arquivos" estava 18px recuada de cada lado (o espaçamento interno do painel que a envolve); passa a ocupar toda a largura, como as demais caixas.
+
+## Implantação
+Só o site: merge e conferir `versao.json` (**6.40.1**).
+
+---
+
+
 # Atualização v6.40.0 · ContratosGov: situação dos contratos (24/12/2026)
 
 ## O que muda
