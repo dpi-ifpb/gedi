@@ -211,6 +211,7 @@ function showApp(label){
   // toda sessão começa no Início (switchPage confere o perfil); o #auditoria do endereço, se permitido, vem depois
   if(typeof switchPage === 'function') switchPage('sobre');
   if(typeof abrirPaginaPelaUrl === 'function') abrirPaginaPelaUrl();
+  if(typeof cgAvisoMensal === 'function') cgAvisoMensal();   // v6.40: aviso mensal do Contratos.gov.br (só quem importa)
   startInactivityWatch();
 }
 

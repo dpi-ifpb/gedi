@@ -3,6 +3,7 @@
 Itens pedidos e ainda não implementados, na ordem combinada. Ao implementar um item, ele sai daqui e vai para o IMPLANTACAO.md da versão.
 
 ## 1 · Contratos: o que ficou para depois da v6.37
+- **ContratosGov dos campi** (v6.40 entrega a Reitoria): incluir as UGs dos campi na lista de acompanhadas quando houver exportação delas (ou um arquivo único do órgão); tela para o administrador manter a lista.
 - **Classificação pelos empenhos, sem palavras-chave** (princípio da v6.39: correlações diretas): classificar os contratos pela tabela de naturezas dos Empenhos do exercício (`EMP_NATUREZAS`), usando a natureza dos empenhos e dos pagamentos ao mesmo CNPJ + UG. Fornecedor com mais de uma natureza: a que mais se aproxima do valor do contrato. Sem correlação (contratado sem CNPJ, sem empenho nem pagamento): **sugestão a confirmar** pelo usuário, não palavras no objeto. Medir quanto do valor hoje sai das palavras.
 - **Alimentação de restaurante fora das ações da assistência:** só com uma correlação direta (PI próprio, a combinar com os campi) ela passa a contar como Assistência estudantil.
 - **Executado acumulado das obras:** importar os relatórios "Contratos" de 2022 a 2025 (um por ano) quando o Tesouro Gerencial voltar; o cálculo já os usa.

@@ -84,6 +84,8 @@ function verificar(){
     var local = { data: Utilities.formatDate(agora, GEDI.FUSO, 'yyyy-MM-dd'), diaSemana: Number(Utilities.formatDate(agora, GEDI.FUSO, 'u')) % 7, hhmm: Utilities.formatDate(agora, GEDI.FUSO, 'HH:mm') };
     var janela = cod.janelaDaAgenda(agenda, local);
     var motivo = agenda.pedido ? 'pedido' : (janela && janela !== estado.ultimaJanela ? 'agenda' : null);
+    // v6.40: no dia 1 (ou no primeiro dia em que a verificação rodar no mês), e-mail a quem importa o Contratos.gov.br
+    try { avisarContratosGov(fb, estado, agora); } catch(e){ Logger.log('ContratosGov · aviso: erro: ' + String(e && e.message || e).slice(0, 200)); }
     // sem Tesouro Gerencial nesta vez: as obras podem rodar; sem obras, o resumo financeiro das obras, se ficou velho
     if(!motivo){
       if(!verificarObras(fb, cod, local)){
@@ -321,6 +323,33 @@ function enviarResumoImportacao(fb, cod, motivo, res, agora){
     + (res.revisao ? ', ' + res.revisao + ' em revisão' : '') + (!res.emails ? ' · nenhum arquivo recebido' : '');
   MailApp.sendEmail({ to: admins.join(','), subject: assunto, body: linhas.join('\n'), name: 'GEDI' });
   Logger.log('Resumo por e-mail enviado a ' + admins.length + ' administrador(es).');
+}
+
+/* ---------------- Contratos.gov.br (v6.40) ----------------
+ * A situação dos contratos vem da exportação mensal do Contratos.gov.br (importada no site, Integrações → Contratos.gov.br).
+ * No primeiro dia do mês, e-mail a quem importa (administrador, gestor de planejamento e a permissão
+ * importa_contratosgov), se faltar a importação do mês de alguma UG acompanhada. Um e-mail por mês (tg_automatica/estado.avisoCtGov). */
+function avisarContratosGov(fb, estado, agora){
+  var mes = Utilities.formatDate(agora, GEDI.FUSO, 'yyyy-MM');
+  if(estado.avisoCtGov === mes) return;
+  var meta = fb.ler('contratosgov_meta/situacao') || {};
+  var ugs = (meta.ugs && meta.ugs.length) ? meta.ugs : ['158138'], por = meta.porUg || {};
+  var pend = ugs.filter(function(u){ return !por[u] || por[u].mes !== mes; });
+  var gravar = function(){ fb.gravar([fb.escrita('tg_automatica/estado', { avisoCtGov: mes }, [], true)]); };
+  if(!pend.length){ gravar(); return; }
+  var quem = fb.listarDocs('usuarios').filter(function(d){ var p = d.dados.perfis || [];
+    return d.dados.ativo !== false && (p.indexOf('administrador') >= 0 || p.indexOf('gestor_planejamento') >= 0 || p.indexOf('importa_contratosgov') >= 0); })
+    .map(function(d){ return d.id; }).filter(function(e){ return /@/.test(e); });
+  if(!quem.length){ gravar(); return; }
+  var nomeMes = Utilities.formatDate(agora, GEDI.FUSO, 'MM/yyyy');
+  var corpo = ['A situação dos contratos (vigência, aditivos, encerramento) vem da exportação mensal do ContratosGov.', '',
+    'Falta a importação de ' + nomeMes + ' das UGs: ' + pend.join(', ') + '.', '',
+    'No ContratosGov (contratos.gov.br): Gestão Contratual → Contratos, sem filtrar a situação, exportar em CSV.',
+    'No GEDI: ' + siteGEDI() + ' (menu Integrações → ContratosGov → Enviar arquivo).', '',
+    'O GEDI mostra um aviso a cada acesso até a importação do mês ser feita.'];
+  MailApp.sendEmail({ to: quem.join(','), subject: 'GEDI · ContratosGov: exportar e importar os contratos de ' + nomeMes, body: corpo.join('\n'), name: 'GEDI' });
+  gravar();
+  Logger.log('ContratosGov · aviso enviado a ' + quem.length + ' pessoa(s); pendentes: ' + pend.join(', '));
 }
 
 /* ---------------- contratos (v6.37) ----------------

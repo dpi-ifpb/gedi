@@ -1188,7 +1188,44 @@ const Repo = (() => {
     },
   };
 
+  /* ---------------- Contratos.gov.br (v6.40) ----------------
+   * contratosgov/{ug}: { ug, linhas: [texto] (modelo/contratosgov.js · cgCompactar), total, arquivo, mes, chave, enviadoPor, enviadoEm }
+   *   + envios/{auto}: registro de cada envio (quem, quando, arquivo, contagens) — a autoria das importações;
+   * contratosgov_meta/situacao: { ugs: [acompanhadas], porUg: { ug: { mes, em, por, total } } } — uma leitura no login
+   *   de quem importa (aviso mensal). Grava a UG inteira de uma vez (substitui a anterior dela; as outras UGs não mudam). */
+  const contratosGov = {
+    async meta(){
+      const d = await db().collection('contratosgov_meta').doc('situacao').get();
+      if(!d.exists) return { ugs: [], porUg: {} };
+      const x = d.data(), por = {};
+      Object.entries(x.porUg || {}).forEach(([u, v]) => { por[u] = { ...v, em: quando(v.em) }; });
+      return { ugs: x.ugs || [], porUg: por };
+    },
+    async daUg(ug){
+      const d = await db().collection('contratosgov').doc(String(ug)).get();
+      if(!d.exists) return null;
+      const x = d.data();
+      return { ...x, enviadoEm: quando(x.enviadoEm), contratos: (x.linhas || []).map(cgExpandir) };
+    },
+    async todas(ugs){ return (await Promise.all((ugs || []).map(u => contratosGov.daUg(u)))).filter(Boolean); },
+    // grava as UGs do arquivo: cada uma substitui a sua; o envio fica registrado; o mês da importação vai para o meta
+    async gravar(porUg, arquivo, mes, contagens){
+      const lote = db().batch(), meta = db().collection('contratosgov_meta').doc('situacao');
+      const porUgMeta = {};
+      Object.entries(porUg).forEach(([ug, linhas]) => {
+        const ref = db().collection('contratosgov').doc(ug);
+        lote.set(ref, { ug, linhas, total: linhas.length, arquivo, mes, chave: cgChave(linhas), enviadoPor: emailAtual(), enviadoEm: agora() });
+        lote.set(ref.collection('envios').doc(), { arquivo, mes, total: linhas.length, ...(contagens[ug] || {}), por: emailAtual(), em: agora() });
+        porUgMeta[ug] = { mes, total: linhas.length, por: emailAtual(), em: agora() };
+      });
+      lote.set(meta, { porUg: porUgMeta }, { merge: true });
+      await lote.commit();
+    },
+    async definirUgs(ugs){ await db().collection('contratosgov_meta').doc('situacao').set({ ugs }, { merge: true }); },
+  };
+
   return {
+    contratosGov,
     automatica, obras, pagamentos, contratos, config, assistencia, emailAtual,
     pnp, usoLeituras, usuarios, unidades, ugrs, pecas, origens, acoes, ptres, posicoes, financiadores, transferencias, despesas, historico,
     aplicarDadosBasicos, ID_REGEX, ID_LEGADO_REGEX, montarIdBase, idCompleto, codificarBeneficiarias,

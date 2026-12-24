@@ -127,6 +127,7 @@ function switchPage(page){
   if(page === 'panoramaPnp' && typeof renderPanoramaPnp === 'function'){ if(typeof PNP !== 'undefined' && PNP.pan) PNP.pan.vista = 'resumo'; renderPanoramaPnp(); }
   if(page === 'obras' && typeof renderObras === 'function') renderObras();
   if(page === 'obrasgov' && typeof renderObrasGov === 'function') renderObrasGov();
+  if(page === 'contratosgov' && typeof renderContratosGov === 'function') renderContratosGov();
   if(page === 'sobre' && typeof renderInicio === 'function') renderInicio();
   marcarMenuAtivo();
   atualizarFaixa();

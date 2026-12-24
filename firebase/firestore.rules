@@ -52,6 +52,8 @@ service cloud.firestore {
     function assistencia() { return temAlgum(['administrador', 'assistencia_estudantil']); }
     // conta do GEDI (Apps Script): grava as importações automáticas e as verificações; não lê o resto
     function importador()  { return temAlgum(['importador_automatico']); }
+    // v6.40 · Contratos.gov.br: importa a exportação mensal (administrador, gestor de planejamento ou a permissão)
+    function importaCtGov() { return temAlgum(['administrador', 'gestor_planejamento', 'importa_contratosgov']); }
     function autorAutomatica() { return 'Importação automática'; }
     // importa arquivos do Tesouro Gerencial: administrador ou gestor de orçamento com todas as unidades
     function orcaSistemico() {
@@ -90,7 +92,7 @@ service cloud.firestore {
       return p is list && p.size() > 0 && p.hasOnly([
         'administrador', 'gestor_planejamento', 'gestor_orcamento', 'registrador_despesas',
         'leitor_orcamentario_financeiro', 'leitor_recursos_humanos', 'leitor_obras', 'importador_automatico',
-        'assistencia_estudantil', 'exporta_pagamentos', 'exporta_mec'
+        'assistencia_estudantil', 'exporta_pagamentos', 'exporta_mec', 'importa_contratosgov'
       ]);
     }
     function escoposValidos(d) { return d.get('unidades', []) is list && d.get('escopos', {}) is map; }
@@ -534,6 +536,25 @@ service cloud.firestore {
           && request.resource.data.linhas is list && request.resource.data.linhas.size() <= 1000;
         allow delete: if importador();
       }
+    }
+    // v6.40 · Contratos.gov.br: situação dos contratos, uma UG por documento; o envio registra autor e hora (do servidor).
+    // Lê quem lê o orçamento, quem importa e a conta do GEDI (aviso mensal por e-mail). Ninguém apaga.
+    match /contratosgov/{ug} {
+      allow read: if leitorOrc() || importaCtGov() || importador();
+      allow create, update: if importaCtGov() && ug.matches('^[0-9]{6}$') && novo().ug == ug && novo().linhas is list
+        && novo().total == novo().linhas.size() && novo().enviadoPor == emailAtual() && novo().enviadoEm == request.time;
+      allow delete: if false;
+      match /envios/{id} {
+        allow read: if leitorOrc() || importaCtGov();
+        allow create: if importaCtGov() && novo().por == emailAtual() && novo().em == request.time;
+        allow update, delete: if false;
+      }
+    }
+    match /contratosgov_meta/{doc} {
+      allow read: if leitorOrc() || importaCtGov() || importador();
+      // a lista de UGs acompanhadas (ugs) só o administrador muda; quem importa grava o mês de cada UG
+      allow create, update: if importaCtGov() && doc == 'situacao' && (admin() || novo().get('ugs', null) == (resource == null ? null : resource.data.get('ugs', null)));
+      allow delete: if false;
     }
     match /contratos_obras/{doc} {
       allow read: if leitorObras() || importador();

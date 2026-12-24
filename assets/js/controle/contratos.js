@@ -5,7 +5,7 @@
  * A mesma base alimenta os cartões e a tela "Contratos" do Panorama de Orçamento e Finanças (contratosDoPanorama).
  */
 const CTS = { ano: null, base: undefined, erro: null, desenho: 0, detalhe: null, carregando: null,
-  f: { unidade: '', cats: [], situacao: 'execucao', busca: '' } };   // a lista começa sempre nos contratos em execução
+  f: { unidade: '', cats: [], situacao: 'execucao', busca: '', gov: '' } };   // a lista começa sempre nos contratos em execução
 const unidadeDoContrato = ct => (unidadeDaExecucao(ct.ug, null, CTS.ano) || {}).unidade || '';
 
 // uma leitura por exercício (≈ 3 documentos), compartilhada pela tela e pelo panorama
@@ -54,6 +54,8 @@ async function renderContratos(){
       definirTrilha('contratos', 'ctVoltar()', [{ rotulo: ct.num || ct.cc }]);
       definirBarraIntegracoes('contratos', []);
       el.innerHTML = htmlContratoDetalhe(ct, vm);
+      // v6.40: a situação no Contratos.gov.br (uma leitura por UG, compartilhada com a tela de Integrações)
+      if(typeof CG !== 'undefined' && !CG.docs && !CG.carregando) cgCarregar().then(() => { if(paginaAtual === 'contratos' && CTS.detalhe) renderContratos(); }).catch(() => { CG.docs = []; });
       desenharContratoDetalhe(ct);
       return;
     }
@@ -64,9 +66,14 @@ async function renderContratos(){
   const recorte = { parado: ct => ctParado(ct, b.ate), semano: ctSemAno }[CTS.f.situacao];
   let lista = ctFiltrar(todos, { ...CTS.f, situacao: recorte ? '' : CTS.f.situacao }, unidadeDoContrato);
   if(recorte) lista = lista.filter(recorte);
+  // v6.40 · ContratosGov: situação contratual e alertas, cruzados na hora (a ordem das importações não importa)
+  const gov = ctGov(todos);
+  if(gov && CTS.f.gov && CTS.f.gov !== 'soGov') lista = lista.filter(ct => ct.gov.estado === CTS.f.gov || ct.gov.alertas.includes(CTS.f.gov));
+  const soGov = gov && CTS.f.gov === 'soGov' ? gov.soGov.filter(c => !CTS.f.unidade || (unidadeDaExecucao(c.ug, null, CTS.ano) || {}).unidade === CTS.f.unidade) : [];
+  if(soGov.length || CTS.f.gov === 'soGov') lista = [];
   lista.sort((x, y) => (y.n.aExecutar + y.n.executado) - (x.n.aExecutar + x.n.executado));
   const porCat = {}; todos.forEach(ct => { porCat[ct.cat] = (porCat[ct.cat] || 0) + 1; });
-  el.innerHTML = htmlContratos({ ...vm, lista, r: ctResumo(lista, b.ate), porCat,
+  el.innerHTML = htmlContratos({ ...vm, lista, r: ctResumo(lista, b.ate), porCat, gov, soGov,
     unidades: [...new Set(todos.map(unidadeDoContrato).filter(Boolean))].sort((x, y) => nomeUnidade(x).localeCompare(nomeUnidade(y))),
     categorias: CT_CATEGORIAS.map(c => c.id).filter(c => porCat[c]),
   });
@@ -90,6 +97,24 @@ function ctFiltro(campo, valor){ CTS.f[campo] = valor; CTS.detalhe = null; rende
 function ctCatsMudou(id){ const v = valorCombo(id) || []; CTS.f.cats = CT_CATEGORIAS.map(c => c.id).filter(c => v.includes(c)); CTS.abrirCats = true; renderContratos(); }
 let ctBuscaEspera = null;
 function ctBuscar(el){ clearTimeout(ctBuscaEspera); const v = el.value; ctBuscaEspera = setTimeout(() => { if(CTS.f.busca !== v.trim()) ctFiltro('busca', v.trim()); }, 250); }
-function ctLimpar(){ CTS.f = { unidade: '', cats: [], situacao: 'execucao', busca: '' }; renderContratos(); }
+function ctLimpar(){ CTS.f = { unidade: '', cats: [], situacao: 'execucao', busca: '', gov: '' }; renderContratos(); }
+// v6.40: alerta do ContratosGov clicado = filtro (as situações financeiras ficam todas, para o alerta valer no conjunto)
+function ctAlerta(k){ CTS.f = { ...CTS.f, gov: CTS.f.gov === k ? '' : k, situacao: CTS.f.gov === k ? 'execucao' : '' }; CTS.detalhe = null; renderContratos(); }
 function ctAbrir(chave){ CTS.detalhe = chave; renderContratos(); const main = document.querySelector('.main'); if(main) main.scrollTop = 0; window.scrollTo(0, 0); }
 function ctVoltar(){ CTS.detalhe = null; renderContratos(); }
+
+// v6.40 · ContratosGov na lista: lê as importações (1 + 1 por UG, compartilhadas com Integrações → ContratosGov) e marca
+// cada contrato do TG com { estado, c, alertas }. null enquanto não leu ou se nenhuma UG foi importada.
+function ctGov(todos){
+  if(typeof CG === 'undefined') return null;
+  if(!CG.docs){
+    if(!CG.carregando) cgCarregar().then(() => { if(paginaAtual === 'contratos') renderContratos(); }).catch(e => { console.warn('ContratosGov:', e); CG.docs = []; });
+    return null;
+  }
+  const cruz = cgCruzar(todos, CG.docs, new Date().toISOString().slice(0, 10));
+  if(!cruz.temGov) return null;
+  const cont = Object.fromEntries(Object.keys(CG_ALERTAS).map(k => [k, 0]));
+  todos.forEach(ct => { const e = cruz.estado(ct); ct.gov = { ...e, alertas: cgAlertasDe(ct, e) }; ct.gov.alertas.forEach(a => cont[a]++); });
+  cont.soGov = cruz.soGov.length;
+  return { ...cruz, cont, importacoes: CG.docs.map(d => ({ ug: d.ug, mes: d.mes })) };
+}
