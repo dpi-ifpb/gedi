@@ -114,3 +114,9 @@ O que fica registrado: cada exportação em `exportacoes/` (quem, quando, tipo, 
 ## v6.37 · Contratos e resumo por e-mail
 - **Contratos:** quando não há Tesouro Gerencial nem obras a importar, o script monta a base de contratos de cada exercício (`contratos_base/{ano}`) e o cruzamento com as obras (`contratos_obras/atual`) com o modelo do site (`modelo/contratos.js`, incluído em `ARQUIVOS_MODELO`). Só refaz quando a lista de importações, a consulta às obras ou o modelo mudam.
 - **Resumo por e-mail:** a cada verificação do Tesouro Gerencial, um e-mail aos administradores ativos (perfil `administrador`) com o que foi importado, o que ficou em revisão, os erros e os relatórios que não chegaram. Usa `MailApp` (escopo `script.send_mail`, já no `appsscript.json`); o script lista `usuarios` para achar os administradores (regra do Firestore da v6.37).
+
+## v6.40 · Aviso mensal do ContratosGov
+- A verificação diária passa a mandar, **uma vez por mês** (na primeira verificação do mês), um e-mail a administradores, gestores de planejamento e a quem tem a permissão "Importação do ContratosGov", se faltar a importação do mês de alguma UG acompanhada (começa só com a 158138).
+- O controle de envio fica em `tg_automatica/estado.avisoCtGov` (mês do último aviso). A conta do GEDI só **lê** `contratosgov_meta/situacao`; a importação é feita no site.
+- Para atualizar: copie o `Codigo.js` novo para o projeto do Apps Script e salve. Nada mais muda (gatilhos e propriedades continuam).
+

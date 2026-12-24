@@ -1,3 +1,32 @@
+# Atualização v6.40.0 · ContratosGov: situação dos contratos (24/12/2026)
+
+## O que muda
+- **Situação contratual pelo ContratosGov (contratos.gov.br).** A API aberta do ContratosGov está fora do ar desde 09/12/2026; a situação (vigência, encerramento) passa a vir da **exportação CSV mensal** da lista de contratos, importada no GEDI. Os valores e a execução continuam vindo do SIAFI/Tesouro Gerencial.
+- **Financeiro → Contratos**: embaixo do número de cada contrato, a situação no ContratosGov (vigente, a vencer em até 90 dias, vencido sem encerramento, encerrado, não encontrado). Faixa de **alertas** clicável (filtra a lista) e filtro "ContratosGov":
+  - vencidos sem encerramento; a vencer em até 90 dias;
+  - encerrados no ContratosGov com saldo a executar no SIAFI; sem saldo no SIAFI e ativos no ContratosGov;
+  - não encontrados no ContratosGov; só no ContratosGov (sem registro no TG).
+  - No detalhe do contrato, o campo "ContratosGov" (situação e vigência). O antigo "Situação" vira **"Execução no SIAFI"**, e "Concluído (sem saldo a executar)" passa a **"Executado (sem saldo a executar)"** — "concluído" é registro do ContratosGov.
+- **Vínculo sem palavras-chave**: UG + CNPJ do fornecedor + número do contrato (o código do TG traz o número: ICRE02823 = 28/2023). Calculado na tela: tanto faz se o TG ou o ContratosGov foi importado primeiro.
+- **Integrações → ContratosGov** (tela nova): Enviar arquivo (prévia por UG: novos, alterados, saem), Importações e Como funciona. Cada UG substitui só a sua importação; a autoria fica registrada.
+- **Nova permissão "Importação do ContratosGov"** (Administração → Usuários). Importam: administrador, gestor de planejamento e quem tem a permissão. Quem só tem a permissão vê apenas essa tela.
+- **Aviso mensal**: a cada acesso de quem importa, uma janela (fechável) lembra a importação do mês enquanto ela não for feita; no começo do mês, e-mail pela conta do GEDI.
+- **Dados pessoais**: fornecedor pessoa física só com o CPF mascarado (como nos pagamentos), sem nome; a coluna com o nome do responsável pelo encerramento é descartada na leitura.
+
+## Implantação
+1. Faça o merge e confira `versao.json` (**6.40.0**).
+2. **Regras do Firestore**: publique `firebase/firestore.rules` (novas coleções `contratosgov` e `contratosgov_meta` e a permissão `importa_contratosgov`).
+3. **Apps Script** (conta do GEDI): substitua o `Codigo.js` pelo novo e salve (aviso mensal por e-mail). Gatilhos e propriedades não mudam.
+4. Se quiser, dê a permissão "Importação do ContratosGov" a quem fará a exportação (Administração → Usuários).
+5. No ContratosGov, exporte a lista de contratos da UG 158138 em CSV (ativos e inativos; sem a coluna "Nome Responável Encerramento") e envie em **Integrações → ContratosGov → Enviar arquivo**.
+
+## Como conferir
+- Depois da importação, **Financeiro → Contratos** mostra a faixa de alertas e a situação embaixo de cada contrato da Reitoria; os dos campi ficam sem situação até as UGs deles serem importadas.
+- Saia e entre de novo: o aviso mensal não aparece mais neste mês.
+
+---
+
+
 # Atualização v6.39.4 · Medidor da Assistência Estudantil no celular (21/12/2026)
 
 ## O que muda

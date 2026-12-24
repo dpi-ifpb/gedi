@@ -3,9 +3,9 @@
  * títulos de nível 2: filtros e tabela. O detalhe de um contrato abre em tela própria (trilha), com a caixa de dados,
  * três cartões e o mês a mês. Cartões e gráficos do conjunto ficam no Panorama de Orçamento e Finanças.
  */
-// situações: "em execução" = ainda há saldo a executar (inclui os parados e os sem execução no ano); "concluído" = saldo a
-// executar zerado (todo o contratado foi executado ou o saldo foi baixado no SIAFI)
-const CT_SITUACOES = { execucao: 'Em execução', parado: 'Parado há 3 meses ou mais', semano: 'Sem execução no ano', executado: 'Concluído (sem saldo a executar)' };
+// situações financeiras (SIAFI): "em execução" = ainda há saldo a executar (inclui os parados e os sem execução no ano);
+// "executado" = saldo a executar zerado. A situação contratual (vigente, encerrado…) vem do ContratosGov (v6.40)
+const CT_SITUACOES = { execucao: 'Em execução', parado: 'Parado há 3 meses ou mais', semano: 'Sem execução no ano', executado: 'Executado (sem saldo a executar)' };   // v6.40: "concluído" é registro do ContratosGov, não se deduz da execução
 const ctMes = m => m ? MESES_NOMES[m - 1].slice(0, 3).toLowerCase() : 'abertura';
 const ctMesLongo = (m, ano) => m ? `${MESES_NOMES[m - 1].toLowerCase()} de ${ano}` : `abertura de ${ano}`;
 const ctPct = p => p == null ? '—' : `${(p * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
@@ -22,24 +22,31 @@ function htmlContratos(vm){
   const { f, base } = vm;
   const opt = (lista, val) => lista.map(([v, t]) => `<option value="${escapeAttr(v)}"${String(val) === String(v) ? ' selected' : ''}>${escapeHtml(t)}</option>`).join('');
   const linha = ct => `<tr>
-    <td class="ct-cod"><button type="button" class="link-tabela" onclick="ctAbrir('${escapeAttr(ct.ug + '|' + ct.cc)}')">${escapeHtml(ctRotulo(ct))}</button></td>
+    <td class="ct-cod"><button type="button" class="link-tabela" onclick="ctAbrir('${escapeAttr(ct.ug + '|' + ct.cc)}')">${escapeHtml(ctRotulo(ct))}</button>${vm.gov ? htmlCtGovCel(ct.gov) : ''}</td>
     <td class="desc-cell">${escapeHtml(ct.nome || 'Sem identificação')}</td>
     <td>${escapeHtml(ctUnidadeNome(ct, vm))}</td>
     <td>${escapeHtml(ctCategoria(ct.cat).nome)}</td>
     <td class="num">${igValor(ct.n.executado)}${ctBarra(ct.n.pct)}</td>
     <td class="num">${igValor(ct.n.aExecutar)}</td></tr>`;
+  // v6.40 · só no ContratosGov (sem registro no TG): sem execução, sem detalhe
+  const linhaGov = c => `<tr class="ct-sogov"><td class="ct-cod">${escapeHtml(c.num)}<div class="ct-gov">${cgTag(c.s)}<div class="fase-pct">até ${cgDataBr(c.vf)} · sem registro no TG</div></div></td>
+    <td class="desc-cell">${escapeHtml(c.nome || (c.tipoDoc === 'CPF' ? 'Pessoa física' : '—'))}<div class="fase-pct ct-doc">${escapeHtml(c.tipoDoc === 'CNPJ' ? formatarCNPJ(c.doc) : c.doc)}</div></td>
+    <td>${escapeHtml(nomeUnidadeCurto(nomeDaUG(c.ug, '')) || 'UG ' + c.ug)}</td><td>${escapeHtml(c.cat || '—')}</td>
+    <td class="num muted">—</td><td class="num muted">—</td></tr>`;
   return `
+    ${vm.gov ? htmlCtAlertas(vm.gov, f) : ''}
     <div class="filter-bar" id="ctFiltros">
       <div class="filter-field"><label for="ctBusca">Buscar</label><input id="ctBusca" autocomplete="off" placeholder="Contratado, CNPJ, número, código ou registro" value="${escapeAttr(f.busca)}" oninput="ctBuscar(this)"></div>
       <div class="filter-field"><label for="ctUnidade">Unidade executora</label><select id="ctUnidade" onchange="ctFiltro('unidade', this.value)"><option value="">Todas</option>${opt(vm.unidades.map(u => [u, nomeUnidadeCurto(nomeUnidade(u))]), f.unidade)}</select></div>
       <div class="filter-field"><label for="ctSituacao">Situação</label><select id="ctSituacao" onchange="ctFiltro('situacao', this.value)"><option value="">Todas</option>${opt(Object.entries(CT_SITUACOES), f.situacao)}</select></div>
+      ${vm.gov ? `<div class="filter-field"><label for="ctGov">ContratosGov</label><select id="ctGov" onchange="ctFiltro('gov', this.value)"><option value="">Todos</option>${opt(Object.entries(CG_FILTRO_GOV), f.gov)}</select></div>` : ''}
       <button type="button" class="filter-clear" onclick="ctLimpar()">Limpar filtros</button>
       <div class="filter-field filter-linha"><label for="ctCats">Categorias</label>${htmlCombo({ id: 'ctCats', opcoes: vm.categorias.map(c => ({ valor: c, texto: `${ctCategoria(c).nome} (${vm.porCat[c] || 0})` })), valor: f.cats, multiplo: true, aoMudar: 'ctCatsMudou', placeholder: 'Todas · digite para incluir categorias…' })}</div>
     </div>
-    <div class="result-count">${igNum(vm.lista.length)} contrato(s)${f.situacao ? ' · ' + escapeHtml(CT_SITUACOES[f.situacao].toLowerCase()) : ''} · ${fmtBRL(vm.r.executado)} executado em ${base.ano}</div>
+    <div class="result-count">${igNum(vm.lista.length + (vm.soGov || []).length)} contrato(s)${f.situacao ? ' · ' + escapeHtml(CT_SITUACOES[f.situacao].toLowerCase()) : ''} · ${fmtBRL(vm.r.executado)} executado em ${base.ano}</div>
     <div class="panel"><div class="tabela-wrap"><table class="ct-tabela">
       <thead><tr><th>Contrato</th><th>Contratado</th><th>Unidade executora</th><th>Categoria</th><th class="num">Executado em ${base.ano}</th><th class="num">A executar</th></tr></thead>
-      <tbody>${vm.lista.map(linha).join('') || '<tr><td colspan="6" class="muted">Nenhum contrato nos filtros.</td></tr>'}</tbody>
+      <tbody>${vm.lista.map(linha).join('')}${(vm.soGov || []).map(linhaGov).join('')}${vm.lista.length || (vm.soGov || []).length ? '' : '<tr><td colspan="6" class="muted">Nenhum contrato nos filtros.</td></tr>'}</tbody>
     </table></div></div>
     <p class="form-nota ig-nota">Saldos das contas 8.1.2.3.1 (contratos em execução e executados) até ${ctMesLongo(base.ate, base.ano)}; o executado começa em zero a cada ano e o saldo a executar passa de um ano para o outro. A barra é o % executado: executado ÷ (executado + a executar). O contratado e o objeto vêm do lançamento de registro do contrato; contrato com pessoa física aparece sem nome.</p>`;
 }
@@ -60,7 +67,8 @@ function htmlContratoDetalhe(ct, vm){
       ${dd(ct.tipoFav === 'UG' ? 'UG contratada' : 'CNPJ', ct.tipoFav === 'CNPJ' ? `<span class="ct-doc">${escapeHtml(formatarCNPJ(ct.fav))}</span>` : ct.tipoFav === 'UG' ? `<span class="ct-doc">${escapeHtml(ct.fav)}</span>` : '<span class="muted">—</span>')}
       ${dd('Categoria', escapeHtml(ctCategoria(ct.cat).nome))}
       ${dd('Natureza da despesa', nat ? `<span class="ct-doc">${nat}</span>` : '<span class="muted">não identificada</span>')}
-      ${dd('Situação', escapeHtml(CT_SITUACOES[n.situacao === 'execucao' ? (n.ultimoMov ? (base.ate - n.ultimoMov >= 3 ? 'parado' : 'execucao') : 'semano') : 'executado']))}
+      ${htmlCtSituacaoGov(ct)}
+      ${dd('Execução no SIAFI', escapeHtml(CT_SITUACOES[n.situacao === 'execucao' ? (n.ultimoMov ? (base.ate - n.ultimoMov >= 3 ? 'parado' : 'execucao') : 'semano') : 'executado']))}
       ${ct.obj ? dd('Observação do registro', escapeHtml(ct.obj), true) : ''}
     </div></div>
 
@@ -140,4 +148,34 @@ function desenharPanContratos(c){
     { type: 'line', label: 'A executar no fim do mês', data: ms.map(x => x.aExecutar), borderColor: falta, backgroundColor: falta, pointBackgroundColor: falta, pointBorderColor: '#fff', pointBorderWidth: 2, pointRadius: 4, tension: .3, cubicInterpolationMode: 'monotone', yAxisID: 'y2', order: 1 },
   ] }, options: { plugins: { legend: CT_LEGENDA, tooltip: tip },
     scales: { y: { ...eixo, position: 'left', title: { display: true, text: 'Executado no mês' } }, y2: { ...eixo, position: 'right', grid: { display: false }, title: { display: true, text: 'A executar' } }, x: { grid: { display: false } } } } });
+}
+
+// v6.40 · situação no ContratosGov: o contrato do arquivo mensal ligado a este (mesma UG + CNPJ e o número)
+function htmlCtSituacaoGov(ct){
+  const dd = (rot, v) => `<div class="form-field"><label>${rot}</label><span class="as-val">${v}</span></div>`;
+  if(typeof CG === 'undefined' || !CG.docs) return dd('ContratosGov', '<span class="muted">carregando…</span>');
+  const doc = CG.docs.find(d => d.ug === ct.ug);
+  if(!doc) return dd('ContratosGov', '<span class="muted">UG sem importação do ContratosGov</span>');
+  const hoje = new Date().toISOString().slice(0, 10);
+  const achados = cgVincular(doc.contratos, [ct]).filter(c => c.tg.length && (c.vinculo === 'numero' || c.vinculo === 'fornecedor'));
+  if(!achados.length) return dd('ContratosGov', '<span class="muted">não encontrado na exportação de ' + (doc.mes || '').split('-').reverse().join('/') + '</span>');
+  const c = achados[0], s = cgSituacao(c, hoje);
+  return dd('ContratosGov', `${cgTag(s)} <span class="fase-pct">vigência ${cgDataBr(c.vi)} a ${cgDataBr(c.vf)}${c.enc ? ' · encerrado em ' + cgDataBr(c.enc) : ''} · exportação de ${(doc.mes || '').split('-').reverse().join('/')}</span>`);
+}
+
+// v6.40 · situação no ContratosGov, na célula da lista
+function htmlCtGovCel(g){   // embaixo do número do contrato: a situação no ContratosGov
+  if(!g || g.estado === 'semImportacao') return '';
+  if(g.estado === 'naoEncontrado') return '<div class="ct-gov"><span class="cg-sit cg-sit-vencido">Não encontrado no ContratosGov</span></div>';
+  return `<div class="ct-gov">${cgTag(g.estado)}${g.c && g.c.vf ? `<div class="fase-pct">até ${cgDataBr(g.c.vf)}</div>` : ''}</div>`;
+}
+// alertas do cruzamento TG × ContratosGov (clicar filtra a lista)
+function htmlCtAlertas(gov, f){
+  const itens = Object.entries(CG_ALERTAS).filter(([k]) => gov.cont[k]);
+  const meses = gov.importacoes.map(i => `UG ${i.ug} em ${(i.mes || '').split('-').reverse().join('/')}`).join(' · ');
+  if(!itens.length) return `<div class="aviso-box discreto ct-gov-ok"><span>ContratosGov (${escapeHtml(meses)}): nenhum alerta.</span></div>`;
+  return `<div class="ct-alertas" role="group" aria-label="Alertas do ContratosGov">
+    <span class="ct-alertas-rot">ContratosGov · ${escapeHtml(meses)}</span>
+    ${itens.map(([k, rot]) => `<button type="button" class="ct-alerta ct-alerta-${k}${f.gov === k ? ' ativo' : ''}" aria-pressed="${f.gov === k}" onclick="ctAlerta('${k}')"><b>${igNum(gov.cont[k])}</b> ${escapeHtml(rot)}</button>`).join('')}
+  </div>`;
 }

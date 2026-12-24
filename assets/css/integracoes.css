@@ -924,3 +924,34 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .ind-acoes[hidden]{display:none;}
 .emp-tabela td.emp-c, .emp-cats td.emp-c, .emp-cats-u td.emp-c{text-align:center;}
 .cfg-alerta{color:#9A2E1E; margin-top:6px;}
+
+/* ---------- Contratos.gov.br (v6.40) ---------- */
+.cg-sit{display:inline-block; padding:2px 10px; border-radius:99px; font-size:12px; font-weight:600; white-space:nowrap;}
+.cg-sit-vigente{background:#E3F1E4; color:#2F6B34;} .cg-sit-avencer{background:#FFF1D6; color:#8A5A00;}
+.cg-sit-vencido{background:#FCE3DC; color:#9A2E1E;} .cg-sit-encerrado, .cg-sit-receita{background:#ECEAF1; color:#4B4458;}
+.cg-pend{margin-bottom:14px; padding:14px 18px; border-radius:14px; background:#FFF1D6; color:#5C3B00;} .cg-pend p{margin:4px 0 0;} .cg-ok{margin-bottom:14px;}
+.cg-bento{margin-top:14px;} .cg-obj{min-width:220px; max-width:320px; white-space:normal; font-size:12.5px; line-height:1.45; color:#4B4458;}
+.cg-tabela td{vertical-align:top;}
+.cg-acoes{display:flex; gap:10px; margin:14px 0 6px;}
+.cg-como h3{margin:14px 0 6px;} .cg-como h3:first-child{margin-top:0;} .cg-como ol{padding-left:20px; line-height:1.6;}
+/* aviso mensal: janela sobre a tela, fechável */
+.cg-modal-fundo{position:fixed; inset:0; z-index:1000; background:rgba(26,12,56,.55); display:flex; align-items:center; justify-content:center; padding:16px;}
+.cg-modal{background:#FFFFFF; border-radius:18px; max-width:520px; width:100%; padding:28px 28px 22px; box-shadow:0 24px 60px rgba(26,12,56,.35);}
+.cg-modal-sobre{font-family:var(--mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--c1); margin:0 0 8px;}
+.cg-modal h2{margin:0 0 12px; font-size:22px; line-height:1.25;}
+.cg-modal ul{margin:6px 0 12px; padding-left:20px;} .cg-modal li{font-weight:600;}
+.cg-modal-acoes{display:flex; gap:10px; flex-wrap:wrap; margin-top:18px;}
+.cg-tg{font-family:var(--mono); font-size:11px; margin-top:4px;} .cg-tg-numero, .cg-tg-fornecedor{color:#2F6B34;} .cg-tg-confirmar{color:#8A5A00;} .cg-tg-semTG{color:#9A2E1E;}
+.cg-tabela .cg-sit{white-space:normal;}
+.ct-resumo .as-val .fase-pct{display:block; white-space:normal; margin-top:4px;}
+/* v6.40 · alertas do ContratosGov na lista de contratos */
+.ct-alertas{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 14px;}
+.ct-alertas-rot{font-family:var(--mono); font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:#6E6175; margin-right:4px;}
+.ct-alerta{border:0; border-radius:99px; padding:6px 14px; font:500 13px 'Plus Jakarta Sans', system-ui, sans-serif; cursor:pointer; background:#ECEAF1; color:#3B2F57;}
+.ct-alerta b{font-weight:700;}
+.ct-alerta-vencido, .ct-alerta-naoEncontrado, .ct-alerta-encerradoComSaldo{background:#FCE3DC; color:#9A2E1E;}
+.ct-alerta-avencer, .ct-alerta-semSaldoAtivo{background:#FFF1D6; color:#8A5A00;}
+.ct-alerta.ativo{box-shadow:inset 0 0 0 2px currentColor;}
+.ct-gov-ok{margin-bottom:14px;}
+.ct-sogov td{background:#FBF8F3;}
+.ct-gov{margin-top:6px; font-family:"Plus Jakarta Sans", system-ui, sans-serif;} .ct-gov .cg-sit{font-size:11px; padding:1px 8px;}

@@ -31,6 +31,7 @@ const PERFIS = {
   assistencia_estudantil: 'Gestor da Assistência Estudantil',
   exporta_pagamentos: 'Exportação de pagamentos',    // permissão: soma-se a quem vê Financeiro → Pagamentos
   exporta_mec: 'Exportação para o MEC',               // permissão: soma-se a quem vê Assistência Estudantil
+  importa_contratosgov: 'Importação do ContratosGov',   // v6.40: permissão: vê só a tela de importação do ContratosGov
   importador_automatico: 'Importador automático (conta do GEDI)',
 };
 
@@ -52,6 +53,7 @@ const PERFIS_COM_UNIDADES = ALCANCE_SISTEMICO ? [] : PERFIS_POR_UNIDADE;
 // Usuários: os perfis aparecem agrupados pelo módulo a que dão acesso; as permissões de exportação somam-se a um perfil
 const GRUPOS_PERFIS = [
   { titulo: 'Administração', perfis: ['administrador', 'importador_automatico'] },
+  { titulo: 'Integrações', perfis: ['importa_contratosgov'] },   // v6.40
   { titulo: 'Planejamento', perfis: ['gestor_planejamento', 'registrador_despesas'] },
   { titulo: 'Orçamento e Financeiro', perfis: ['gestor_orcamento', 'leitor_orcamentario_financeiro', 'exporta_pagamentos'] },
   { titulo: 'Assistência Estudantil', perfis: ['assistencia_estudantil', 'exporta_mec'] },
@@ -67,7 +69,10 @@ const P_INDICADORES = null;   // v6.35: o módulo Indicadores é visível para q
 const P_GESTAO = ['administrador', 'gestor_planejamento', 'gestor_orcamento']; // gestores (histórico, IDs, contadores)
 const P_REGISTRO = ['administrador', 'gestor_planejamento', 'registrador_despesas']; // registram despesas
 const P_ADMIN = ['administrador'];
-const P_PNP = ['administrador', 'gestor_planejamento'];   // v6.32: importam os arquivos da PNP e registram a RAPP
+const P_PNP = ['administrador', 'gestor_planejamento'];
+// v6.40 · ContratosGov (contratos.gov.br): importa a exportação mensal (situação dos contratos). Quem só tem a permissão vê só essa tela de
+// Integrações (nada do Tesouro Gerencial); recebe o aviso mensal no login e por e-mail (Codigo.js)
+const P_CTGOV = ['administrador', 'gestor_planejamento', 'importa_contratosgov'];   // v6.32: importam os arquivos da PNP e registram a RAPP
 // Financeiro (Execuções e Pagamentos): quem lê o orçamento. Pagamentos mostra o CPF mascarado; exportar (com o CPF
 // completo, por código enviado por e-mail) só com a permissão "Exportação de pagamentos"
 const P_FIN = P_ORC;
@@ -127,6 +132,7 @@ const MODULOS = [
     { pagina: 'beneficios', nome: 'Benefícios', icone: 'beneficios', perfis: P_ASSIST },
   ]},
   { id: 'integracoes', titulo: 'Integrações', telas: [
+    { pagina: 'contratosgov', nome: 'ContratosGov', icone: 'contratos', perfis: P_CTGOV },   // v6.40
     { pagina: 'obrasgov', nome: 'ObrasGov', icone: 'obrasgov', perfis: P_ORC },
     { pagina: 'integracoes', nome: 'Tesouro Gerencial', icone: 'integracoes', perfis: P_ORC },
     { pagina: 'pnp', nome: 'Plataforma Nilo Peçanha', icone: 'integracoes', perfis: P_PNP },   // v6.32
