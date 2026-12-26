@@ -556,6 +556,14 @@ service cloud.firestore {
       allow create, update: if importaCtGov() && doc == 'situacao' && (admin() || novo().get('ugs', null) == (resource == null ? null : resource.data.get('ugs', null)));
       allow delete: if false;
     }
+    // v6.41 · empenho × contrato: as ligações confirmadas ou descartadas por uma pessoa (as diretas saem dos campos e não
+    // são gravadas). Lê quem lê o orçamento; decide a gestão (administrador, gestor de planejamento ou de orçamento).
+    match /contratos_vinculos/{ano} {
+      allow read: if leitorOrc();
+      allow create, update: if gestao() && ano.matches('^[0-9]{4}$') && novo().keys().hasOnly(['ano', 'decisoes'])
+        && novo().ano == int(ano) && novo().decisoes is map;
+      allow delete: if false;
+    }
     match /contratos_obras/{doc} {
       allow read: if leitorObras() || importador();
       allow create, update: if importador() && doc == 'atual' && request.resource.data.porObra is map && request.resource.data.chave is string;

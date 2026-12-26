@@ -509,8 +509,16 @@ async function abaEmpenhos(el){
     detalhe.demandasLivres = TABELAS.despesas.filter(d => d.ativo !== false && d.status === 'deferida' && Number(d.ano) === IG.ano && !usadas.has(d.docId) && !(d.nes || []).length)
       .sort((a, b) => String(a.id).localeCompare(String(b.id)));
   }
+  // v6.41: o contrato do empenho (campos padronizados: UG, favorecido, processo)
+  if(detalhe && typeof contratosDoEmpenho === 'function'){
+    const tok = IG.desenho;
+    detalhe.contratos = await contratosDoEmpenho(detalhe.e, IG.ano);
+    detalhe.podeDecidir = typeof podeDecidirVinculo === 'function' && podeDecidirVinculo();
+    if(paginaAtual !== 'empenhos' || tok !== IG.desenho) return;
+  }
   // detalhe de um empenho: tela própria, com a trilha Orçamento › Empenhos › Empenho …
-  definirTrilha('empenhos', 'igFecharNE()', detalhe ? [{ rotulo: `Empenho ${TG.numeroCurtoNE(IG.ex.ne)}` }] : []);
+  definirTrilha('empenhos', 'igFecharNE()', detalhe ? [{ rotulo: `Empenho ${TG.numeroCurtoNE(IG.ex.ne)}`, titulo: `Empenho ${TG.numeroCurtoNE(IG.ex.ne)}`,
+    link: { href: typeof ctLinkPortalNE === 'function' ? ctLinkPortalNE(IG.ex.ne) : '', texto: 'Ver no Portal da Transparência', dica: 'Abre o empenho no Portal da Transparência. Um empenho novo pode levar alguns dias para aparecer lá.' } }] : []);
   if(detalhe){ el.innerHTML = htmlDetalheNE(detalhe); return; }
   // "Movimentados no último dia / nos últimos 7 dias": o que mudou no empenhado, pelos eventos
   const mv = ['ultimo', '7dias'].includes(IG.ex.situacao) ? modeloMovimentos(linhas, ev, IG.ex, IG.ano, unidadesVisiveisOrc(), m) : null;

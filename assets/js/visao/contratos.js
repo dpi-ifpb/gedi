@@ -87,7 +87,64 @@ function htmlContratoDetalhe(ct, vm){
 
     ${htmlIndicador({ id: 'ctDet', titulo: '', altura: 300,
       descricao: 'Executado em cada mês (colunas), executado acumulado no ano e saldo a executar no fim do mês (linhas).',
-      tabela: `<table class="sem-ordenacao"><thead><tr><th>Mês</th><th class="num">Executado no mês</th><th class="num">Executado no ano</th><th class="num">A executar</th></tr></thead><tbody>${meses}</tbody></table>` })}`;
+      tabela: `<table class="sem-ordenacao"><thead><tr><th>Mês</th><th class="num">Executado no mês</th><th class="num">Executado no ano</th><th class="num">A executar</th></tr></thead><tbody>${meses}</tbody></table>` })}
+
+    <h2 class="titulo-n2">Empenhos</h2>
+    <div id="ctEmpenhos">${estadoCarregando('Lendo os empenhos do exercício…')}</div>`;
+}
+
+// confirmar (✓) ou descartar (✕) uma sugestão: botões compactos, com o texto na dica e no leitor de tela
+const htmlBotoesVinculo = (ne, ct) => {
+  const a = `'${escapeAttr(ne)}', '${escapeAttr(ct.ug)}', '${escapeAttr(ct.cc)}'`;
+  return `<span class="ct-decide"><button type="button" class="ct-ic ct-ic-sim" onclick="ctDecidirVinculo(${a}, 'sim')" title="Confirmar: o empenho é deste contrato" aria-label="Confirmar: o empenho é deste contrato">✓</button><button type="button" class="ct-ic ct-ic-nao" onclick="ctDecidirVinculo(${a}, 'nao')" title="Descartar: o empenho não é deste contrato" aria-label="Descartar: o empenho não é deste contrato">✕</button></span>`;
+};
+/* v6.41 · empenhos do contrato: ligados por campos padronizados (UG, favorecido, processo); as sugestões, à parte,
+ * para confirmar. Cada NE abre o detalhe do empenho (tela própria) e tem o link do Portal da Transparência. */
+const htmlLinkPortalNE = (ne, texto) => {
+  const url = ctLinkPortalNE(ne);
+  if(!url) return '';
+  const dica = 'Abrir o empenho no Portal da Transparência (um empenho novo pode levar alguns dias para aparecer)';
+  return texto ? `<a class="ct-portal" href="${url}" target="_blank" rel="noopener" title="${dica}">${texto} <span aria-hidden="true">↗</span></a>`
+    : `<a class="ct-portal ct-portal-ic" href="${url}" target="_blank" rel="noopener" title="${dica}" aria-label="${dica}">↗</a>`;
+};
+function htmlCtEmpenhos(ct, lig, o){
+  if(!o.temExecucao) return `<p class="muted">Sem execução do Tesouro Gerencial importada para ${o.ano}: os empenhos aparecem depois do envio do relatório “Execuções”.</p>`;
+  const certas = lig.filter(x => x.via !== 'sugestao'), sug = lig.filter(x => x.via === 'sugestao');
+  const ordem = (a, b) => (b.e.exercicio - a.e.exercicio) || String(b.e.ne).localeCompare(String(a.e.ne));
+  const nat = e => e.natureza ? `<span class="mono">${escapeHtml(e.natureza)}</span>` : '—';
+  // sugestões: sem a coluna Ligação (todas "a confirmar"), com Confirmar / Não é deste contrato
+  const linha = (x, sug) => {
+    const e = x.e, v = ctValoresNE(e);
+    return `<tr>
+      <td><button type="button" class="link-tabela" title="Ver os dados e a linha do tempo do empenho" onclick="igVerNE('${escapeAttr(e.ne)}')">${escapeHtml(TG.numeroCurtoNE(e.ne))}</button>${e.exercicio ? '' : '<div class="fase-pct">restos a pagar</div>'}</td>
+      <td>${nat(e)}</td>
+      ${sug ? '' : `<td title="${escapeAttr(CT_VIAS[x.via].dica)}">${escapeHtml(CT_VIAS[x.via].nome)}</td>`}
+      <td class="num">${fmtBRLCell(v.valor)}</td>
+      <td class="num">${fmtBRLCell(v.liquidado)}</td>
+      <td class="num">${fmtBRLCell(v.pago)}</td>
+      <td class="num">${fmtBRLCell(v.saldo)}</td>
+      <td class="th-center">${htmlLinkPortalNE(e.ne, '')}</td>
+      ${sug && o.podeDecidir ? `<td class="th-center">${botoes(x)}</td>` : ''}
+    </tr>`;
+  };
+  const cab = sug => `<thead><tr><th>Empenho</th><th>Natureza</th>${sug ? '' : '<th>Ligação</th>'}<th class="num th-center">Valor</th><th class="num th-center">Liquidado</th><th class="num th-center">Pago</th><th class="num th-center">Saldo</th><th class="th-center">Portal</th>${sug && o.podeDecidir ? '<th class="th-center">Decisão</th>' : ''}</tr></thead>`;
+  const total = l => { const t = l.reduce((s, x) => { const v = ctValoresNE(x.e); s.valor += v.valor; s.liquidado += v.liquidado; s.pago += v.pago; s.saldo += v.saldo; return s; }, { valor: 0, liquidado: 0, pago: 0, saldo: 0 });
+    return `<tfoot><tr><td colspan="3">Total · ${l.length} empenho(s)</td><td class="num">${fmtBRLCell(t.valor)}</td><td class="num">${fmtBRLCell(t.liquidado)}</td><td class="num">${fmtBRLCell(t.pago)}</td><td class="num">${fmtBRLCell(t.saldo)}</td><td></td></tr></tfoot>`; };
+  const botoes = x => htmlBotoesVinculo(x.e.ne, ct);
+  const semFav = ct.tipoFav === 'PF' || !ct.fav;
+  // seletores: Associados (ligação direta ou confirmada) e A confirmar (sugestões)
+  const aba = o.aba === 'confirmar' || (!o.aba && !certas.length && sug.length) ? 'confirmar' : 'associados';
+  const abas = [['associados', 'Associados', certas.length], ['confirmar', 'A confirmar', sug.length]];
+  const seg = `<div class="seg ct-abas" role="tablist" aria-label="Empenhos do contrato">${abas.map(([id, rot, n]) => `<button type="button" role="tab" class="seg-b ${aba === id ? 'ativa' : ''}" aria-selected="${aba === id}" onclick="ctAbaEmpenhos('${id}')">${rot} · ${n}</button>`).join('')}</div>`;
+  const corpo = aba === 'associados'
+    ? (certas.length ? `<div class="panel ct-emp-wrap"><table class="sem-ordenacao ct-emp">${cab(false)}<tbody>${certas.sort(ordem).map(x => linha(x, false)).join('')}</tbody>${total(certas)}</table></div>`
+      : `<p class="muted">${semFav ? 'Contrato sem CNPJ identificado: não há como ligar os empenhos pelo favorecido.' : sug.length ? 'Nenhum empenho associado ainda: veja os que estão a confirmar.' : `Nenhum empenho da UG ${escapeHtml(ct.ug)} para este contratado na execução de ${o.ano}.`}</p>`)
+    : (sug.length ? `<p class="form-nota ct-sug-nota">Empenhos da mesma UG para o mesmo contratado, que tem outros contratos nesta UG: nenhum campo da NE (processo) diz de qual contrato é cada um.${o.podeDecidir ? ' Confirme (✓) ou descarte (✕).' : ' A gestão do orçamento ou do planejamento confirma.'}</p>
+      <div class="panel ct-emp-wrap"><table class="sem-ordenacao ct-emp">${cab(true)}<tbody>${sug.sort(ordem).map(x => linha(x, true)).join('')}</tbody></table></div>`
+      : '<p class="muted">Nenhum empenho a confirmar para este contrato.</p>');
+  return `
+    ${seg}${corpo}
+    <p class="form-nota">Ligação por campos padronizados do Tesouro Gerencial e do ContratosGov (UG emitente, favorecido e processo da NE), nunca pela descrição. Saldo: o saldo do empenho, como no SIAFI (valor − cancelado − liquidado). Valor: empenhado no exercício; inscrito nos restos a pagar, em que liquidado é o dos não processados, no ano (os processados já entram liquidados). Liquidado e pago: em ${o.ano}. O Portal da Transparência pode levar alguns dias para mostrar um empenho novo.</p>`;
 }
 
 // legenda dos gráficos mês a mês: embaixo, alinhada à esquerda

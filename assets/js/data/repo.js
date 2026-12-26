@@ -1023,6 +1023,17 @@ const Repo = (() => {
       const linhas = s.docs.sort((a, b) => a.id.localeCompare(b.id)).flatMap(p => p.data().linhas || []);
       return { ...x, geradoEm: quando(x.geradoEm), contratos: linhas.map(ctExpandir) };
     },
+    /* v6.41 · contratos_vinculos/{ano}: { ano, decisoes: { "NE|UG|código": { d: 'sim' | 'nao', por, em } } } — as ligações
+     * empenho × contrato que uma pessoa confirmou ou descartou (as diretas não são gravadas: saem dos campos). */
+    async vinculos(ano){
+      const d = await db().collection('contratos_vinculos').doc(String(ano)).get();
+      const x = d.exists ? d.data().decisoes || {} : {}, r = {};
+      Object.entries(x).forEach(([k, v]) => { if(v && (v.d === 'sim' || v.d === 'nao')) r[k] = v.d; });
+      return r;
+    },
+    async decidirVinculo(ano, chave, d){
+      await db().collection('contratos_vinculos').doc(String(ano)).set({ ano: Number(ano), decisoes: { [chave]: { d, por: emailAtual(), em: agora() } } }, { merge: true });
+    },
     async dasObras(){
       const d = await db().collection('contratos_obras').doc('atual').get();
       if(!d.exists) return null;

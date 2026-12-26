@@ -353,14 +353,14 @@ function modeloExecucao(linhas, f, ano, vis){
   let empenhos = [...TG.resumoEmpenhos(filtradas, ano).values()].filter(e => {
     if(f.situacao === 'exercicio' && !e.exercicio) return false;
     if(f.situacao === 'rp' && e.exercicio) return false;
-    if(f.situacao === 'saldo' && !(e.exercicio ? Math.abs(e.empenhado - e.pago) >= 0.005 : Math.abs(e.rpSaldo) >= 0.005)) return false;
+    if(f.situacao === 'saldo' && !(Math.abs(e.saldoNE) >= 0.005)) return false;
     if(f.situacao === 'demanda' && !(vinc.neParaDemanda.get(e.ne) || {}).demanda) return false;
     if(termo && !TG.norm(`${e.ne} ${TG.numeroCurtoNE(e.ne)} ${e.processo} ${e.favorecido} ${e.favorecidoNome} ${e.descricao} ${[...e.naturezas].join(' ')}`).includes(termo)) return false;
     return true;
   });
   const nEmp = empenhos.length;
   empenhos.sort((a, b) => (b.exercicio - a.exercicio) || (b.exercicio ? b.empenhado - a.empenhado : b.rpSaldo - a.rpSaldo));
-  empenhos = empenhos.slice(0, 200).map(e => ({ ...e, saldo: e.exercicio ? e.empenhado - e.pago : e.rpSaldo, vinculo: vinc.neParaDemanda.get(e.ne) || null }));
+  empenhos = empenhos.slice(0, 200).map(e => ({ ...e, saldo: e.saldoNE,   /* v6.41: saldo do empenho (valor − cancelado − liquidado), como no SIAFI */ vinculo: vinc.neParaDemanda.get(e.ne) || null }));
   return { grupos, tot, empenhos, nEmp, acoes: [...new Set(base.map(l => l.acao))].sort(), todosEmp, vinc, atrib };
 }
 /* ---------------- movimentos dos empenhos por dia (v6.30) ----------------

@@ -88,6 +88,20 @@ function definirTrilha(pagina, raizOnclick, itens){
   const tem = itens && itens.length;
   nav.hidden = !tem;
   nav.innerHTML = tem ? htmlTrilha([...(m && m.titulo ? [{ rotulo: m.titulo }] : []), { rotulo: t ? t.nome : pagina, onclick: raizOnclick }, ...itens]) : '';
+  // v6.41: no detalhe, o título é o do item aberto (ex.: "Empenho 2026NE000043"); ao voltar, o da tela
+  const h1 = esq.querySelector('h1');
+  if(h1){
+    if(h1.dataset.titulo == null) h1.dataset.titulo = h1.textContent;
+    const ult = tem ? itens[itens.length - 1] : null;
+    h1.textContent = ult && ult.titulo ? ult.titulo : h1.dataset.titulo;
+    // v6.41: link discreto logo após o título (ex.: "Ver no Portal da Transparência ↗" no detalhe do empenho)
+    let ln = h1.nextElementSibling && h1.nextElementSibling.classList.contains('titulo-link') ? h1.nextElementSibling : null;
+    const lk = ult && ult.link && ult.link.href ? ult.link : null;
+    if(lk){
+      if(!ln){ ln = document.createElement('a'); ln.className = 'titulo-link'; ln.target = '_blank'; ln.rel = 'noopener'; h1.insertAdjacentElement('afterend', ln); }
+      ln.href = lk.href; ln.textContent = lk.texto + ' ↗'; ln.title = lk.dica || '';
+    } else if(ln) ln.remove();
+  }
 }
 // faixa do topo: só o módulo (a tela já está no título)
 function atualizarFaixa(){

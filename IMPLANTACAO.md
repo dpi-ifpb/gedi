@@ -1,3 +1,31 @@
+# Atualização v6.41.0 · Empenhos dos contratos, Portal da Transparência e saldo do empenho (26/12/2026)
+
+## O que muda
+- **Financeiro → Contratos → contrato**: nova seção **Empenhos**, com os seletores **Associados** e **A confirmar**.
+  - A ligação usa campos padronizados: mesma UG emitente, mesmo favorecido (CNPJ) e, quando há o ContratosGov, o mesmo processo. A descrição da NE nunca é usada.
+  - Quando o contratado tem mais de um contrato na UG e nenhum campo desempata, o empenho fica **a confirmar**. Administrador, gestor de planejamento ou de orçamento confirmam (✓) ou descartam (✕), e a decisão fica gravada com autor e hora.
+  - Cada linha traz o link do Portal da Transparência e abre o detalhe do empenho.
+- **Orçamento → Empenhos → empenho**:
+  - O título passa a ser "Empenho 2026NE0000XX", com o link **Ver no Portal da Transparência ↗** logo abaixo.
+  - CNPJ em campo próprio; sem documento a mostrar (pessoa física), o campo não aparece.
+  - Natureza como "44905191 - Obras em Andamento".
+  - Novo campo **Contrato**.
+  - **Linha do tempo** do mais recente para o mais antigo.
+- **Saldo do empenho**, com a mesma regra para todo empenho, como no SIAFI: valor − cancelado − liquidado. Novo campo **A pagar** (liquidado − pago) no detalhe. Vale no detalhe, na lista de Empenhos e no contrato. Nos restos a pagar, o saldo deixa de ser "falta pagar" (inscrito − cancelado − pago).
+- O detalhe do contrato também ganha o título "Contrato 28/2023".
+
+## Implantação
+1. **Regras do Firestore** (nova coleção `contratos_vinculos`): publicar `firebase/firestore.rules` no console (Firestore → Regras) ou com `firebase deploy --only firestore:rules`.
+2. Site: merge e conferir `versao.json` (**6.41.0**).
+3. A importação automática não muda de comportamento; os campos novos do resumo dos empenhos são calculados na tela.
+
+## Conferência
+- Abrir um contrato da Reitoria com empenhos e conferir **Associados** e **A confirmar**. Confirmar uma sugestão: ela passa para Associados como "Confirmado".
+- Abrir um empenho: o link do Portal abre o documento (empenhos recentes podem ainda não estar lá).
+
+---
+
+
 # Atualização v6.40.1 · Respiro e largura das caixas de envio (24/12/2026)
 
 ## O que muda

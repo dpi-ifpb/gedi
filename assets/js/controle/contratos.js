@@ -45,18 +45,20 @@ async function renderContratos(){
   }
   if(CTS.erro){ el.innerHTML = estadoErro(CTS.erro); return; }
   const b = CTS.base;
+  if(CTS.abrirDetalhe){ CTS.detalhe = CTS.abrirDetalhe; CTS.abrirDetalhe = null; }   // vindo do detalhe de um empenho
   if(!b){ definirTrilha('contratos', null, []); definirBarraIntegracoes('contratos', []); el.innerHTML = htmlSemContratos(ano); return; }
   const todos = contratosVisiveis(b);
   const vm = { base: b, f: CTS.f, unidadeDe: unidadeDoContrato };
   if(CTS.detalhe){
     const ct = todos.find(x => x.ug + '|' + x.cc === CTS.detalhe);
     if(ct){
-      definirTrilha('contratos', 'ctVoltar()', [{ rotulo: ct.num || ct.cc }]);
+      definirTrilha('contratos', 'ctVoltar()', [{ rotulo: ct.num || ct.cc, titulo: `Contrato ${ct.num || ct.cc}` }]);
       definirBarraIntegracoes('contratos', []);
       el.innerHTML = htmlContratoDetalhe(ct, vm);
       // v6.40: a situação no Contratos.gov.br (uma leitura por UG, compartilhada com a tela de Integrações)
       if(typeof CG !== 'undefined' && !CG.docs && !CG.carregando) cgCarregar().then(() => { if(paginaAtual === 'contratos' && CTS.detalhe) renderContratos(); }).catch(() => { CG.docs = []; });
       desenharContratoDetalhe(ct);
+      ctDesenharEmpenhos(ct, b, tok);   // v6.41: os empenhos do contrato (lê a execução do exercício, uma vez por sessão)
       return;
     }
     CTS.detalhe = null;
@@ -118,3 +120,68 @@ function ctGov(todos){
   cont.soGov = cruz.soGov.length;
   return { ...cruz, cont, importacoes: CG.docs.map(d => ({ ug: d.ug, mes: d.mes })) };
 }
+
+/* ---------------- v6.41 · empenhos × contratos ----------------
+ * A execução do exercício (relatório "Execuções" do Tesouro Gerencial, já guardada no navegador pela tela de Empenhos)
+ * e as decisões gravadas (contratos_vinculos/{ano}). As ligações saem do modelo (ctVincularEmpenhos), na hora. */
+const podeDecidirVinculo = () => (PERFIS_ATUAIS || []).some(p => ['administrador', 'gestor_planejamento', 'gestor_orcamento'].includes(p));
+async function ctExecucaoDoAno(ano){
+  if(CTS.exec && CTS.exec.ano === ano) return CTS.exec;
+  if(typeof IG === 'undefined') return null;
+  if(!IG.lotes) IG.lotes = await Repo.integracoes.listarLotes(podeVerDotacao());
+  const lote = loteVigenteEm(IG.lotes, 'execucao', ano);
+  const [linhas, decisoes] = await Promise.all([lote ? linhasDoLote(lote) : [], ctDecisoes(ano)]);
+  CTS.exec = { ano, lote, empenhos: [...TG.resumoEmpenhos(linhas, ano).values()], decisoes };
+  return CTS.exec;
+}
+// decisões gravadas (confirmar / descartar), uma leitura por exercício
+async function ctDecisoes(ano){
+  if(CTS.dec && CTS.dec.ano === ano) return CTS.dec.d;
+  const d = await Repo.contratos.vinculos(ano).catch(() => ({}));
+  CTS.dec = { ano, d };
+  return d;
+}
+// detalhe de um empenho: os contratos ligados a ele (null = a pessoa não vê o Financeiro ou não há base de contratos)
+async function contratosDoEmpenho(e, ano){
+  if(!podeVerPagina('contratos')) return null;
+  try {
+    await carregarContratos(ano);
+    const b = CTS.base;
+    if(!b) return null;
+    if(typeof CG !== 'undefined' && !CG.docs){ try { await cgCarregar(); } catch(err){ /* sem o processo */ } }
+    return ctVinculos(b, { empenhos: [e], decisoes: await ctDecisoes(ano) }).porNE.get(e.ne) || [];
+  } catch(err){ console.warn('Contratos do empenho:', err); return null; }
+}
+// processo do contrato no ContratosGov (quando a UG tem a importação)
+const ctProcessoGov = ct => ct.gov && ct.gov.c ? ct.gov.c.proc || '' : '';
+function ctVinculos(b, x){
+  if(typeof CG !== 'undefined' && CG.docs && !b.contratos.some(ct => ct.gov)) ctGov(b.contratos);
+  return ctVincularEmpenhos(b.contratos, x.empenhos, ctProcessoGov, x.decisoes, ctCabeEmpenho);
+}
+async function ctDesenharEmpenhos(ct, b, tok){
+  const el = document.getElementById('ctEmpenhos');
+  if(!el) return;
+  let x;
+  try { x = await ctExecucaoDoAno(b.ano); }
+  catch(e){ if(tok === CTS.desenho) el.innerHTML = estadoErro(traduzirErro(e)); return; }
+  if(tok !== CTS.desenho || paginaAtual !== 'contratos' || !document.getElementById('ctEmpenhos')) return;
+  if(typeof CG !== 'undefined' && !CG.docs){ try { await cgCarregar(); } catch(e){ /* sem o ContratosGov, liga sem o processo */ } }
+  if(tok !== CTS.desenho || !document.getElementById('ctEmpenhos')) return;
+  const lig = x ? ctVinculos(b, x).porContrato.get(ct.ug + '|' + ct.cc) || [] : [];
+  el.innerHTML = htmlCtEmpenhos(ct, lig, { ano: b.ano, temExecucao: !!(x && x.lote), podeDecidir: podeDecidirVinculo(), aba: CTS.abaEmp && CTS.abaEmp.ct === ct.ug + '|' + ct.cc ? CTS.abaEmp.aba : null });
+}
+// confirmar ou descartar uma sugestão (da tela do contrato ou do detalhe do empenho)
+async function ctDecidirVinculo(ne, ug, cc, d){
+  const ano = EXERCICIO.ano, chave = `${ne}|${ug}|${cc}`;
+  try {
+    await Repo.contratos.decidirVinculo(ano, chave, d);
+    if(CTS.dec && CTS.dec.ano === ano) CTS.dec.d = { ...CTS.dec.d, [chave]: d };
+    if(CTS.exec && CTS.exec.ano === ano) CTS.exec.decisoes = CTS.dec.d;
+    mostrarToast(d === 'sim' ? 'Ligação confirmada.' : 'Sugestão descartada.');
+    if(paginaAtual === 'contratos') renderContratos(); else if(typeof renderTelaTG === 'function') renderTelaTG();
+  } catch(e){ mostrarToast(traduzirErro(e), true); }
+}
+// do detalhe do empenho para o contrato (tela própria, com a trilha)
+function ctAbrirDeFora(chave){ CTS.abrirDetalhe = chave; switchPage('contratos'); }
+// seletor Associados / A confirmar (lembrado enquanto o mesmo contrato estiver aberto)
+function ctAbaEmpenhos(aba){ CTS.abaEmp = { ct: CTS.detalhe, aba }; renderContratos(); }
