@@ -291,3 +291,76 @@ function ctResumoObras(obras, bases){
     semObra: ctObrasSemCadastro(atual.contratos, por).map(ct => ctCompactar(comAnt(ct))) };
 }
 if(typeof module !== 'undefined') Object.assign(module.exports, { ctResumoObras });
+
+/* ---------------- v6.41 · empenhos de um contrato (correlação direta) ----------------
+ * Liga cada empenho do Tesouro Gerencial (UG emitente, favorecido e processo da NE) aos contratos da mesma UG com o
+ * mesmo contratado. Nunca pela descrição da NE (texto livre).
+ *   processo   — o processo da NE é o do contrato no ContratosGov: ligação direta;
+ *   fornecedor — o contratado só tem esse contrato na UG, e o processo não contradiz: ligação direta;
+ *   sugestao   — o contratado tem mais de um contrato na UG (sem processo que desempate) ou o processo contradiz:
+ *                a pessoa confirma ou descarta;
+ *   confirmado — decisão gravada (contratos_vinculos/{ano}: decisoes["NE|UG|código"] = 'sim' | 'nao'), que prevalece.
+ * Só entram os contratos que podem receber o empenho (ctCabeEmpenho: saldo ou execução no ano; restos a pagar, só
+ * contratos de antes do exercício). Um empenho é de um só contrato: com uma ligação direta ou confirmada, as sugestões dele somem. */
+const CT_VIAS = {
+  processo:   { nome: 'Processo',            dica: 'O processo da NE é o do contrato no ContratosGov.' },
+  fornecedor: { nome: 'Único na UG',      dica: 'O favorecido da NE só tem este contrato nesta UG.' },
+  confirmado: { nome: 'Confirmado',                dica: 'Ligação confirmada por uma pessoa.' },
+  sugestao:   { nome: 'A confirmar',               dica: 'Mesma UG e mesmo favorecido, mas sem campo que confirme qual contrato.' },
+};
+// o contrato pode receber o empenho? Empenho do exercício: contrato com execução ou saldo no ano (ou registrado nele);
+// empenho de anos anteriores (restos a pagar): contrato registrado antes do exercício. Campos contábeis, sem texto.
+const ctCabeEmpenho = (ct, e) => !ct.n ? true : e.exercicio ? (ct.n.executado > 0.005 || ct.n.aExecutar > 0.005 || !!ct.novo) : !ct.novo;
+const ctDigitos = s => String(s || '').replace(/\D/g, '');
+const ctChaveVinculo = (ne, ct) => `${ne}|${ct.ug}|${ct.cc}`;
+// contratos, empenhos (TG.resumoEmpenhos), procDe(ct) = processo do contrato no ContratosGov (ou ''), decisoes {chave: 'sim'|'nao'}
+function ctVincularEmpenhos(contratos, empenhos, procDe, decisoes, cabe){
+  decisoes = decisoes || {};
+  const porFav = new Map();
+  (contratos || []).forEach(ct => {
+    if(!ct.fav || ct.tipoFav === 'PF') return;
+    const k = ct.ug + '|' + ct.fav;
+    if(!porFav.has(k)) porFav.set(k, []);
+    porFav.get(k).push(ct);
+  });
+  const porNE = new Map();
+  for(const e of empenhos || []){
+    if(!e.favorecido || /^pf$/i.test(e.favorecido)) continue;
+    const todos = porFav.get((e.ug || String(e.ne).slice(0, 6)) + '|' + e.favorecido);
+    if(!todos) continue;
+    const cands = cabe ? todos.filter(ct => cabe(ct, e)) : todos;
+    if(!cands.length) continue;
+    const p = ctDigitos(e.processo), proc = ct => ctDigitos(procDe ? procDe(ct) : '');
+    const mesmos = p ? cands.filter(ct => proc(ct) === p) : [];
+    const lig = [];
+    cands.forEach(ct => {
+      const dec = decisoes[ctChaveVinculo(e.ne, ct)];
+      if(dec === 'nao') return;
+      let via = null;
+      if(dec === 'sim') via = 'confirmado';
+      else if(mesmos.length === 1) via = mesmos[0] === ct ? 'processo' : null;
+      else if(mesmos.length > 1) via = mesmos.includes(ct) ? 'sugestao' : null;
+      else if(cands.length === 1) via = p && proc(ct) && proc(ct) !== p ? 'sugestao' : 'fornecedor';
+      else via = 'sugestao';
+      if(via) lig.push({ e, ct, via });
+    });
+    const certas = lig.filter(x => x.via !== 'sugestao');
+    const final = certas.length ? certas : lig;
+    if(final.length) porNE.set(e.ne, final);
+  }
+  const porContrato = new Map();
+  porNE.forEach(l => l.forEach(x => {
+    const k = x.ct.ug + '|' + x.ct.cc;
+    if(!porContrato.has(k)) porContrato.set(k, []);
+    porContrato.get(k).push(x);
+  }));
+  return { porNE, porContrato };
+}
+// valores de um empenho na tela do contrato: do exercício (empenhado, liquidado, pago; saldo = a liquidar, como no SIAFI)
+// ou de restos a pagar (inscrito, liquidado no ano dos não processados, pago); saldo do empenho = valor − cancelado − liquidado
+const ctValoresNE = e => e.exercicio
+  ? { valor: e.empenhado || 0, liquidado: e.liquidado || 0, pago: e.pago || 0, saldo: e.saldoNE || 0 }
+  : { valor: e.rpInscrito || 0, liquidado: e.rpnpLiquidado || 0, pago: e.rpPago || 0, saldo: e.saldoNE || 0 };
+// endereço do empenho no Portal da Transparência: o ID é a própria NE completa (UG + gestão + ano + NE + número)
+const PORTAL_NE = 'https://portaldatransparencia.gov.br/despesas/empenho/';
+const ctLinkPortalNE = ne => /^\d{11}\d{4}NE\d{6}$/.test(String(ne)) ? PORTAL_NE + ne : '';

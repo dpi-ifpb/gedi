@@ -956,3 +956,27 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .ct-sogov td{background:#FBF8F3;}
 .ct-gov{margin-top:6px; font-family:"Plus Jakarta Sans", system-ui, sans-serif;} .ct-gov .cg-sit{font-size:11px; padding:1px 8px;}
 .cg-abas{margin-bottom:18px;}   /* v6.40.1: mesmo respiro do Tesouro Gerencial entre as abas e o conteúdo */
+/* v6.41 · empenhos do contrato e link do Portal da Transparência */
+.ct-portal{color:var(--c1); font-weight:600; text-decoration:none; white-space:nowrap;}
+.ct-portal:hover{text-decoration:underline;}
+.ct-mini{min-height:32px; padding:0 12px; font-size:13px;}
+.ne-contrato .ct-mini + .ct-mini{margin-left:-4px;}
+.ct-abas{margin-bottom:18px;}
+.ct-sug-nota{margin:0 0 12px;}
+.as-resumo-grade .col-2{grid-column:span 2;}
+.as-resumo-grade .col-3{grid-column:span 3;}
+@media (max-width:760px){ .as-resumo-grade .col-3{grid-column:1 / -1;} }
+.ne-contrato{display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px;}
+.ne-contrato + .ne-contrato{margin-top:8px;}
+.ct-portal-ic{display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:8px; font-size:16px;}
+.ct-portal-ic:hover{background:var(--c4); text-decoration:none;}
+.ct-emp td:first-child{white-space:nowrap;}
+.ct-emp-wrap{overflow-x:auto;}
+.ct-decide{display:inline-flex; gap:6px;}
+.ct-ic{width:32px; height:32px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--c1); font-size:15px; font-weight:700; cursor:pointer; line-height:1;}
+.ct-ic-sim{background:var(--c1); border-color:var(--c1); color:#fff;}
+.ct-ic:hover{filter:brightness(.95);}
+.ct-emp th{white-space:normal !important;}
+.ct-emp th, .ct-emp td{padding-left:11px !important; padding-right:11px !important;}
+.titulo-link{display:inline-block; margin:2px 0 6px; font-size:14px; font-weight:600; color:var(--c2); text-decoration:none;}
+.titulo-link:hover{text-decoration:underline;}

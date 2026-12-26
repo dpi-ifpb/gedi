@@ -867,6 +867,13 @@ const TG = (() => {
       e.rpSaldo = soma(e.rpInscrito, -soma(e.rpCancelado, e.rpPago));
       e.aLiquidar = soma(e.empenhado, -e.liquidado);
       e.aPagar = soma(e.liquidado, -e.pago);
+      // v6.41 · uma regra para todo empenho (como o SIAFI): saldo do empenho = valor − cancelado − liquidado (o que ainda
+      // pode ser liquidado ou cancelado); a pagar = liquidado − pago. Restos a pagar processados já entram liquidados
+      // (saldo zero; a pagar = inscrito − cancelado − pago); não processados: inscrito − cancelado − liquidado no ano.
+      const rppAPagar = soma(soma(e.rppInscrito, e.rppReinscrito), -soma(e.rppCancelado, e.rppPago));
+      const rpnpSaldo = soma(soma(e.rpnpInscrito, e.rpnpReinscrito), -soma(e.rpnpCancelado, e.rpnpLiquidado));
+      e.saldoNE = e.exercicio ? e.aLiquidar : rpnpSaldo;
+      e.aPagarNE = e.exercicio ? e.aPagar : soma(rppAPagar, soma(e.rpnpLiquidado, -e.rpnpPago));
     });
     return m;
   }
