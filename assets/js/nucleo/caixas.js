@@ -32,12 +32,15 @@ function prepararCaixas(raiz){
  * mostra só o título ("Dados do empenho") e a seta para reabrir. Vem aberta; fechada, continua fechada nos redesenhos
  * da mesma tela enquanto a página estiver aberta. */
 // v6.42.1: uma linha pode trazer vários pares lado a lado — [[rótulo, valor], [rótulo, valor]] —, que quebram para a
-// linha de baixo quando não cabem. A coluna da seta do acordeão (à direita) fica reservada: nenhum dado a invade.
+// linha de baixo quando não cabem.
+// v6.42.2: as linhas de pares formam duas colunas alinhadas (o 2º par de todas começa no mesmo ponto) e vêm primeiro
+// na caixa; depois, as linhas de um campo só, que ocupam a largura toda. No celular, uma coluna. A coluna da seta do acordeão (à direita) fica reservada: nenhum dado a invade.
 function htmlCaixaDados({ titulo, linhas, classe = '', acordeao = true }){
   const par = ([rot, val, id]) => `<div class="campo"><span class="rot">${rot}</span><span class="val"${id ? ` id="${id}"` : ''}>${val}</span></div>`;
   const l = (linhas || []).filter(Boolean).map(x => Array.isArray(x[0])
     ? `<div class="campo-linha">${x.filter(Boolean).map(par).join('')}</div>` : par(x)).join('');
-  return `<div class="caixa dl-caixa ${classe}"${acordeao && titulo ? ` data-acordeao="${escapeAttr(titulo)}"` : ''}><dl class="dl-campos">${l}</dl></div>`;
+  const duas = (linhas || []).some(x => x && Array.isArray(x[0]));   // v6.42.2: pares em duas colunas alinhadas
+  return `<div class="caixa dl-caixa ${classe}"${acordeao && titulo ? ` data-acordeao="${escapeAttr(titulo)}"` : ''}><dl class="dl-campos${duas ? ' cx-2col' : ''}">${l}</dl></div>`;
 }
 const CX_FECHADAS = new Set();
 const ICO_ACORDEAO = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';

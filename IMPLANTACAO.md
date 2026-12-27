@@ -1,3 +1,22 @@
+# Atualização v6.42.2 · Caixas de dados em duas colunas e título mais alto (27/12/2026)
+
+## O que muda
+- **Caixas de dados em duas colunas**: os pares rótulo/valor se alinham — o segundo par de todas as linhas começa no mesmo ponto — e vêm primeiro na caixa; os campos de linha inteira vêm depois. No celular, uma coluna.
+  - **Contrato**: ContratosGov | Unidade executora; Contrato · Código no SIAFI | Tipo; Categoria · Natureza da despesa | Execução no SIAFI; depois Contratado e Observação. Unidade executora e Tipo viraram campos separados.
+  - **Empenho**: Favorecido desce para depois dos pares do topo. **Obra**: o nome desce para depois dos pares. **Benefícios**: Ação | Pago entre; Pagamentos marcados | Estudantes; Valor marcado. **RAPP**: Ano base | Campi.
+- **Título de nível 1** 8 px mais alto; a trilha fica onde estava.
+- **Detalhe do empenho**: o link "Portal da Transparência ↗" vai para o lado direito do título, sem negrito.
+- **Empenhos do contrato**: botões da coluna Ações centralizados.
+
+## Implantação
+Só o site; sem mudança de dados ou regras. Faça o merge e confira se o `versao.json` mostra **6.42.2**.
+
+## Conferência
+- Abra um contrato e um empenho: o segundo par de cada linha alinhado; o link do Portal ao lado do título.
+
+---
+
+
 # Atualização v6.42.1 · Popups de confirmação, ações nas tabelas e caixas lado a lado (27/12/2026)
 
 ## O que muda

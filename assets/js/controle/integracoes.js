@@ -523,7 +523,7 @@ async function abaEmpenhos(el){
   }
   // detalhe de um empenho: tela própria, com a trilha Orçamento › Empenhos › Empenho …
   definirTrilha('empenhos', 'igFecharNE()', detalhe ? [{ rotulo: `Empenho ${TG.numeroCurtoNE(IG.ex.ne)}`, titulo: `Empenho ${TG.numeroCurtoNE(IG.ex.ne)}`,
-    link: { href: typeof ctLinkPortalNE === 'function' ? ctLinkPortalNE(IG.ex.ne) : '', texto: 'Ver no Portal da Transparência', dica: 'Abre o empenho no Portal da Transparência. Um empenho novo pode levar alguns dias para aparecer lá.' } }] : []);
+    link: { href: typeof ctLinkPortalNE === 'function' ? ctLinkPortalNE(IG.ex.ne) : '', texto: 'Portal da Transparência', dica: 'Abre o empenho no Portal da Transparência. Um empenho novo pode levar alguns dias para aparecer lá.' } }] : []);
   if(detalhe){ el.innerHTML = htmlDetalheNE(detalhe); return; }
   // "Movimentados no último dia / nos últimos 7 dias": o que mudou no empenhado, pelos eventos
   const mv = ['ultimo', '7dias'].includes(IG.ex.situacao) ? modeloMovimentos(linhas, ev, IG.ex, IG.ano, unidadesVisiveisOrc(), m) : null;

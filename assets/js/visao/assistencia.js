@@ -107,11 +107,11 @@ function htmlResumoGrupo(g){
   const est = new Set(g.linhas.map(chaveEstudante)).size;
   // v6.42: caixa de dados no layout das Demandas, com acordeão
   return htmlCaixaDados({ titulo: 'Dados dos pagamentos', linhas: [
-    ['Observação da OB', escapeHtml(g.obs)],
-    ['Ação · Pago entre', `${escapeHtml(g.acao)} · ${pgDia(g.de)}${g.ate !== g.de ? ` e ${pgDia(g.ate)}` : ''}`],
+    [['Ação', escapeHtml(g.acao)], ['Pago entre', `${pgDia(g.de)}${g.ate !== g.de ? ` e ${pgDia(g.ate)}` : ''}`]],
     [['Pagamentos marcados', `${igNum(g.linhas.length)} de ${igNum(g.linhas.length)}`, 'asResPag'],
-     ['Estudantes', igNum(est), 'asResEst'],
-     ['Valor marcado', fmtBRL(g.total), 'asResValor']],
+     ['Estudantes', igNum(est), 'asResEst']],
+    [['Valor marcado', fmtBRL(g.total), 'asResValor']],
+    ['Observação da OB', escapeHtml(g.obs)],
   ] });
 }
 
