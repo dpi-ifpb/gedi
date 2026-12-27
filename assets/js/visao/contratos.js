@@ -35,6 +35,7 @@ function htmlContratos(vm){
     <td class="num muted">—</td><td class="num muted">—</td></tr>`;
   return `
     ${vm.gov ? htmlCtAlertas(vm.gov, f) : ''}
+    ${vm.filaEntrada ? htmlCtFilaEntrada(vm.filaEntrada.cont) : ''}
     <div class="filter-bar" id="ctFiltros">
       <div class="filter-field"><label for="ctBusca">Buscar</label><input id="ctBusca" autocomplete="off" placeholder="Contratado, CNPJ, número, código ou registro" value="${escapeAttr(f.busca)}" oninput="ctBuscar(this)"></div>
       <div class="filter-field"><label for="ctUnidade">Unidade executora</label><select id="ctUnidade" onchange="ctFiltro('unidade', this.value)"><option value="">Todas</option>${opt(vm.unidades.map(u => [u, nomeUnidadeCurto(nomeUnidade(u))]), f.unidade)}</select></div>
@@ -54,23 +55,22 @@ function htmlContratos(vm){
 // detalhe de um contrato: caixa de dados, três cartões (cores dos panoramas) e o mês a mês
 function htmlContratoDetalhe(ct, vm){
   const n = ct.n, base = vm.base;
-  const dd = (rot, v, largo) => `<div class="form-field${largo ? ' span-2' : ''}"><label>${rot}</label><span class="as-val">${v}</span></div>`;
-  const nat = ct.nat ? `${ct.nat.slice(0, 1)}.${ct.nat.slice(1, 2)}.${ct.nat.slice(2, 4)}.${ct.nat.slice(4, 6)}.${ct.nat.slice(6)}` : '';
+  const nat = ct.nat ? formatarNatureza(ct.nat) : '';
   const meses = ct.ex.map((v, m) => m ? `<tr><td>${MESES_NOMES[m - 1]}</td><td class="num">${igValor(n.porMes[m])}</td><td class="num">${igValor(v)}</td><td class="num">${igValor(ct.ax[m])}</td></tr>` : '').join('');
+  // v6.42: a caixa de dados no layout das Demandas ("Rótulo: valor", pares unidos por "·"), com acordeão
+  const doc = ct.tipoFav === 'CNPJ' ? `<span class="ct-doc">${escapeHtml(formatarCNPJ(ct.fav))}</span>` : ct.tipoFav === 'UG' ? `<span class="ct-doc">${escapeHtml(ct.fav)}</span>` : '-';
+  const exec = escapeHtml(CT_SITUACOES[n.situacao === 'execucao' ? (n.ultimoMov ? (base.ate - n.ultimoMov >= 3 ? 'parado' : 'execucao') : 'semano') : 'executado']);
+  const gov = htmlCtSituacaoGov(ct).replace(/^.*?<span class="as-val">/, '').replace(/<\/span><\/div>$/, '');
   return `
-    <div class="caixa as-resumo ct-resumo"><div class="form-grid as-resumo-grade">
-      ${dd('Contrato', escapeHtml(ct.num || 'Número não informado no registro'))}
-      ${dd('Código no SIAFI', `<span class="ct-doc">${escapeHtml(ct.cc)}</span>`)}
-      ${dd('Unidade executora', escapeHtml(ctUnidadeNome(ct, vm)))}
-      ${dd('Tipo', escapeHtml(CT_TIPOS[ct.tp] || ct.tp))}
-      ${dd('Contratado', escapeHtml(ct.nome || 'Sem identificação'), true)}
-      ${dd(ct.tipoFav === 'UG' ? 'UG contratada' : 'CNPJ', ct.tipoFav === 'CNPJ' ? `<span class="ct-doc">${escapeHtml(formatarCNPJ(ct.fav))}</span>` : ct.tipoFav === 'UG' ? `<span class="ct-doc">${escapeHtml(ct.fav)}</span>` : '<span class="muted">—</span>')}
-      ${dd('Categoria', escapeHtml(ctCategoria(ct.cat).nome))}
-      ${dd('Natureza da despesa', nat ? `<span class="ct-doc">${nat}</span>` : '<span class="muted">não identificada</span>')}
-      ${htmlCtSituacaoGov(ct)}
-      ${dd('Execução no SIAFI', escapeHtml(CT_SITUACOES[n.situacao === 'execucao' ? (n.ultimoMov ? (base.ate - n.ultimoMov >= 3 ? 'parado' : 'execucao') : 'semano') : 'executado']))}
-      ${ct.obj ? dd('Observação do registro', escapeHtml(ct.obj), true) : ''}
-    </div></div>
+    ${htmlCaixaDados({ titulo: 'Dados do contrato', classe: 'ct-resumo', linhas: [
+      ['Contrato · Código no SIAFI', `${escapeHtml(ct.num || 'Número não informado no registro')} · <span class="ct-doc">${escapeHtml(ct.cc)}</span>`],
+      ['Unidade executora · Tipo', `${escapeHtml(ctUnidadeNome(ct, vm))} · ${escapeHtml(CT_TIPOS[ct.tp] || ct.tp)}`],
+      [`Contratado · ${ct.tipoFav === 'UG' ? 'UG contratada' : 'CNPJ'}`, `${escapeHtml(ct.nome || 'Sem identificação')} · ${doc}`],
+      ['Categoria · Natureza da despesa', `${escapeHtml(ctCategoria(ct.cat).nome)} · ${nat ? `<span class="ct-doc">${nat}</span>` : 'não identificada'}`],
+      ['Execução no SIAFI', exec],
+      ['ContratosGov', gov],
+      ct.obj && ['Observação do registro', escapeHtml(ct.obj)],
+    ] })}
 
     <div class="bento ct-bento">
       <section class="bt bt-c4 ct-cor-exec"><div class="bt-cab"><h3>Executado em ${base.ano}</h3></div>
@@ -89,13 +89,14 @@ function htmlContratoDetalhe(ct, vm){
       descricao: 'Executado em cada mês (colunas), executado acumulado no ano e saldo a executar no fim do mês (linhas).',
       tabela: `<table class="sem-ordenacao"><thead><tr><th>Mês</th><th class="num">Executado no mês</th><th class="num">Executado no ano</th><th class="num">A executar</th></tr></thead><tbody>${meses}</tbody></table>` })}
 
-    <h2 class="titulo-n2">Empenhos</h2>
+    <h2 class="titulo-n2 sem-caixa">Empenhos</h2>
     <div id="ctEmpenhos">${estadoCarregando('Lendo os empenhos do exercício…')}</div>`;
 }
 
 // confirmar (✓) ou descartar (✕) uma sugestão: botões compactos, com o texto na dica e no leitor de tela
-const htmlBotoesVinculo = (ne, ct) => {
+const htmlBotoesVinculo = (ne, ct, soDesfazer) => {
   const a = `'${escapeAttr(ne)}', '${escapeAttr(ct.ug)}', '${escapeAttr(ct.cc)}'`;
+  if(soDesfazer) return `<span class="ct-decide"><button type="button" class="ct-ic ct-ic-nao" onclick="ctDecidirVinculo(${a}, 'nao')" title="Não é deste contrato: desfazer a ligação" aria-label="Não é deste contrato: desfazer a ligação">✕</button></span>`;
   return `<span class="ct-decide"><button type="button" class="ct-ic ct-ic-sim" onclick="ctDecidirVinculo(${a}, 'sim')" title="Confirmar: o empenho é deste contrato" aria-label="Confirmar: o empenho é deste contrato">✓</button><button type="button" class="ct-ic ct-ic-nao" onclick="ctDecidirVinculo(${a}, 'nao')" title="Descartar: o empenho não é deste contrato" aria-label="Descartar: o empenho não é deste contrato">✕</button></span>`;
 };
 /* v6.41 · empenhos do contrato: ligados por campos padronizados (UG, favorecido, processo); as sugestões, à parte,
@@ -109,42 +110,39 @@ const htmlLinkPortalNE = (ne, texto) => {
 };
 function htmlCtEmpenhos(ct, lig, o){
   if(!o.temExecucao) return `<p class="muted">Sem execução do Tesouro Gerencial importada para ${o.ano}: os empenhos aparecem depois do envio do relatório “Execuções”.</p>`;
-  const certas = lig.filter(x => x.via !== 'sugestao'), sug = lig.filter(x => x.via === 'sugestao');
-  const ordem = (a, b) => (b.e.exercicio - a.e.exercicio) || String(b.e.ne).localeCompare(String(a.e.ne));
-  const nat = e => e.natureza ? `<span class="mono">${escapeHtml(e.natureza)}</span>` : '—';
-  // sugestões: sem a coluna Ligação (todas "a confirmar"), com Confirmar / Não é deste contrato
-  const linha = (x, sug) => {
-    const e = x.e, v = ctValoresNE(e);
-    return `<tr>
-      <td><button type="button" class="link-tabela" title="Ver os dados e a linha do tempo do empenho" onclick="igVerNE('${escapeAttr(e.ne)}')">${escapeHtml(TG.numeroCurtoNE(e.ne))}</button>${e.exercicio ? '' : '<div class="fase-pct">restos a pagar</div>'}</td>
-      <td>${nat(e)}</td>
-      ${sug ? '' : `<td title="${escapeAttr(CT_VIAS[x.via].dica)}">${escapeHtml(CT_VIAS[x.via].nome)}</td>`}
-      <td class="num">${fmtBRLCell(v.valor)}</td>
-      <td class="num">${fmtBRLCell(v.liquidado)}</td>
-      <td class="num">${fmtBRLCell(v.pago)}</td>
-      <td class="num">${fmtBRLCell(v.saldo)}</td>
-      <td class="th-center">${htmlLinkPortalNE(e.ne, '')}</td>
-      ${sug && o.podeDecidir ? `<td class="th-center">${botoes(x)}</td>` : ''}
-    </tr>`;
-  };
-  const cab = sug => `<thead><tr><th>Empenho</th><th>Natureza</th>${sug ? '' : '<th>Ligação</th>'}<th class="num th-center">Valor</th><th class="num th-center">Liquidado</th><th class="num th-center">Pago</th><th class="num th-center">Saldo</th><th class="th-center">Portal</th>${sug && o.podeDecidir ? '<th class="th-center">Decisão</th>' : ''}</tr></thead>`;
+  // Associados: ligação direta (processo) ou confirmada; A confirmar: prováveis (único contrato conhecido) e sugestões
+  const certas = lig.filter(x => ctViaCerta(x.via)), sug = lig.filter(x => !ctViaCerta(x.via));
+  const ordem = (a, b) => (a.via === 'provavel' ? 0 : 1) - (b.via === 'provavel' ? 0 : 1) || (b.e.exercicio - a.e.exercicio) || String(b.e.ne).localeCompare(String(a.e.ne));
+  const nat = e => e.natureza ? `<span class="mono">${escapeHtml(formatarNatureza(e.natureza))}</span>` : '—';
+  const via = x => `<td title="${escapeAttr(CT_VIAS[x.via].dica)}">${escapeHtml(CT_VIAS[x.via].nome)}</td>`;
+  const ne = e => `<td><button type="button" class="link-tabela" title="Ver os dados e a linha do tempo do empenho" onclick="igVerNE('${escapeAttr(e.ne)}')">${escapeHtml(TG.numeroCurtoNE(e.ne))}</button></td><td class="ct-centro">${htmlIcoRAP(e)}</td>`;
+  // Associados: valores completos; com permissão, ✕ desfaz a ligação ("Não é deste contrato")
+  const linhaAssoc = x => { const e = x.e, v = ctValoresNE(e); return `<tr>${ne(e)}<td class="ct-centro">${nat(e)}</td>${via(x)}
+      <td class="num">${fmtBRLCell(v.valor)}</td><td class="num">${fmtBRLCell(v.liquidado)}</td><td class="num">${fmtBRLCell(v.pago)}</td><td class="num">${fmtBRLCell(v.saldo)}</td>
+      <td class="ct-centro">${htmlLinkPortalNE(e.ne, '')}</td>${o.podeDecidir ? `<td class="th-center">${htmlBotoesVinculo(e.ne, ct, true)}</td>` : ''}</tr>`; };
+  const linhaSug = x => { const e = x.e, v = ctValoresNE(e); return `<tr>${ne(e)}<td class="ct-centro">${nat(e)}</td>${via(x)}
+      <td class="num">${fmtBRLCell(v.valor)}</td><td class="num">${fmtBRLCell(v.saldo)}</td>
+      <td class="ct-centro">${htmlLinkPortalNE(e.ne, '')}</td>${o.podeDecidir ? `<td class="th-center">${htmlBotoesVinculo(e.ne, ct)}</td>` : ''}</tr>`; };
+  const dec = o.podeDecidir ? '<th class="th-center ct-centro" title="Confirmar ou desfazer a ligação"><span class="sr-only">Decisão</span></th>' : '';
+  const cabAssoc = `<thead><tr><th>Empenho</th><th class="th-center ct-centro">RAP</th><th class="th-center ct-centro">Natureza da despesa</th><th>Ligação</th><th class="num th-center">Valor</th><th class="num th-center">Liquidado</th><th class="num th-center">Pago</th><th class="num th-center">Saldo</th><th class="th-center ct-centro">Portal</th>${dec}</tr></thead>`;
+  const cabSug = `<thead><tr><th>Empenho</th><th class="th-center ct-centro">RAP</th><th class="th-center ct-centro">Natureza da despesa</th><th>Ligação</th><th class="num th-center">Valor</th><th class="num th-center">Saldo</th><th class="th-center ct-centro">Portal</th>${dec}</tr></thead>`;
   const total = l => { const t = l.reduce((s, x) => { const v = ctValoresNE(x.e); s.valor += v.valor; s.liquidado += v.liquidado; s.pago += v.pago; s.saldo += v.saldo; return s; }, { valor: 0, liquidado: 0, pago: 0, saldo: 0 });
-    return `<tfoot><tr><td colspan="3">Total · ${l.length} empenho(s)</td><td class="num">${fmtBRLCell(t.valor)}</td><td class="num">${fmtBRLCell(t.liquidado)}</td><td class="num">${fmtBRLCell(t.pago)}</td><td class="num">${fmtBRLCell(t.saldo)}</td><td></td></tr></tfoot>`; };
-  const botoes = x => htmlBotoesVinculo(x.e.ne, ct);
+    return `<tfoot><tr><td colspan="4">Total · ${l.length} empenho(s)</td><td class="num">${fmtBRLCell(t.valor)}</td><td class="num">${fmtBRLCell(t.liquidado)}</td><td class="num">${fmtBRLCell(t.pago)}</td><td class="num">${fmtBRLCell(t.saldo)}</td><td></td>${o.podeDecidir ? '<td></td>' : ''}</tr></tfoot>`; };
   const semFav = ct.tipoFav === 'PF' || !ct.fav;
-  // seletores: Associados (ligação direta ou confirmada) e A confirmar (sugestões)
   const aba = o.aba === 'confirmar' || (!o.aba && !certas.length && sug.length) ? 'confirmar' : 'associados';
   const abas = [['associados', 'Associados', certas.length], ['confirmar', 'A confirmar', sug.length]];
   const seg = `<div class="seg ct-abas" role="tablist" aria-label="Empenhos do contrato">${abas.map(([id, rot, n]) => `<button type="button" role="tab" class="seg-b ${aba === id ? 'ativa' : ''}" aria-selected="${aba === id}" onclick="ctAbaEmpenhos('${id}')">${rot} · ${n}</button>`).join('')}</div>`;
+  const nProv = sug.filter(x => x.via === 'provavel').length;
   const corpo = aba === 'associados'
-    ? (certas.length ? `<div class="panel ct-emp-wrap"><table class="sem-ordenacao ct-emp">${cab(false)}<tbody>${certas.sort(ordem).map(x => linha(x, false)).join('')}</tbody>${total(certas)}</table></div>`
+    ? (certas.length ? `<div class="panel ct-emp-wrap"><table class="sem-ordenacao ct-emp">${cabAssoc}<tbody>${certas.sort(ordem).map(linhaAssoc).join('')}</tbody>${total(certas)}</table></div>`
       : `<p class="muted">${semFav ? 'Contrato sem CNPJ identificado: não há como ligar os empenhos pelo favorecido.' : sug.length ? 'Nenhum empenho associado ainda: veja os que estão a confirmar.' : `Nenhum empenho da UG ${escapeHtml(ct.ug)} para este contratado na execução de ${o.ano}.`}</p>`)
-    : (sug.length ? `<p class="form-nota ct-sug-nota">Empenhos da mesma UG para o mesmo contratado, que tem outros contratos nesta UG: nenhum campo da NE (processo) diz de qual contrato é cada um.${o.podeDecidir ? ' Confirme (✓) ou descarte (✕).' : ' A gestão do orçamento ou do planejamento confirma.'}</p>
-      <div class="panel ct-emp-wrap"><table class="sem-ordenacao ct-emp">${cab(true)}<tbody>${sug.sort(ordem).map(x => linha(x, true)).join('')}</tbody></table></div>`
+    : (sug.length ? `<p class="form-nota ct-sug-nota"><b>Provável</b>: este é o único contrato conhecido do fornecedor na UG — falta confirmar, porque a base pode não ter contratos antigos ou a compra pode ter sido fora do contrato. <b>A confirmar</b>: o fornecedor tem outros contratos possíveis nesta UG.${o.podeDecidir ? ' Confirme (✓) ou descarte (✕).' : ' A gestão do orçamento ou do planejamento confirma.'}</p>
+      ${o.podeDecidir && nProv > 1 ? `<div class="ct-fila-todos"><button type="button" class="acao-btn ct-mini" onclick="ctConfirmarProvaveis()">Confirmar os ${nProv} prováveis</button></div>` : ''}
+      <div class="panel ct-emp-wrap"><table class="sem-ordenacao ct-emp">${cabSug}<tbody>${sug.sort(ordem).map(linhaSug).join('')}</tbody></table></div>`
       : '<p class="muted">Nenhum empenho a confirmar para este contrato.</p>');
   return `
     ${seg}${corpo}
-    <p class="form-nota">Ligação por campos padronizados do Tesouro Gerencial e do ContratosGov (UG emitente, favorecido e processo da NE), nunca pela descrição. Saldo: o saldo do empenho, como no SIAFI (valor − cancelado − liquidado). Valor: empenhado no exercício; inscrito nos restos a pagar, em que liquidado é o dos não processados, no ano (os processados já entram liquidados). Liquidado e pago: em ${o.ano}. O Portal da Transparência pode levar alguns dias para mostrar um empenho novo.</p>`;
+    <p class="form-nota">Ligação por campos padronizados do Tesouro Gerencial e do ContratosGov (UG emitente, favorecido, processo da NE; período pelo exercício e, com o ContratosGov, pela vigência), nunca pela descrição. Saldo: o saldo do empenho, como no SIAFI (valor − cancelado − liquidado). Valor: empenhado no exercício; inscrito nos restos a pagar, em que liquidado é o dos não processados, no ano (os processados já entram liquidados). Liquidado e pago: em ${o.ano}. O Portal da Transparência pode levar alguns dias para mostrar um empenho novo. RAP: <span class="emp-ico ok">${ICO_DEM_OK}</span> restos a pagar (empenho de anos anteriores); <span class="emp-ico ex">${ICO_EXERCICIO}</span> empenho do exercício.</p>`;
 }
 
 // legenda dos gráficos mês a mês: embaixo, alinhada à esquerda
@@ -235,4 +233,120 @@ function htmlCtAlertas(gov, f){
     <span class="ct-alertas-rot">ContratosGov · ${escapeHtml(meses)}</span>
     ${itens.map(([k, rot]) => `<button type="button" class="ct-alerta ct-alerta-${k}${f.gov === k ? ' ativo' : ''}" aria-pressed="${f.gov === k}" onclick="ctAlerta('${k}')"><b>${igNum(gov.cont[k])}</b> ${escapeHtml(rot)}</button>`).join('')}
   </div>`;
+}
+
+/* ---------------- v6.42 · fila "Empenhos a associar" ----------------
+ * No padrão de "Associar pagamentos ao benefício": a lista de associações e, em cada uma, o formulário. */
+// entrada na lista de contratos (com as contagens quando a execução já foi lida nesta sessão)
+function htmlCtFilaEntrada(cont){
+  const txt = cont ? `<b>${igNum(cont.associar)}</b> a associar · <b>${igNum(cont.sem)}</b> sem contrato` : 'Ver os empenhos a associar';
+  return `<div class="ct-alertas" role="group" aria-label="Empenhos a associar">
+    <span class="ct-alertas-rot">Empenhos × contratos</span>
+    <button type="button" class="ct-alerta ct-alerta-fila" onclick="ctAbrirFila()">${txt} <span aria-hidden="true">›</span></button>
+  </div>`;
+}
+const ctNomeUG = (ug, unidadeDe) => `${nomeUnidadeCurto(nomeUnidade(unidadeDe(ug))) || 'UG ' + ug}`;
+// vm = { f, ano, temExecucao, associar, semContrato, total, unidades, unidadeDe, podeDecidir, dadosAte }
+function htmlCtFila(vm){
+  const f = vm.f;
+  if(!vm.temExecucao) return `<p class="muted">Sem execução do Tesouro Gerencial importada para ${vm.ano}: a fila aparece depois do envio do relatório “Execuções”.</p>`;
+  const abas = [['associar', 'A associar', vm.total.associar], ['sem', 'Sem contrato', vm.total.sem]];
+  const seg = `<div class="seg ct-abas" role="tablist" aria-label="Empenhos a associar">${abas.map(([id, rot, n]) => `<button type="button" role="tab" class="seg-b ${f.aba === id ? 'ativa' : ''}" aria-selected="${f.aba === id}" onclick="ctFilaAba('${id}')">${rot} · ${igNum(n)}</button>`).join('')}</div>`;
+  const opt = vm.unidades.map(u => `<option value="${escapeAttr(u)}"${f.unidade === u ? ' selected' : ''}>${escapeHtml(nomeUnidadeCurto(nomeUnidade(u)))}</option>`).join('');
+  const filtros = `<div class="filter-bar">
+      <div class="filter-field"><label for="ctFilaBusca">Buscar</label><input id="ctFilaBusca" autocomplete="off" placeholder="Fornecedor, CNPJ ou número do empenho" value="${escapeAttr(f.busca)}" oninput="ctFilaBuscar(this)"></div>
+      <div class="filter-field"><label for="ctFilaUnidade">Unidade executora</label><select id="ctFilaUnidade" onchange="ctFilaFiltro('unidade', this.value)"><option value="">Todas</option>${opt}</select></div>
+      <button type="button" class="filter-clear" onclick="CTS.fila.busca=''; CTS.fila.unidade=''; ctDesenharFila()">Limpar filtros</button>
+    </div>`;
+  const ate = vm.dadosAte && vm.dadosAte.dia ? `<p class="form-nota ct-fila-ate">Execução do Tesouro Gerencial com lançamentos até ${igData(vm.dadosAte.dia)}${vm.dadosAte.em ? ` (importada em ${igData(vm.dadosAte.em)})` : ''}.</p>` : '';
+  const sem = f.aba === 'sem', grupos = sem ? vm.semContrato : vm.associar;
+  const nNes = grupos.reduce((s, g) => s + g.nes.length, 0), nValor = grupos.reduce((s, g) => s + g.valor, 0);
+  const resumo = `<div class="result-count">${igNum(grupos.length)} ${sem ? 'fornecedor(es)' : 'associação(ões)'} · ${igNum(nNes)} empenho(s) · ${fmtBRL(nValor)}</div>`;
+  const pags = Math.max(1, Math.ceil(grupos.length / PAG_POR_PAGINA)); if(f.pagina > pags) f.pagina = pags;
+  const vis = grupos.slice((f.pagina - 1) * PAG_POR_PAGINA, f.pagina * PAG_POR_PAGINA);
+  const vazio = `<p class="muted">${sem ? 'Nenhum empenho de natureza típica de contrato sem contrato do fornecedor na UG.' : 'Nenhum empenho a associar.'}${f.busca || f.unidade ? ' (com os filtros)' : ''}</p>`;
+  const tabela = !grupos.length ? vazio : sem ? htmlCtFilaSem(vis, vm)
+    : `<div class="panel"><div class="tabela-wrap"><table class="sem-ordenacao as-grupos zebra ct-fila-lista">
+      <thead><tr><th>Fornecedor</th><th>CNPJ</th><th>Unidade</th><th>Contratos possíveis</th><th class="num th-center">Empenhos</th><th class="num th-center">Valor</th><th></th></tr></thead>
+      <tbody>${vis.map(g => `<tr>
+        <td class="desc-cell"><b>${escapeHtml(g.nome || 'Fornecedor')}</b></td>
+        <td class="ct-doc ct-nowrap">${/^\d{14}$/.test(g.fav || '') ? escapeHtml(formatarCNPJ(g.fav)) : '-'}</td>
+        <td>${escapeHtml(ctNomeUG(g.ug, vm.unidadeDe))}</td>
+        <td>${g.cands.map(ct => { const n = ct.num || ct.cc; return escapeHtml(g.cands.filter(y => (y.num || y.cc) === n).length > 1 ? `${n} (${ct.cc})` : n); }).join(', ')}${g.cands.length === 1 ? '<div class="fase-pct">único conhecido na UG</div>' : ''}</td>
+        <td class="num">${igNum(g.nes.length)}</td>
+        <td class="num">${fmtBRLCell(g.valor)}</td>
+        <td>${vm.podeDecidir ? `<button type="button" class="linha-btn destaque" onclick="ctAssociarGrupo('${escapeAttr(g.k)}')">Associar</button>` : `<button type="button" class="linha-btn" onclick="ctAssociarGrupo('${escapeAttr(g.k)}')">Ver</button>`}</td></tr>`).join('')}</tbody>
+      </table></div></div>`;
+  const rodape = htmlRodapePaginado(f.pagina, PAG_POR_PAGINA, grupos.length, 'ctFilaPagina');
+  const nota = sem
+    ? `Empenhos de ${CT_NAT_CONTRATO.map(n => n.nome.toLowerCase()).join(', ')} (naturezas ${CT_NAT_CONTRATO.map(n => n.p.replace(/^(\d)(\d)(\d\d)(\d\d)$/, '$1.$2.$3.$4')).join(', ')}) cujo favorecido não tem contrato registrado no Tesouro Gerencial para a UG: pode ser um contrato que falta na base (registro no SIAFI) ou uma despesa sem contrato. A fila só aponta; não há o que associar.`
+    : `Uma associação por UG e fornecedor: os empenhos sem ligação direta (processo) nem confirmada, e os contratos possíveis do fornecedor na UG, no período (e na vigência, quando há o ContratosGov). Quando há um só contrato conhecido, ele já vem escolhido no formulário — confira: a base pode não ter contratos antigos ou a compra pode ter sido fora do contrato. O que ficar sem escolha continua aqui.`;
+  return `${seg}${filtros}${resumo}${tabela}${rodape}${ate}<p class="form-nota">${nota} Ligação por campos padronizados (UG, CNPJ, processo, período e natureza), nunca pela descrição.</p>`;
+}
+// caixa do fornecedor acima do formulário (como o resumo do grupo em "Associar pagamentos")
+function htmlCtResumoGrupo(g, unidadeDe){
+  return htmlCaixaDados({ titulo: 'Dados do fornecedor', linhas: [
+    ['Fornecedor · CNPJ', `${escapeHtml(g.nome || '—')} · ${/^\d{14}$/.test(g.fav || '') ? `<span class="ct-doc">${escapeHtml(formatarCNPJ(g.fav))}</span>` : '-'}`],
+    ['Unidade · UG executora', `${escapeHtml(ctNomeUG(g.ug, unidadeDe))} · <span class="ct-doc">${escapeHtml(g.ug)}</span>`],
+  ] });
+}
+// RAP: restos a pagar (empenho de anos anteriores) com os ícones da lista de Empenhos
+const ICO_EXERCICIO = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>';
+const htmlIcoRAP = e => e.exercicio
+  ? `<span class="emp-ico ex" title="Empenho do exercício (${escapeAttr(String(ctAnoNE(e) || ''))}), não é restos a pagar">${ICO_EXERCICIO}</span>`
+  : `<span class="emp-ico ok" title="Restos a pagar (empenho de ${escapeAttr(String(ctAnoNE(e) || 'ano anterior'))})">${ICO_DEM_OK}</span>`;
+// o formulário: "Aplicar a todos" e a tabela com todos os empenhos da associação, cada um com o seu contrato
+function htmlCtAssociarGrupo(g){
+  const nums = g.cands.map(ct => ct.num || ct.cc);
+  const nomeCt = ct => { const n = ct.num || ct.cc; return nums.filter(x => x === n).length > 1 ? `${n} (${ct.cc})` : n; };
+  const nesOrd = g.nes.slice().sort((a, b) => (b.e.exercicio - a.e.exercicio) || String(b.e.ne).localeCompare(String(a.e.ne)));
+  const linha = n => {
+    const e = n.e, v = ctValoresNE(e), ks = n.cands.map(ct => ct.ug + '|' + ct.cc), prov = n.via === 'provavel';
+    return `<tr>
+      <td><span class="mono ct-ne">${escapeHtml(TG.numeroCurtoNE(e.ne))}</span></td>
+      <td class="ct-centro">${htmlIcoRAP(e)}</td>
+      <td class="ct-centro"><span class="mono">${escapeHtml(formatarNatureza(e.natureza) || '—')}</span></td>
+      <td class="num">${igValor(v.valor)}</td>
+      <td class="num">${igValor(v.saldo)}</td>
+      <td class="ct-centro">${htmlLinkPortalNE(e.ne, '')}</td>
+      <td><select class="ct-fila-sel" data-ne="${escapeAttr(e.ne)}" data-cands="${escapeAttr(JSON.stringify(ks))}" data-valor="${v.valor}" aria-label="Contrato do empenho ${escapeAttr(TG.numeroCurtoNE(e.ne))}">
+        <option value=""${prov ? '' : ' selected'}>Decidir depois</option>${n.cands.map((ct, i) => `<option value="${escapeAttr(ct.ug + '|' + ct.cc)}"${prov && i === 0 ? ' selected' : ''}>${escapeHtml(nomeCt(ct))}</option>`).join('')}<option value="-">Nenhum destes</option></select></td>
+    </tr>`;
+  };
+  return `
+    <div class="form-grid">
+      <div class="form-field"><label for="ctTodos">Aplicar a todos</label>
+        <select id="ctTodos" onchange="ctAplicarATodos(this.value)"><option value="">Escolher…</option>${g.cands.map(ct => `<option value="${escapeAttr(ct.ug + '|' + ct.cc)}">${escapeHtml(nomeCt(ct))}</option>`).join('')}<option value="-">Nenhum destes</option></select>
+        <span class="ajuda">Preenche o contrato dos empenhos que o têm entre os possíveis. Grava só ao salvar.</span></div>
+      <div class="form-field"><label>Como decidir</label><span class="ajuda ct-ajuda">RAP: <span class="emp-ico ok">${ICO_DEM_OK}</span> restos a pagar (empenho de anos anteriores); <span class="emp-ico ex">${ICO_EXERCICIO}</span> empenho do exercício. ${g.cands.length === 1 ? 'Há um só contrato conhecido do fornecedor nesta UG: ele já vem escolhido. Troque por “Nenhum destes” se o empenho não for do contrato (compra fora dele ou contrato que falta na base).' : 'O fornecedor tem mais de um contrato possível nesta UG. Abra o empenho no Portal (↗) ou o seu detalhe para conferir o objeto.'} Empenhos em “Decidir depois” continuam na fila.</span></div>
+    </div>
+    <div class="form-field as-lista-campo"><label for="ctAssoc">Empenhos · ${igNum(g.nes.length)}</label>
+    <div class="as-lista"><table class="zebra ct-emp ct-assoc" id="ctAssoc">
+      <thead><tr><th>Empenho</th><th class="th-center ct-centro">RAP</th><th class="th-center ct-centro">Natureza da despesa</th><th class="num th-center">Valor</th><th class="num th-center">Saldo</th><th class="th-center ct-centro">Portal</th><th>Contrato</th></tr></thead>
+      <tbody>${nesOrd.map(linha).join('')}</tbody></table></div></div>`;
+}
+// escolha do contrato de um empenho: dropdown (pré-selecionado no provável) + ✓ (grava). Usada na fila e no detalhe.
+let ctEscolhaSeq = 0;
+function htmlEscolhaContrato(ne, cands, nomeCt, preSel){
+  const id = 'ctEsc' + (++ctEscolhaSeq), ks = JSON.stringify(cands.map(ct => ct.ug + '|' + ct.cc));
+  const nome = nomeCt || (ct => ct.num || ct.cc);
+  return `<span class="ct-escolha"><select id="${id}" class="ct-fila-sel" aria-label="Contrato do empenho ${escapeAttr(TG.numeroCurtoNE(ne))}">
+      ${preSel && cands.length === 1 ? '' : '<option value="" selected>Escolher contrato…</option>'}${cands.map((ct, i) => `<option value="${escapeAttr(ct.ug + '|' + ct.cc)}"${preSel && i === 0 ? ' selected' : ''}>${escapeHtml(nome(ct))}</option>`).join('')}<option value="-">Nenhum destes</option></select><button type="button" class="ct-ic ct-ic-sim" onclick="ctEscolherContrato('${escapeAttr(ne)}', '${escapeAttr(ks)}', '${id}')" title="Gravar a escolha" aria-label="Gravar a escolha do contrato">✓</button></span>`;
+}
+// sem contrato: uma linha por UG + fornecedor, com os empenhos
+function htmlCtFilaSem(grupos, vm){
+  const linha = g => {
+    const nes = g.nes.slice().sort((a, b) => String(b.ne).localeCompare(String(a.ne)));
+    const lista = nes.slice(0, 4).map(e => `<button type="button" class="link-tabela" onclick="igVerNE('${escapeAttr(e.ne)}')">${escapeHtml(TG.numeroCurtoNE(e.ne))}</button>`).join(' ') + (nes.length > 4 ? ` <span class="muted">+${nes.length - 4}</span>` : '');
+    return `<tr>
+      <td class="desc-cell"><b>${escapeHtml(g.nome || 'Fornecedor')}</b></td>
+      <td class="ct-doc">${/^\d{14}$/.test(g.fav || '') ? escapeHtml(formatarCNPJ(g.fav)) : '-'}</td>
+      <td>${escapeHtml(nomeUnidadeCurto(nomeUnidade(vm.unidadeDe(g.ug))) || 'UG ' + g.ug)}</td>
+      <td>${g.nats.map(escapeHtml).join('<br>')}</td>
+      <td class="ct-fila-nes">${lista}</td>
+      <td class="num">${fmtBRLCell(g.valor)}</td></tr>`;
+  };
+  return `<div class="panel ct-emp-wrap"><table class="sem-ordenacao ct-emp ct-fila-semtab">
+    <thead><tr><th>Fornecedor</th><th>CNPJ</th><th>Unidade</th><th>Natureza da despesa</th><th>Empenhos</th><th class="num th-center">Valor</th></tr></thead>
+    <tbody>${grupos.map(linha).join('')}</tbody></table></div>`;
 }

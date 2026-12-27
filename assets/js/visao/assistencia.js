@@ -105,15 +105,14 @@ function htmlAssociarGrupo({ g, beneficios, programas, ano, unidadeDe }){
 function htmlResumoGrupo(g){
   // caixa bege (a das telas) com rótulos e valores no estilo dos formulários
   const est = new Set(g.linhas.map(chaveEstudante)).size;
-  const campo = (rot, val, id, largo) => `<div class="form-field${largo ? ' span-2' : ''}"><label>${rot}</label><span class="as-val"${id ? ` id="${id}"` : ''}>${val}</span></div>`;
-  return `<div class="caixa as-resumo"><div class="form-grid as-resumo-grade">
-    ${campo('Observação da OB', escapeHtml(g.obs), '', true)}
-    ${campo('Ação', escapeHtml(g.acao))}
-    ${campo('Pago entre', `${pgDia(g.de)}${g.ate !== g.de ? ` e ${pgDia(g.ate)}` : ''}`)}
-    ${campo('Pagamentos marcados', `${igNum(g.linhas.length)} de ${igNum(g.linhas.length)}`, 'asResPag')}
-    ${campo('Estudantes', igNum(est), 'asResEst')}
-    ${campo('Valor marcado', fmtBRL(g.total), 'asResValor')}
-  </div></div>`;
+  // v6.42: caixa de dados no layout das Demandas, com acordeão
+  return htmlCaixaDados({ titulo: 'Dados dos pagamentos', linhas: [
+    ['Observação da OB', escapeHtml(g.obs)],
+    ['Ação · Pago entre', `${escapeHtml(g.acao)} · ${pgDia(g.de)}${g.ate !== g.de ? ` e ${pgDia(g.ate)}` : ''}`],
+    ['Pagamentos marcados', `${igNum(g.linhas.length)} de ${igNum(g.linhas.length)}`, 'asResPag'],
+    ['Estudantes', igNum(est), 'asResEst'],
+    ['Valor marcado', fmtBRL(g.total), 'asResValor'],
+  ] });
 }
 
 // exportação para o MEC: o mês de referência → código → arquivo no layout do MEC

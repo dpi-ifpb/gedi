@@ -52,7 +52,8 @@ async function renderContratos(){
   if(CTS.detalhe){
     const ct = todos.find(x => x.ug + '|' + x.cc === CTS.detalhe);
     if(ct){
-      definirTrilha('contratos', 'ctVoltar()', [{ rotulo: ct.num || ct.cc, titulo: `Contrato ${ct.num || ct.cc}` }]);
+      // vindo da fila "Empenhos a associar": Contratos › Empenhos a associar › contrato
+      definirTrilha('contratos', CTS.fila ? 'ctVoltarLista()' : 'ctVoltar()', [...(CTS.fila ? [{ rotulo: 'Empenhos a associar', onclick: 'ctVoltar()' }] : []), { rotulo: ct.num || ct.cc, titulo: `Contrato ${ct.num || ct.cc}` }]);
       definirBarraIntegracoes('contratos', []);
       el.innerHTML = htmlContratoDetalhe(ct, vm);
       // v6.40: a situação no Contratos.gov.br (uma leitura por UG, compartilhada com a tela de Integrações)
@@ -62,6 +63,14 @@ async function renderContratos(){
       return;
     }
     CTS.detalhe = null;
+  }
+  // v6.42 · fila "Empenhos a associar" (tela própria, com a trilha)
+  if(CTS.fila){
+    definirTrilha('contratos', 'ctFecharFila()', [{ rotulo: 'Empenhos a associar', titulo: 'Empenhos a associar' }]);
+    definirBarraIntegracoes('contratos', []);
+    el.innerHTML = `<div id="ctFila">${estadoCarregando('Lendo os empenhos do exercício…')}</div>`;
+    ctDesenharFila(tok);
+    return;
   }
   definirTrilha('contratos', null, []);
   definirBarraIntegracoes('contratos', [tagContratos(b)], podeVerPagina('integracoes') ? "switchPage('integracoes')" : null);
@@ -75,7 +84,18 @@ async function renderContratos(){
   if(soGov.length || CTS.f.gov === 'soGov') lista = [];
   lista.sort((x, y) => (y.n.aExecutar + y.n.executado) - (x.n.aExecutar + x.n.executado));
   const porCat = {}; todos.forEach(ct => { porCat[ct.cat] = (porCat[ct.cat] || 0) + 1; });
-  el.innerHTML = htmlContratos({ ...vm, lista, r: ctResumo(lista, b.ate), porCat, gov, soGov,
+  // v6.42: entrada da fila "Empenhos a associar" (contagens só se a execução já foi lida nesta sessão: sem leitura nova)
+  let filaEntrada = null;
+  if(typeof IG !== 'undefined'){
+    filaEntrada = { cont: null };
+    if(CTS.exec && CTS.exec.ano === b.ano && CTS.exec.lote){
+      const fl = ctFilaEmpenhos(b.contratos, CTS.exec.empenhos, ctProcessoGov, CTS.exec.decisoes, ctCabeEmpenho);
+      const vis = unidadesVisiveisOrc(), ok = g => !vis || vis.includes(ctUnidadeDaUG(g.ug));
+      const nn = l => l.filter(ok).reduce((s, g) => s + g.nes.length, 0);
+      filaEntrada.cont = { associar: nn(fl.associar), sem: nn(fl.semContrato) };
+    }
+  }
+  el.innerHTML = htmlContratos({ ...vm, lista, r: ctResumo(lista, b.ate), porCat, gov, soGov, filaEntrada,
     unidades: [...new Set(todos.map(unidadeDoContrato).filter(Boolean))].sort((x, y) => nomeUnidade(x).localeCompare(nomeUnidade(y))),
     categorias: CT_CATEGORIAS.map(c => c.id).filter(c => porCat[c]),
   });
@@ -177,11 +197,132 @@ async function ctDecidirVinculo(ne, ug, cc, d){
     await Repo.contratos.decidirVinculo(ano, chave, d);
     if(CTS.dec && CTS.dec.ano === ano) CTS.dec.d = { ...CTS.dec.d, [chave]: d };
     if(CTS.exec && CTS.exec.ano === ano) CTS.exec.decisoes = CTS.dec.d;
-    mostrarToast(d === 'sim' ? 'Ligação confirmada.' : 'Sugestão descartada.');
-    if(paginaAtual === 'contratos') renderContratos(); else if(typeof renderTelaTG === 'function') renderTelaTG();
+    mostrarToast(d === 'sim' ? 'Ligação confirmada.' : 'Ligação descartada.');
+    ctRedesenharAposDecisao();
   } catch(e){ mostrarToast(traduzirErro(e), true); }
 }
 // do detalhe do empenho para o contrato (tela própria, com a trilha)
 function ctAbrirDeFora(chave){ CTS.abrirDetalhe = chave; switchPage('contratos'); }
 // seletor Associados / A confirmar (lembrado enquanto o mesmo contrato estiver aberto)
 function ctAbaEmpenhos(aba){ CTS.abaEmp = { ct: CTS.detalhe, aba }; renderContratos(); }
+
+/* ---------------- v6.42 · fila "Empenhos a associar" ----------------
+ * Como "Associar pagamentos ao benefício": a lista de associações (uma por UG + fornecedor, 25 por página) e, em cada
+ * uma, o formulário (tela própria) com a caixa do fornecedor, a tabela de todos os empenhos e a escolha do contrato de
+ * cada um (o provável — único contrato conhecido — já vem escolhido). O que ficar sem escolha continua na fila.
+ * Sem contrato: naturezas típicas de contrato sem contrato do fornecedor na UG (só aponta). Mesmos dados da tela do
+ * contrato (a execução já lida e as decisões): nenhuma leitura nova. */
+function ctAbrirFila(){ CTS.fila = CTS.fila || { aba: 'associar', unidade: '', busca: '', pagina: 1 }; CTS.detalhe = null; renderContratos(); window.scrollTo(0, 0); }
+function ctFecharFila(){ CTS.fila = null; renderContratos(); }
+function ctVoltarLista(){ CTS.fila = null; CTS.detalhe = null; renderContratos(); }
+function ctFilaAba(a){ CTS.fila.aba = a; CTS.fila.pagina = 1; ctDesenharFila(); }
+function ctFilaFiltro(campo, v){ CTS.fila[campo] = v; CTS.fila.pagina = 1; ctDesenharFila(); }
+let ctFilaBuscaT = null;
+function ctFilaBuscar(inp){ clearTimeout(ctFilaBuscaT); const v = inp.value; ctFilaBuscaT = setTimeout(() => { CTS.fila.busca = v; CTS.fila.pagina = 1; ctDesenharFila(); }, 250); }   // o cartão devolve o foco ao campo
+function ctFilaPagina(n){ CTS.fila.pagina = n; ctDesenharFila(); }
+// data (AAAA-MM-DD, no fuso da pessoa) de um carimbo do Firestore, Date ou texto
+const ctDataISO = x => { if(!x) return null; const d = x.toDate ? x.toDate() : new Date(x); return isNaN(d) ? null : d.toLocaleDateString('sv-SE'); };
+const ctUnidadeDaUG = ug => (unidadeDaExecucao(ug, null, CTS.ano) || {}).unidade || '';
+// a fila calculada (execução + base + decisões), no escopo da pessoa
+function ctFilaCalculada(){
+  const b = CTS.base, x = CTS.exec;
+  if(typeof CG !== 'undefined' && CG.docs && !b.contratos.some(ct => ct.gov)) ctGov(b.contratos);
+  const fila = ctFilaEmpenhos(b.contratos, x ? x.empenhos : [], ctProcessoGov, x ? x.decisoes : {}, ctCabeEmpenho);
+  const vis = unidadesVisiveisOrc(), noEscopo = g => !vis || vis.includes(ctUnidadeDaUG(g.ug));
+  return { associar: fila.associar.filter(noEscopo), semContrato: fila.semContrato.filter(noEscopo) };
+}
+async function ctDesenharFila(tok){
+  const el = document.getElementById('ctFila'), b = CTS.base;
+  if(!el || !b || !CTS.fila) return;
+  let x;
+  try { x = await ctExecucaoDoAno(b.ano); }
+  catch(e){ el.innerHTML = estadoErro(traduzirErro(e)); return; }
+  if(typeof CG !== 'undefined' && !CG.docs){ try { await cgCarregar(); } catch(e){ /* sem o processo */ } }
+  if((tok != null && tok !== CTS.desenho) || !document.getElementById('ctFila') || !CTS.fila) return;
+  const fila = ctFilaCalculada(), f = CTS.fila, termo = normalizarTexto(f.busca || '');
+  const passa = g => (!f.unidade || ctUnidadeDaUG(g.ug) === f.unidade)
+    && (!termo || normalizarTexto(`${g.nome} ${g.fav} ${g.nes.map(n => TG.numeroCurtoNE((n.e || n).ne)).join(' ')}`).includes(termo));
+  const unidades = [...new Set([...fila.associar, ...fila.semContrato].map(g => ctUnidadeDaUG(g.ug)).filter(Boolean))].sort((a, c) => nomeUnidade(a).localeCompare(nomeUnidade(c)));
+  const nn = l => l.reduce((s, g) => s + g.nes.length, 0);
+  el.innerHTML = htmlCtFila({ f, ano: b.ano, temExecucao: !!(x && x.lote), associar: fila.associar.filter(passa), semContrato: fila.semContrato.filter(passa),
+    total: { associar: nn(fila.associar), sem: nn(fila.semContrato) },
+    unidades, unidadeDe: ctUnidadeDaUG, podeDecidir: podeDecidirVinculo(), dadosAte: x ? ctDadosAte(x) : null });
+}
+// até quando vão os dados da execução (o último dia com lançamento) e quando foram importados
+function ctDadosAte(x){
+  if(x.ate === undefined) x.ate = x.empenhos.reduce((m, e) => e.ultimoDia > m ? e.ultimoDia : m, '') || null;
+  return { dia: x.ate, em: x.lote ? ctDataISO(x.lote.em) : null };
+}
+// uma associação: o formulário com a caixa do fornecedor e a tabela de todos os empenhos (no padrão de "Associar pagamentos")
+function ctAssociarGrupo(k){
+  const g = ctFilaCalculada().associar.find(y => y.k === k);
+  if(!g) return;
+  CTS.grupo = g;
+  abrirFormModal({
+    titulo: 'Associar empenhos a contratos', trilha: 'Associar',
+    largo: true,
+    antes: htmlCtResumoGrupo(g, ctUnidadeDaUG),
+    corpo: htmlCtAssociarGrupo(g),
+    textoSalvar: 'Salvar associações',
+    aoSalvar: async () => {
+      const mapa = {}; let n = 0, nenhum = 0;
+      document.querySelectorAll('#ctAssoc tbody select').forEach(sel => {
+        const v = sel.value, ne = sel.dataset.ne, cands = JSON.parse(sel.dataset.cands);
+        if(!v) return;
+        if(v === '-'){ nenhum++; cands.forEach(kc => { const [ug, cc] = kc.split('|'); mapa[`${ne}|${ug}|${cc}`] = 'nao'; }); }
+        else { n++; const [ug, cc] = v.split('|'); mapa[`${ne}|${ug}|${cc}`] = 'sim'; }
+      });
+      if(!Object.keys(mapa).length) throw new Error('Escolha o contrato de ao menos um empenho (ou “Nenhum destes”).');
+      const ano = EXERCICIO.ano;
+      await Repo.contratos.decidirVinculos(ano, mapa);
+      await ctDecisoes(ano);
+      CTS.dec.d = { ...CTS.dec.d, ...mapa };
+      if(CTS.exec && CTS.exec.ano === ano) CTS.exec.decisoes = CTS.dec.d;
+      const resta = g.nes.length - n - nenhum;
+      fecharFormModal();
+      mostrarToast(`${n} empenho(s) associado(s)${nenhum ? `, ${nenhum} descartado(s)` : ''}.${resta ? ` ${resta} continua(m) na fila.` : ''}`);
+      ctDesenharFila();
+    },
+  });
+}
+// o contrato escolhido em "Aplicar a todos" vai para os empenhos que o têm entre os candidatos (só na tela; grava no Salvar)
+function ctAplicarATodos(v){
+  document.querySelectorAll('#ctAssoc tbody select').forEach(sel => { if(!v) return; if(v === '-' || JSON.parse(sel.dataset.cands).includes(v)) sel.value = v; });
+}
+async function ctGravarDecisoes(mapa, msg){
+  const ano = EXERCICIO.ano;
+  if(!Object.keys(mapa).length) return;
+  try {
+    await Repo.contratos.decidirVinculos(ano, mapa);
+    await ctDecisoes(ano);
+    CTS.dec.d = { ...CTS.dec.d, ...mapa };
+    if(CTS.exec && CTS.exec.ano === ano) CTS.exec.decisoes = CTS.dec.d;
+    mostrarToast(msg);
+    ctRedesenharAposDecisao();
+  } catch(e){ mostrarToast(traduzirErro(e), true); }
+}
+// escolher o contrato de um empenho (cc = 'ug|código') ou nenhum ('' = descarta todos os candidatos)
+async function ctFilaDecidir(ne, ctsJson, escolha){
+  const cands = JSON.parse(ctsJson), mapa = {};
+  cands.forEach(k => { const [ug, cc] = k.split('|'); if(!escolha) mapa[`${ne}|${ug}|${cc}`] = 'nao'; else if(k === escolha) mapa[`${ne}|${ug}|${cc}`] = 'sim'; });
+  await ctGravarDecisoes(mapa, escolha ? 'Empenho associado ao contrato.' : 'Sugestões descartadas.');
+}
+// depois de uma decisão: a tela aberta (fila, contrato ou detalhe do empenho)
+function ctRedesenharAposDecisao(){
+  if(paginaAtual === 'contratos'){ if(CTS.fila && !CTS.detalhe) ctDesenharFila(); else renderContratos(); }
+  else if(typeof renderTelaTG === 'function') renderTelaTG();
+}
+// contrato aberto: confirmar de uma vez os empenhos prováveis (o único contrato conhecido do fornecedor na UG)
+async function ctConfirmarProvaveis(){
+  const b = CTS.base, x = CTS.exec;
+  if(!b || !x || !CTS.detalhe) return;
+  const l = ctVinculos(b, x).porContrato.get(CTS.detalhe) || [], mapa = {};
+  l.filter(y => y.via === 'provavel').forEach(y => { mapa[ctChaveVinculo(y.e.ne, y.ct)] = 'sim'; });
+  await ctGravarDecisoes(mapa, `${Object.keys(mapa).length} empenho(s) confirmado(s) no contrato.`);
+}
+// detalhe do empenho: o contrato escolhido no dropdown (ou "Nenhum destes")
+async function ctEscolherContrato(ne, ctsJson, idSel){
+  const sel = document.getElementById(idSel);
+  if(!sel || !sel.value){ mostrarToast('Escolha o contrato do empenho.', true); return; }
+  await ctFilaDecidir(ne, ctsJson, sel.value === '-' ? '' : sel.value);
+}

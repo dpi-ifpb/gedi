@@ -292,25 +292,39 @@ function ctResumoObras(obras, bases){
 }
 if(typeof module !== 'undefined') Object.assign(module.exports, { ctResumoObras });
 
-/* ---------------- v6.41 · empenhos de um contrato (correlação direta) ----------------
+/* ---------------- v6.41/v6.42 · empenhos de um contrato (correlação direta) ----------------
  * Liga cada empenho do Tesouro Gerencial (UG emitente, favorecido e processo da NE) aos contratos da mesma UG com o
- * mesmo contratado. Nunca pela descrição da NE (texto livre).
+ * mesmo contratado. Nunca pela descrição da NE (texto livre), nem pela natureza.
  *   processo   — o processo da NE é o do contrato no ContratosGov: ligação direta;
- *   fornecedor — o contratado só tem esse contrato na UG, e o processo não contradiz: ligação direta;
- *   sugestao   — o contratado tem mais de um contrato na UG (sem processo que desempate) ou o processo contradiz:
- *                a pessoa confirma ou descarta;
- *   confirmado — decisão gravada (contratos_vinculos/{ano}: decisoes["NE|UG|código"] = 'sim' | 'nao'), que prevalece.
- * Só entram os contratos que podem receber o empenho (ctCabeEmpenho: saldo ou execução no ano; restos a pagar, só
- * contratos de antes do exercício). Um empenho é de um só contrato: com uma ligação direta ou confirmada, as sugestões dele somem. */
+ *   confirmado — decisão gravada (contratos_vinculos/{ano}: decisoes["NE|UG|código"] = 'sim'), que prevalece;
+ *   provavel   — v6.42: o contratado só tem esse contrato conhecido na UG. Não é direta: a base pode não ter um contrato
+ *                antigo (anos não importados), o fornecedor pode ter vendido fora do contrato, ou ter contrato não
+ *                registrado no SIAFI. A pessoa confirma (o contrato vem pré-selecionado);
+ *   sugestao   — o contratado tem mais de um contrato possível na UG: a pessoa escolhe.
+ * Processo diferente não exclui (o empenho anual de um contrato contínuo costuma sair em processo novo).
+ * 'nao' gravado descarta, inclusive uma ligação direta ("Não é deste contrato").
+ * Só entram os contratos que podem receber o empenho (ctCabeEmpenho): período pelo exercício e, com o ContratosGov,
+ * pela vigência. Um empenho é de um só contrato: com uma ligação direta ou confirmada, as demais somem. */
 const CT_VIAS = {
-  processo:   { nome: 'Processo',            dica: 'O processo da NE é o do contrato no ContratosGov.' },
-  fornecedor: { nome: 'Único na UG',      dica: 'O favorecido da NE só tem este contrato nesta UG.' },
-  confirmado: { nome: 'Confirmado',                dica: 'Ligação confirmada por uma pessoa.' },
-  sugestao:   { nome: 'A confirmar',               dica: 'Mesma UG e mesmo favorecido, mas sem campo que confirme qual contrato.' },
+  processo:   { nome: 'Processo',     dica: 'O processo da NE é o do contrato no ContratosGov.', certa: true },
+  confirmado: { nome: 'Confirmado',   dica: 'Ligação confirmada por uma pessoa.', certa: true },
+  provavel:   { nome: 'Provável',     dica: 'O favorecido só tem este contrato conhecido nesta UG — falta confirmar (a base pode não ter contratos antigos, ou a compra pode ter sido fora do contrato).' },
+  sugestao:   { nome: 'A confirmar',  dica: 'O favorecido tem mais de um contrato possível nesta UG: escolha de qual é o empenho.' },
 };
+const ctViaCerta = via => !!(CT_VIAS[via] && CT_VIAS[via].certa);
 // o contrato pode receber o empenho? Empenho do exercício: contrato com execução ou saldo no ano (ou registrado nele);
-// empenho de anos anteriores (restos a pagar): contrato registrado antes do exercício. Campos contábeis, sem texto.
-const ctCabeEmpenho = (ct, e) => !ct.n ? true : e.exercicio ? (ct.n.executado > 0.005 || ct.n.aExecutar > 0.005 || !!ct.novo) : !ct.novo;
+// restos a pagar: contrato registrado antes do exercício. Com o ContratosGov (ct.gov.c: vi/vf = vigência), o ano da NE
+// tem de estar dentro da vigência. Campos contábeis e datas, sem texto.
+const ctAnoNE = e => Number(String(e.ne).slice(11, 15)) || null;
+function ctCabeEmpenho(ct, e){
+  const c = ct.gov && ct.gov.c, ano = ctAnoNE(e);
+  if(c && ano){
+    if(c.vf && Number(String(c.vf).slice(0, 4)) < ano) return false;
+    if(c.vi && Number(String(c.vi).slice(0, 4)) > ano) return false;
+  }
+  if(!ct.n) return true;
+  return e.exercicio ? (ct.n.executado > 0.005 || ct.n.aExecutar > 0.005 || !!ct.novo) : !ct.novo;
+}
 const ctDigitos = s => String(s || '').replace(/\D/g, '');
 const ctChaveVinculo = (ne, ct) => `${ne}|${ct.ug}|${ct.cc}`;
 // contratos, empenhos (TG.resumoEmpenhos), procDe(ct) = processo do contrato no ContratosGov (ou ''), decisoes {chave: 'sim'|'nao'}
@@ -331,22 +345,17 @@ function ctVincularEmpenhos(contratos, empenhos, procDe, decisoes, cabe){
     const cands = cabe ? todos.filter(ct => cabe(ct, e)) : todos;
     if(!cands.length) continue;
     const p = ctDigitos(e.processo), proc = ct => ctDigitos(procDe ? procDe(ct) : '');
-    const mesmos = p ? cands.filter(ct => proc(ct) === p) : [];
-    const lig = [];
-    cands.forEach(ct => {
-      const dec = decisoes[ctChaveVinculo(e.ne, ct)];
-      if(dec === 'nao') return;
-      let via = null;
-      if(dec === 'sim') via = 'confirmado';
-      else if(mesmos.length === 1) via = mesmos[0] === ct ? 'processo' : null;
-      else if(mesmos.length > 1) via = mesmos.includes(ct) ? 'sugestao' : null;
-      else if(cands.length === 1) via = p && proc(ct) && proc(ct) !== p ? 'sugestao' : 'fornecedor';
-      else via = 'sugestao';
-      if(via) lig.push({ e, ct, via });
-    });
-    const certas = lig.filter(x => x.via !== 'sugestao');
-    const final = certas.length ? certas : lig;
-    if(final.length) porNE.set(e.ne, final);
+    const vivos = cands.filter(ct => decisoes[ctChaveVinculo(e.ne, ct)] !== 'nao');
+    if(!vivos.length) continue;
+    const sim = vivos.filter(ct => decisoes[ctChaveVinculo(e.ne, ct)] === 'sim');
+    const mesmos = p ? vivos.filter(ct => proc(ct) === p) : [];
+    let lig;
+    if(sim.length) lig = sim.map(ct => ({ e, ct, via: 'confirmado' }));
+    else if(mesmos.length === 1) lig = [{ e, ct: mesmos[0], via: 'processo' }];
+    else if(mesmos.length > 1) lig = mesmos.map(ct => ({ e, ct, via: 'sugestao' }));
+    else if(vivos.length === 1) lig = [{ e, ct: vivos[0], via: 'provavel' }];
+    else lig = vivos.map(ct => ({ e, ct, via: 'sugestao' }));
+    porNE.set(e.ne, lig);
   }
   const porContrato = new Map();
   porNE.forEach(l => l.forEach(x => {
@@ -364,3 +373,47 @@ const ctValoresNE = e => e.exercicio
 // endereço do empenho no Portal da Transparência: o ID é a própria NE completa (UG + gestão + ano + NE + número)
 const PORTAL_NE = 'https://portaldatransparencia.gov.br/despesas/empenho/';
 const ctLinkPortalNE = ne => /^\d{11}\d{4}NE\d{6}$/.test(String(ne)) ? PORTAL_NE + ne : '';
+
+/* ---------------- v6.42 · fila "Empenhos a associar" ----------------
+ * A associar: empenhos sem ligação direta nem confirmada, agrupados por UG + fornecedor, com os contratos candidatos do
+ * grupo e os de cada empenho (via 'provavel' = um só candidato, que a tela já traz selecionado; 'sugestao' = vários).
+ * Sem contrato: empenhos de naturezas típicas de contrato (CT_NAT_CONTRATO) cujo favorecido (CNPJ) não tem contrato
+ * na base do Tesouro Gerencial para a UG — contrato que falta na base ou despesa sem contrato. Só aponta; não associa.
+ * Campos padronizados apenas (UG, CNPJ, natureza), nunca a descrição. */
+const CT_NAT_CONTRATO = [
+  { p: '339037', nome: 'Locação de mão de obra' },
+  { p: '339040', nome: 'Serviços de TIC (PJ)' },
+  { p: '339039', nome: 'Outros serviços de terceiros (PJ)' },
+  { p: '449051', nome: 'Obras e instalações' },
+];
+const ctNatContrato = nat => CT_NAT_CONTRATO.find(n => String(nat || '').startsWith(n.p)) || null;
+function ctFilaEmpenhos(contratos, empenhos, procDe, decisoes, cabe){
+  const r = ctVincularEmpenhos(contratos, empenhos, procDe, decisoes, cabe);
+  const grupos = new Map();
+  r.porNE.forEach((l, ne) => {
+    if(l.some(x => ctViaCerta(x.via))) return;
+    const e = l[0].e, k = e.ug + '|' + e.favorecido, alvo = grupos;
+    if(!alvo.has(k)) alvo.set(k, { k, ug: e.ug, fav: e.favorecido, nome: e.favorecidoNome || '', cands: new Map(), nes: [], valor: 0 });
+    const g = alvo.get(k);
+    l.forEach(x => g.cands.set(x.ct.ug + '|' + x.ct.cc, x.ct));
+    g.nes.push({ e, cands: l.map(x => x.ct), via: l[0].via });
+    g.valor += ctValoresNE(e).valor;
+  });
+  const comContrato = new Set((contratos || []).filter(ct => ct.fav).map(ct => ct.ug + '|' + ct.fav));
+  const sem = new Map();
+  (empenhos || []).forEach(e => {
+    if(!/^\d{14}$/.test(e.favorecido || '')) return;
+    const nat = ctNatContrato(e.natureza);
+    if(!nat || comContrato.has(e.ug + '|' + e.favorecido)) return;
+    const k = e.ug + '|' + e.favorecido;
+    if(!sem.has(k)) sem.set(k, { k, ug: e.ug, fav: e.favorecido, nome: e.favorecidoNome || '', nats: new Set(), nes: [], valor: 0 });
+    const g = sem.get(k);
+    g.nats.add(nat.nome); g.nes.push(e); g.valor += ctValoresNE(e).valor;
+  });
+  const ord = (a, b) => b.valor - a.valor;
+  const lista = m => [...m.values()].map(g => ({ ...g, cands: [...g.cands.values()], nProv: g.nes.filter(n => n.via === 'provavel').length })).sort(ord);
+  return {
+    associar: lista(grupos),
+    semContrato: [...sem.values()].map(g => ({ ...g, nats: [...g.nats] })).sort(ord),
+  };
+}
