@@ -109,9 +109,9 @@ function htmlResumoGrupo(g){
   return htmlCaixaDados({ titulo: 'Dados dos pagamentos', linhas: [
     ['Observação da OB', escapeHtml(g.obs)],
     ['Ação · Pago entre', `${escapeHtml(g.acao)} · ${pgDia(g.de)}${g.ate !== g.de ? ` e ${pgDia(g.ate)}` : ''}`],
-    ['Pagamentos marcados', `${igNum(g.linhas.length)} de ${igNum(g.linhas.length)}`, 'asResPag'],
-    ['Estudantes', igNum(est), 'asResEst'],
-    ['Valor marcado', fmtBRL(g.total), 'asResValor'],
+    [['Pagamentos marcados', `${igNum(g.linhas.length)} de ${igNum(g.linhas.length)}`, 'asResPag'],
+     ['Estudantes', igNum(est), 'asResEst'],
+     ['Valor marcado', fmtBRL(g.total), 'asResValor']],
   ] });
 }
 
