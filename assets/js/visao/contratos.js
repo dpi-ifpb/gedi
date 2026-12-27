@@ -63,12 +63,13 @@ function htmlContratoDetalhe(ct, vm){
   const gov = htmlCtSituacaoGov(ct).replace(/^.*?<span class="as-val">/, '').replace(/<\/span><\/div>$/, '');
   return `
     ${htmlCaixaDados({ titulo: 'Dados do contrato', classe: 'ct-resumo', linhas: [
+      [['ContratosGov', gov],
+       ['Unidade executora', escapeHtml(ctUnidadeNome(ct, vm))]],
       [['Contrato · Código no SIAFI', `${escapeHtml(ct.num || 'Número não informado no registro')} · <span class="ct-doc">${escapeHtml(ct.cc)}</span>`],
-       ['Unidade executora · Tipo', `${escapeHtml(ctUnidadeNome(ct, vm))} · ${escapeHtml(CT_TIPOS[ct.tp] || ct.tp)}`]],
-      [`Contratado · ${ct.tipoFav === 'UG' ? 'UG contratada' : 'CNPJ'}`, `${escapeHtml(ct.nome || 'Sem identificação')} · ${doc}`],
+       ['Tipo', escapeHtml(CT_TIPOS[ct.tp] || ct.tp)]],
       [['Categoria · Natureza da despesa', `${escapeHtml(ctCategoria(ct.cat).nome)} · ${nat ? `<span class="ct-doc">${nat}</span>` : 'não identificada'}`],
        ['Execução no SIAFI', exec]],
-      ['ContratosGov', gov],
+      [`Contratado · ${ct.tipoFav === 'UG' ? 'UG contratada' : 'CNPJ'}`, `${escapeHtml(ct.nome || 'Sem identificação')} · ${doc}`],
       ct.obj && ['Observação do registro', escapeHtml(ct.obj)],
     ] })}
 

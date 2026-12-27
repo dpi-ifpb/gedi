@@ -172,9 +172,9 @@ function htmlObraDetalhe(o, vm){
   const meses = f ? f.serie.slice(1).map(x => `<tr><td>${MESES_NOMES[x.mes - 1]}</td><td class="num">${igValor(x.executado)}</td><td class="num">${igValor(x.aExecutar)}</td><td class="num-ind">${x.pct == null ? '—' : obPct(x.pct * 100)}</td></tr>`).join('') : '';
   return `
     ${htmlCaixaDados({ titulo: 'Dados da obra', linhas: [
-      ['Obra', escapeHtml(o.nome || '—')],
       [['Código no ObrasGov · Município', `<span class="ob-mono">${escapeHtml(o.id)}</span> · ${escapeHtml(o.municipio || '—')}`],
        ['Situação · Investimento previsto', `${escapeHtml(o.situacao || '—')} · ${o.investimentoPrevisto == null ? '—' : fmtBRL(o.investimentoPrevisto)}`]],
+      ['Obra', escapeHtml(o.nome || '—')],
       ['Previsão', `${obData(o.inicioPrevisto)} a ${obData(o.fimPrevisto)}${o.atraso != null ? ` <span class="ob-atrasada">· atrasada há ${o.atraso} ${o.atraso === 1 ? 'dia' : 'dias'}</span>` : ''}`],
       ['Contratos', (o.contratos || []).map(c => escapeHtml(`${c.numero || '—'}${c.fornecedor ? ' · ' + c.fornecedor : ''}${c.vigenciaFim ? ' · vigência até ' + obData(c.vigenciaFim) : ''}`)).join('<br>') || '—'],
     ] })}

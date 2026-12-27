@@ -469,9 +469,9 @@ function htmlDetalheNE(d){
     ${htmlCaixaDados({ titulo: 'Dados do empenho', classe: 'ne-resumo', linhas: [
       [['Empenho · UG executora', `<b class="mono">${escapeHtml(TG.numeroCurtoNE(ne))}</b>${e.exercicio ? '' : ' (restos a pagar)'} · <span class="mono">${escapeHtml(e.ug)}</span>`],
        ['Unidade · Processo', `${escapeHtml(a.nome)}${e.ugr ? ` (UGR ${escapeHtml(e.ugr)})` : ''} · <span class="mono">${escapeHtml(e.processo || '—')}</span>`]],
-      [docFav ? `Favorecido · ${docFav.rotulo}` : 'Favorecido', `${escapeHtml(nomeFav)}${docFav ? ` · ${docFav.valor}` : ''}`],
       [['Ação · PO', `<span class="mono">${escapeHtml(`${e.acao} · ${e.po}`)}</span>`],
        ['Resultado primário · Fonte · PI', `<span class="mono">RP ${escapeHtml(e.rp)} · ${escapeHtml(e.fonte)} · ${escapeHtml(e.pi || '—')}</span>`]],
+      [docFav ? `Favorecido · ${docFav.rotulo}` : 'Favorecido', `${escapeHtml(nomeFav)}${docFav ? ` · ${docFav.valor}` : ''}`],
       ['Natureza da despesa', [...e.naturezas].map(n => `<span class="mono">${escapeHtml(formatarNatureza(n))}</span>${n === e.natureza && e.naturezaNome ? ` - ${escapeHtml(e.naturezaNome)}` : ''}`).join('<br>')],
       e.descricao && ['Descrição', escapeHtml(e.descricao)],
       ...valores,

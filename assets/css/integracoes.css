@@ -978,7 +978,10 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .ct-ic:hover{filter:brightness(.95);}
 .ct-emp th{white-space:normal !important;}
 .ct-emp th, .ct-emp td{padding-left:9px !important; padding-right:9px !important;}
-.titulo-link{display:inline-block; margin:2px 0 6px; font-size:14px; font-weight:600; color:var(--c2); text-decoration:none;}
+/* v6.42.2: o link fica ao lado do título, pela linha de base (a parte de baixo do texto); sem negrito. Não altera o
+   espaço depois do título; em tela estreita, desce para a linha de baixo. */
+.titulo-linha{display:flex; flex-wrap:wrap; align-items:baseline; column-gap:18px;}
+.titulo-link{display:inline-block; margin:0; font-size:14px; font-weight:400; line-height:1.4; color:var(--c2); text-decoration:none; white-space:nowrap;}
 .titulo-link:hover{text-decoration:underline;}
 /* v6.42 · fila "Empenhos a associar" */
 .ct-alerta-fila{background:#EEE6F4; color:var(--c1);}
@@ -1010,6 +1013,12 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 /* v6.42 · caixa de dados no layout das Demandas: "RÓTULO: valor", um por linha, na caixa bege */
 .dl-caixa{padding:24px 28px;}
 .dl-campos{display:grid; grid-template-columns:1fr; row-gap:10px; margin:0;}
+/* v6.42.2 · duas colunas: com linhas de pares, o segundo par de todas as linhas começa no mesmo ponto. A 1ª coluna tem
+   a largura do maior 1º par (até 60%); linhas de um só campo ocupam as duas colunas e não alargam a 1ª. */
+.dl-campos.cx-2col{grid-template-columns:fit-content(60%) minmax(0,1fr); column-gap:56px;}
+.dl-campos.cx-2col > .campo{grid-column:1 / -1;}
+.dl-campos.cx-2col > .campo-linha{display:grid; grid-column:1 / -1; grid-template-columns:subgrid; row-gap:10px;}
+@media (max-width:760px){ .dl-campos.cx-2col{grid-template-columns:1fr;} .dl-campos.cx-2col > .campo-linha{display:contents;} }
 .dl-campos .campo{display:flex; align-items:baseline; gap:8px; line-height:1.5;}
 .dl-campos .campo > .rot{flex:none; max-width:48%; font-family:var(--mono); font-size:12px; font-weight:500; text-transform:uppercase; letter-spacing:.08em; color:#9A5487;}   /* o magenta, mais suave */
 .dl-campos .campo > .rot::after{content:':';}
@@ -1047,6 +1056,7 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 /* nos diálogos, rótulo e valor um abaixo do outro */
 .dlg-resumo .dl-caixa{padding:16px 18px;}
 .dlg-resumo .dl-campos{row-gap:12px;}
+.dlg-resumo .dl-campos.cx-2col{grid-template-columns:1fr;} .dlg-resumo .dl-campos.cx-2col > .campo-linha{display:contents;}
 .dlg-resumo .dl-campos .campo, .dlg-resumo .dl-campos .campo-linha{flex-direction:column; align-items:flex-start; gap:2px;}
 .dlg-resumo .dl-campos .campo > .rot{max-width:none;}
 .dlg-resumo .dl-campos .campo > .rot::after{content:'';}
@@ -1070,4 +1080,5 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .ct-fila-todos + .panel{margin-top:14px;}
 #ctEmpenhos .ct-fila-todos{margin-bottom:14px;}
 .ct-emp .ct-col-acoes{width:1%; white-space:nowrap; text-align:center;}
+.ct-emp td.ct-col-acoes .linha-acoes{justify-content:center;}   /* v6.42.2: o botão no centro da coluna (o padrão das linhas de ações é à direita) */
 .acoes-ic.ct-ic-nao{font-size:15px; font-weight:700;}
