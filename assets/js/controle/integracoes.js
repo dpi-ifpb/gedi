@@ -501,6 +501,11 @@ async function abaEmpenhos(el){
   if(!x) return;
   const { v, vEv, linhas, ev, m } = x;
   const detalhe = IG.ex.ne ? detalheNE(IG.ex.ne, linhas, ev, IG.ano, m) : null;
+  // v6.42: até quando vão os dados (último lançamento do relatório) e quando foram importados
+  if(detalhe){
+    if(!IG.ateExec || IG.ateExec.v !== v) IG.ateExec = { v, dia: linhas.reduce((mx, l) => l.dia > mx ? l.dia : mx, '') || null };
+    detalhe.dadosAte = { dia: IG.ateExec.dia, em: v && typeof ctDataISO === 'function' ? ctDataISO(v.em) : null };
+  }
   // pessoal, juros e amortização (GND 1, 2 e 6) não viram demanda
   if(detalhe && planejaDemandas() && ![...detalhe.e.naturezas].some(n => /^[126]/.test(String(n)))){
     // associação manual: só demandas priorizadas do exercício ainda sem empenho (uma NE serve a uma só demanda)

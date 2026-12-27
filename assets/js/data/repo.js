@@ -1034,6 +1034,12 @@ const Repo = (() => {
     async decidirVinculo(ano, chave, d){
       await db().collection('contratos_vinculos').doc(String(ano)).set({ ano: Number(ano), decisoes: { [chave]: { d, por: emailAtual(), em: agora() } } }, { merge: true });
     },
+    // v6.42 · várias decisões de uma vez (a fila e o "aplicar a todos" do grupo): uma gravação
+    async decidirVinculos(ano, mapa){
+      const por = emailAtual(), em = agora(), decisoes = {};
+      Object.entries(mapa).forEach(([k, d]) => { decisoes[k] = { d, por, em }; });
+      await db().collection('contratos_vinculos').doc(String(ano)).set({ ano: Number(ano), decisoes }, { merge: true });
+    },
     async dasObras(){
       const d = await db().collection('contratos_obras').doc('atual').get();
       if(!d.exists) return null;

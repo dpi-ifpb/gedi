@@ -32,6 +32,8 @@ function cnpjValido(v){
     const r = pesos.reduce((s, p, i) => s + p * Number(c[i]), 0) % 11; return r < 2 ? 0 : 11 - r; };
   return dv(12) === Number(c[12]) && dv(13) === Number(c[13]);
 }
+// v6.42 · natureza da despesa no padrão de todo o GEDI: c.g.mm.ee.dd (8 dígitos) ou c.g.mm.ee (6 dígitos); outros, como vieram
+const formatarNatureza = v => { const d = soDigitos(v); return d.length === 8 ? `${d[0]}.${d[1]}.${d.slice(2, 4)}.${d.slice(4, 6)}.${d.slice(6)}` : d.length === 6 ? `${d[0]}.${d[1]}.${d.slice(2, 4)}.${d.slice(4)}` : String(v || ''); };
 const formatarCNPJ = v => { const c = soDigitos(v); return c.length === 14 ? `${c.slice(0, 2)}.${c.slice(2, 5)}.${c.slice(5, 8)}/${c.slice(8, 12)}-${c.slice(12)}` : String(v || ''); };
 // o CNPJ que a importação consulta: o da agenda, se válido; senão o do IFPB
 const cnpjDaAgenda = agenda => agenda && cnpjValido(agenda.cnpj) ? soDigitos(agenda.cnpj) : OBRAS.CNPJ_IFPB;

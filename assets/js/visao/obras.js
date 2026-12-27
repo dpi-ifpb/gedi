@@ -165,22 +165,19 @@ function cardsObrasContratos(vm){
 
 // tela da obra (Panoramas › Obras › obra)
 function htmlObraDetalhe(o, vm){
-  const dd = (rot, v, largo) => `<div class="form-field${largo ? ' span-2' : ''}"><label>${rot}</label><span class="as-val">${v}</span></div>`;
   const a = o.atu, f = o.ctFin, comFin = vm.comFinanceiro;
   const emp = o.fin.porEmpenho;
   const motivos = a ? [a.execucao >= 0.005 ? `o Tesouro Gerencial registra ${fmtBRL(a.execucao)} executados no contrato depois da última atualização` : '',
     a.prazo ? (o.execucaoAtualizadaEm ? `a última atualização foi há ${a.dias} dias (limite de ${OBRAS.DIAS_DESATUALIZADA})` : 'a execução física nunca foi informada') : ''].filter(Boolean) : [];
   const meses = f ? f.serie.slice(1).map(x => `<tr><td>${MESES_NOMES[x.mes - 1]}</td><td class="num">${igValor(x.executado)}</td><td class="num">${igValor(x.aExecutar)}</td><td class="num-ind">${x.pct == null ? '—' : obPct(x.pct * 100)}</td></tr>`).join('') : '';
   return `
-    <div class="caixa as-resumo"><div class="form-grid as-resumo-grade">
-      ${dd('Obra', escapeHtml(o.nome || '—'), true)}
-      ${dd('Código no ObrasGov', `<span class="ob-mono">${escapeHtml(o.id)}</span>`)}
-      ${dd('Município', escapeHtml(o.municipio || '—'))}
-      ${dd('Situação', escapeHtml(o.situacao || '—'))}
-      ${dd('Investimento previsto', o.investimentoPrevisto == null ? '—' : fmtBRL(o.investimentoPrevisto))}
-      ${dd('Previsão', `${obData(o.inicioPrevisto)} a ${obData(o.fimPrevisto)}${o.atraso != null ? `<div class="ob-atrasada">atrasada há ${o.atraso} ${o.atraso === 1 ? 'dia' : 'dias'}</div>` : ''}`)}
-      ${dd('Contratos', (o.contratos || []).map(c => escapeHtml(`${c.numero || '—'}${c.fornecedor ? ' · ' + c.fornecedor : ''}${c.vigenciaFim ? ' · vigência até ' + obData(c.vigenciaFim) : ''}`)).join('<br>') || '—', true)}
-    </div></div>
+    ${htmlCaixaDados({ titulo: 'Dados da obra', linhas: [
+      ['Obra', escapeHtml(o.nome || '—')],
+      ['Código no ObrasGov · Município', `<span class="ob-mono">${escapeHtml(o.id)}</span> · ${escapeHtml(o.municipio || '—')}`],
+      ['Situação · Investimento previsto', `${escapeHtml(o.situacao || '—')} · ${o.investimentoPrevisto == null ? '—' : fmtBRL(o.investimentoPrevisto)}`],
+      ['Previsão', `${obData(o.inicioPrevisto)} a ${obData(o.fimPrevisto)}${o.atraso != null ? ` <span class="ob-atrasada">· atrasada há ${o.atraso} ${o.atraso === 1 ? 'dia' : 'dias'}</span>` : ''}`],
+      ['Contratos', (o.contratos || []).map(c => escapeHtml(`${c.numero || '—'}${c.fornecedor ? ' · ' + c.fornecedor : ''}${c.vigenciaFim ? ' · vigência até ' + obData(c.vigenciaFim) : ''}`)).join('<br>') || '—'],
+    ] })}
 
     <h2 class="titulo-n2 pan-n2">Execução no Tesouro Gerencial</h2>
     ${f ? `<div class="caixa"><div class="kpi-row">

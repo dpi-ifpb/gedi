@@ -109,7 +109,7 @@ body{font-size:15.5px; line-height:1.55;}
 /* N2: caixa alta em roxo escuro, sobre um fio fino magenta com um trecho grosso no início (mesma cor) */
 :root{--esp-antes-titulo:52px; --esp-apos-fio:24px;}
 .titulo-n2{margin:var(--esp-antes-titulo) 0 var(--esp-apos-fio); padding-bottom:12px; font-size:24px; line-height:1.25; font-weight:800; text-transform:uppercase; letter-spacing:.01em; color:var(--c1);
-  background:linear-gradient(var(--c2), var(--c2)) left bottom / 64px 4px no-repeat, linear-gradient(var(--c2), var(--c2)) left bottom 1px / 100% 1px no-repeat;}
+  background:linear-gradient(var(--c2), var(--c2)) left bottom / 64px 4px no-repeat, linear-gradient(#9A5487, #9A5487) left bottom 1px / 100% 1px no-repeat;}   /* v6.42: o fio fino no magenta suave dos rótulos das caixas */
 .texto-n2{margin:0 0 30px; font-size:15.5px; line-height:1.6; color:#5E5160;}
 .titulo-n2:first-child{margin-top:32px;}
 /* N3 (também os títulos de seção dos cadastros, da execução da demanda e do Painel do Orçamento) */

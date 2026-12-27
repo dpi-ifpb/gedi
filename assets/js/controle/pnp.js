@@ -109,12 +109,11 @@ async function pnpAbrirRapp(ano){
   const rapGeral = Object.fromEntries(campi.map(c => [c, rap[c] ? rap[c].rap : null]));
   abrirFormModal({
     titulo: `RAPP ${ano}`, trilha: `RAPP ${ano}`, largo: true, textoSalvar: rapp ? 'Salvar alterações' : 'Registrar',
-    antes: `<div class="caixa as-resumo"><div class="form-grid as-resumo-grade">
-      <div class="form-field"><label>Ano base</label><span class="as-val">${escapeHtml(ano)}</span></div>
-      <div class="form-field"><label>Campi</label><span class="as-val">${campi.length}</span></div>
-      <div class="form-field"><label>Cadastrado por</label><span class="as-val">${rapp ? `${escapeHtml(rapp.criadoPor)} <span class="muted">${pnpQuando(rapp.criadoEm)}</span>` : '—'}</span></div>
-      <div class="form-field"><label>Editado por</label><span class="as-val">${rapp ? `${escapeHtml(rapp.editadoPor)} <span class="muted">${pnpQuando(rapp.editadoEm)}</span>` : '—'}</span></div>
-    </div></div>`,
+    antes: htmlCaixaDados({ titulo: `Dados da RAPP ${ano}`, linhas: [
+      ['Ano base · Campi', `${escapeHtml(ano)} · ${campi.length}`],
+      ['Cadastrado por', rapp ? `${escapeHtml(rapp.criadoPor)} (${pnpQuando(rapp.criadoEm)})` : '—'],
+      ['Editado por', rapp ? `${escapeHtml(rapp.editadoPor)} (${pnpQuando(rapp.editadoEm)})` : '—'],
+    ] }),
     corpo: htmlPnpRappForm({ campi, valores: (rapp && rapp.unidades) || {}, rede: rapp ? rapp.rede : null, rapGeral }),
     aoSalvar: async () => {
       // campo vazio = o painel não traz o valor ("Vide"); a RAPP do campus fica sem cálculo

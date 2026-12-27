@@ -319,8 +319,8 @@ function htmlPanCaminho(vm, c){
     const [rot, cls] = PAN_TIPOS_CAMINHO[m.tipo];
     const ehEmp = m.tipo === 'empenho' || m.tipo === 'anulacao';
     const tit = ehEmp ? `${escapeHtml(TG.numeroCurtoNE(m.ne))} · ${escapeHtml(m.favorecidoNome || '—')}` : `${escapeHtml(toTitleCasePt(String(m.de || '')))} → ${escapeHtml(toTitleCasePt(String(m.para || '')))}`;
-    const det = ehEmp ? `UO ${escapeHtml(m.uo || '')} · ação ${escapeHtml(m.acao)} · natureza ${escapeHtml(m.natureza || '')}${m.descricao ? ` · ${escapeHtml(m.descricao.slice(0, 90))}${m.descricao.length > 90 ? '…' : ''}` : ''}`
-      : `NC ${escapeHtml(String(m.documento || '').slice(11))} · UO ${escapeHtml(m.uo || '')} · ação ${escapeHtml(m.acao)} · natureza ${escapeHtml(m.natureza || '')}`;
+    const det = ehEmp ? `UO ${escapeHtml(m.uo || '')} · ação ${escapeHtml(m.acao)} · natureza da despesa ${escapeHtml(formatarNatureza(m.natureza || ''))}${m.descricao ? ` · ${escapeHtml(m.descricao.slice(0, 90))}${m.descricao.length > 90 ? '…' : ''}` : ''}`
+      : `NC ${escapeHtml(String(m.documento || '').slice(11))} · UO ${escapeHtml(m.uo || '')} · ação ${escapeHtml(m.acao)} · natureza da despesa ${escapeHtml(formatarNatureza(m.natureza || ''))}`;
     return `<li class="pc-mov ${cls}">
       <span class="pc-dia">${igData(m.dia)}</span>
       <span class="pc-ponto" aria-hidden="true"></span>

@@ -1,3 +1,37 @@
+# Atualização v6.42.0 · Empenhos a associar, caixas de dados e padronizações (27/12/2026)
+
+## O que muda
+- **Financeiro → Contratos → Empenhos a associar** (nova tela; entrada abaixo dos alertas da lista de contratos):
+  - **A associar**: uma associação por fornecedor e UG (25 por página). Em **Associar**, o formulário mostra a caixa do fornecedor e todos os empenhos.
+  - Em cada empenho, escolha o contrato. Quando há um só contrato conhecido, ele já vem escolhido. Deixe em "Decidir depois" para manter na fila, ou marque "Nenhum destes".
+  - **Sem contrato**: empenhos de mão de obra, TIC, serviços e obras cujo CNPJ não tem contrato registrado na UG. A tela só aponta esses casos.
+- **Ligação empenho × contrato em três níveis**:
+  - **Direta**: o processo do empenho é o do contrato no ContratosGov.
+  - **Provável**: o único contrato conhecido do fornecedor na UG. Antes isso era ligação direta; agora pede confirmação.
+  - **A confirmar**: mais de um contrato possível.
+  - Período e, com o ContratosGov, vigência. Ligação direta pode ser desfeita ("Não é deste contrato").
+- **Detalhe do empenho**:
+  - Dropdown para escolher o contrato.
+  - Execução em **barra aninhada** (empenhado ⊃ liquidado ⊃ pago).
+  - Data dos dados do Tesouro Gerencial.
+  - Linha do tempo fora da caixa.
+- **Contrato**: seção Empenhos sem caixa, com a coluna **RAP** em ícones.
+- **Caixas de dados** (contrato, empenho, fornecedor, pagamentos em Benefícios, obra, RAPP):
+  - Layout das Demandas ("RÓTULO: valor"), com o rótulo em magenta suave e fonte de 15,5px, a mesma das tabelas.
+  - **Acordeão**: a seta recolhe a caixa e mostra só o título.
+- **Natureza da despesa**: o nome e o código com pontos (3.3.90.39.41) em todo o GEDI.
+- **Títulos de nível 2**: o fio fino no magenta suave.
+
+## Implantação
+Só o site. As decisões continuam em `contratos_vinculos` (regras da v6.41, sem mudança). Faça o merge e confira se o `versao.json` mostra **6.42.0**.
+
+## Conferência
+- Contratos → "Empenhos a associar" → **Associar** num fornecedor: escolha os contratos, salve e veja a associação sair da fila. Se algum empenho ficou em "Decidir depois", ela continua na fila.
+- Abra um empenho: confira a barra, a natureza com pontos e o acordeão da caixa.
+
+---
+
+
 # Atualização v6.41.0 · Empenhos dos contratos, Portal da Transparência e saldo do empenho (26/12/2026)
 
 ## O que muda

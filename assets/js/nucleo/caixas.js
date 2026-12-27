@@ -11,6 +11,7 @@ function prepararCaixas(raiz){
   raiz.querySelectorAll(CAIXA_TITULOS).forEach(t => {
     if(t.parentElement && t.parentElement.closest(CAIXA_FORA)) return;
     if(t.parentElement && t.parentElement.matches('.cad-section-head')) return;   // o título é o cabeçalho inteiro
+    if(t.classList.contains('sem-caixa')) return;   // v6.42: conteúdo direto na seção (ex.: Empenhos do contrato)
     const prox = t.nextElementSibling;
     if(!prox || prox.classList.contains('caixa')) return;
     const grupo = [];
@@ -23,6 +24,53 @@ function prepararCaixas(raiz){
     grupo.forEach(x => cx.appendChild(x));
   });
 }
+
+/* ================= Caixas de dados (v6.42) =================
+ * Os detalhes de uma entidade (contrato, empenho, obra…) numa caixa bege, no layout das Demandas: "RÓTULO: valor",
+ * um por linha, com pares unidos por "·". htmlCaixaDados({ titulo, linhas: [[rótulo, valor HTML, id?], …], classe,
+ * acordeao }) — linha falsa é pulada. Com acordeao (padrão), a caixa ganha a seta no canto superior direito: fechada,
+ * mostra só o título ("Dados do empenho") e a seta para reabrir. Vem aberta; fechada, continua fechada nos redesenhos
+ * da mesma tela enquanto a página estiver aberta. */
+function htmlCaixaDados({ titulo, linhas, classe = '', acordeao = true }){
+  const l = (linhas || []).filter(Boolean).map(([rot, val, id]) =>
+    `<div class="campo"><span class="rot">${rot}</span><span class="val"${id ? ` id="${id}"` : ''}>${val}</span></div>`).join('');
+  return `<div class="caixa dl-caixa ${classe}"${acordeao && titulo ? ` data-acordeao="${escapeAttr(titulo)}"` : ''}><dl class="dl-campos">${l}</dl></div>`;
+}
+const CX_FECHADAS = new Set();
+const ICO_ACORDEAO = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
+const chaveAcordeao = cx => `${typeof paginaAtual !== 'undefined' ? paginaAtual : ''}:${cx.dataset.acordeao}`;
+function prepararAcordeoes(raiz){
+  raiz.querySelectorAll('.caixa[data-acordeao]').forEach(cx => {
+    if(cx.querySelector(':scope > .cx-acord')) return;
+    const tit = document.createElement('div');
+    tit.className = 'cx-acord-tit'; tit.textContent = cx.dataset.acordeao;
+    const bt = document.createElement('button');
+    bt.type = 'button'; bt.className = 'cx-acord'; bt.innerHTML = ICO_ACORDEAO;
+    bt.addEventListener('click', () => alternarAcordeao(cx));
+    tit.addEventListener('click', () => alternarAcordeao(cx));
+    cx.prepend(tit); cx.prepend(bt);
+    marcarAcordeao(cx, CX_FECHADAS.has(chaveAcordeao(cx)));
+  });
+}
+function marcarAcordeao(cx, fechada){
+  cx.classList.toggle('cx-fechada', fechada);
+  const bt = cx.querySelector(':scope > .cx-acord');
+  if(bt){ bt.setAttribute('aria-expanded', String(!fechada)); bt.title = fechada ? `Abrir: ${cx.dataset.acordeao}` : `Recolher: ${cx.dataset.acordeao}`; bt.setAttribute('aria-label', bt.title); }
+}
+function alternarAcordeao(cx){
+  const k = chaveAcordeao(cx), fechar = !cx.classList.contains('cx-fechada');
+  if(fechar) CX_FECHADAS.add(k); else CX_FECHADAS.delete(k);
+  marcarAcordeao(cx, fechar);
+}
+(function(){
+  const raizes = () => [document.querySelector('.main'), document.getElementById('formModal')].filter(Boolean);
+  if(typeof MutationObserver !== 'function') return;
+  let pend = false;
+  raizes().forEach(r => new MutationObserver(() => { if(pend) return; pend = true; queueMicrotask(() => { pend = false; raizes().forEach(prepararAcordeoes); }); })
+    .observe(r, { childList: true, subtree: true }));
+  raizes().forEach(prepararAcordeoes);
+})();
+
 (function(){
   const main = document.querySelector('.main');
   if(!main || typeof MutationObserver !== 'function') return;

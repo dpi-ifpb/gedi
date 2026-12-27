@@ -655,8 +655,8 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .ne-resumo .as-val.num{font-weight:700;}
 /* caixa de dados (padrão do GEDI, v6.30.1): rótulo de 12,5px na cor dos rótulos dos formulários e valor de 16,5px —
    vale para o detalhe do empenho e para o resumo da associação de benefícios */
-.as-resumo .form-field > label{font-size:12.5px; color:var(--c1);}
-.as-resumo .as-val{font-size:16.5px; color:var(--ink);}
+.as-resumo .form-field > label{font-size:12px; color:var(--c1);}   /* v6.42: como os títulos das tabelas */
+.as-resumo .as-val{font-size:15.5px; color:var(--ink);}   /* v6.42: o mesmo tamanho das tabelas (15,5px) em todo o GEDI */
 .ne-dem{display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px;}
 .ne-resumo .ne-dem .as-acoes-ne{margin-top:0;}
 .ne-resumo + .titulo-n2{margin-top:40px;}
@@ -977,6 +977,62 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .ct-ic-sim{background:var(--c1); border-color:var(--c1); color:#fff;}
 .ct-ic:hover{filter:brightness(.95);}
 .ct-emp th{white-space:normal !important;}
-.ct-emp th, .ct-emp td{padding-left:11px !important; padding-right:11px !important;}
+.ct-emp th, .ct-emp td{padding-left:9px !important; padding-right:9px !important;}
 .titulo-link{display:inline-block; margin:2px 0 6px; font-size:14px; font-weight:600; color:var(--c2); text-decoration:none;}
 .titulo-link:hover{text-decoration:underline;}
+/* v6.42 · fila "Empenhos a associar" */
+.ct-alerta-fila{background:#EEE6F4; color:var(--c1);}
+.ct-fila-ate{margin:0 0 14px;}
+.ct-fila-grupo{padding:18px 20px; margin:0 0 16px;}
+.ct-fila-cab{display:flex; flex-direction:column; gap:8px; margin-bottom:12px;}
+.ct-fila-forn{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px;}
+.ct-fila-forn b{font-size:16px;}
+.ct-fila-cands{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px;}
+.ct-fila-rot{font-family:var(--mono); font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:#6E6175; margin-right:4px;}
+.ct-sep{color:#B8AEC0; margin:0 4px;}
+.ct-fila-todos{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.ct-fila-todos label{font-size:13px; font-weight:600; color:var(--c1);}
+.ct-fila-todos select, .ct-fila-sel{min-height:34px; border:1px solid var(--border); border-radius:8px; padding:0 10px; font:inherit; font-size:13px; background:var(--surface); max-width:180px;}
+.ct-fila-mais{text-align:center; margin:8px 0 16px;}
+.ct-fila-nes .link-tabela{margin-right:8px;}
+.ne-ate{font-size:13px; color:#6E6175;}
+.ct-fila-semtab td:first-child{white-space:normal; min-width:260px;}
+.ct-escolha{display:inline-flex; align-items:center; gap:6px;}
+.ct-fila-rodape{border-radius:12px; margin:0 0 16px; border:1px solid #EEE7E3;}
+.ne-contrato-ver{font-size:13px; color:#6E6175;}
+.ne-contrato-ver:empty{display:none;}
+.ct-emp th.ct-centro, .ct-emp td.ct-centro{text-align:center;}
+.ct-assoc .ct-fila-sel{max-width:220px; min-width:160px;}
+.ct-ajuda{line-height:1.5;}
+.ct-fila-lista td .linha-btn{white-space:nowrap;}
+.ct-nowrap{white-space:nowrap;}
+.ct-emp td .emp-ico{margin:0 auto;}
+/* v6.42 · caixa de dados no layout das Demandas: "RÓTULO: valor", um por linha, na caixa bege */
+.dl-caixa{padding:24px 28px;}
+.dl-campos{display:grid; grid-template-columns:1fr; row-gap:10px; margin:0;}
+.dl-campos .campo{display:flex; align-items:baseline; gap:8px; line-height:1.5;}
+.dl-campos .campo > .rot{flex:none; max-width:48%; font-family:var(--mono); font-size:12px; font-weight:500; text-transform:uppercase; letter-spacing:.08em; color:#9A5487;}   /* o magenta, mais suave */
+.dl-campos .campo > .rot::after{content:':';}
+.dl-campos .campo > .val{flex:1; min-width:0; font-size:15.5px; color:var(--ink); overflow-wrap:anywhere;}
+@media (max-width:640px){ .dl-campos .campo{flex-direction:column; gap:2px;} .dl-campos .campo > .rot{max-width:none;} }
+/* acordeão das caixas de dados: a seta no canto superior direito; fechada, só o título */
+.caixa[data-acordeao]{position:relative;}
+.cx-acord{position:absolute; top:14px; right:14px; width:34px; height:34px; display:grid; place-items:center; border:0; border-radius:10px; background:transparent; color:var(--c1); cursor:pointer; transition:transform .15s;}
+.cx-acord:hover{background:rgba(42,20,88,.07);}
+.cx-acord svg{transition:transform .18s;}
+.cx-fechada > .cx-acord svg{transform:rotate(180deg);}
+.cx-acord-tit{display:none; font-family:var(--mono); font-size:12px; font-weight:500; text-transform:uppercase; letter-spacing:.12em; color:#6B5F69; cursor:pointer; padding-right:44px;}
+.cx-fechada{padding-top:18px; padding-bottom:18px;}
+.cx-fechada > .cx-acord-tit{display:block;}
+.cx-fechada > :not(.cx-acord):not(.cx-acord-tit){display:none !important;}
+.cx-fechada > .cx-acord{top:50%; transform:translateY(-50%);}
+.dl-caixa[data-acordeao] .dl-campos{padding-right:40px;}
+.emp-ico.ex{background:#ECE6F6; color:var(--c1);}
+/* v6.42 · barra aninhada no detalhe do empenho */
+.ne-barra{max-width:640px; padding-top:4px;}
+.ne-barra .emp-aninh-barra{height:16px;}
+.ne-barra-leg{list-style:none; display:flex; flex-wrap:wrap; gap:4px 22px; margin:10px 0 0; padding:0;}
+.ne-barra-leg li{display:flex; align-items:center; gap:7px; font-size:15.5px;}
+.ne-barra-leg li > i{width:10px; height:10px; border-radius:50%; flex:none;}
+.ne-barra-pct{color:#6E6175; font-size:13.5px;}
+.ne-barra-nota{margin-top:6px; font-size:13px; color:#6E6175;}

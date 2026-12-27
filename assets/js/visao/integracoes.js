@@ -114,11 +114,11 @@ function tabelaAmostra(tipo, itens, alterada){
     linha = l => `<td>${igData(l.dia)}</td><td class="mono">${escapeHtml(l.ob.slice(-12))}</td><td>${escapeHtml(nomeDaUG(l.ug, l.ugNome))}</td><td>${escapeHtml(l.tipoDoc === 'CNPJ' ? formatarCNPJ(l.doc) : l.doc)} · ${escapeHtml(l.favorecido)}</td><td>${escapeHtml(l.acao)}</td><td class="num">${fmtBRLCell(l.valor)}</td>`;
   } else if(tipo === 'execucao' || tipo === 'eventos'){
     cab = tipo === 'eventos' ? '<th>Dia</th><th>Empenho</th><th>Evento</th><th class="num th-center">Valor</th>'
-      : '<th>Dia</th><th>Empenho</th><th>Natureza</th><th>Ação · PO · RP</th><th class="num th-center">Empenhado</th><th class="num th-center">Liquidado</th><th class="num th-center">Pago</th><th class="num th-center">Restos a pagar</th>';
+      : '<th>Dia</th><th>Empenho</th><th>Natureza da despesa</th><th>Ação · PO · RP</th><th class="num th-center">Empenhado</th><th class="num th-center">Liquidado</th><th class="num th-center">Pago</th><th class="num th-center">Restos a pagar</th>';
     const rpMov = l => ['rppInscrito', 'rppReinscrito', 'rpnpInscrito', 'rpnpReinscrito'].reduce((a, c) => a + (l[c] || 0), 0) - ['rppCancelado', 'rpnpCancelado', 'rppPago', 'rpnpPago'].reduce((a, c) => a + (l[c] || 0), 0);
     linha = l => tipo === 'eventos'
       ? `<td>${igData(l.dia)}</td><td class="mono">${escapeHtml(TG.numeroCurtoNE(l.ne))}<div class="fase-pct">UG ${escapeHtml(l.ne.slice(0, 6))}</div></td><td>${escapeHtml(`${l.evento} · ${l.eventoNome}`)}</td><td class="num">${fmtBRLCell((l.empenhado || 0) + (l.rppCancelado || 0) + (l.rpnpCancelado || 0))}</td>`
-      : `<td>${igData(l.dia)}</td><td class="mono">${escapeHtml(TG.numeroCurtoNE(l.ne))}<div class="fase-pct">UG ${escapeHtml(l.ug)}</div></td><td>${escapeHtml(l.natureza)}<div class="fase-pct" style="font-family:inherit;">${escapeHtml(l.naturezaNome || '')}</div></td><td class="mono">${escapeHtml(`${l.acao} · ${l.po} · RP ${l.rp}`)}</td><td class="num">${igCel(l.empenhado)}</td><td class="num">${igCel(l.liquidado)}</td><td class="num">${igCel(l.pago)}</td><td class="num">${igCel(rpMov(l))}</td>`;
+      : `<td>${igData(l.dia)}</td><td class="mono">${escapeHtml(TG.numeroCurtoNE(l.ne))}<div class="fase-pct">UG ${escapeHtml(l.ug)}</div></td><td>${escapeHtml(formatarNatureza(l.natureza))}<div class="fase-pct" style="font-family:inherit;">${escapeHtml(l.naturezaNome || '')}</div></td><td class="mono">${escapeHtml(`${l.acao} · ${l.po} · RP ${l.rp}`)}</td><td class="num">${igCel(l.empenhado)}</td><td class="num">${igCel(l.liquidado)}</td><td class="num">${igCel(l.pago)}</td><td class="num">${igCel(rpMov(l))}</td>`;
   } else {
     cab = tipo === 'nc'
       ? '<th>Dia</th><th>Documento</th><th>UG executora</th><th>Ação · PO · RP</th><th>Conta</th><th class="num th-center">Valor</th>'
@@ -282,7 +282,7 @@ function htmlAbaNC(vm){
         <td>${igData(l.dia)}</td>
         <td class="mono">${escapeHtml(l.documento.slice(11))}<div class="fase-pct">${escapeHtml(TG.ehDestaque(l.conta) ? 'destaque' : 'provisão')} ${TG.ehRecebido(l.conta) ? 'recebida' : 'concedida'}${TG.ehOutroOrgao(l) ? ` · UO ${escapeHtml(l.uo || '')}` : ''}</div></td>
         <td>${escapeHtml(nomeDaUG(l.ugEmitente, l.ugEmitenteNome))} → ${escapeHtml(nomeDaUG(l.ugFavorecida, l.ugFavorecidaNome))}</td>
-        <td class="mono">${escapeHtml(`${l.acao} · ${l.po} · RP ${l.rp}`)}<div class="fase-pct">${escapeHtml(l.natureza)}</div></td>
+        <td class="mono">${escapeHtml(`${l.acao} · ${l.po} · RP ${l.rp}`)}<div class="fase-pct">${escapeHtml(formatarNatureza(l.natureza))}</div></td>
         <td class="num">${fmtBRLCell(TG.ehRecebido(l.conta) ? l.valor : -l.valor)}</td>
         <td class="desc-cell ig-obs">${escapeHtml(l.observacao)}</td></tr>`).join('')}</tbody>
     </table></div>` : ''}`;
@@ -447,12 +447,9 @@ function htmlDetalheNE(d){
   const dem = vinc && vinc.demanda ? `<b>${escapeHtml(vinc.demanda.id || vinc.demanda.idBase)}</b> · ${escapeHtml(vinc.demanda.descricao || '')} <span class="muted">(${escapeHtml(vinc.via)})</span>`
     : vinc && vinc.ambiguas ? `O processo deste empenho é de ${vinc.ambiguas.length} demandas (${vinc.ambiguas.map(x => escapeHtml(x.id || x.idBase)).join(', ')}): escreva o ID do GEDI na descrição da NE para ligar.`
     : 'Este empenho não está associado a uma demanda.';
-  // largo: true = linha inteira; 'col-2' = duas colunas
-  const campo = (rot, val, largo) => `<div class="form-field${largo === true ? ' span-2' : largo ? ' ' + largo : ''}"><label>${rot}</label><span class="as-val">${val}</span></div>`;
   const valor = v => `<span class="num">${fmtBRL(v || 0)}</span>`;
-  // v6.41: o documento do favorecido como campo próprio, com o rótulo do tipo: CNPJ (formatado) ou UG favorecida.
-  // Sem documento a mostrar (pessoa física, cujo CPF o GEDI não guarda, ou favorecido em branco), não há o campo:
-  // o favorecido ocupa o espaço, e a pessoa física aparece como tal.
+  // v6.41: o documento do favorecido com o rótulo do tipo: CNPJ (formatado) ou UG favorecida. Sem documento a mostrar
+  // (pessoa física, cujo CPF o GEDI não guarda, ou favorecido em branco), só o favorecido, e a pessoa física como tal.
   const f = e.favorecido || '';
   const docFav = /^\d{14}$/.test(f) ? { rotulo: 'CNPJ', valor: `<span class="mono">${escapeHtml(formatarCNPJ(f))}</span>` }
     : /^\d{6}$/.test(f) ? { rotulo: 'UG favorecida', valor: `<span class="mono">${escapeHtml(f)}</span>` }
@@ -460,29 +457,29 @@ function htmlDetalheNE(d){
     : null;
   const nomeFav = /^pf$/i.test(f) ? 'Pessoa física' : e.favorecidoNome || '—';
   // v6.41: saldo do empenho (valor − cancelado − liquidado) e a pagar (liquidado − pago), a mesma regra para todo empenho
+  // v6.42: empenhado, liquidado e pago numa barra aninhada (as cores do PNP), com os valores e os % logo abaixo
   const valores = e.exercicio
-    ? campo('Empenhado', valor(e.empenhado)) + campo('Liquidado', valor(e.liquidado)) + campo('Pago', valor(e.pago))
-      + campo('A pagar (liquidado − pago)', valor(e.aPagarNE)) + campo('Saldo do empenho (empenhado − liquidado)', valor(e.saldoNE))
-    : campo('Inscrito em restos a pagar', valor(e.rpInscrito)) + campo('Cancelado', valor(e.rpCancelado)) + campo('Liquidado no ano (não processados)', valor(e.rpnpLiquidado)) + campo('Pago', valor(e.rpPago))
-      + campo('A pagar (liquidado − pago)', valor(e.aPagarNE)) + campo('Saldo do empenho (inscrito − cancelado − liquidado)', valor(e.saldoNE));
+    ? [['Execução', htmlBarraNE(e.empenhado, e.liquidado, e.pago, ['Empenhado', 'Liquidado', 'Pago'])],
+       ['A pagar (liquidado − pago)', valor(e.aPagarNE)], ['Saldo do empenho (empenhado − liquidado)', valor(e.saldoNE)]]
+    : [['Execução', htmlBarraNE((e.rpInscrito || 0) - (e.rpCancelado || 0), (e.rpInscrito || 0) - (e.rpCancelado || 0) - (e.saldoNE || 0), e.rpPago, ['Inscrito − cancelado', 'Liquidado', 'Pago'])
+         + `<div class="ne-barra-nota">inscrito ${fmtBRL(e.rpInscrito || 0)} · cancelado ${fmtBRL(e.rpCancelado || 0)} · liquidado no ano (não processados) ${fmtBRL(e.rpnpLiquidado || 0)}</div>`],
+       ['A pagar (liquidado − pago)', valor(e.aPagarNE)], ['Saldo do empenho (inscrito − cancelado − liquidado)', valor(e.saldoNE)]];
+  // v6.42: a caixa de dados no layout das Demandas ("Rótulo: valor", pares unidos por "·"), com acordeão
   return `
-    <div class="caixa as-resumo ne-resumo"><div class="form-grid as-resumo-grade">
-      ${campo('Empenho', `<b class="mono">${escapeHtml(TG.numeroCurtoNE(ne))}</b>${e.exercicio ? '' : ' <span class="muted">· restos a pagar</span>'}`)}
-      ${campo('UG executora', `<span class="mono">${escapeHtml(e.ug)}</span>`)}
-      ${campo('Unidade', `${escapeHtml(a.nome)}${e.ugr ? ` <span class="muted">· UGR ${escapeHtml(e.ugr)}</span>` : ''}`)}
-      ${campo('Processo', `<span class="mono">${escapeHtml(e.processo || '—')}</span>`)}
-      ${campo('Favorecido', escapeHtml(nomeFav), docFav ? 'col-3' : true)}
-      ${docFav ? campo(docFav.rotulo, docFav.valor) : ''}
-      ${campo('Ação · PO', `<span class="mono">${escapeHtml(`${e.acao} · ${e.po}`)}</span>`)}
-      ${campo('Resultado primário · fonte', `<span class="mono">RP ${escapeHtml(e.rp)} · ${escapeHtml(e.fonte)}</span>`)}
-      ${campo('PI', `<span class="mono">${escapeHtml(e.pi || '—')}</span>`)}
-      ${campo('Natureza', [...e.naturezas].map(n => `<span class="mono">${escapeHtml(n)}</span>${n === e.natureza && e.naturezaNome ? ` - ${escapeHtml(e.naturezaNome)}` : ''}`).join('<br>'))}
-      ${e.descricao ? campo('Descrição', escapeHtml(e.descricao), true) : ''}
-      ${valores}
-      ${d.contratos && docFav ? campo('Contrato', htmlNeContratos(d), true) : ''}
-      ${campo('Demanda no GEDI', `<span class="ne-dem"><span>${dem}</span>${d.podeAssociar && !(vinc && vinc.demanda) ? htmlAssociarNE(d) : ''}</span>`, true)}
-    </div></div>
-    <h2 class="titulo-n2" id="igNE">Linha do tempo</h2>
+    ${htmlCaixaDados({ titulo: 'Dados do empenho', classe: 'ne-resumo', linhas: [
+      ['Empenho · UG executora', `<b class="mono">${escapeHtml(TG.numeroCurtoNE(ne))}</b>${e.exercicio ? '' : ' (restos a pagar)'} · <span class="mono">${escapeHtml(e.ug)}</span>`],
+      ['Unidade · Processo', `${escapeHtml(a.nome)}${e.ugr ? ` (UGR ${escapeHtml(e.ugr)})` : ''} · <span class="mono">${escapeHtml(e.processo || '—')}</span>`],
+      [docFav ? `Favorecido · ${docFav.rotulo}` : 'Favorecido', `${escapeHtml(nomeFav)}${docFav ? ` · ${docFav.valor}` : ''}`],
+      ['Ação · PO', `<span class="mono">${escapeHtml(`${e.acao} · ${e.po}`)}</span>`],
+      ['Resultado primário · Fonte · PI', `<span class="mono">RP ${escapeHtml(e.rp)} · ${escapeHtml(e.fonte)} · ${escapeHtml(e.pi || '—')}</span>`],
+      ['Natureza da despesa', [...e.naturezas].map(n => `<span class="mono">${escapeHtml(formatarNatureza(n))}</span>${n === e.natureza && e.naturezaNome ? ` - ${escapeHtml(e.naturezaNome)}` : ''}`).join('<br>')],
+      e.descricao && ['Descrição', escapeHtml(e.descricao)],
+      ...valores,
+      d.dadosAte && d.dadosAte.dia && ['Dados do Tesouro Gerencial', `lançamentos até ${igData(d.dadosAte.dia)}${d.dadosAte.em ? ` (importação de ${igData(d.dadosAte.em)})` : ''} <span class="ne-ate">· o SIAFI e o Portal da Transparência podem estar em outra data</span>`],
+      d.contratos && docFav && ['Contrato', htmlNeContratos(d)],
+      ['Demanda no GEDI', `<span class="ne-dem"><span>${dem}</span>${d.podeAssociar && !(vinc && vinc.demanda) ? htmlAssociarNE(d) : ''}</span>`],
+    ] })}
+    <h2 class="titulo-n2 sem-caixa" id="igNE">Linha do tempo</h2>
     <div class="panel"><table class="ig-tempo">
       <thead><tr><th>Dia</th><th>Movimento</th><th class="num th-center">Valor</th>${tl.exercicio
         ? '<th class="num th-center">Empenhado</th><th class="num th-center">A liquidar</th><th class="num th-center">A pagar</th>'
@@ -496,17 +493,30 @@ function htmlDetalheNE(d){
     </table></div>`;
 }
 
-// v6.41 · o contrato do empenho: ligação direta (com o motivo) ou sugestão para confirmar
+// v6.42 · barra aninhada do empenho: o total (cinza) contém o liquidado (azul), que contém o pago (verde)
+function htmlBarraNE(total, liq, pago, nomes){
+  const pc = (x, y) => y > 0 ? Math.min(100, Math.max(0, x / y * 100)) : 0;
+  const cor = ['#C9CED8', '#3D63E0', '#4DA157'];
+  const itens = [[nomes[0], total, null], [nomes[1], liq, pc(liq, total)], [nomes[2], pago, pc(pago, total)]];
+  return `<div class="ne-barra" title="${escapeAttr(itens.map(([n, v, p]) => `${n} ${fmtBRL(v || 0)}${p == null ? '' : ` (${igPct(v, total)})`}`).join(' · '))}">
+      <div class="emp-aninh-barra"><i class="liq" style="width:${pc(liq, total).toFixed(2)}%"><i class="pag" style="width:${pc(pago, liq).toFixed(2)}%"></i></i></div>
+      <ul class="ne-barra-leg">${itens.map(([n, v, p], i) => `<li><i style="background:${cor[i]}"></i>${n} <b class="num">${fmtBRL(v || 0)}</b>${p == null ? '' : ` <span class="ne-barra-pct">${igPct(v, total)}</span>`}</li>`).join('')}</ul>
+    </div>`;
+}
+
+// v6.41/v6.42 · o contrato do empenho: ligação direta ou confirmada (com o motivo e, com permissão, "Não é deste contrato");
+// provável ou a confirmar: dropdown com os candidatos (o provável já selecionado) e ✓ para gravar
 function htmlNeContratos(d){
   const l = d.contratos || [];
-  if(!l.length) return '<span class="muted">Nenhum contrato da mesma UG com este favorecido.</span>';
-  return l.map(x => {
-    const ct = x.ct, chave = `${ct.ug}|${ct.cc}`, via = CT_VIAS[x.via];
-    const dec = x.via === 'sugestao' && d.podeDecidir
-      ? `<button type="button" class="acao-btn ct-mini" onclick="ctDecidirVinculo('${escapeAttr(d.ne)}', '${escapeAttr(ct.ug)}', '${escapeAttr(ct.cc)}', 'sim')">Confirmar</button><button type="button" class="acao-btn secundario ct-mini" onclick="ctDecidirVinculo('${escapeAttr(d.ne)}', '${escapeAttr(ct.ug)}', '${escapeAttr(ct.cc)}', 'nao')">Não é deste contrato</button>` : '';
-    return `<span class="ne-contrato"><button type="button" class="link-tabela" onclick="ctAbrirDeFora('${escapeAttr(chave)}')" title="Abrir o contrato">${escapeHtml(ct.num || ct.cc)}</button>
-      <span class="muted">${escapeHtml(via.nome)}${x.via === 'sugestao' ? ' · o favorecido tem outros contratos nesta UG' : ''}</span>${dec}</span>`;
-  }).join('');
+  if(!l.length) return '<span class="muted">Nenhum contrato da mesma UG com este favorecido no período.</span>';
+  const abrir = ct => `<button type="button" class="link-tabela" onclick="ctAbrirDeFora('${escapeAttr(ct.ug + '|' + ct.cc)}')" title="Abrir o contrato">${escapeHtml(ct.num || ct.cc)}</button>`;
+  if(ctViaCerta(l[0].via)) return l.map(x => `<span class="ne-contrato">${abrir(x.ct)}<span class="muted">${escapeHtml(CT_VIAS[x.via].nome)}</span>
+      ${d.podeDecidir ? `<button type="button" class="acao-btn secundario ct-mini" onclick="ctDecidirVinculo('${escapeAttr(d.ne)}', '${escapeAttr(x.ct.ug)}', '${escapeAttr(x.ct.cc)}', 'nao')" title="Desfazer a ligação">Não é deste contrato</button>` : ''}</span>`).join('');
+  const prov = l[0].via === 'provavel', cands = l.map(x => x.ct);
+  const nums = cands.map(ct => ct.num || ct.cc), nomeCt = ct => { const n = ct.num || ct.cc; return nums.filter(x => x === n).length > 1 ? `${n} (${ct.cc})` : n; };
+  const explica = prov ? 'Provável: o único contrato conhecido do favorecido nesta UG — confirme.' : `A confirmar: o favorecido tem ${cands.length} contratos possíveis nesta UG.`;
+  return `<span class="ne-contrato">${d.podeDecidir ? htmlEscolhaContrato(d.ne, cands, nomeCt, prov) : cands.map(abrir).join(' · ')}<span class="muted">${escapeHtml(explica)}</span></span>
+    <span class="ne-contrato ne-contrato-ver">${cands.length > 1 || d.podeDecidir ? `Ver ${cands.length > 1 ? 'os contratos' : 'o contrato'}: ${cands.map(abrir).join('<span class="ct-sep">·</span>')}` : ''}</span>`;
 }
 
 /* ---------------- importação automática ---------------- */
