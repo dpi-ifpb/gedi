@@ -135,7 +135,7 @@ const MODULOS = [
     { pagina: 'contratosgov', nome: 'ContratosGov', icone: 'contratos', perfis: P_CTGOV },   // v6.40
     { pagina: 'obrasgov', nome: 'ObrasGov', icone: 'obrasgov', perfis: P_ORC },
     { pagina: 'integracoes', nome: 'Tesouro Gerencial', icone: 'integracoes', perfis: P_ORC },
-    { pagina: 'pnp', nome: 'Plataforma Nilo Peçanha', icone: 'integracoes', perfis: P_PNP },   // v6.32
+    { pagina: 'pnp', nome: 'Plataforma Nilo Peçanha', icone: 'pnp', perfis: P_PNP },   // v6.42.1: ícone próprio (o do TG era o mesmo)   // v6.32
   ] },
   { id: 'pessoal', titulo: 'Organização e Pessoal', telas: [
     { pagina: 'estrutura', nome: 'Estrutura Organizacional', icone: 'estrutura', perfis: P_RH },
@@ -147,7 +147,7 @@ const MODULOS = [
   { id: 'analises', titulo: 'Análises Estratégicas', telas: [
     { pagina: 'pares', nome: 'Análise dos Pares', icone: 'pares', perfis: P_ORC, oculta: true },
     { pagina: 'simulador', nome: 'Simulador QE', icone: 'simulador', perfis: P_ORC, oculta: true },
-    { pagina: 'simuladorF', nome: 'Simulador Funcionamento', icone: 'simulador', perfis: P_ORC, oculta: true },
+    { pagina: 'simuladorF', nome: 'Simulador Funcionamento', icone: 'simuladorF', perfis: P_ORC, oculta: true },
   ] },
   { id: 'administracao', titulo: 'Administração', telas: [
     { pagina: 'tabelas', nome: 'Cadastros', icone: 'cadastros', perfis: P_ADMIN },
@@ -186,11 +186,16 @@ const ICONES_MENU = {
   beneficios: 'M12 3 2 8l10 5 10-5-10-5ZM6 10.5V16c2 2 10 2 12 0v-5.5M22 8v6',
   leituras: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3ZM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
   configuracoes: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z',
+  pnp: 'M12 3v11M7.5 9.5 12 14l4.5-4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4',   // v6.42.1: importação da PNP (baixar dados)
+  simuladorF: 'M4 6h9M17 6h3M13 4v4M4 12h3M11 12h9M7 10v4M4 18h11M19 18h1M15 16v4',
   integracoes: 'M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5',
   obras: 'M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6M9 11h.01M15 11h.01',
   obrasgov: 'M12 3v4M5 7h14l-1.5 13h-11zM9 11v5M15 11v5M12 11v5',
   usuarios: 'M12 4.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 1 0 0-7M5 20c0-3.6 3.1-6.5 7-6.5s7 2.9 7 6.5',
 };
+
+// v6.42.1: no mesmo agrupador do menu, cada tela tem um ícone diferente (aviso no console se repetir)
+MODULOS.forEach(m => { const vistos = new Set(); m.telas.forEach(t => { if(vistos.has(t.icone)) console.warn(`Menu: ícone "${t.icone}" repetido em "${m.titulo || m.id}"`); vistos.add(t.icone); }); });
 
 // derivados do registro de módulos
 const PAGINAS_PERFIS = {};

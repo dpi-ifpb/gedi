@@ -321,8 +321,12 @@ async function ctConfirmarProvaveis(){
   await ctGravarDecisoes(mapa, `${Object.keys(mapa).length} empenho(s) confirmado(s) no contrato.`);
 }
 // detalhe do empenho: o contrato escolhido no dropdown (ou "Nenhum destes")
-async function ctEscolherContrato(ne, ctsJson, idSel){
+// v6.42.1: pede a confirmação (diálogo) antes de gravar
+function ctEscolherContrato(ne, ctsJson, idSel){
   const sel = document.getElementById(idSel);
   if(!sel || !sel.value){ mostrarToast('Escolha o contrato do empenho.', true); return; }
-  await ctFilaDecidir(ne, ctsJson, sel.value === '-' ? '' : sel.value);
+  const v = sel.value, nenhum = v === '-', nome = sel.options[sel.selectedIndex].textContent.trim(), curto = TG.numeroCurtoNE(ne);
+  abrirDialogo({ sobre: 'Contrato do empenho',
+    titulo: nenhum ? `O empenho ${curto} não é de nenhum destes contratos?` : `O empenho ${curto} é do contrato ${nome}?`,
+    acoes: [{ rotulo: nenhum ? 'Descartar as sugestões' : `Associar ao contrato ${nome}`, destaque: !nenhum, perigo: nenhum, acao: () => ctFilaDecidir(ne, ctsJson, nenhum ? '' : v) }] });
 }

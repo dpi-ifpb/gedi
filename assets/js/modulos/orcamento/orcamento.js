@@ -241,17 +241,17 @@ async function lancarDocumentoTransf(){
   if(tipo === 'anulacao'){
     if(valor > t.realizado + 0.004) return mostrarErroForm(`A anulação não pode passar do realizado (${fmtBRL(t.realizado)}).`);
     valor = -valor;
-  } else if(t.realizado + valor > t.valor + 0.004 && !confirm(`O realizado (${fmtBRL(t.realizado + valor)}) passará do planejado (${fmtBRL(t.valor)}). Lançar mesmo assim?`)) return;
+  } else if(t.realizado + valor > t.valor + 0.004 && !(await confirmarGedi({ titulo: 'Lançar mesmo assim?', texto: `O realizado (${fmtBRL(t.realizado + valor)}) passará do planejado (${fmtBRL(t.valor)}).`, rotulo: 'Lançar' }))) return;
   esconderErroForm();
   try{ await Repo.transferencias.adicionarLancamento(t.docId, { tipo, numero, data, valor }); mostrarToast(tipo === 'anulacao' ? 'Anulação lançada.' : 'Documento lançado.'); }
   catch(e){ mostrarErroForm(traduzirErro(e)); }
 }
 async function removerLancamentoTransf(lancId){
-  if(!confirm('Excluir este lançamento?')) return;
+  if(!(await confirmarGedi({ titulo: 'Excluir este lançamento?', rotulo: 'Excluir', perigo: true }))) return;
   try{ await Repo.transferencias.removerLancamento(lancDocId, lancId); mostrarToast('Lançamento excluído.'); } catch(e){ mostrarErroForm(traduzirErro(e)); }
 }
 async function cancelarTransferencia(docId, cancelar){
-  if(cancelar && !confirm('Cancelar esta transferência? Ela deixa de contar nos saldos.')) return;
+  if(!(await confirmarGedi(cancelar ? { titulo: 'Cancelar esta transferência?', texto: 'Ela deixa de contar nos saldos.', rotulo: 'Cancelar a transferência', perigo: true } : { titulo: 'Reativar esta transferência?', texto: 'Ela volta a contar nos saldos.', rotulo: 'Reativar' }))) return;
   try{ await Repo.transferencias.definirCancelada(docId, cancelar); mostrarToast(cancelar ? 'Transferência cancelada.' : 'Transferência reativada.'); }
   catch(e){ mostrarToast(traduzirErro(e), true); }
 }

@@ -237,20 +237,26 @@ function despesasDaAba(){
     || (a.id || '~').localeCompare(b.id || '~') || ((a.criadoEm || 0) - (b.criadoEm || 0)));
 }
 
+// v6.42.1: com uma ação, o botão dela; com mais de uma, o ícone "Ações" abre o diálogo com as ações em texto
 function botoesLinha(d){
   const b = [];
-  const id = escapeAttr(d.docId);
+  const id = d.docId;
   const e = estadoDemanda(d);
-  if(e === 'em_analise' && podeAnalisar(d)) b.push(`<button class="linha-btn destaque" onclick="abrirAnalise('${id}')">Analisar</button>`);
-  if(e === 'em_ajuste' && podeEditarRegistro(d)) b.push(`<button class="linha-btn${ehMinha(d) ? ' destaque' : ''}" onclick="abrirFormRegistro('${id}')">Editar</button>`);
-  b.push(`<button class="linha-btn" onclick="verDespesa('${id}')">Ver</button>`);
-  if((e === 'em_analise' || d.status === 'deferida') && podeEditarRegistro(d)) b.push(`<button class="linha-btn" onclick="abrirFormRegistro('${id}')">Editar</button>`);
-  if(e === 'nao_priorizada' && podeAnalisar(d)) b.push(`<button class="linha-btn" onclick="abrirAnalise('${id}')">Reavaliar</button>`);
+  if(e === 'em_analise' && podeAnalisar(d)) b.push({ rotulo: 'Analisar', acao: `abrirAnalise('${id}')`, destaque: true });
+  if(e === 'em_ajuste' && podeEditarRegistro(d)) b.push({ rotulo: 'Editar', acao: `abrirFormRegistro('${id}')`, destaque: ehMinha(d) });
+  b.push({ rotulo: 'Ver', acao: `verDespesa('${id}')` });
+  if((e === 'em_analise' || d.status === 'deferida') && podeEditarRegistro(d)) b.push({ rotulo: 'Editar', acao: `abrirFormRegistro('${id}')` });
+  if(e === 'nao_priorizada' && podeAnalisar(d)) b.push({ rotulo: 'Reavaliar', acao: `abrirAnalise('${id}')` });
   const p = proximoPasso(d);
-  if(p && p.minha && /^Revisar a associação/.test(p.acao)) b.unshift(`<button class="linha-btn destaque" onclick="revisarAssociacoes()">Revisar</button>`);
-  if(podeCancelar(d)) b.push(`<button class="linha-btn perigo" onclick="abrirCancelamento('${id}')">Cancelar</button>`);
-  if(!d.ativo && temPerfil(P_ADMIN)) b.push(`<button class="linha-btn" onclick="reativarDemanda('${id}')">Reativar</button>`);
-  return `<div class="linha-acoes">${b.join('')}</div>`;
+  if(p && p.minha && /^Revisar a associação/.test(p.acao)) b.unshift({ rotulo: 'Revisar', acao: 'revisarAssociacoes()', destaque: true });
+  if(podeCancelar(d)) b.push({ rotulo: 'Cancelar a demanda', acao: `abrirCancelamento('${id}')`, perigo: true });
+  if(!d.ativo && temPerfil(P_ADMIN)) b.push({ rotulo: 'Reativar a demanda', acao: `reativarDemanda('${id}', true)` });
+  const resumo = htmlCaixaDados({ acordeao: false, classe: 'dlg-dados', linhas: [
+    ['Demanda · Unidade', `${escapeHtml(d.id || 'sem ID')} · ${escapeHtml(nomeUnidade(d.unidade))}`],
+    ['Descrição', escapeHtml(d.descricao)],
+    ['Valor · Situação', `${fmtBRL(d.valor)} · ${escapeHtml((ESTADOS_DEMANDA[e] || {}).nome || e)}`],
+  ] });
+  return htmlAcoesLinha({ sobre: 'Ações da demanda', titulo: d.id ? `Demanda ${d.id}` : 'Demanda sem ID', resumo, acoes: b });
 }
 
 function renderListaTabela(){
@@ -725,10 +731,10 @@ function abrirCancelamento(docId){
     },
   });
 }
-async function reativarDemanda(docId){
+async function reativarDemanda(docId, confirmado){   // v6.42.1: confirmado = escolhido no diálogo de ações
   const d = TABELAS.despesas.find(x => x.docId === docId);
   if(!d) return;
-  if(!confirm(`Reativar a demanda ${d.id || `"${d.descricao}"`}?`)) return;
+  if(!confirmado && !(await confirmarGedi({ titulo: `Reativar a demanda ${d.id || `"${d.descricao}"`}?`, rotulo: 'Reativar' }))) return;
   try{
     const avisos = await Repo.despesas.definirAtivo(docId, true);
     mostrarToast(avisos.length ? avisos.join(' ') : 'Demanda reativada.', avisos.length > 0);

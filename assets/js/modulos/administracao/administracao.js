@@ -92,7 +92,7 @@ function abrirFormFinanciador(codigo){
 }
 
 async function alternarAtivoFinanciador(codigo, ativo){
-  if(!ativo && !confirm(`Inativar o financiador ${codigo}? Ele deixa de aparecer para novas despesas, mas as despesas que já o usam não mudam.`)) return;
+  if(!(await confirmarGedi(ativo ? { titulo: `Reativar o financiador ${codigo}?`, rotulo: 'Reativar' } : { titulo: `Inativar o financiador ${codigo}?`, texto: 'Ele deixa de aparecer para novas despesas, mas as despesas que já o usam não mudam.', rotulo: 'Inativar', perigo: true }))) return;
   try{
     await Repo.financiadores.atualizar(codigo, { ativo });
     mostrarToast(`Financiador ${codigo} ${ativo ? 'reativado' : 'inativado'}.`);
@@ -211,7 +211,7 @@ function secaoPosicoes(){
 }
 async function criarPosicoes(){
   const lista = unidadesOrdenadas(true).filter(u => u.codigo !== 'IF').map(u => u.codigo);
-  if(!confirm(`Criar a tabela de ${posAno} com ${lista.length} unidades nesta ordem?\n\n${lista.map((c, i) => `${i + 1}. ${nomeUnidade(c)}`).join('\n')}`)) return;
+  if(!(await confirmarGedi({ titulo: `Criar a tabela de ${posAno} com ${lista.length} unidades nesta ordem?`, texto: lista.map((c, i) => `${i + 1}. ${nomeUnidade(c)}`).join('\n'), rotulo: 'Criar a tabela' }))) return;
   try{ await Repo.posicoes.criar(posAno, lista); mostrarToast(`Tabela de posições de ${posAno} criada.`); } catch(e){ mostrarToast(traduzirErro(e), true); }
 }
 async function acrescentarPosicao(){
@@ -249,7 +249,7 @@ function abrirFormAcao(codigo){
   if(a) carregarHistorico('acoes', a.codigo);
 }
 async function alternarAtivoAcao(codigo, ativo){
-  if(!ativo && !confirm(`Inativar a ação ${codigo}? Ela deixa de aparecer em novos lançamentos.`)) return;
+  if(!(await confirmarGedi(ativo ? { titulo: `Reativar a ação ${codigo}?`, rotulo: 'Reativar' } : { titulo: `Inativar a ação ${codigo}?`, texto: 'Ela deixa de aparecer em novos lançamentos.', rotulo: 'Inativar', perigo: true }))) return;
   try{ await Repo.acoes.atualizar(codigo, { ativo }); mostrarToast(`Ação ${codigo} ${ativo ? 'reativada' : 'inativada'}.`); } catch(e){ mostrarToast(traduzirErro(e), true); }
 }
 aoMudarDadosRegistrar(['unidades', 'ugrs', 'origens', 'acoes', 'posicoes', 'despesas'], renderTabelasApoio);
@@ -383,7 +383,7 @@ async function alternarAtivoUgr(codigo, ativo){
 }
 
 async function alternarAtivoUnidade(codigo, ativo){
-  if(!ativo && !confirm(`Inativar a unidade ${nomeUnidade(codigo)}? Ela deixa de aparecer para novas despesas; as despesas existentes não mudam.`)) return;
+  if(!(await confirmarGedi(ativo ? { titulo: `Reativar a unidade ${nomeUnidade(codigo)}?`, rotulo: 'Reativar' } : { titulo: `Inativar a unidade ${nomeUnidade(codigo)}?`, texto: 'Ela deixa de aparecer para novas despesas; as despesas existentes não mudam.', rotulo: 'Inativar', perigo: true }))) return;
   try{
     await Repo.unidades.atualizar(codigo, { ativo });
     mostrarToast(`Unidade ${codigo} ${ativo ? 'reativada' : 'inativada'}.`);
@@ -422,7 +422,7 @@ function abrirFormOrigem(sigla){
 }
 
 async function alternarAtivoOrigem(sigla, ativo){
-  if(!ativo && !confirm(`Inativar a origem ${sigla}? Ela deixa de aparecer para novas despesas; as despesas existentes não mudam.`)) return;
+  if(!(await confirmarGedi(ativo ? { titulo: `Reativar a origem ${sigla}?`, rotulo: 'Reativar' } : { titulo: `Inativar a origem ${sigla}?`, texto: 'Ela deixa de aparecer para novas despesas; as despesas existentes não mudam.', rotulo: 'Inativar', perigo: true }))) return;
   try{
     await Repo.origens.atualizar(sigla, { ativo });
     mostrarToast(`Origem ${sigla} ${ativo ? 'reativada' : 'inativada'}.`);
@@ -565,7 +565,7 @@ function abrirFormUsuario(email){
 }
 
 async function removerUsuario(email){
-  if(!confirm(`Remover o acesso de ${email} ao GEDI?`)) return;
+  if(!(await confirmarGedi({ titulo: `Remover o acesso de ${email} ao GEDI?`, rotulo: 'Remover o acesso', perigo: true }))) return;
   try{
     await Repo.usuarios.excluir(email);
     mostrarToast(`${email} removido.`);

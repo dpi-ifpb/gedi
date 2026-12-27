@@ -111,8 +111,8 @@ async function pnpAbrirRapp(ano){
     titulo: `RAPP ${ano}`, trilha: `RAPP ${ano}`, largo: true, textoSalvar: rapp ? 'Salvar alterações' : 'Registrar',
     antes: htmlCaixaDados({ titulo: `Dados da RAPP ${ano}`, linhas: [
       ['Ano base · Campi', `${escapeHtml(ano)} · ${campi.length}`],
-      ['Cadastrado por', rapp ? `${escapeHtml(rapp.criadoPor)} (${pnpQuando(rapp.criadoEm)})` : '—'],
-      ['Editado por', rapp ? `${escapeHtml(rapp.editadoPor)} (${pnpQuando(rapp.editadoEm)})` : '—'],
+      [['Cadastrado por', rapp ? `${escapeHtml(rapp.criadoPor)} (${pnpQuando(rapp.criadoEm)})` : '—'],
+       ['Editado por', rapp ? `${escapeHtml(rapp.editadoPor)} (${pnpQuando(rapp.editadoEm)})` : '—']],
     ] }),
     corpo: htmlPnpRappForm({ campi, valores: (rapp && rapp.unidades) || {}, rede: rapp ? rapp.rede : null, rapGeral }),
     aoSalvar: async () => {

@@ -460,18 +460,18 @@ function htmlDetalheNE(d){
   // v6.42: empenhado, liquidado e pago numa barra aninhada (as cores do PNP), com os valores e os % logo abaixo
   const valores = e.exercicio
     ? [['Execução', htmlBarraNE(e.empenhado, e.liquidado, e.pago, ['Empenhado', 'Liquidado', 'Pago'])],
-       ['A pagar (liquidado − pago)', valor(e.aPagarNE)], ['Saldo do empenho (empenhado − liquidado)', valor(e.saldoNE)]]
+       [['A pagar (liquidado − pago)', valor(e.aPagarNE)], ['Saldo do empenho (empenhado − liquidado)', valor(e.saldoNE)]]]
     : [['Execução', htmlBarraNE((e.rpInscrito || 0) - (e.rpCancelado || 0), (e.rpInscrito || 0) - (e.rpCancelado || 0) - (e.saldoNE || 0), e.rpPago, ['Inscrito − cancelado', 'Liquidado', 'Pago'])
          + `<div class="ne-barra-nota">inscrito ${fmtBRL(e.rpInscrito || 0)} · cancelado ${fmtBRL(e.rpCancelado || 0)} · liquidado no ano (não processados) ${fmtBRL(e.rpnpLiquidado || 0)}</div>`],
-       ['A pagar (liquidado − pago)', valor(e.aPagarNE)], ['Saldo do empenho (inscrito − cancelado − liquidado)', valor(e.saldoNE)]];
+       [['A pagar (liquidado − pago)', valor(e.aPagarNE)], ['Saldo do empenho (inscrito − cancelado − liquidado)', valor(e.saldoNE)]]];
   // v6.42: a caixa de dados no layout das Demandas ("Rótulo: valor", pares unidos por "·"), com acordeão
   return `
     ${htmlCaixaDados({ titulo: 'Dados do empenho', classe: 'ne-resumo', linhas: [
-      ['Empenho · UG executora', `<b class="mono">${escapeHtml(TG.numeroCurtoNE(ne))}</b>${e.exercicio ? '' : ' (restos a pagar)'} · <span class="mono">${escapeHtml(e.ug)}</span>`],
-      ['Unidade · Processo', `${escapeHtml(a.nome)}${e.ugr ? ` (UGR ${escapeHtml(e.ugr)})` : ''} · <span class="mono">${escapeHtml(e.processo || '—')}</span>`],
+      [['Empenho · UG executora', `<b class="mono">${escapeHtml(TG.numeroCurtoNE(ne))}</b>${e.exercicio ? '' : ' (restos a pagar)'} · <span class="mono">${escapeHtml(e.ug)}</span>`],
+       ['Unidade · Processo', `${escapeHtml(a.nome)}${e.ugr ? ` (UGR ${escapeHtml(e.ugr)})` : ''} · <span class="mono">${escapeHtml(e.processo || '—')}</span>`]],
       [docFav ? `Favorecido · ${docFav.rotulo}` : 'Favorecido', `${escapeHtml(nomeFav)}${docFav ? ` · ${docFav.valor}` : ''}`],
-      ['Ação · PO', `<span class="mono">${escapeHtml(`${e.acao} · ${e.po}`)}</span>`],
-      ['Resultado primário · Fonte · PI', `<span class="mono">RP ${escapeHtml(e.rp)} · ${escapeHtml(e.fonte)} · ${escapeHtml(e.pi || '—')}</span>`],
+      [['Ação · PO', `<span class="mono">${escapeHtml(`${e.acao} · ${e.po}`)}</span>`],
+       ['Resultado primário · Fonte · PI', `<span class="mono">RP ${escapeHtml(e.rp)} · ${escapeHtml(e.fonte)} · ${escapeHtml(e.pi || '—')}</span>`]],
       ['Natureza da despesa', [...e.naturezas].map(n => `<span class="mono">${escapeHtml(formatarNatureza(n))}</span>${n === e.natureza && e.naturezaNome ? ` - ${escapeHtml(e.naturezaNome)}` : ''}`).join('<br>')],
       e.descricao && ['Descrição', escapeHtml(e.descricao)],
       ...valores,
@@ -511,7 +511,7 @@ function htmlNeContratos(d){
   if(!l.length) return '<span class="muted">Nenhum contrato da mesma UG com este favorecido no período.</span>';
   const abrir = ct => `<button type="button" class="link-tabela" onclick="ctAbrirDeFora('${escapeAttr(ct.ug + '|' + ct.cc)}')" title="Abrir o contrato">${escapeHtml(ct.num || ct.cc)}</button>`;
   if(ctViaCerta(l[0].via)) return l.map(x => `<span class="ne-contrato">${abrir(x.ct)}<span class="muted">${escapeHtml(CT_VIAS[x.via].nome)}</span>
-      ${d.podeDecidir ? `<button type="button" class="acao-btn secundario ct-mini" onclick="ctDecidirVinculo('${escapeAttr(d.ne)}', '${escapeAttr(x.ct.ug)}', '${escapeAttr(x.ct.cc)}', 'nao')" title="Desfazer a ligação">Não é deste contrato</button>` : ''}</span>`).join('');
+      ${d.podeDecidir ? htmlBotaoConfirmar({ icone: 'Não é deste contrato', classe: 'acao-btn secundario ct-mini', rotuloIcone: 'Desfazer a ligação', sobre: 'Desfazer ligação', titulo: `O empenho ${TG.numeroCurtoNE(d.ne)} não é do contrato ${x.ct.num || x.ct.cc}?`, resumo: '<p>A ligação será desfeita e a decisão fica gravada, com autor e hora.</p>', rotulo: 'Desfazer a ligação', acao: `ctDecidirVinculo('${d.ne}', '${x.ct.ug}', '${x.ct.cc}', 'nao')`, perigo: true }) : ''}</span>`).join('');
   const prov = l[0].via === 'provavel', cands = l.map(x => x.ct);
   const nums = cands.map(ct => ct.num || ct.cc), nomeCt = ct => { const n = ct.num || ct.cc; return nums.filter(x => x === n).length > 1 ? `${n} (${ct.cc})` : n; };
   const explica = prov ? 'Provável: o único contrato conhecido do favorecido nesta UG — confirme.' : `A confirmar: o favorecido tem ${cands.length} contratos possíveis nesta UG.`;

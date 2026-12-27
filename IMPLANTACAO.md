@@ -1,3 +1,23 @@
+# Atualização v6.42.1 · Popups de confirmação, ações nas tabelas e caixas lado a lado (27/12/2026)
+
+## O que muda
+- **Confirmação em toda ação que grava** fora de um formulário: confirmar, descartar ou desfazer ligação de empenho, escolher o contrato no detalhe do empenho, reativar demanda, ativar/desativar cadastros, remover usuário, excluir lançamento, cancelar transferência. Os avisos do navegador foram trocados pelo popup do GEDI.
+- **Popups**: botões lado a lado (Cancelar/Fechar e a ação principal por último), dados com rótulo acima do valor, e layout próprio para celular em pé.
+- **Ações nas tabelas**: coluna com título "Ações". Com mais de uma ação, o ícone ⋯ abre um popup com as ações em texto (empenhos a confirmar do contrato e lista de Demandas). Nos empenhos do contrato, a coluna Ações é a primeira.
+- **Contrato**: saíram os textos "Provável…/A confirmar…" e a nota abaixo da tabela; fica só a legenda. Ícones de RAP novos: seta para baixo em azul (exercício) e seta circular em laranja (restos a pagar).
+- **Caixas de dados**: pares rótulo/valor lado a lado (contrato, fornecedor, empenho, obra, benefícios, PNP), sem invadir a coluna da seta do acordeão.
+- **Menu**: ícones únicos por agrupador (Plataforma Nilo Peçanha e Simulador Funcionamento ganharam ícones próprios).
+
+## Implantação
+Só o site; sem mudança de dados ou regras. Faça o merge e confira se o `versao.json` mostra **6.42.1**.
+
+## Conferência
+- Abra um contrato com empenhos a confirmar: clique no ⋯, confira as ações em texto e que **Fechar** não grava nada.
+- Em Demandas, abra o ⋯ de uma linha; no celular, confira o popup preso embaixo com os botões na largura toda.
+
+---
+
+
 # Atualização v6.42.0 · Empenhos a associar, caixas de dados e padronizações (27/12/2026)
 
 ## O que muda

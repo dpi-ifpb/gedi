@@ -1026,8 +1026,9 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .cx-fechada > .cx-acord-tit{display:block;}
 .cx-fechada > :not(.cx-acord):not(.cx-acord-tit){display:none !important;}
 .cx-fechada > .cx-acord{top:50%; transform:translateY(-50%);}
-.dl-caixa[data-acordeao] .dl-campos{padding-right:40px;}
-.emp-ico.ex{background:#ECE6F6; color:var(--c1);}
+.dl-caixa[data-acordeao] .dl-campos{padding-right:44px;}   /* a coluna da seta: nenhum dado a invade */
+.emp-ico.ex{background:#DCE6FB; color:#2453C9;}   /* v6.42.1: exercício, seta para baixo em azul */
+.emp-ico.rap{background:#FDE3C8; color:#B85A06;}   /* restos a pagar, seta circular para a esquerda em laranja */
 /* v6.42 · barra aninhada no detalhe do empenho */
 .ne-barra{max-width:640px; padding-top:4px;}
 .ne-barra .emp-aninh-barra{height:16px;}
@@ -1036,3 +1037,37 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .ne-barra-leg li > i{width:10px; height:10px; border-radius:50%; flex:none;}
 .ne-barra-pct{color:#6E6175; font-size:13.5px;}
 .ne-barra-nota{margin-top:6px; font-size:13px; color:#6E6175;}
+/* v6.42.1 · ações de linha e diálogo de confirmação */
+.acoes-ic{width:34px; height:34px; display:inline-grid; place-items:center; border:0; border-radius:10px; background:transparent; color:var(--c1); cursor:pointer;}   /* sem borda, como o ícone de filtro */
+.acoes-ic:hover{background:rgba(42,20,88,.08);}
+.dlg-fundo{align-items:center; overflow-y:auto;}
+.dlg{max-width:560px; max-height:calc(100dvh - 32px); overflow-y:auto; margin:auto;}
+.dlg h2{overflow-wrap:anywhere;}
+.dlg-resumo{margin:0 0 20px; font-size:15.5px; line-height:1.55; color:var(--ink);}
+/* nos diálogos, rótulo e valor um abaixo do outro */
+.dlg-resumo .dl-caixa{padding:16px 18px;}
+.dlg-resumo .dl-campos{row-gap:12px;}
+.dlg-resumo .dl-campos .campo, .dlg-resumo .dl-campos .campo-linha{flex-direction:column; align-items:flex-start; gap:2px;}
+.dlg-resumo .dl-campos .campo > .rot{max-width:none;}
+.dlg-resumo .dl-campos .campo > .rot::after{content:'';}
+/* botões lado a lado, como no pé dos formulários; no celular, um abaixo do outro, a ação principal em cima */
+.dlg-acoes{display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px;}
+.dlg-acoes .acao-btn{justify-content:center;}
+.dlg-acoes .dlg-perigo{color:#B42318; border-color:#E8B4AE;}
+.dlg-acoes .dlg-perigo:hover{background:#FDECEA;}
+@media (max-width:560px){
+  .dlg-fundo{padding:12px; align-items:flex-end;}
+  .dlg{padding:22px 18px 18px; border-radius:18px;}
+  .dlg h2{font-size:19px;}
+  .dlg-acoes{flex-direction:column-reverse;}
+  .dlg-acoes .acao-btn{width:100%;}
+}
+.ct-leg{margin-top:12px;} .ct-leg li{display:flex; align-items:center; gap:8px;} .ct-leg .emp-ico{flex:none;}
+.ct-leg-ic{width:26px; height:26px; border-radius:8px;} .ct-leg-ic svg{width:14px; height:14px;}
+.dl-campos .campo-linha{display:flex; flex-wrap:wrap; align-items:baseline; column-gap:48px; row-gap:10px;}
+.dl-campos .campo-linha > .campo{flex:0 1 auto; min-width:0;}
+.dl-campos .campo-linha > .campo > .rot{max-width:none;}
+.ct-fila-todos + .panel{margin-top:14px;}
+#ctEmpenhos .ct-fila-todos{margin-bottom:14px;}
+.ct-emp .ct-col-acoes{width:1%; white-space:nowrap; text-align:center;}
+.acoes-ic.ct-ic-nao{font-size:15px; font-weight:700;}
