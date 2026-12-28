@@ -295,7 +295,7 @@ function htmlAbaExecucao(vm){
   let htmlConf = '';
   if(!vm.temEventos) htmlConf = `<div class="aviso-caixa aviso-cancelada"><strong>Sem o relatório “Execuções – eventos” de ${ano}</strong><p>Os valores estão completos. Sem os eventos, emissão, reforço e anulação de cada empenho são deduzidos pelo sinal do movimento.</p></div>`;
   else if(vm.conferencia.divergencias.length) htmlConf = `<div class="aviso-caixa aviso-cancelada"><strong>${igNum(vm.conferencia.divergencias.length)} diferença(s) entre execuções e eventos</strong><p>${v.resumo.cobreAte !== vEv.resumo.cobreAte ? `Execuções até ${igData(v.resumo.cobreAte)}, eventos até ${igData(vEv.resumo.cobreAte)}: envie os dois do mesmo dia.` : 'Os dois são do mesmo dia: confira os filtros dos relatórios.'} Nos dias com diferença, os movimentos sem evento aparecem pelo sinal.</p></div>`;
-  const linhaGrupo = g => `<tr class="clicavel${f.unidade === g.chave ? ' sel' : ''}${g.chave.startsWith('u:') ? '' : ' pan-setor'}" tabindex="0" onclick="igAlternar('ex', 'unidade', '${g.chave}')" onkeydown="if(event.key==='Enter') this.click()">
+  const linhaGrupo = g => `<tr class="clicavel${igUnidadesDe(f).includes(g.chave) ? ' sel' : ''}${g.chave.startsWith('u:') ? '' : ' pan-setor'}" tabindex="0" onclick="igAlternarUnidade('${g.chave}')" onkeydown="if(event.key==='Enter') this.click()">
       <td><b>${escapeHtml(g.nome)}</b>${g.setor ? '<div class="fase-pct" style="font-family:inherit;">UGR de setor, somada em todas as UGs</div>' : ''}</td>
       <td class="num">${igCel(g.empenhado)}</td><td class="num">${igCel(g.liquidado)}</td><td class="num">${igCel(g.pago)}</td>
       <td class="num">${igPct(g.pago, g.empenhado)}</td>
@@ -325,7 +325,7 @@ function htmlAbaExecucao(vm){
  * só os que valem para as linhas: Buscar (os empenhos do link), Unidade, Ação, Origem e Resultado primário.
  * px: prefixo dos ids (igEx nas Execuções, igEmp nos Empenhos); op.empenhos: os filtros de empenho */
 function htmlFiltrosExecucao(m, f, ano, px, op = {}){
-  const opUni = [{ valor: '', texto: 'Todas' }, ...m.grupos.map(g => ({ valor: g.chave, texto: g.nome }))];
+  const opUni = [{ valor: '', texto: 'Todas' }, ...m.grupos.map(g => ({ valor: g.chave, texto: g.nome, chip: nomeUnidadeCurto(g.nome) || g.nome }))];   // chip: nome curto (v6.48)
   const opAcao = [...m.acoes.map(a => ({ valor: a, texto: `${a} · ${(descricaoAcao(a) || 'sem nome nos relatórios importados').slice(0, 70)}` }))];
   const opAnos = [...(m.anosNE.some(a => a !== ano) ? [{ valor: 'rp', texto: 'Restos a pagar (todos os anos)', chip: 'Restos a pagar' }] : []),
     ...m.anosNE.map(a => ({ valor: String(a), texto: a === ano ? `${a} · exercício` : `${a} · restos a pagar`, chip: String(a) }))];
@@ -340,7 +340,7 @@ function htmlFiltrosExecucao(m, f, ano, px, op = {}){
   const painel = (op.empenhos ? ` data-painel="igMovPainel" data-painel-dica="Escolha Movimento: no último dia ou nos últimos 7 dias"` : '')
     + (op.empenhos ? ` data-imprimir="igImprimirEmpenhos"${op.imprimir ? '' : ' data-imprimir-off="O PDF sai da lista de empenhos (Movimento: Qualquer data)"'}` : '');
   const busca = `<div class="filter-field ig-busca"><label for="${px}Busca">Buscar</label><input id="${px}Busca" type="search" value="${escapeAttr(f.busca || '')}" placeholder="NE, processo, favorecido, descrição" onchange="igFiltro('ex', 'busca', this.value)"></div>`;
-  const uni = `<div class="filter-field ig-f-uni"><label>Unidade ou setor</label>${htmlCombo({ id: `${px}UniC`, opcoes: opUni, valor: f.unidade, aoMudar: 'igExCombo', placeholder: 'Todas · digite para buscar' })}</div>`;
+  const uni = `<div class="filter-field ig-f-uni"><label>Unidade ou setor</label>${htmlCombo({ id: `${px}UniC`, opcoes: opUni.filter(o => o.valor), valor: igUnidadesDe(f), multiplo: true, aoMudar: 'igExCombo', placeholder: 'Todas · escolha uma ou mais' })}</div>`;
   const acao = combo('AcaoC', 'Ação', opAcao, Array.isArray(f.acao) ? f.acao : f.acao ? [f.acao] : [], 'ig-f-acao', 'Todas · digite o código ou o nome');
   const origem = marcar('OrigemS', 'Origem do crédito', opOrigem, f.origem || [], 'ig-f-origem', 'Todas', []);
   const rps = marcar('RpsS', 'Resultado primário', opRps, Array.isArray(f.rps) ? f.rps : [], 'ig-f-rps', 'Todos', pad.rps);
