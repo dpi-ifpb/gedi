@@ -201,6 +201,46 @@ function igExSelecao(id){
 }
 // Empenhos › movimentados: um dia da janela de 7 dias (clicar de novo volta à janela toda)
 function igMovDia(dia){ IG.ex.dia = IG.ex.dia === dia ? '' : dia; renderTelaTG(); }
+/* v6.44 · PDF da lista de Empenhos: cabeçalho, os filtros (todos, inclusive os do padrão) e todos os empenhos dos
+ * filtros (não só os 200 da tela), com o total. Sem CPF: a lista não tem o documento do favorecido. */
+function igFiltrosTexto(f, m, ano){
+  const lista = (v, nada) => v && v.length ? v.join(', ') : nada;
+  const anos = (f.anos || []).map(a => a === 'rp' ? 'Restos a pagar (todos os anos)' : Number(a) === ano ? `${a} (exercício)` : `${a} (restos a pagar)`);
+  const uni = f.unidade ? ((m.grupos.find(g => g.chave === f.unidade) || {}).nome || f.unidade) : '';
+  const acoes = (Array.isArray(f.acao) ? f.acao : f.acao ? [f.acao] : []).map(a => `${a}${descricaoAcao(a) ? ' - ' + descricaoAcao(a) : ''}`);
+  const SALDO = { liquidar: 'Com saldo a liquidar', pagar: 'Com saldo a pagar', algum: 'Com saldo a liquidar ou a pagar', sem: 'Sem saldo' };
+  const r = [
+    { rotulo: 'Ano do empenho', valor: lista(anos, 'Todos') },
+    f.busca && { rotulo: 'Buscar', valor: f.busca },
+    { rotulo: 'Ação', valor: lista(acoes, 'Todas') },
+    { rotulo: 'Unidade ou setor', valor: uni || 'Todas' },
+    { rotulo: 'Origem do crédito', valor: lista((f.origem || []).map(o => IG_ORIGENS[o] || o), 'Todas') },
+    { rotulo: 'Resultado primário', valor: lista((f.rps || []).filter(x => m.rpsDados.includes(x)).map(x => `${x}${IG_RP_NOMES[x] ? ' (' + IG_RP_NOMES[x] + ')' : ''}`), 'Todos') },
+    { rotulo: 'Saldo', valor: SALDO[f.saldo] || 'Todos' },
+    { rotulo: 'Demanda no GEDI', valor: f.demanda === 'sim' ? 'Ligados a demandas' : f.demanda === 'nao' ? 'Sem demanda' : 'Todos' },
+  ];
+  return r.filter(Boolean);
+}
+async function igImprimirEmpenhos(){
+  const u = IG.ultimoEmp; if(!u) return;
+  const { m } = u, agora = new Date(), dois = n => String(n).padStart(2, '0');
+  const hoje = `${dois(agora.getDate())}/${dois(agora.getMonth() + 1)}/${agora.getFullYear()}`, hora = `${dois(agora.getHours())}:${dois(agora.getMinutes())}`;
+  const dem = e => e.vinculo && e.vinculo.demanda ? (e.vinculo.demanda.id || e.vinculo.demanda.idBase || 'Sim') : e.vinculo && e.vinculo.ambiguas ? 'Processo de várias' : '-';
+  const t = m.totalEmp;
+  await gerarPdfTabela({
+    titulo: `Empenhos · exercício ${u.ano}`,
+    linhasCab: [
+      `${igNum(m.nEmp)} empenho(s) nos filtros${u.ate ? ` · dados do Tesouro Gerencial: lançamentos até ${igData(u.ate)}${u.em ? ` (importação de ${igData(u.em)})` : ''}` : ''}`,
+      `Gerado em ${hoje} às ${hora} · valores em R$`],
+    filtros: igFiltrosTexto(IG.ex, m, u.ano),
+    colunas: [{ titulo: 'Empenho' }, { titulo: 'Favorecido', largura: 210 }, { titulo: 'Ação' }, { titulo: 'Empenhado', num: true }, { titulo: 'Liquidado', num: true },
+      { titulo: 'Pago', num: true }, { titulo: 'Saldo', num: true }, { titulo: 'A pagar', num: true }, { titulo: 'Demanda', centro: true }],
+    linhas: m.lista.map(e => [TG.numeroCurtoNE(e.ne), e.favorecidoNome || '-', e.acao, ...['empenhado', 'liquidado', 'pago', 'saldo', 'aPagar'].map(k => Math.abs(e.v[k] || 0) < 0.005 ? '-' : igNumFmt(e.v[k])), dem(e)]),   // zero = "-", como o "—" da tela
+    total: [`Total (${igNum(m.nEmp)})`, '', '', igNumFmt(t.empenhado), igNumFmt(t.liquidado), igNumFmt(t.pago), igNumFmt(t.saldo), igNumFmt(t.aPagar), ''],
+    rodape: `GEDI · IFPB · Empenhos ${u.ano}`,
+    arquivo: `gedi-empenhos-${u.ano}-${agora.getFullYear()}${dois(agora.getMonth() + 1)}${dois(agora.getDate())}-${dois(agora.getHours())}${dois(agora.getMinutes())}.pdf`,
+  });
+}
 // das Execuções para os Empenhos, com os mesmos filtros (e a unidade escolhida)
 function igVerEmpenhos(){ switchPage('empenhos'); }
 
@@ -534,6 +574,8 @@ async function abaEmpenhos(el){
   if(detalhe){ el.innerHTML = htmlDetalheNE(detalhe); return; }
   // "Movimentados no último dia / nos últimos 7 dias": o que mudou no empenhado, pelos eventos
   const mv = ['ultimo', '7dias'].includes(IG.ex.mov) ? modeloMovimentos(linhas, ev, IG.ex, IG.ano, unidadesVisiveisOrc(), m) : null;
+  if(!IG.ateExec || IG.ateExec.v !== v) IG.ateExec = { v, dia: linhas.reduce((mx, l) => l.dia > mx ? l.dia : mx, '') || null };
+  IG.ultimoEmp = mv ? null : { m, ano: IG.ano, ate: IG.ateExec.dia, em: v && typeof ctDataISO === 'function' ? ctDataISO(v.em) : null };   // v6.44: para o PDF
   el.innerHTML = mv ? htmlMovimentos({ m, mv, f: IG.ex, ano: IG.ano }) : htmlEmpenhos({ m, f: IG.ex, ano: IG.ano, v, vEv });
   iniciarCombos(el);
 }

@@ -596,9 +596,9 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .ig-f-fim .filter-clear{margin:0; align-self:center;}
 /* Empenhos (v6.43): 1ª linha Ano do empenho, Buscar, Ação; 2ª Unidade, Movimento, Origem, Resultado primário; 3ª Saldo,
    Demanda e Limpar. A ordem vem do CSS (order), porque o cartão sempre põe a busca no começo da faixa. */
-.ig-filtros-emp .ig-f-anos{order:1; grid-column:span 4;}
+.ig-filtros-emp .ig-f-anos{order:1; grid-column:span 3;}   /* v6.44: a largura de Unidade */
 .ig-filtros-emp .ig-busca{order:2; grid-column:span 4;}
-.ig-filtros-emp .ig-f-acao{order:3; grid-column:span 4;}
+.ig-filtros-emp .ig-f-acao{order:3; grid-column:span 5;}
 .ig-filtros-emp .ig-f-uni{order:4; grid-column:span 3;}
 .ig-filtros-emp .ig-f-mov{order:5; grid-column:span 3;}
 .ig-filtros-emp .ig-f-origem{order:6; grid-column:span 3;}
@@ -661,7 +661,8 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .emp-ico{display:inline-grid; place-items:center; width:26px; height:26px; border-radius:999px; vertical-align:middle;}
 .emp-ico.ok{background:#DDF1E4; color:#1E6E46;}
 .emp-ico.alerta{background:#FDE2CF; color:#9A4410;}
-.emp-ico.nao{color:#C9BEC6;}
+.emp-ico.nao{color:#B8AAB4;}
+.ig-emp tfoot td{font-weight:700; white-space:nowrap; border-top:2px solid var(--c1); background:#F4ECE6; padding-top:12px; padding-bottom:12px;}
 .ig-emp .link-tabela, .mov-tab .link-tabela{font-family:var(--mono); white-space:nowrap;}
 .ne-resumo .as-resumo-grade{grid-template-columns:repeat(4, minmax(0, 1fr)) !important;}
 .ne-resumo .as-val.num{font-weight:700;}

@@ -23,6 +23,17 @@ const FILTROS_ESCOLHA = {};   // chave da caixa → true (mostrar) / false (ocul
 const BUSCA_TEXTO = {};       // chave da caixa → texto da busca nas linhas (quando a tela não tem campo de busca)
 const PAINEL_ESCOLHA = {};    // chave da caixa → true (mostrar o painel de resumo), escolhida pela pessoa nesta tela
 const ICONE_VER = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+// v6.44 · botão Imprimir (entre Visualizar e Filtro): a caixa com data-imprimir="funcao" chama a função da tela, que
+// gera o PDF com todos os registros dos filtros. data-imprimir-off="dica": o botão fica desabilitado, com a dica.
+const ICONE_IMPRIMIR = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3.5h10V8"/><rect x="3.5" y="8" width="17" height="8.5" rx="2"/><path d="M7 13.5h10V20.5H7z"/><path d="M17 11h.01"/></svg>';
+async function imprimirDoCartao(bt){
+  const bar = bt.closest('.tb-cartao').querySelector('.filter-bar'), fn = window[bar.dataset.imprimir];
+  if(typeof fn !== 'function') return;
+  bt.disabled = true; bt.classList.add('carregando');
+  try { await fn(); }
+  catch(e){ console.error(e); if(typeof mostrarToast === 'function') mostrarToast(e.message || 'Não foi possível gerar o PDF.', true); }
+  finally { bt.disabled = false; bt.classList.remove('carregando'); }
+}
 // botão Visualizar: abre e fecha o painel de resumo do cartão
 function alternarPainel(bt){
   const cartao = bt.closest('.tb-cartao'), bar = cartao.querySelector('.filter-bar');
@@ -146,6 +157,8 @@ function prepararFiltros(raiz){
         ${bar.dataset.painel ? (() => { const tem = !!document.getElementById(bar.dataset.painel), aberto = tem && !!PAINEL_ESCOLHA[k];
           return `<button type="button" class="tb-bt tb-bt-ver${aberto ? ' on' : ''}" aria-label="Visualizar o resumo" aria-controls="${escapeAttr(bar.dataset.painel)}" aria-expanded="${aberto}" ${tem ? '' : 'disabled'}
             title="${escapeAttr(tem ? (aberto ? 'Ocultar o resumo' : 'Mostrar o resumo') : (bar.dataset.painelDica || 'Nada para visualizar'))}" onclick="alternarPainel(this)">${ICONE_VER}</button>`; })() : ''}
+        ${bar.dataset.imprimir ? (() => { const off = bar.dataset.imprimirOff;
+          return `<button type="button" class="tb-bt tb-bt-imprimir" aria-label="Gerar PDF" ${off ? 'disabled' : ''} title="${escapeAttr(off || 'Gerar PDF com todos os registros dos filtros')}" onclick="imprimirDoCartao(this)">${ICONE_IMPRIMIR}</button>`; })() : ''}
         <button type="button" class="tb-bt tb-bt-filtro" aria-label="Filtros" aria-controls="${bar.id}" onclick="alternarFiltros(this)">${ICONE_FILTROS}<span class="filtros-n" hidden></span></button>
       </div><div class="tb-busca-info"></div>`;
     // a busca é o primeiro campo da faixa: o da tela ou, sem ele, um campo que busca nas linhas da tabela
