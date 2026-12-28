@@ -292,3 +292,24 @@ select:not([multiple]):not([size]):disabled{
   --ex-credito:#6E9CF0; --ex-empenhado:#7FC487; --ex-liquidado:#E18C5C; --ex-pago:#F1CF66;
   --cp-pago:#4DA157; --cp-liquidado:#CB7C2F; --cp-empenhado:#3D63E0; --cp-saldo:#98A4B6;
 }
+
+/* ================= seleção múltipla com caixas de marcar (v6.43, htmlSelecaoMultipla) =================
+ * Fechada, igual às caixas de seleção: mesma borda, altura, seta e distância da seta; o texto curto do escolhido. */
+.smul{position:relative; min-width:0;}
+.smul-btn{width:100%; display:block; text-align:left; font-family:'Plus Jakarta Sans', system-ui, sans-serif; font-size:14px; color:var(--ink);
+  background-color:var(--surface); border:1px solid var(--border); border-radius:9px; padding:8px var(--sel-pad-dir) 8px 10px; cursor:pointer;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%232A1458' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right var(--sel-seta-dir) center; background-size:12px 8px;}
+.smul-btn:focus-visible, .smul.aberta .smul-btn{outline:none; border-color:var(--c2);}
+.smul-txt{display:block; overflow:hidden; text-overflow:ellipsis;}
+.smul-lista{position:absolute; z-index:30; left:0; top:calc(100% + 4px); min-width:100%; width:max-content; max-width:min(360px, 90vw); max-height:300px; overflow-y:auto;
+  background:var(--surface); border:1px solid var(--border); border-radius:10px; box-shadow:0 12px 32px rgba(42,20,88,.16); padding:6px 8px;}
+.smul-lista[hidden]{display:none;}
+.smul-op{white-space:normal; padding:7px 8px; gap:10px; border-radius:7px; align-items:flex-start; line-height:1.35;}
+.smul-op:hover{background:var(--c4);}
+.smul-op input, .tb-cartao .filter-bar .filter-field .smul-op input{width:16px; height:16px; min-height:0; margin:2px 0 0; padding:0; border:0; flex:none; accent-color:var(--c1);}
+.smul-atalhos{display:flex; gap:6px; align-items:center; padding:4px 6px 8px; margin-bottom:4px; border-bottom:1px solid var(--border); font-size:13px; color:var(--ink-soft);}
+.smul-atalhos button{border:0; background:none; padding:2px 0; font:inherit; font-weight:600; color:var(--c2); cursor:pointer;}
+.smul-atalhos button:hover{text-decoration:underline;}
+.tb-cartao .filter-bar .filter-field .smul-btn{min-height:44px; padding-top:9px; padding-bottom:9px; padding-left:11px; background-color:#FFFFFF; font-size:14.5px;}

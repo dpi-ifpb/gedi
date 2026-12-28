@@ -586,19 +586,31 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 
 /* ---------- Empenhos › Movimentos por dia (v6.30) ---------- */
 /* filtros de Execuções e Empenhos em duas linhas (v6.30) */
-.filter-bar.ig-filtros-ex{display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:12px 14px; align-items:start;}   /* v6.39.3: topo, como as outras barras */
+.filter-bar.ig-filtros-ex{display:grid; grid-template-columns:repeat(12, minmax(0, 1fr)); gap:12px 14px; align-items:start;}   /* v6.39.3: topo, como as outras barras */
 .ig-filtros-ex .filter-field{min-width:0; max-width:none;}
-.ig-filtros-ex .ig-busca{grid-column:span 4;}
-.ig-filtros-ex .ig-f-sit{grid-column:span 2;}
-.ig-filtros-ex .ig-f-uni, .ig-filtros-ex .ig-f-acao{grid-column:span 2;}
-.ig-filtros-ex .ig-f-sit select{max-width:none; width:100%;}
-.ig-f-fim{grid-column:span 2; display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; margin-top:var(--ig-rotulo, 27px);}   /* na altura das caixas, abaixo dos rótulos */
-.ig-f-fim .filter-check{padding-bottom:0; white-space:nowrap;}
+.ig-filtros-ex select{max-width:none; width:100%;}
+/* v6.43 · Execuções: Buscar, Unidade, Ação (1ª linha); Origem, Resultado primário e Limpar (2ª) */
+.ig-filtros-ex .ig-busca, .ig-filtros-ex .ig-f-uni, .ig-filtros-ex .ig-f-acao{grid-column:span 4;}
+.ig-filtros-ex .ig-f-origem, .ig-filtros-ex .ig-f-rps{grid-column:span 4;}
+.ig-f-fim{grid-column:span 4; display:flex; align-items:center; justify-content:flex-end; gap:12px; min-height:44px; margin-top:var(--ig-rotulo, 27px);}   /* na altura das caixas, abaixo dos rótulos */
 .ig-f-fim .filter-clear{margin:0; align-self:center;}
+/* Empenhos (v6.43): 1ª linha Ano do empenho, Buscar, Ação; 2ª Unidade, Movimento, Origem, Resultado primário; 3ª Saldo,
+   Demanda e Limpar. A ordem vem do CSS (order), porque o cartão sempre põe a busca no começo da faixa. */
+.ig-filtros-emp .ig-f-anos{order:1; grid-column:span 4;}
+.ig-filtros-emp .ig-busca{order:2; grid-column:span 4;}
+.ig-filtros-emp .ig-f-acao{order:3; grid-column:span 4;}
+.ig-filtros-emp .ig-f-uni{order:4; grid-column:span 3;}
+.ig-filtros-emp .ig-f-mov{order:5; grid-column:span 3;}
+.ig-filtros-emp .ig-f-origem{order:6; grid-column:span 3;}
+.ig-filtros-emp .ig-f-rps{order:7; grid-column:span 3;}
+.ig-filtros-emp .ig-f-saldo{order:8; grid-column:span 3;}
+.ig-filtros-emp .ig-f-dem{order:9; grid-column:span 3;}
+.ig-filtros-emp .ig-f-fim{order:10; grid-column:span 6;}
+.ig-f-fim .filter-clear{white-space:nowrap;}
 @media (max-width:900px){
   .filter-bar.ig-filtros-ex{grid-template-columns:1fr 1fr;}
-  .ig-filtros-ex .ig-busca{grid-column:1 / -1;}
-  .ig-filtros-ex .ig-f-sit, .ig-filtros-ex .ig-f-uni, .ig-filtros-ex .ig-f-acao, .ig-f-fim{grid-column:span 1;}
+  .ig-filtros-ex .ig-busca{grid-column:1 / -1 !important;}
+  .ig-filtros-ex > :not(.ig-busca){grid-column:span 1 !important;}
 }
 @media (max-width:560px){
   .filter-bar.ig-filtros-ex{grid-template-columns:1fr;}

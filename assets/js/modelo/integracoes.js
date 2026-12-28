@@ -329,12 +329,45 @@ function modeloNC(linhas, f, ano, vis){
 }
 
 /* ---------------- telas Execuções e Empenhos ---------------- */
-// f = { todas, unidade, acao, busca, ne, situacao }; vis = unidades visíveis (null = todas)
+/* v6.43 · filtros por pergunta, combináveis (antes, um seletor só, "Empenhos", e "Incluir RP 0 e RP 1"):
+ *   anos: anos dos empenhos (lista; 'rp' = todos os restos a pagar; vazia = todos) — padrão: o exercício
+ *   saldo: '' | 'liquidar' (saldo do empenho > 0) | 'pagar' (liquidado − pago > 0) | 'algum' (um dos dois) | 'sem' (nenhum)
+ *   mov: '' | 'ultimo' | '7dias' (o painel de movimentos por dia)
+ *   demanda: '' | 'sim' | 'nao' (ligados a demandas do GEDI)
+ *   origem: lista — 'ifpb' (orçamento do IFPB, sem emendas), 'emendas' (RP 6 a 9), 'outros' (outros órgãos: TED e destaques,
+ *     pela UO do crédito, campo padronizado) ou 'uo:26xxx' (um órgão); vazia = todas
+ *   rps: resultados primários (lista; padrão TG.RP_ACOMPANHADOS). Vale para o orçamento do IFPB; créditos de outros órgãos
+ *     entram com qualquer RP, como no Panorama.
+ * Linha (totais das Execuções): rps e origem. Empenho (lista dos Empenhos e movimentos): também anos, saldo e demanda. */
+const IG_ORIGENS = { ifpb: 'Orçamento do IFPB (sem emendas)', emendas: 'Emendas parlamentares (RP 6 a 9)', outros: 'Outros órgãos (TED e destaques)' };
+const IG_ORIGENS_CHIP = { ifpb: 'IFPB', emendas: 'Emendas', outros: 'Outros órgãos' };
+const IG_RP_NOMES = { '0': 'Financeira', '1': 'Primária obrigatória', '2': 'Primária discricionária', '3': 'PAC / Novo PAC', '6': 'Emendas individuais', '7': 'Emendas de bancada', '8': 'Emendas de comissão', '9': 'Emendas de relator' };
+const igUoDe = uo => uo || '26417';
+const igOrigemDe = (uo, rp) => igUoDe(uo) !== '26417' ? 'outros' : ['6', '7', '8', '9'].includes(String(rp)) ? 'emendas' : 'ifpb';
+const igRpsDe = f => Array.isArray(f.rps) ? f.rps : f.todas ? null : TG.RP_ACOMPANHADOS;   // f.todas: compatibilidade
+function igLinhaPassa(f, uo, rp){
+  const o = igOrigemDe(uo, rp), rps = igRpsDe(f);
+  if(o !== 'outros' && rps && rps.length && !rps.includes(String(rp))) return false;
+  const og = f.origem || [];
+  return !og.length || og.includes(o) || og.includes('uo:' + igUoDe(uo));
+}
+function igEmpenhoPassa(f, e, vinc, ano){
+  const anos = f.anos || [];
+  if(anos.length && !(anos.includes(String(e.anoNE)) || (anos.includes('rp') && e.anoNE !== ano))) return false;
+  const liq = Math.abs(e.saldoNE || 0) >= 0.005, pag = Math.abs(e.aPagarNE || 0) >= 0.005;
+  if(f.saldo === 'liquidar' && !liq) return false;
+  if(f.saldo === 'pagar' && !pag) return false;
+  if(f.saldo === 'algum' && !(liq || pag)) return false;
+  if(f.saldo === 'sem' && (liq || pag)) return false;
+  if(f.demanda){ const tem = !!(vinc.neParaDemanda.get(e.ne) || {}).demanda; if(f.demanda === 'sim' ? !tem : tem) return false; }
+  return true;
+}
+// f = { anos, saldo, mov, demanda, origem, rps, unidade, acao, busca, ne }; vis = unidades visíveis (null = todas)
 // f.acao: lista de ações (cumulativa, v6.39.3); vazia = todas. Um código solto (texto) também vale.
 const igAcaoEm = (f, a) => { const v = f.acao; return !v || !v.length || (Array.isArray(v) ? v.includes(a) : v === a); };
 function modeloExecucao(linhas, f, ano, vis){
   const atrib = atribuicaoTG(ano);
-  const base = linhas.filter(l => (f.todas || TG.RP_ACOMPANHADOS.includes(l.rp)) && (vis === null || vis.includes(atrib(l.ug, l.ugr).unidade)));
+  const base = linhas.filter(l => igLinhaPassa(f, l.uo, l.rp) && (vis === null || vis.includes(atrib(l.ug, l.ugr).unidade)));
   // por unidade (antes do filtro de unidade, para a tabela de unidades)
   const porGrupo = new Map();
   base.filter(l => igAcaoEm(f, l.acao)).forEach(l => {
@@ -351,23 +384,26 @@ function modeloExecucao(linhas, f, ano, vis){
   const vinc = vinculosDemandasTG([...todosEmp.values()]);
   const termo = TG.norm(f.busca || '');
   let empenhos = [...TG.resumoEmpenhos(filtradas, ano).values()].filter(e => {
-    if(f.situacao === 'exercicio' && !e.exercicio) return false;
-    if(f.situacao === 'rp' && e.exercicio) return false;
-    if(f.situacao === 'saldo' && !(Math.abs(e.saldoNE) >= 0.005)) return false;
-    if(f.situacao === 'demanda' && !(vinc.neParaDemanda.get(e.ne) || {}).demanda) return false;
+    if(!igEmpenhoPassa(f, e, vinc, ano)) return false;
     if(termo && !TG.norm(`${e.ne} ${TG.numeroCurtoNE(e.ne)} ${e.processo} ${e.favorecido} ${e.favorecidoNome} ${e.descricao} ${[...e.naturezas].join(' ')}`).includes(termo)) return false;
     return true;
   });
   const nEmp = empenhos.length;
-  empenhos.sort((a, b) => (b.exercicio - a.exercicio) || (b.exercicio ? b.empenhado - a.empenhado : b.rpSaldo - a.rpSaldo));
+  // com um filtro de saldo, os maiores saldos primeiro
+  const porSaldo = f.saldo === 'liquidar' ? e => e.saldoNE : f.saldo === 'pagar' ? e => e.aPagarNE : f.saldo === 'algum' ? e => (e.saldoNE || 0) + (e.aPagarNE || 0) : null;
+  empenhos.sort(porSaldo ? (a, b) => porSaldo(b) - porSaldo(a) : (a, b) => (b.exercicio - a.exercicio) || (b.exercicio ? b.empenhado - a.empenhado : b.rpSaldo - a.rpSaldo));
   empenhos = empenhos.slice(0, 200).map(e => ({ ...e, saldo: e.saldoNE,   /* v6.41: saldo do empenho (valor − cancelado − liquidado), como no SIAFI */ vinculo: vinc.neParaDemanda.get(e.ne) || null }));
-  return { grupos, tot, empenhos, nEmp, acoes: [...new Set(base.map(l => l.acao))].sort(), todosEmp, vinc, atrib };
+  // opções dos filtros: anos dos empenhos, órgãos de origem e resultados primários presentes na importação
+  const anosNE = [...new Set([...todosEmp.values()].map(e => e.anoNE).filter(Boolean))].sort((a, b) => b - a);
+  const uos = [...new Set(linhas.map(l => igUoDe(l.uo)).filter(u => u !== '26417'))].sort();
+  const rpsDados = [...new Set(linhas.map(l => String(l.rp || '')).filter(Boolean))].sort();
+  return { grupos, tot, empenhos, nEmp, acoes: [...new Set(base.map(l => l.acao))].sort(), todosEmp, vinc, atrib, anosNE, uos, rpsDados };
 }
 /* ---------------- movimentos dos empenhos por dia (v6.30) ----------------
  * O que mudou no empenhado em um dia ou numa janela de até 7 dias: emissões, reforços e anulações (e cancelamentos de
  * restos a pagar, que não mexem no saldo a empenhar do exercício). Usa as mesmas importações da tela Empenhos (execuções
  * e eventos), já lidas: nenhuma leitura a mais no banco. Sem o relatório de eventos, o movimento sai pelo sinal do empenhado.
- * f = IG.ex: situacao 'ultimo'|'7dias', dia (um dia da janela), todas, unidade, acao, busca; m = modeloExecucao(...) */
+ * f = IG.ex: mov 'ultimo'|'7dias', dia (um dia da janela) e os demais filtros (igLinhaPassa, igEmpenhoPassa); m = modeloExecucao(...) */
 const MOV_MAX_DIAS = 7;
 const movDia = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 // janela: o último dia com movimento (para os filtros) ou os 7 dias até ele
@@ -385,8 +421,7 @@ function modeloMovimentos(linhas, ev, f, ano, vis, m){
   fonte.forEach(l => {
     if(!(l.empenhado || l.rppCancelado || l.rpnpCancelado)) return;
     const e = m.todosEmp.get(l.ne);
-    const rp = e ? e.rp : '';
-    if(!f.todas && rp && !TG.RP_ACOMPANHADOS.includes(rp)) return;
+    if(e && (!igLinhaPassa(f, e.uo, e.rp) || !igEmpenhoPassa(f, e, m.vinc, ano))) return;
     if(!igAcaoEm(f, e ? e.acao : '')) return;
     const a = m.atrib(e ? e.ug : l.ne.slice(0, 6), e ? e.ugr : '');
     if(vis !== null && !vis.includes(a.unidade)) return;
@@ -399,7 +434,7 @@ function modeloMovimentos(linhas, ev, f, ano, vis, m){
     passam.push([l, e, a]);
     if(l.dia > ultimo) ultimo = l.dia;
   });
-  const jan = janelaMovimentos(f.situacao, ultimo);
+  const jan = janelaMovimentos(f.mov, ultimo);
   const movs = [];
   if(jan.de) passam.forEach(([l, e, a]) => {
     if(l.dia < jan.de || l.dia > jan.ate) return;

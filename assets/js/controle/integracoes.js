@@ -16,7 +16,7 @@ const IG = {
   dot: { todas: false, acao: '', tipoTempo: '' },
   nc: { acao: '', rp: '', mes: '', ug: '', externos: true },
   // situacao 'exercicio' por padrão (v6.30): só os empenhos do ano; 'ultimo' e '7dias' mostram os movimentos por dia
-  ex: { todas: false, unidade: '', acao: [], busca: '', ne: '', situacao: 'exercicio', dia: '' },
+  ex: null,   // v6.43: EX_PADRAO(), quando o exercício é conhecido
   ru: { tipo: '', acoes: [] },   // Balanço (ações: várias)
   fila: [],              // arquivos escolhidos juntos, aguardando a vez
   confEx: null,          // conferência execuções × eventos já calculada
@@ -77,6 +77,7 @@ function renderTelaTG(){
   if(!el || !podeVerPagina(paginaAtual)) return;
   if(!IG.lotes){ el.innerHTML = estadoCarregando('Carregando as importações do Tesouro Gerencial…'); carregarLotesTG(); return; }
   IG.ano = EXERCICIO.ano;
+  if(!IG.ex || IG.exAno !== IG.ano){ const ne = IG.ex ? IG.ex.ne : ''; IG.ex = EX_PADRAO(); IG.ex.ne = ne; IG.exAno = IG.ano; }   // v6.43: filtros no padrão do exercício
   if(IG.erro){ el.innerHTML = estadoErro(IG.erro); return; }
   t[1](el);
   // nomes das ações (da dotação e dos próprios relatórios), sem depender de ter aberto o Panorama antes
@@ -185,12 +186,18 @@ function igVerNE(ne){
 }
 function igFecharNE(){ IG.ex.ne = ''; renderTelaTG(); }
 // Execuções e Empenhos: limpar filtros (volta aos empenhos do exercício)
-const EX_PADRAO = () => ({ todas: false, unidade: '', acao: [], busca: '', ne: '', situacao: 'exercicio', dia: '' });
+// v6.43: filtros por pergunta (ver modelo/integracoes.js); padrão: empenhos do exercício, resultados primários acompanhados
+const EX_PADRAO = () => ({ anos: [String(IG.ano || new Date().getFullYear())], saldo: '', mov: '', demanda: '', origem: [], rps: [...TG.RP_ACOMPANHADOS], unidade: '', acao: [], busca: '', ne: '', dia: '' });
 function igLimparEx(){ IG.ex = EX_PADRAO(); renderTelaTG(); }
 // unidade e ação: caixas digitáveis
 function igExCombo(id){
-  const uni = id === 'igExUniC' || id === 'igEmpUniC';
+  const uni = /UniC$/.test(id);
   igFiltro('ex', uni ? 'unidade' : 'acao', uni ? valorCombo(id) || '' : valorCombo(id) || []);   // ação: lista cumulativa
+}
+// v6.43: Ano do empenho, Origem do crédito e Resultado primário (seleção múltipla com caixas de marcar)
+function igExSelecao(id){
+  const campo = { AnosS: 'anos', OrigemS: 'origem', RpsS: 'rps' }[id.replace(/^ig(Ex|Emp)/, '')];
+  if(campo) igFiltro('ex', campo, valorSelecaoMultipla(id));
 }
 // Empenhos › movimentados: um dia da janela de 7 dias (clicar de novo volta à janela toda)
 function igMovDia(dia){ IG.ex.dia = IG.ex.dia === dia ? '' : dia; renderTelaTG(); }
@@ -526,7 +533,7 @@ async function abaEmpenhos(el){
     link: { href: typeof ctLinkPortalNE === 'function' ? ctLinkPortalNE(IG.ex.ne) : '', texto: 'Portal da Transparência', dica: 'Abre o empenho no Portal da Transparência. Um empenho novo pode levar alguns dias para aparecer lá.' } }] : []);
   if(detalhe){ el.innerHTML = htmlDetalheNE(detalhe); return; }
   // "Movimentados no último dia / nos últimos 7 dias": o que mudou no empenhado, pelos eventos
-  const mv = ['ultimo', '7dias'].includes(IG.ex.situacao) ? modeloMovimentos(linhas, ev, IG.ex, IG.ano, unidadesVisiveisOrc(), m) : null;
+  const mv = ['ultimo', '7dias'].includes(IG.ex.mov) ? modeloMovimentos(linhas, ev, IG.ex, IG.ano, unidadesVisiveisOrc(), m) : null;
   el.innerHTML = mv ? htmlMovimentos({ m, mv, f: IG.ex, ano: IG.ano }) : htmlEmpenhos({ m, f: IG.ex, ano: IG.ano, v, vEv });
   iniciarCombos(el);
 }
