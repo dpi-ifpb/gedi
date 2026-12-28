@@ -77,3 +77,57 @@ async function gerarPdfTabela(o){
   }
   doc.save(o.arquivo || 'gedi.pdf');
 }
+
+/* ================= Ordem do PDF (v6.45) =================
+ * Antes de gerar, um diálogo deixa escolher os critérios de ordenação (até 4, em cascata: o 2º desempata o 1º…), cada
+ * um crescente ou decrescente. Sem critério, vale a ordem da tela. A última escolha de cada tabela volta preenchida na
+ * impressão seguinte (enquanto a página estiver aberta) e pode ser mudada a cada impressão.
+ * escolherOrdemPdf({ chave, campos: [{ id, rotulo, num }], ordemTela }) → Promise<[{ campo, desc }] | null (cancelou)> */
+const PDF_ORDEM_MAX = 4;
+const PDF_ORDEM_ULTIMA = {};
+let PDF_ORDEM = null;   // { chave, campos, criterios }
+function escolherOrdemPdf({ chave, campos, ordemTela }){
+  PDF_ORDEM = { chave, campos, ordemTela, criterios: (PDF_ORDEM_ULTIMA[chave] || []).map(c => ({ ...c })) };
+  return new Promise(res => {
+    abrirDialogo({ sobre: 'Gerar PDF', titulo: 'Ordem dos registros', resumo: `<div id="pdfOrdem" class="pdf-ordem">${htmlOrdemPdf()}</div>`,
+      acoes: [{ rotulo: 'Gerar PDF', destaque: true, acao: () => { const c = PDF_ORDEM.criterios.filter(x => x.campo); PDF_ORDEM_ULTIMA[chave] = c.map(x => ({ ...x })); res(c); } }],
+      aoFechar: () => res(null) });
+  });
+}
+function htmlOrdemPdf(){
+  const { campos, criterios, ordemTela } = PDF_ORDEM;
+  const usados = criterios.map(c => c.campo);
+  const linha = (c, i) => `<div class="pdf-ordem-linha">
+      <span class="pdf-ordem-n">${i + 1}º</span>
+      <select aria-label="Critério ${i + 1}" onchange="pdfOrdemCampo(${i}, this.value)">${campos.map(x => `<option value="${x.id}"${x.id === c.campo ? ' selected' : ''}${x.id !== c.campo && usados.includes(x.id) ? ' disabled' : ''}>${escapeHtml(x.rotulo)}</option>`).join('')}</select>
+      <select aria-label="Direção do critério ${i + 1}" onchange="pdfOrdemDir(${i}, this.value)"><option value="asc"${c.desc ? '' : ' selected'}>Crescente</option><option value="desc"${c.desc ? ' selected' : ''}>Decrescente</option></select>
+      <button type="button" class="acoes-ic pdf-ordem-tirar" aria-label="Retirar o critério ${i + 1}" title="Retirar" onclick="pdfOrdemTirar(${i})">✕</button></div>`;
+  return `${criterios.length ? criterios.map(linha).join('') : `<p class="pdf-ordem-tela">Sem critérios: os registros saem na ordem da tela${ordemTela ? ` (${escapeHtml(ordemTela)})` : ''}.</p>`}
+    <div class="pdf-ordem-pe">${criterios.length < Math.min(PDF_ORDEM_MAX, campos.length) ? `<button type="button" class="link-tabela" onclick="pdfOrdemMais()">+ Acrescentar critério</button>` : ''}
+      ${criterios.length ? `<button type="button" class="link-tabela" onclick="pdfOrdemLimpar()">Voltar à ordem da tela</button>` : ''}</div>`;
+}
+function pdfOrdemRedesenhar(){ const el = document.getElementById('pdfOrdem'); if(el) el.innerHTML = htmlOrdemPdf(); }
+function pdfOrdemMais(){
+  const livre = PDF_ORDEM.campos.find(x => !PDF_ORDEM.criterios.some(c => c.campo === x.id)); if(!livre) return;
+  PDF_ORDEM.criterios.push({ campo: livre.id, desc: !!livre.num }); pdfOrdemRedesenhar();
+}
+function pdfOrdemCampo(i, v){ const x = PDF_ORDEM.campos.find(c => c.id === v); PDF_ORDEM.criterios[i] = { campo: v, desc: !!(x && x.num) }; pdfOrdemRedesenhar(); }   // número: decrescente; texto: crescente
+function pdfOrdemDir(i, v){ PDF_ORDEM.criterios[i].desc = v === 'desc'; }
+function pdfOrdemTirar(i){ PDF_ORDEM.criterios.splice(i, 1); pdfOrdemRedesenhar(); }
+function pdfOrdemLimpar(){ PDF_ORDEM.criterios = []; pdfOrdemRedesenhar(); }
+// ordena uma cópia; valor(item, campo) → número ou texto; vazios por último; textos sem diferenciar acentos e maiúsculas
+function ordenarPorCriterios(lista, criterios, valor){
+  if(!criterios || !criterios.length) return lista.slice();
+  const col = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
+  return lista.map((x, i) => [x, i]).sort(([a, ia], [b, ib]) => {
+    for(const c of criterios){
+      const va = valor(a, c.campo), vb = valor(b, c.campo);
+      const ea = va == null || va === '', eb = vb == null || vb === '';
+      if(ea || eb){ if(ea && eb) continue; return ea ? 1 : -1; }
+      const r = typeof va === 'number' && typeof vb === 'number' ? va - vb : col.compare(String(va), String(vb));
+      if(Math.abs(r) > 1e-9) return c.desc ? -r : r;
+    }
+    return ia - ib;
+  }).map(([x]) => x);
+}
+const textoOrdemPdf = (criterios, campos) => criterios.map(c => `${(campos.find(x => x.id === c.campo) || {}).rotulo || c.campo} (${c.desc ? 'decrescente' : 'crescente'})`).join(', ');
