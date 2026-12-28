@@ -1106,3 +1106,50 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 @media (max-width:560px){ .pdf-ordem-linha{grid-template-columns:24px minmax(0, 1fr) 34px;} .pdf-ordem-linha select:nth-of-type(2){grid-column:2;} }
 .ig-emp td.num{font-size:14.5px;}   /* v6.46: com a coluna Unidade, os valores um pouco menores para a tabela caber */
 .ig-emp th.th-center:last-child{padding-left:4px; padding-right:12px;}
+/* v6.47 · restos a pagar parados: em cada célula de empenhos, um por linha (número e valor) */
+.rpp-lista{white-space:nowrap;}
+.rpp-ne{display:flex; justify-content:space-between; gap:12px; align-items:baseline; white-space:nowrap; padding:1px 0;}
+.rpp-ne span{font-variant-numeric:tabular-nums;}
+.rpp-proc{white-space:nowrap; font-size:13.5px;}
+.rpp-filtros{display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); gap:12px 14px; align-items:start;}
+@media (max-width:760px){ .rpp-filtros{grid-template-columns:1fr;} }
+/* v6.47 · Panorama Financeiro: partes do inscrito dos restos a pagar e o valor do cartão RAP Parados */
+.pf-barra{display:flex; height:34px; border-radius:10px; overflow:hidden; margin:14px 0 16px;}
+.pf-barra span{display:grid; place-items:center; font-size:12px; font-weight:700; color:#FFFFFF; min-width:0;}
+.pf-pago{background:#4DA157;} .pf-apagar{background:#E9B930;} .pf-aliquidar{background:#E18C5C;} .pf-cancelado{background:#B8AAB4;}
+i.pf-pago, i.pf-apagar, i.pf-aliquidar, i.pf-cancelado{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px;}
+.pf-partes{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px 18px;}
+.pf-partes .bt-tipo b{display:block; font-size:18px; margin-top:2px;}
+.pf-parado-valor{font-size:15px; font-weight:700; color:var(--ink); margin:-2px 0 6px;}
+.pf-parado-valor span{font-weight:500; color:var(--ink-soft);}
+
+/* v6.47 · no Panorama Financeiro (sem a caixa do Panorama Orçamentário), os mesmos números e o "ver" legível */
+.pf-bento .bt-num{font-size:clamp(24px, 2.4vw, 34px); overflow-wrap:anywhere;}
+.pf-bento .bt:not([class*="cor"]):not(.bt-escuro) .pnp-ver{color:var(--c1);}
+.pf-bento .bt.pnp-clica:hover{box-shadow:0 12px 28px rgba(42,20,88,.16);}
+.pf-cats .bt-bens{grid-template-columns:1fr; column-count:1; columns:auto;}
+.pf-num-rot{font-size:15px; font-weight:600; color:var(--ink-soft);}
+/* v6.47 · abas dos panoramas: numa caixa à direita dos blocos, na altura dos itens, acompanhando a rolagem */
+.pf-layout{display:grid; grid-template-columns:minmax(0, 1fr) 200px; gap:24px; align-items:start;}
+.pf-layout > .pf-nav{grid-column:2; grid-row:1;} .pf-layout > .bento{grid-column:1; grid-row:1;}
+.pf-nav{display:flex; flex-direction:column; gap:4px; padding:10px; background:var(--surface); border:1px solid var(--border); border-radius:18px; box-shadow:0 8px 24px rgba(42,20,88,.06); position:sticky; top:96px;}   /* abaixo da faixa do topo */
+.pf-nav-b{display:block; width:100%; text-align:left; padding:8px 14px; border:0; border-radius:12px; background:transparent; font:inherit; font-size:15px; font-weight:600; color:var(--ink); cursor:pointer;}
+.pf-nav-b:hover{background:var(--c4);}
+.pf-nav-b.ativa{background:var(--c1); color:#FFFFFF;}
+.pf-nav-b:focus-visible{outline:2px solid var(--c2); outline-offset:2px;}
+.pf-layout > .bento{margin-top:0;}
+@media (max-width:900px){ .pf-layout{grid-template-columns:minmax(0, 1fr); gap:14px;} .pf-layout > .pf-nav, .pf-layout > .bento{grid-column:1; grid-row:auto;} .pf-nav{flex-direction:row; overflow-x:auto; position:static; padding:6px;} .pf-nav-b{width:auto; white-space:nowrap; padding:7px 14px;} }
+/* v6.47 · abas arredondadas (como o seletor Tabela | Treemap), com fundo na caixa e uma linha fina entre os itens.
+ * A linha some ao lado do item ativo. --abas-fundo: a cor do fundo da caixa (creme #F6F2EF). */
+:root{--abas-fundo:#F6F2EF; --abas-linha:rgba(42,20,88,.14);}   /* creme (escolhido na v6.47) */
+.pf-nav{background:var(--abas-fundo); border:0; border-radius:24px; padding:6px; gap:0; box-shadow:none;}
+.pf-nav-b{position:relative; border-radius:999px; padding:8px 16px;}
+.pf-nav-b:hover{background:rgba(255,255,255,.75);}
+.pf-nav-b + .pf-nav-b::before{content:''; position:absolute; left:16px; right:16px; top:0; height:1px; background:var(--abas-linha);}
+.pf-nav-b.ativa::before, .pf-nav-b.ativa + .pf-nav-b::before, .pf-nav-b:hover::before, .pf-nav-b:hover + .pf-nav-b::before{display:none;}
+.seg{border-radius:999px; background:var(--abas-fundo); border:0; gap:0;}
+.seg-b{position:relative; border-radius:999px;}
+.seg-b:hover{background:rgba(255,255,255,.75);}
+.seg-b + .seg-b::before{content:''; position:absolute; left:0; top:9px; bottom:9px; width:1px; background:var(--abas-linha);}
+.seg-b.ativa::before, .seg-b.ativa + .seg-b::before, .seg-b:hover::before, .seg-b:hover + .seg-b::before{display:none;}
+@media (max-width:900px){ .pf-nav{border-radius:999px;} .pf-nav-b + .pf-nav-b::before{left:0; right:auto; top:9px; bottom:9px; width:1px; height:auto;} }

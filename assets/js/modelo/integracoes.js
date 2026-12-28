@@ -493,3 +493,39 @@ function detalheNE(ne, linhas, ev, ano, m){
   if(!e) return null;
   return { ne, e, ano, tl: TG.linhaDoTempoNE(ne, linhas, ev, ano), unidade: m.atrib(e.ug, e.ugr), vinculo: m.vinc.neParaDemanda.get(ne) || null };
 }
+
+/* ================= Restos a pagar parados com empenho novo (v6.47) =================
+ * Um resto a pagar (empenho de ano anterior) está "parado com empenho novo" quando:
+ *   1. tem saldo a liquidar (inscrito − cancelado − liquidado) e nenhuma liquidação no exercício;
+ *   2. há empenho do exercício, já com liquidação, com as mesmas características: o mesmo favorecido (CNPJ/CPF), a mesma
+ *      UG executora, a mesma natureza da despesa, a mesma ação e o MESMO PROCESSO (o critério mais rigoroso: evita juntar,
+ *      por exemplo, obras diferentes do mesmo fornecedor).
+ * Só campos padronizados do relatório Execuções (correlações diretas). É um indício a verificar, não uma conclusão.
+ * Resultados primários e origens como o padrão dos Empenhos (acompanhados; outros órgãos com qualquer RP).
+ * rpParados(empenhos (TG.resumoEmpenhos), ano, atrib) → { grupos: [...], n, saldo, fornecedores, novos, liquidadoNovos } */
+const rpProcesso = e => TG.digitos(e.processo || '');
+const rpChave = e => [e.favorecido, e.ug, e.natureza, e.acao, rpProcesso(e)].join('|');
+function rpParados(empenhos, ano, atrib){
+  const f = { rps: TG.RP_ACOMPANHADOS, origem: [] };
+  const ok = e => e.favorecido && rpProcesso(e).length >= 10 && igLinhaPassa(f, e.uo, e.rp);
+  const novos = new Map();
+  empenhos.forEach(e => { if(e.exercicio && ok(e) && (e.liquidado || 0) >= 0.005){ const k = rpChave(e); if(!novos.has(k)) novos.set(k, []); novos.get(k).push(e); } });
+  const grupos = new Map();
+  empenhos.forEach(e => {
+    if(e.exercicio || !ok(e) || (e.saldoNE || 0) < 0.005 || Math.abs(e.rpnpLiquidado || 0) >= 0.005) return;
+    const k = rpChave(e), nv = novos.get(k); if(!nv) return;
+    if(!grupos.has(k)){
+      const u = igUnidadeEmp(e, atrib);
+      grupos.set(k, { chave: k, favorecido: e.favorecido, favorecidoNome: e.favorecidoNome || '', ug: e.ug, natureza: e.natureza, naturezaNome: e.naturezaNome || '', acao: e.acao, processo: e.processo,
+        unidade: atrib(e.ug, e.ugr).unidade || '', uniCod: u.uniCod, uniDica: u.uniDica, parados: [], novos: nv.slice().sort((a, b) => b.liquidado - a.liquidado) });
+    }
+    grupos.get(k).parados.push(e);
+  });
+  const lista = [...grupos.values()].map(g => ({ ...g,
+    parados: g.parados.sort((a, b) => b.saldoNE - a.saldoNE),
+    saldo: g.parados.reduce((s, e) => s + e.saldoNE, 0),
+    liquidadoNovos: g.novos.reduce((s, e) => s + (e.liquidado || 0), 0) })).sort((a, b) => b.saldo - a.saldo);
+  return { grupos: lista, n: lista.reduce((s, g) => s + g.parados.length, 0), saldo: lista.reduce((s, g) => s + g.saldo, 0),
+    fornecedores: new Set(lista.map(g => g.favorecido)).size, novos: lista.reduce((s, g) => s + g.novos.length, 0),
+    liquidadoNovos: lista.reduce((s, g) => s + g.liquidadoNovos, 0) };
+}

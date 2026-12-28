@@ -135,6 +135,7 @@ function switchPage(page){
   if(page === 'pagamentos' && typeof renderPagamentos === 'function') renderPagamentos();
   if(page === 'contratos' && typeof renderContratos === 'function') renderContratos();
   if(page === 'assistPanorama' && typeof renderAssistPanorama === 'function') renderAssistPanorama();
+  if(page === 'panoramaFin' && typeof renderPanoramaFin === 'function') renderPanoramaFin();
   if(page === 'beneficios' && typeof renderBeneficios === 'function') renderBeneficios();
   if(page === 'configuracoes' && typeof renderConfiguracoes === 'function') renderConfiguracoes();
   if(page === 'leituras' && typeof renderLeituras === 'function') renderLeituras(true);

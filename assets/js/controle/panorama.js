@@ -5,7 +5,7 @@
  */
 const PAN_ORIGEM_CHAVE = 'gedi.panorama.origem', PAN_EMENDA_CHAVE = 'gedi.panorama.emenda';
 const PAN = { semdirUG: '', bruto: null, emenda: (() => { try { return sessionStorage.getItem(PAN_EMENDA_CHAVE) || ''; } catch(e){ return ''; } })(), origem: (() => { try { const v = sessionStorage.getItem(PAN_ORIGEM_CHAVE); if(['todos', 'proprio', 'descentralizado'].includes(v)) return v; } catch(e){} return 'todos'; })(), ano: null, carregando: false, tela: 'resumo', ug: null, versao: 0, calc: null, focoAntes: null, outrosVer: 'ug', outrosBusca: '', semdirAcao: '' };
-const PAN_TELAS = ['resumo', 'semdir', 'semdirug', 'execucao', 'outros', 'caminho', 'acao', 'contratos', 'empenhos', 'empUnidade'];
+const PAN_TELAS = ['resumo', 'semdir', 'semdirug', 'execucao', 'outros', 'caminho', 'acao', 'empenhos', 'empUnidade'];   // v6.47: contratos e restos a pagar foram para o Panorama Financeiro
 
 
 // carrega as importações vigentes e calcula o panorama (guardado em PAN.calc enquanto nada muda).
@@ -57,10 +57,6 @@ async function renderPanorama(){
   if(PAN.tela === 'caminho' && !PAN.ug) PAN.tela = 'outros';
   if(PAN.tela === 'semdirug' && !PAN.ug) PAN.tela = 'semdir';
   const acaoG = PAN.tela === 'acao' ? panGrupoDaAcao(vm, PAN.acao) : null;
-  // contratos (v6.37): a base do exercício é lida à parte (≈ 3 documentos); quando chega, a tela se redesenha
-  const ctPan = contratosDoPanorama(PAN.ano);
-  if(!ctPan && (CTS.ano !== PAN.ano || CTS.base === undefined)) carregarContratos(PAN.ano).then(() => { if(paginaAtual === 'panorama' && ['resumo', 'contratos'].includes(PAN.tela) && contratosDoPanorama(PAN.ano)) renderPanorama(); });
-  if(PAN.tela === 'contratos' && !ctPan) PAN.tela = 'resumo';
   if(PAN.tela === 'acao' && !acaoG) PAN.tela = PAN.acaoDe || 'resumo';
   if(PAN.tela === 'empUnidade' && !EMP.u) PAN.tela = 'empenhos';
   // a origem do crédito escolhida acompanha o usuário nas telas de detalhe
@@ -72,14 +68,12 @@ async function renderPanorama(){
     : PAN.tela === 'outros' ? htmlPanOutros(vm, PAN.outrosVer, PAN.outrosBusca)
     : PAN.tela === 'caminho' ? htmlPanCaminho(vm, caminhoDoCredito(PAN.ug, l.nc, l.ex))
     : PAN.tela === 'acao' ? htmlPanAcao(vm, acaoG, vm.priorPorAcao.get(PAN.acao))
-    : PAN.tela === 'contratos' ? htmlPanContratos(vm, ctPan)
     : PAN.tela === 'empenhos' ? htmlPanEmpenhos(vm, empCalcular(vm))
     : PAN.tela === 'empUnidade' ? htmlPanEmpUnidade(vm, empCalcularUnidade(vm))
-    : htmlPanorama(vm, PAN.origem, htmlPanContratosCartoes(ctPan));
+    : htmlPanorama(vm, PAN.origem);
   el.innerHTML = html;
   desenharTrilhaPanorama(vm);
   if(PAN.tela === 'outros' && PAN.outrosBusca) panOutrosBuscar(PAN.outrosBusca);
-  if(PAN.tela === 'contratos') desenharPanContratos(ctPan);
   if(PAN.tela === 'empenhos'){
     desenharPanEmpenhos(EMP.ultimo); iniciarCombos(document.getElementById('empFiltros'));
     if(EMP.foco){ const i = document.querySelector('#' + EMP.foco + ' .combo-input'); EMP.foco = ''; if(i) i.focus(); }   // continua digitando no mesmo filtro
@@ -100,7 +94,7 @@ function panIr(tela, ug){
 }
 // trilha acima do título (só nas telas de detalhe): parte sempre do módulo › Panorama
 function desenharTrilhaPanorama(vm){
-  const nomes = { semdir: 'Crédito sem direcionamento', execucao: 'Execução por unidade', outros: 'Créditos de outros órgãos', contratos: 'Contratos', empenhos: 'Empenhos do exercício' };
+  const nomes = { semdir: 'Crédito sem direcionamento', execucao: 'Execução por unidade', outros: 'Créditos de outros órgãos', empenhos: 'Empenhos do exercício' };
   const ug = () => { const u = vm.P.ugs.find(x => x.ug === PAN.ug); return u ? panNomeUG(u) : `UG ${PAN.ug}`; };
   const trilhaDe = tela => tela === 'semdirug' ? [{ rotulo: nomes.semdir, onclick: "panIr('semdir')" }, { rotulo: ug() }]
     : tela === 'caminho' ? [{ rotulo: nomes.outros, onclick: "panIr('outros')" }, { rotulo: `Caminho do crédito · ${ug()}` }]

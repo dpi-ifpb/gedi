@@ -206,7 +206,8 @@ body{font-size:15.5px; line-height:1.55;}
 /* ---------- demandas (v6.1) ---------- */
 .demandas-topo{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px;}
 .seg{display:inline-flex; flex-wrap:wrap; gap:4px; padding:4px; border-radius:12px; background:#FFFFFF; border:1px solid var(--border);}
-.seg-b{display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:0 14px; border:0; border-radius:9px; background:transparent;
+.seg-b{display:inline-flex; align-items:center; gap:8px; min-height:34px; padding:0 14px;   /* v6.47: 34px (antes 40px), menos espaço em cima e embaixo */
+   border:0; border-radius:9px; background:transparent;
   color:#5E5160; font-family:inherit; font-size:14.5px; font-weight:600; cursor:pointer; white-space:nowrap;}
 .seg-b:hover{background:var(--bg); color:var(--c1);}
 .seg-b.ativa{background:var(--c1); color:#FFFFFF;}
