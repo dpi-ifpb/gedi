@@ -850,7 +850,7 @@ const TG = (() => {
       let e = m.get(l.ne);
       if(!e){
         e = { ne: l.ne, anoNE: anoDaNE(l.ne), ug: l.ug, ugNome: l.ugNome, ugr: l.ugr, ugrNome: l.ugrNome, natureza: l.natureza, naturezaNome: l.naturezaNome,
-              naturezas: new Set(), acao: l.acao, po: l.po, rp: l.rp, uo: l.uo || '', pi: l.pi, fonte: l.fonte, descricao: l.descricao || '', processo: l.processo || '',
+              naturezas: new Set(), acao: l.acao, po: l.po, rp: l.rp, uo: l.uo || '', ugrNome: l.ugrNome || '', pi: l.pi, fonte: l.fonte, descricao: l.descricao || '', processo: l.processo || '',
               favorecido: l.favorecido || '', favorecidoNome: l.favorecidoNome || '', ultimoDia: l.dia };
         CAMPOS_EXECUCAO.forEach(c => e[c] = 0);
         m.set(l.ne, e);

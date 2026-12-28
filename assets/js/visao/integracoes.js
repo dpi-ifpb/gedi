@@ -366,6 +366,7 @@ function htmlEmpenhos(vm){
       <td><button type="button" class="link-tabela" onclick="igVerNE('${e.ne}')" title="Ver os dados e a linha do tempo">${escapeHtml(TG.numeroCurtoNE(e.ne))}</button></td>
       <td class="desc-cell"><b>${escapeHtml(e.favorecidoNome || '—')}</b></td>
       <td class="mono">${escapeHtml(e.acao)}</td>
+      <td class="mono emp-uni" title="${escapeAttr(e.uniDica)}">${escapeHtml(e.uniCod)}</td>
       <td class="num">${igNumCel(e.v.empenhado)}</td>
       <td class="num">${igNumCel(e.v.liquidado)}</td>
       <td class="num">${igNumCel(e.v.pago)}</td>
@@ -377,9 +378,9 @@ function htmlEmpenhos(vm){
     ${htmlFiltrosExecucao(m, f, ano, 'igEmp', { empenhos: true, imprimir: 'igImprimirEmpenhos' })}
     <div class="result-count">${igNum(m.nEmp)} empenho(s)${m.nEmp > m.empenhos.length ? `, mostrando os ${m.empenhos.length} maiores` : ''}</div>
     <div class="panel"><table class="ig-docs ig-emp">
-      <thead><tr><th>Empenho</th><th>Favorecido</th><th>Ação</th><th class="num th-center">Empenhado</th><th class="num th-center">Liquidado</th><th class="num th-center">Pago</th><th class="num th-center">Saldo</th><th class="num th-center">A pagar</th><th class="th-center">Demanda</th></tr></thead>
-      <tbody>${m.empenhos.map(linhaEmp).join('') || `<tr><td colspan="9" class="muted" style="padding:24px 26px;">Nenhum empenho para os filtros.</td></tr>`}</tbody>
-      ${m.nEmp ? `<tfoot><tr><td colspan="3">Total${m.nEmp > m.empenhos.length ? ` dos ${igNum(m.nEmp)} empenhos` : ''}</td><td class="num">${igNumCel(t.empenhado)}</td><td class="num">${igNumCel(t.liquidado)}</td><td class="num">${igNumCel(t.pago)}</td><td class="num">${igNumCel(t.saldo)}</td><td class="num">${igNumCel(t.aPagar)}</td><td></td></tr></tfoot>` : ''}
+      <thead><tr><th>Empenho</th><th>Favorecido</th><th>Ação</th><th>Unidade</th><th class="num th-center">Empenhado</th><th class="num th-center">Liquidado</th><th class="num th-center">Pago</th><th class="num th-center">Saldo</th><th class="num th-center">A pagar</th><th class="th-center">Demanda</th></tr></thead>
+      <tbody>${m.empenhos.map(linhaEmp).join('') || `<tr><td colspan="10" class="muted" style="padding:24px 26px;">Nenhum empenho para os filtros.</td></tr>`}</tbody>
+      ${m.nEmp ? `<tfoot><tr><td colspan="4">Total${m.nEmp > m.empenhos.length ? ` dos ${igNum(m.nEmp)} empenhos` : ''}</td><td class="num">${igNumCel(t.empenhado)}</td><td class="num">${igNumCel(t.liquidado)}</td><td class="num">${igNumCel(t.pago)}</td><td class="num">${igNumCel(t.saldo)}</td><td class="num">${igNumCel(t.aPagar)}</td><td></td></tr></tfoot>` : ''}
     </table></div>`;
 }
 // v6.44 · valor sem "R$" (zero vira "—")

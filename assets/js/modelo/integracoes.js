@@ -351,6 +351,20 @@ function igLinhaPassa(f, uo, rp){
   const og = f.origem || [];
   return !og.length || og.includes(o) || og.includes('uo:' + igUoDe(uo));
 }
+// v6.46 · a unidade do empenho, pela UG executora e pela UGR (como nas Execuções), em nome curto: "Reitoria",
+// "João Pessoa", "Projetos de Extensão" (setor) ou "UG 158xxx" (sem unidade no exercício). Na tela, a coluna mostra o
+// código da UGR (sem UGR, o da UG) e o nome vai na dica; no PDF, "código - nome". Coluna "Unidade", porque o código
+// ora é de UGR, ora de UG. Nome da UGR: o do cadastro de dados básicos ou, sem cadastro, o do relatório do TG.
+function igUnidadeEmp(e, atrib){
+  const a = atrib(e.ug, e.ugr), uni = igUnidadeCurta(a);
+  if(e.ugr && e.ugr !== e.ug){
+    const cad = (TABELAS.ugrs || []).find(c => c.codigo === e.ugr);
+    const nome = String((cad && cad.nome) || e.ugrNome || uni).replace(/^UGR\s*[-–]\s*/i, '').trim() || uni;   // sem o prefixo "UGR - " do SIAFI
+    return { uniCod: e.ugr, uniNome: nome, uniDica: `UGR ${e.ugr} · ${nome}${nome !== uni ? ` · unidade: ${uni}` : ''}` };
+  }
+  return { uniCod: e.ug, uniNome: uni, uniDica: `UG ${e.ug} · ${uni} · o empenho não tem UGR` };
+}
+const igUnidadeCurta = a => a.setor ? a.setor.nome : a.unidade ? nomeUnidadeCurto(a.nome) : a.nome.replace(/\s*\(.*$/, '');
 // v6.44 · os valores das colunas da lista de Empenhos (e do PDF): no exercício, empenhado/liquidado/pago do ano; em restos
 // a pagar, o inscrito, o liquidado e o pago dos restos a pagar no ano
 const igValoresEmp = e => e.exercicio
@@ -398,7 +412,7 @@ function modeloExecucao(linhas, f, ano, vis){
   const porSaldo = f.saldo === 'liquidar' ? e => e.saldoNE : f.saldo === 'pagar' ? e => e.aPagarNE : f.saldo === 'algum' ? e => (e.saldoNE || 0) + (e.aPagarNE || 0) : null;
   empenhos.sort(porSaldo ? (a, b) => porSaldo(b) - porSaldo(a) : (a, b) => (b.exercicio - a.exercicio) || (b.exercicio ? b.empenhado - a.empenhado : b.rpSaldo - a.rpSaldo));
   // v6.44: a lista inteira (para o PDF) e o total dos filtros; a tela mostra os 200 maiores
-  const lista = empenhos.map(e => ({ ...e, saldo: e.saldoNE,   /* v6.41: saldo do empenho (valor − cancelado − liquidado), como no SIAFI */ vinculo: vinc.neParaDemanda.get(e.ne) || null, v: igValoresEmp(e) }));
+  const lista = empenhos.map(e => ({ ...e, saldo: e.saldoNE,   /* v6.41: saldo do empenho (valor − cancelado − liquidado), como no SIAFI */ vinculo: vinc.neParaDemanda.get(e.ne) || null, v: igValoresEmp(e), uni: igUnidadeCurta(atrib(e.ug, e.ugr)), ...igUnidadeEmp(e, atrib) }));
   const totalEmp = lista.reduce((t, e) => { Object.keys(t).forEach(k => { t[k] += e.v[k] || 0; }); return t; }, { empenhado: 0, liquidado: 0, pago: 0, saldo: 0, aPagar: 0 });
   empenhos = lista.slice(0, 200);
   // opções dos filtros: anos dos empenhos, órgãos de origem e resultados primários presentes na importação
