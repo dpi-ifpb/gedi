@@ -221,21 +221,30 @@ function igFiltrosTexto(f, m, ano){
   ];
   return r.filter(Boolean);
 }
+// v6.45: campos que podem ordenar o PDF (os da tabela)
+const IG_ORDEM_PDF = [{ id: 'ne', rotulo: 'Empenho' }, { id: 'favorecido', rotulo: 'Favorecido' }, { id: 'acao', rotulo: 'Ação' },
+  { id: 'empenhado', rotulo: 'Empenhado', num: true }, { id: 'liquidado', rotulo: 'Liquidado', num: true }, { id: 'pago', rotulo: 'Pago', num: true },
+  { id: 'saldo', rotulo: 'Saldo', num: true }, { id: 'aPagar', rotulo: 'A pagar', num: true }, { id: 'demanda', rotulo: 'Demanda' }];
 async function igImprimirEmpenhos(){
   const u = IG.ultimoEmp; if(!u) return;
+  const SALDO_ORDEM = { liquidar: 'maior saldo primeiro', pagar: 'maior a pagar primeiro', algum: 'maior saldo + a pagar primeiro' };
+  const crit = await escolherOrdemPdf({ chave: 'empenhos', campos: IG_ORDEM_PDF, ordemTela: SALDO_ORDEM[IG.ex.saldo] || 'exercício primeiro, maiores valores primeiro' });
+  if(!crit) return;   // cancelou
   const { m } = u, agora = new Date(), dois = n => String(n).padStart(2, '0');
   const hoje = `${dois(agora.getDate())}/${dois(agora.getMonth() + 1)}/${agora.getFullYear()}`, hora = `${dois(agora.getHours())}:${dois(agora.getMinutes())}`;
   const dem = e => e.vinculo && e.vinculo.demanda ? (e.vinculo.demanda.id || e.vinculo.demanda.idBase || 'Sim') : e.vinculo && e.vinculo.ambiguas ? 'Processo de várias' : '-';
+  const valorOrdem = (e, c) => c === 'ne' ? e.ne.slice(-12) : c === 'favorecido' ? (e.favorecidoNome || '') : c === 'acao' ? e.acao : c === 'demanda' ? (dem(e) === '-' ? '' : dem(e)) : (e.v[c] || 0);
+  const lista = ordenarPorCriterios(m.lista, crit, valorOrdem);
   const t = m.totalEmp;
   await gerarPdfTabela({
     titulo: `Empenhos · exercício ${u.ano}`,
     linhasCab: [
       `${igNum(m.nEmp)} empenho(s) nos filtros${u.ate ? ` · dados do Tesouro Gerencial: lançamentos até ${igData(u.ate)}${u.em ? ` (importação de ${igData(u.em)})` : ''}` : ''}`,
-      `Gerado em ${hoje} às ${hora} · valores em R$`],
+      `Ordem: ${crit.length ? textoOrdemPdf(crit, IG_ORDEM_PDF) : 'a da tela'} · gerado em ${hoje} às ${hora} · valores em R$`],
     filtros: igFiltrosTexto(IG.ex, m, u.ano),
     colunas: [{ titulo: 'Empenho' }, { titulo: 'Favorecido', largura: 210 }, { titulo: 'Ação' }, { titulo: 'Empenhado', num: true }, { titulo: 'Liquidado', num: true },
       { titulo: 'Pago', num: true }, { titulo: 'Saldo', num: true }, { titulo: 'A pagar', num: true }, { titulo: 'Demanda', centro: true }],
-    linhas: m.lista.map(e => [TG.numeroCurtoNE(e.ne), e.favorecidoNome || '-', e.acao, ...['empenhado', 'liquidado', 'pago', 'saldo', 'aPagar'].map(k => Math.abs(e.v[k] || 0) < 0.005 ? '-' : igNumFmt(e.v[k])), dem(e)]),   // zero = "-", como o "—" da tela
+    linhas: lista.map(e => [TG.numeroCurtoNE(e.ne), e.favorecidoNome || '-', e.acao, ...['empenhado', 'liquidado', 'pago', 'saldo', 'aPagar'].map(k => Math.abs(e.v[k] || 0) < 0.005 ? '-' : igNumFmt(e.v[k])), dem(e)]),   // zero = "-", como o "—" da tela
     total: [`Total (${igNum(m.nEmp)})`, '', '', igNumFmt(t.empenhado), igNumFmt(t.liquidado), igNumFmt(t.pago), igNumFmt(t.saldo), igNumFmt(t.aPagar), ''],
     rodape: `GEDI · IFPB · Empenhos ${u.ano}`,
     arquivo: `gedi-empenhos-${u.ano}-${agora.getFullYear()}${dois(agora.getMonth() + 1)}${dois(agora.getDate())}-${dois(agora.getHours())}${dois(agora.getMinutes())}.pdf`,

@@ -1,3 +1,18 @@
+# Atualização v6.45.0 · Ordem dos registros no PDF (27/12/2026)
+
+## O que muda
+- **Orçamento → Empenhos → impressora**: antes de gerar o PDF, o diálogo **Ordem dos registros** deixa escolher até 4 critérios em cascata (ex.: Ação crescente, Saldo decrescente, Favorecido crescente). Sem critério, sai na ordem da tela.
+- A última ordem volta preenchida na impressão seguinte e pode ser mudada a cada impressão; o cabeçalho do PDF diz a ordem usada.
+
+## Implantação
+Só o site; sem mudança de dados ou regras. Faça o merge e confira se o `versao.json` mostra **6.45.0**.
+
+## Conferência
+- Empenhos → impressora → acrescente Ação e Saldo → Gerar PDF: as ações em ordem alfabética e, dentro de cada uma, o maior saldo primeiro.
+
+---
+
+
 # Atualização v6.44.0 · Empenhos: total, PDF e ícones de demanda (27/12/2026)
 
 ## O que muda
