@@ -256,12 +256,14 @@ function htmlCombo(o){
     <div class="combo-lista" role="listbox" hidden></div></div>`;
 }
 function textoOpcaoCombo(c, v){ const x = c.opcoes.find(o => o.valor === v); return x ? x.texto : v; }
+// v6.43: a opção pode ter um texto curto para o chip (chip), além do texto da lista
+function textoChipCombo(c, v){ const x = c.opcoes.find(o => o.valor === v); return x ? (x.chip || x.texto) : v; }
 function pintarCombo(id){
   const el = document.getElementById(id), c = COMBOS[id];
   if(!el || !c) return;
   const inp = el.querySelector('.combo-input');
   if(c.multiplo){
-    el.querySelector('.combo-chips').innerHTML = c.valores.map(v => `<span class="combo-chip">${escapeHtml(textoOpcaoCombo(c, v))}${c.desabilitado ? '' :
+    el.querySelector('.combo-chips').innerHTML = c.valores.map(v => `<span class="combo-chip" title="${escapeAttr(textoOpcaoCombo(c, v))}">${escapeHtml(textoChipCombo(c, v))}${c.desabilitado ? '' :
       `<button type="button" tabindex="-1" aria-label="Remover" data-remover="${escapeAttr(v)}">×</button>`}</span>`).join('');
     if(document.activeElement !== inp) inp.value = '';
   } else if(document.activeElement !== inp){
@@ -358,3 +360,67 @@ function escolherCombo(id, valor){
 })();
 // depois de pôr o HTML na tela, desenha os valores iniciais de todos os combos
 function iniciarCombos(raiz){ (raiz || document).querySelectorAll('.combo').forEach(el => pintarCombo(el.id)); }
+
+/* ================= Seleção múltipla com caixas de marcar (v6.43) =================
+ * Fechada, é igual a uma caixa de seleção comum (mesma altura, borda e seta) e mostra o que foi escolhido em texto
+ * curto ("2, 3, 6, 7, 8"); nada marcado = o texto de "vazio" (ex.: "Todos"). Aberta, lista as opções com caixas de
+ * marcar e os atalhos Marcar todos · Desmarcar todos. A escolha vale ao fechar (clique fora, Esc ou a própria caixa):
+ * aoMudar(id) é chamado uma vez, se algo mudou. Para listas curtas; listas longas com busca continuam no htmlCombo.
+ * htmlSelecaoMultipla({ id, opcoes: [{ valor, texto, chip? }], valor: [], aoMudar: 'nomeDaFuncao', vazio, rotulo, padrao: [] })
+ * padrao: a escolha que não conta como filtro em uso no botão Filtro (ex.: o exercício em Ano do empenho). */
+const SELMUL = {};
+function htmlSelecaoMultipla(o){
+  const valores = (o.valor || []).filter(v => o.opcoes.some(x => x.valor === v));
+  SELMUL[o.id] = { opcoes: o.opcoes, valores, inicial: valores.slice(), aoMudar: o.aoMudar || null, vazio: o.vazio || 'Todos', padrao: (o.padrao || []).filter(v => o.opcoes.some(x => x.valor === v)) };
+  const ops = o.opcoes.map(x => `<label class="checkbox-item smul-op"><input type="checkbox" value="${escapeAttr(x.valor)}"${valores.includes(x.valor) ? ' checked' : ''}> <span>${escapeHtml(x.texto)}</span></label>`).join('');
+  return `<div class="smul" id="${escapeAttr(o.id)}">
+    <button type="button" class="smul-btn" aria-haspopup="listbox" aria-expanded="false"${o.rotulo ? ` aria-label="${escapeAttr(o.rotulo)}"` : ''}><span class="smul-txt">${escapeHtml(textoSelecaoMultipla(o.id))}</span></button>
+    <div class="smul-lista" role="listbox" aria-multiselectable="true" hidden>
+      <div class="smul-atalhos"><button type="button" data-smul="todos">Marcar todos</button><span aria-hidden="true">·</span><button type="button" data-smul="nenhum">Desmarcar todos</button></div>
+      ${ops}</div></div>`;
+}
+function textoSelecaoMultipla(id){
+  const c = SELMUL[id]; if(!c) return '';
+  if(!c.valores.length) return c.vazio;
+  return c.opcoes.filter(x => c.valores.includes(x.valor)).map(x => x.chip || x.texto).join(', ');
+}
+const valorSelecaoMultipla = id => SELMUL[id] ? SELMUL[id].valores.slice() : [];
+function fecharSelecaoMultipla(el){
+  const lista = el.querySelector('.smul-lista'); if(!lista || lista.hidden) return;
+  lista.hidden = true; el.classList.remove('aberta'); el.querySelector('.smul-btn').setAttribute('aria-expanded', 'false');
+  const c = SELMUL[el.id];
+  if(c && c.aoMudar && (c.valores.length !== c.inicial.length || c.valores.some(v => !c.inicial.includes(v)))){
+    c.inicial = c.valores.slice();
+    if(typeof window[c.aoMudar] === 'function') window[c.aoMudar](el.id);
+  }
+}
+(function(){
+  if(typeof document === 'undefined') return;
+  const pintar = el => { const c = SELMUL[el.id]; el.querySelector('.smul-txt').textContent = textoSelecaoMultipla(el.id);
+    el.querySelectorAll('.smul-op input').forEach(i => { i.checked = c.valores.includes(i.value); }); };
+  document.addEventListener('click', e => {
+    const el = e.target.closest('.smul');
+    document.querySelectorAll('.smul.aberta').forEach(x => { if(x !== el) fecharSelecaoMultipla(x); });
+    if(!el) return;
+    const c = SELMUL[el.id]; if(!c) return;
+    if(e.target.closest('.smul-btn')){
+      const lista = el.querySelector('.smul-lista');
+      if(lista.hidden){ lista.hidden = false; el.classList.add('aberta'); el.querySelector('.smul-btn').setAttribute('aria-expanded', 'true'); }
+      else fecharSelecaoMultipla(el);
+      return;
+    }
+    const at = e.target.closest('[data-smul]');
+    if(at){ c.valores = at.dataset.smul === 'todos' ? c.opcoes.map(x => x.valor) : []; pintar(el); }
+  });
+  document.addEventListener('change', e => {
+    const i = e.target.closest('.smul-op input'); if(!i) return;
+    const el = i.closest('.smul'), c = SELMUL[el.id]; if(!c) return;
+    c.valores = c.opcoes.map(x => x.valor).filter(v => v === i.value ? i.checked : c.valores.includes(v));
+    pintar(el);
+  });
+  document.addEventListener('keydown', e => {
+    if(e.key !== 'Escape') return;
+    const el = document.querySelector('.smul.aberta'); if(!el) return;
+    fecharSelecaoMultipla(el); el.querySelector('.smul-btn').focus(); e.stopPropagation();
+  }, true);
+})();

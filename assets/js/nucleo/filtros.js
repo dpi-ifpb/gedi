@@ -50,6 +50,12 @@ function filtrosEmUso(bar){
     const rot = (campo.querySelector('label') || {}).textContent || '';
     const sel = campo.querySelector('select'), txt = campo.querySelector('input[type="search"], input[type="text"], input:not([type])');
     const marcados = [...campo.querySelectorAll('.multiselect input[type="checkbox"]:checked')];
+    const smul = campo.querySelector('.smul');   // v6.43: em uso quando difere do padrão da tela
+    if(smul && typeof SELMUL !== 'undefined' && SELMUL[smul.id]){
+      const c = SELMUL[smul.id], v = c.valores, p = c.padrao;
+      if(v.length !== p.length || v.some(x => !p.includes(x))) usados.push({ rotulo: rot.trim(), valor: textoSelecaoMultipla(smul.id) });
+      return;
+    }
     const combo = campo.querySelector('.combo-multi');
     if(combo && typeof COMBOS !== 'undefined' && COMBOS[combo.id]){
       const v = COMBOS[combo.id].valores;

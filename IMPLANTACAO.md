@@ -1,3 +1,26 @@
+# Atualização v6.43.0 · Filtros dos Empenhos por pergunta e seleção múltipla com caixas de marcar (27/12/2026)
+
+## O que muda
+- **Orçamento → Empenhos**: o seletor "Empenhos" e a caixa "Incluir RP 0 e RP 1" viram filtros combináveis:
+  - linha 1: **Ano do empenho** (exercício e cada ano de restos a pagar), **Buscar**, **Ação**;
+  - linha 2: **Unidade ou setor**, **Movimento** (último dia, últimos 7 dias), **Origem do crédito**, **Resultado primário**;
+  - linha 3: **Saldo** (a liquidar, a pagar, um dos dois, sem saldo), **Demanda no GEDI**.
+  - Ex.: restos a pagar com saldo a liquidar = Ano "Restos a pagar" + Saldo "Com saldo a liquidar".
+- **Correção**: a antiga opção "Com saldo a pagar" filtrava o saldo a liquidar. Agora são duas opções, e a tabela ganhou a coluna **A pagar**.
+- **Origem do crédito**: TED e destaques de outros órgãos pela UO da classificação do crédito (campo padronizado do relatório Execuções), inclusive por órgão. Também nas **Execuções**.
+- Créditos de outros órgãos entram com qualquer resultado primário (como no Panorama): a lista padrão passa a incluir os de RP 0 e 1.
+- **Novo componente**: seleção múltipla com caixas de marcar, com a aparência das caixas de seleção (Ano do empenho, Origem do crédito, Resultado primário).
+
+## Implantação
+Só o site; sem mudança de dados ou regras. Faça o merge e confira se o `versao.json` mostra **6.43.0**.
+
+## Conferência
+- Empenhos: Ano "Restos a pagar" + Saldo "Com saldo a liquidar" — os maiores saldos primeiro.
+- Origem do crédito "Outros órgãos (TED e destaques)": os empenhos com crédito de outros órgãos.
+
+---
+
+
 # Atualização v6.42.2 · Caixas de dados em duas colunas e título mais alto (27/12/2026)
 
 ## O que muda

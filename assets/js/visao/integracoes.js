@@ -320,26 +320,39 @@ function htmlAbaExecucao(vm){
     <p class="ig-ir-emp"><button type="button" class="link-tabela" onclick="igVerEmpenhos()">Ver os ${igNum(m.nEmp)} empenho(s) destes filtros →</button></p>`;
 }
 /* ---------------- filtros das Execuções e dos Empenhos (os mesmos, compartilhados) ----------------
- * v6.30: duas linhas — Buscar e Empenhos; Unidade ou setor e Ação (digitáveis; Ação cumulativa desde a v6.39.3), "Incluir RP 0 e RP 1" e Limpar filtros.
- * px: prefixo dos ids (cada tela tem os seus: igEx nas Execuções, igEmp nos Empenhos)
- * op.movimentos: só nos Empenhos, as opções "Movimentados no último dia / nos últimos 7 dias" (o dia vem no resumo) */
+ * v6.43: um filtro por pergunta, combináveis. Nos Empenhos: Buscar, Ano do empenho, Saldo, Movimento, Demanda no GEDI
+ * (1ª linha); Unidade ou setor, Ação, Origem do crédito, Resultado primário e Limpar (2ª linha). Nas Execuções (totais),
+ * só os que valem para as linhas: Buscar (os empenhos do link), Unidade, Ação, Origem e Resultado primário.
+ * px: prefixo dos ids (igEx nas Execuções, igEmp nos Empenhos); op.empenhos: os filtros de empenho */
 function htmlFiltrosExecucao(m, f, ano, px, op = {}){
   const opUni = [{ valor: '', texto: 'Todas' }, ...m.grupos.map(g => ({ valor: g.chave, texto: g.nome }))];
   const opAcao = [...m.acoes.map(a => ({ valor: a, texto: `${a} · ${(descricaoAcao(a) || 'sem nome nos relatórios importados').slice(0, 70)}` }))];
-  const sits = [['exercicio', `Do exercício (${ano})`],
-    ...(op.movimentos ? [['ultimo', 'Movimentados no último dia'], ['7dias', 'Movimentados nos últimos 7 dias']] : []),
-    ['rp', 'Restos a pagar (anos anteriores)'], ['saldo', 'Com saldo a pagar'], ['demanda', 'Ligados a demandas do GEDI'], ['', 'Todos, inclusive restos a pagar']];
-  const painel = op.movimentos ? ` data-painel="igMovPainel" data-painel-dica="Escolha Empenhos: movimentados no último dia ou nos últimos 7 dias"` : '';
-  return `    <div class="filter-bar ig-filtros-ex"${painel}>
-      <div class="filter-field ig-busca"><label for="${px}Busca">Buscar</label><input id="${px}Busca" type="search" value="${escapeAttr(f.busca || '')}" placeholder="NE, processo, favorecido, descrição" onchange="igFiltro('ex', 'busca', this.value)"></div>
-      <div class="filter-field ig-f-sit"><label for="${px}Sit">Empenhos</label><select id="${px}Sit" onchange="igFiltro('ex', 'situacao', this.value)">
-        ${sits.map(([k, r]) => `<option value="${k}"${k === (f.situacao || '') ? ' selected' : ''}>${r}</option>`).join('')}</select></div>
-      <div class="filter-field ig-f-uni"><label>Unidade ou setor</label>${htmlCombo({ id: `${px}UniC`, opcoes: opUni, valor: f.unidade, aoMudar: 'igExCombo', placeholder: 'Todas · digite para buscar' })}</div>
-      <div class="filter-field ig-f-acao"><label>Ação</label>${htmlCombo({ id: `${px}AcaoC`, opcoes: opAcao, valor: Array.isArray(f.acao) ? f.acao : f.acao ? [f.acao] : [], multiplo: true, aoMudar: 'igExCombo', placeholder: 'Todas · digite o código ou o nome' })}</div>
-      <div class="ig-f-fim">
-        <label class="filter-check"><input type="checkbox" id="${px}Todas"${f.todas ? ' checked' : ''} onchange="igFiltro('ex', 'todas', this.checked)"> Incluir RP 0 e RP 1</label>
-        <button type="button" class="filter-clear" onclick="igLimparEx()">Limpar filtros</button>
-      </div>
+  const opAnos = [...(m.anosNE.some(a => a !== ano) ? [{ valor: 'rp', texto: 'Restos a pagar (todos os anos)', chip: 'Restos a pagar' }] : []),
+    ...m.anosNE.map(a => ({ valor: String(a), texto: a === ano ? `${a} · exercício` : `${a} · restos a pagar`, chip: String(a) }))];
+  const opOrigem = [...Object.entries(IG_ORIGENS).map(([valor, texto]) => ({ valor, texto, chip: IG_ORIGENS_CHIP[valor] })), ...m.uos.map(u => ({ valor: 'uo:' + u, texto: `Outros órgãos · UO ${u}`, chip: `UO ${u}` }))];
+  const opRps = m.rpsDados.map(r => ({ valor: r, texto: `RP ${r}${IG_RP_NOMES[r] ? ' · ' + IG_RP_NOMES[r] : ''}`, chip: r }));
+  const sel = (id, campo, rotulo, ops, classe) => `<div class="filter-field ${classe}"><label for="${px}${id}">${rotulo}</label><select id="${px}${id}" onchange="igFiltro('ex', '${campo}', this.value)">
+        ${ops.map(([k, r]) => `<option value="${k}"${k === (f[campo] || '') ? ' selected' : ''}>${r}</option>`).join('')}</select></div>`;
+  const combo = (id, rotulo, opcoes, valor, classe, ph) => `<div class="filter-field ${classe}"><label>${rotulo}</label>${htmlCombo({ id: `${px}${id}`, opcoes, valor, multiplo: true, aoMudar: 'igExCombo', placeholder: ph })}</div>`;
+  // v6.43: listas curtas em seleção múltipla com caixas de marcar (aparência de caixa de seleção comum)
+  const pad = EX_PADRAO();
+  const marcar = (id, rotulo, opcoes, valor, classe, vazio, padrao) => `<div class="filter-field ${classe}"><label>${rotulo}</label>${htmlSelecaoMultipla({ id: `${px}${id}`, opcoes, valor, aoMudar: 'igExSelecao', vazio, rotulo, padrao })}</div>`;
+  const painel = op.empenhos ? ` data-painel="igMovPainel" data-painel-dica="Escolha Movimento: no último dia ou nos últimos 7 dias"` : '';
+  const busca = `<div class="filter-field ig-busca"><label for="${px}Busca">Buscar</label><input id="${px}Busca" type="search" value="${escapeAttr(f.busca || '')}" placeholder="NE, processo, favorecido, descrição" onchange="igFiltro('ex', 'busca', this.value)"></div>`;
+  const uni = `<div class="filter-field ig-f-uni"><label>Unidade ou setor</label>${htmlCombo({ id: `${px}UniC`, opcoes: opUni, valor: f.unidade, aoMudar: 'igExCombo', placeholder: 'Todas · digite para buscar' })}</div>`;
+  const acao = combo('AcaoC', 'Ação', opAcao, Array.isArray(f.acao) ? f.acao : f.acao ? [f.acao] : [], 'ig-f-acao', 'Todas · digite o código ou o nome');
+  const origem = marcar('OrigemS', 'Origem do crédito', opOrigem, f.origem || [], 'ig-f-origem', 'Todas', []);
+  const rps = marcar('RpsS', 'Resultado primário', opRps, Array.isArray(f.rps) ? f.rps : [], 'ig-f-rps', 'Todos', pad.rps);
+  const fim = `<div class="ig-f-fim"><button type="button" class="filter-clear" onclick="igLimparEx()">Limpar filtros</button></div>`;
+  // v6.43 · Empenhos: Ano, Buscar, Ação | Unidade, Movimento, Origem, Resultado primário | Saldo, Demanda, Limpar
+  const campos = op.empenhos ? [
+    marcar('AnosS', 'Ano do empenho', opAnos, f.anos || [], 'ig-f-anos', 'Todos', pad.anos), busca, acao,
+    uni, sel('Mov', 'mov', 'Movimento', [['', 'Qualquer data'], ['ultimo', 'No último dia'], ['7dias', 'Nos últimos 7 dias']], 'ig-f-mov'), origem, rps,
+    sel('Saldo', 'saldo', 'Saldo', [['', 'Todos'], ['liquidar', 'Com saldo a liquidar'], ['pagar', 'Com saldo a pagar'], ['algum', 'Com saldo a liquidar ou a pagar'], ['sem', 'Sem saldo']], 'ig-f-saldo'),
+    sel('Dem', 'demanda', 'Demanda no GEDI', [['', 'Todos'], ['sim', 'Ligados a demandas'], ['nao', 'Sem demanda']], 'ig-f-dem'), fim]
+    : [busca, uni, acao, origem, rps, fim];   // Execuções
+  return `    <div class="filter-bar ig-filtros-ex${op.empenhos ? ' ig-filtros-emp' : ''}"${painel}>
+      ${campos.join('\n      ')}
     </div>`;
 }
 
@@ -355,15 +368,16 @@ function htmlEmpenhos(vm){
       <td class="num">${e.exercicio ? igCel(e.liquidado) : igCel(e.rpnpLiquidado)}</td>
       <td class="num">${igCel(e.exercicio ? e.pago : e.rpPago)}</td>
       <td class="num"><b>${igCel(e.saldo)}</b></td>
+      <td class="num">${igCel(e.aPagarNE)}</td>
       <td class="emp-dem">${iconeDemandaNE(e.vinculo)}</td></tr>`;
   return `
-    ${htmlFiltrosExecucao(m, f, ano, 'igEmp', { movimentos: true })}
+    ${htmlFiltrosExecucao(m, f, ano, 'igEmp', { empenhos: true })}
     <div class="result-count">${igNum(m.nEmp)} empenho(s)${m.nEmp > m.empenhos.length ? `, mostrando os ${m.empenhos.length} maiores` : ''}</div>
     <div class="panel"><table class="ig-docs ig-emp">
-      <thead><tr><th>Empenho</th><th>Favorecido</th><th>Ação</th><th class="num th-center">Empenhado</th><th class="num th-center">Liquidado</th><th class="num th-center">Pago</th><th class="num th-center">Saldo</th><th class="th-center">Demanda</th></tr></thead>
-      <tbody>${m.empenhos.map(linhaEmp).join('') || `<tr><td colspan="8" class="muted" style="padding:24px 26px;">Nenhum empenho para os filtros.</td></tr>`}</tbody>
+      <thead><tr><th>Empenho</th><th>Favorecido</th><th>Ação</th><th class="num th-center">Empenhado</th><th class="num th-center">Liquidado</th><th class="num th-center">Pago</th><th class="num th-center">Saldo</th><th class="num th-center">A pagar</th><th class="th-center">Demanda</th></tr></thead>
+      <tbody>${m.empenhos.map(linhaEmp).join('') || `<tr><td colspan="9" class="muted" style="padding:24px 26px;">Nenhum empenho para os filtros.</td></tr>`}</tbody>
     </table></div>
-    <p class="form-nota ig-nota">Saldo: o saldo do empenho, como no SIAFI — valor − cancelado − liquidado (no exercício, empenhado − liquidado; em restos a pagar não processados, inscrito − cancelado − liquidado; os processados já entram liquidados). Demanda: <span class="emp-ico ok">${ICO_DEM_OK}</span> ligada a uma demanda registrada no GEDI (pelo ID do GEDI na descrição da NE ou pelo processo); <span class="emp-ico alerta">${ICO_DEM_ALERTA}</span> processo de mais de uma demanda; <span class="emp-ico nao">${ICO_DEM_NAO}</span> sem demanda. Clique no número do empenho para ver os demais dados e a linha do tempo.</p>`;
+    <p class="form-nota ig-nota">Saldo: o saldo do empenho, como no SIAFI — valor − cancelado − liquidado (no exercício, empenhado − liquidado; em restos a pagar não processados, inscrito − cancelado − liquidado; os processados já entram liquidados). A pagar: liquidado − pago. Demanda: <span class="emp-ico ok">${ICO_DEM_OK}</span> ligada a uma demanda registrada no GEDI (pelo ID do GEDI na descrição da NE ou pelo processo); <span class="emp-ico alerta">${ICO_DEM_ALERTA}</span> processo de mais de uma demanda; <span class="emp-ico nao">${ICO_DEM_NAO}</span> sem demanda. Clique no número do empenho para ver os demais dados e a linha do tempo.</p>`;
 }
 // ícone da coluna Demanda (o ID da demanda vai na dica)
 const ICO_DEM_OK = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -407,7 +421,7 @@ function htmlMovimentos(vm){
       <td class="num">${fmtBRLCell(x.valor)}</td></tr>`; };
   // os filtros no alto, como na lista de empenhos (o campo Empenhos não muda de lugar ao trocar a opção)
   const avisoSemEv = `<div class="aviso-caixa aviso-cancelada"><strong>Sem o relatório “Execuções – eventos” de ${ano}</strong><p>Os movimentos saem do empenhado das execuções, pelo sinal: não dá para separar emissão de reforço.</p></div>`;
-  const filtros = htmlFiltrosExecucao(m, f, ano, 'igEmp', { movimentos: true });
+  const filtros = htmlFiltrosExecucao(m, f, ano, 'igEmp', { empenhos: true });
   if(!ult) return `${filtros}${mv.semEventos ? avisoSemEv : ''}
     <div class="result-count">Nenhum movimento de empenho em ${ano} para os filtros.</div>
     <div class="panel"><table class="ig-docs mov-tab"><tbody><tr><td class="muted" style="padding:24px 26px;">Nenhum movimento de empenho para os filtros.</td></tr></tbody></table></div>`;

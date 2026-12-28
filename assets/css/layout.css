@@ -496,6 +496,6 @@ tr.linha-sub td:first-child{padding-left:30px;}
 /* campo que ocupa a linha de baixo na barra de filtros (ex.: seleção cumulativa de categorias) */
 .tb-cartao .filter-bar .filter-field.filter-linha, .filter-bar .filter-field.filter-linha{flex:1 1 100%; max-width:none;}
 /* v6.39.2: a lista de um filtro digitável (combo) aberta não é cortada pelo cartão; os cantos de cima continuam redondos */
-.tb-cartao:has(.combo-input[aria-expanded="true"]){overflow:visible; position:relative; z-index:20;}
+.tb-cartao:has(.combo-input[aria-expanded="true"]), .tb-cartao:has(.smul.aberta){overflow:visible; position:relative; z-index:20;}
 .tb-cartao > .tb-resumo:first-child{border-radius:13px 13px 0 0;}
 .tb-cartao-sem-tabela > .filter-bar:last-child{border-radius:0 0 13px 13px;}
