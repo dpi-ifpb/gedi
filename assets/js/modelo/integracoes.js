@@ -351,6 +351,11 @@ function igLinhaPassa(f, uo, rp){
   const og = f.origem || [];
   return !og.length || og.includes(o) || og.includes('uo:' + igUoDe(uo));
 }
+// v6.44 · os valores das colunas da lista de Empenhos (e do PDF): no exercício, empenhado/liquidado/pago do ano; em restos
+// a pagar, o inscrito, o liquidado e o pago dos restos a pagar no ano
+const igValoresEmp = e => e.exercicio
+  ? { empenhado: e.empenhado, liquidado: e.liquidado, pago: e.pago, saldo: e.saldoNE, aPagar: e.aPagarNE }
+  : { empenhado: e.rpInscrito, liquidado: e.rpnpLiquidado, pago: e.rpPago, saldo: e.saldoNE, aPagar: e.aPagarNE };
 function igEmpenhoPassa(f, e, vinc, ano){
   const anos = f.anos || [];
   if(anos.length && !(anos.includes(String(e.anoNE)) || (anos.includes('rp') && e.anoNE !== ano))) return false;
@@ -392,12 +397,14 @@ function modeloExecucao(linhas, f, ano, vis){
   // com um filtro de saldo, os maiores saldos primeiro
   const porSaldo = f.saldo === 'liquidar' ? e => e.saldoNE : f.saldo === 'pagar' ? e => e.aPagarNE : f.saldo === 'algum' ? e => (e.saldoNE || 0) + (e.aPagarNE || 0) : null;
   empenhos.sort(porSaldo ? (a, b) => porSaldo(b) - porSaldo(a) : (a, b) => (b.exercicio - a.exercicio) || (b.exercicio ? b.empenhado - a.empenhado : b.rpSaldo - a.rpSaldo));
-  empenhos = empenhos.slice(0, 200).map(e => ({ ...e, saldo: e.saldoNE,   /* v6.41: saldo do empenho (valor − cancelado − liquidado), como no SIAFI */ vinculo: vinc.neParaDemanda.get(e.ne) || null }));
+  // v6.44: a lista inteira (para o PDF) e o total dos filtros; a tela mostra os 200 maiores
+  const lista = empenhos.map(e => ({ ...e, saldo: e.saldoNE,   /* v6.41: saldo do empenho (valor − cancelado − liquidado), como no SIAFI */ vinculo: vinc.neParaDemanda.get(e.ne) || null, v: igValoresEmp(e) }));
+  const totalEmp = lista.reduce((t, e) => { Object.keys(t).forEach(k => { t[k] += e.v[k] || 0; }); return t; }, { empenhado: 0, liquidado: 0, pago: 0, saldo: 0, aPagar: 0 });
+  empenhos = lista.slice(0, 200);
   // opções dos filtros: anos dos empenhos, órgãos de origem e resultados primários presentes na importação
   const anosNE = [...new Set([...todosEmp.values()].map(e => e.anoNE).filter(Boolean))].sort((a, b) => b - a);
-  const uos = [...new Set(linhas.map(l => igUoDe(l.uo)).filter(u => u !== '26417'))].sort();
   const rpsDados = [...new Set(linhas.map(l => String(l.rp || '')).filter(Boolean))].sort();
-  return { grupos, tot, empenhos, nEmp, acoes: [...new Set(base.map(l => l.acao))].sort(), todosEmp, vinc, atrib, anosNE, uos, rpsDados };
+  return { grupos, tot, empenhos, lista, totalEmp, nEmp, acoes: [...new Set(base.map(l => l.acao))].sort(), todosEmp, vinc, atrib, anosNE, rpsDados };
 }
 /* ---------------- movimentos dos empenhos por dia (v6.30) ----------------
  * O que mudou no empenhado em um dia ou numa janela de até 7 dias: emissões, reforços e anulações (e cancelamentos de

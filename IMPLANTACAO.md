@@ -1,3 +1,22 @@
+# Atualização v6.44.0 · Empenhos: total, PDF e ícones de demanda (27/12/2026)
+
+## O que muda
+- **Orçamento → Empenhos**:
+  - **PDF**: novo ícone de impressora (entre Visualizar e Filtro). Gera para download um PDF com a logo do IFPB, os filtros usados e **todos** os empenhos dos filtros (não só os 200 da tela), com a linha de total.
+  - **Linha de total** no fim da tabela: soma de todos os empenhos dos filtros.
+  - Valores sem "R$"; saíram as marcas "restos a pagar" e "inscrito" das linhas e o texto explicativo abaixo da tabela.
+  - Ano do empenho com a largura de Unidade; Origem do crédito só com IFPB, Emendas e Outros órgãos.
+- **Ícones da demanda** (em todas as listas de empenhos): sem demanda = **corrente partida** (antes, círculo vazio); processo de mais de uma demanda = **?** laranja (antes, "!"). O "?" não é ligação: o GEDI não sabe qual das demandas é.
+
+## Implantação
+Só o site; sem mudança de dados ou regras. O gerador de PDF vem do jsDelivr (o mesmo dos gráficos), na primeira impressão. Faça o merge e confira se o `versao.json` mostra **6.44.0**.
+
+## Conferência
+- Empenhos → filtre e clique na impressora: o PDF deve ter o mesmo número de empenhos do resumo e o mesmo total da tabela.
+
+---
+
+
 # Atualização v6.43.0 · Filtros dos Empenhos por pergunta e seleção múltipla com caixas de marcar (27/12/2026)
 
 ## O que muda

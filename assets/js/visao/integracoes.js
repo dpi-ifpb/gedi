@@ -329,7 +329,7 @@ function htmlFiltrosExecucao(m, f, ano, px, op = {}){
   const opAcao = [...m.acoes.map(a => ({ valor: a, texto: `${a} · ${(descricaoAcao(a) || 'sem nome nos relatórios importados').slice(0, 70)}` }))];
   const opAnos = [...(m.anosNE.some(a => a !== ano) ? [{ valor: 'rp', texto: 'Restos a pagar (todos os anos)', chip: 'Restos a pagar' }] : []),
     ...m.anosNE.map(a => ({ valor: String(a), texto: a === ano ? `${a} · exercício` : `${a} · restos a pagar`, chip: String(a) }))];
-  const opOrigem = [...Object.entries(IG_ORIGENS).map(([valor, texto]) => ({ valor, texto, chip: IG_ORIGENS_CHIP[valor] })), ...m.uos.map(u => ({ valor: 'uo:' + u, texto: `Outros órgãos · UO ${u}`, chip: `UO ${u}` }))];
+  const opOrigem = [...Object.entries(IG_ORIGENS).map(([valor, texto]) => ({ valor, texto, chip: IG_ORIGENS_CHIP[valor] }))];
   const opRps = m.rpsDados.map(r => ({ valor: r, texto: `RP ${r}${IG_RP_NOMES[r] ? ' · ' + IG_RP_NOMES[r] : ''}`, chip: r }));
   const sel = (id, campo, rotulo, ops, classe) => `<div class="filter-field ${classe}"><label for="${px}${id}">${rotulo}</label><select id="${px}${id}" onchange="igFiltro('ex', '${campo}', this.value)">
         ${ops.map(([k, r]) => `<option value="${k}"${k === (f[campo] || '') ? ' selected' : ''}>${r}</option>`).join('')}</select></div>`;
@@ -337,7 +337,8 @@ function htmlFiltrosExecucao(m, f, ano, px, op = {}){
   // v6.43: listas curtas em seleção múltipla com caixas de marcar (aparência de caixa de seleção comum)
   const pad = EX_PADRAO();
   const marcar = (id, rotulo, opcoes, valor, classe, vazio, padrao) => `<div class="filter-field ${classe}"><label>${rotulo}</label>${htmlSelecaoMultipla({ id: `${px}${id}`, opcoes, valor, aoMudar: 'igExSelecao', vazio, rotulo, padrao })}</div>`;
-  const painel = op.empenhos ? ` data-painel="igMovPainel" data-painel-dica="Escolha Movimento: no último dia ou nos últimos 7 dias"` : '';
+  const painel = (op.empenhos ? ` data-painel="igMovPainel" data-painel-dica="Escolha Movimento: no último dia ou nos últimos 7 dias"` : '')
+    + (op.empenhos ? ` data-imprimir="igImprimirEmpenhos"${op.imprimir ? '' : ' data-imprimir-off="O PDF sai da lista de empenhos (Movimento: Qualquer data)"'}` : '');
   const busca = `<div class="filter-field ig-busca"><label for="${px}Busca">Buscar</label><input id="${px}Busca" type="search" value="${escapeAttr(f.busca || '')}" placeholder="NE, processo, favorecido, descrição" onchange="igFiltro('ex', 'busca', this.value)"></div>`;
   const uni = `<div class="filter-field ig-f-uni"><label>Unidade ou setor</label>${htmlCombo({ id: `${px}UniC`, opcoes: opUni, valor: f.unidade, aoMudar: 'igExCombo', placeholder: 'Todas · digite para buscar' })}</div>`;
   const acao = combo('AcaoC', 'Ação', opAcao, Array.isArray(f.acao) ? f.acao : f.acao ? [f.acao] : [], 'ig-f-acao', 'Todas · digite o código ou o nome');
@@ -360,29 +361,36 @@ function htmlFiltrosExecucao(m, f, ano, px, op = {}){
 // vm = { m (modeloExecucao), f, ano, v, vEv }
 function htmlEmpenhos(vm){
   const { m, f, ano } = vm;
+  // v6.44: valores sem "R$" (o título diz), sem as marcas "restos a pagar" e "inscrito"; linha de total dos filtros
   const linhaEmp = e => `<tr${f.ne === e.ne ? ' class="sel"' : ''}>
-      <td><button type="button" class="link-tabela" onclick="igVerNE('${e.ne}')" title="Ver os dados e a linha do tempo">${escapeHtml(TG.numeroCurtoNE(e.ne))}</button>${e.exercicio ? '' : '<div class="fase-pct">restos a pagar</div>'}</td>
+      <td><button type="button" class="link-tabela" onclick="igVerNE('${e.ne}')" title="Ver os dados e a linha do tempo">${escapeHtml(TG.numeroCurtoNE(e.ne))}</button></td>
       <td class="desc-cell"><b>${escapeHtml(e.favorecidoNome || '—')}</b></td>
       <td class="mono">${escapeHtml(e.acao)}</td>
-      <td class="num">${e.exercicio ? igCel(e.empenhado) : `${igCel(e.rpInscrito)}<div class="fase-pct">inscrito</div>`}</td>
-      <td class="num">${e.exercicio ? igCel(e.liquidado) : igCel(e.rpnpLiquidado)}</td>
-      <td class="num">${igCel(e.exercicio ? e.pago : e.rpPago)}</td>
-      <td class="num"><b>${igCel(e.saldo)}</b></td>
-      <td class="num">${igCel(e.aPagarNE)}</td>
+      <td class="num">${igNumCel(e.v.empenhado)}</td>
+      <td class="num">${igNumCel(e.v.liquidado)}</td>
+      <td class="num">${igNumCel(e.v.pago)}</td>
+      <td class="num"><b>${igNumCel(e.v.saldo)}</b></td>
+      <td class="num">${igNumCel(e.v.aPagar)}</td>
       <td class="emp-dem">${iconeDemandaNE(e.vinculo)}</td></tr>`;
+  const t = m.totalEmp;
   return `
-    ${htmlFiltrosExecucao(m, f, ano, 'igEmp', { empenhos: true })}
+    ${htmlFiltrosExecucao(m, f, ano, 'igEmp', { empenhos: true, imprimir: 'igImprimirEmpenhos' })}
     <div class="result-count">${igNum(m.nEmp)} empenho(s)${m.nEmp > m.empenhos.length ? `, mostrando os ${m.empenhos.length} maiores` : ''}</div>
     <div class="panel"><table class="ig-docs ig-emp">
       <thead><tr><th>Empenho</th><th>Favorecido</th><th>Ação</th><th class="num th-center">Empenhado</th><th class="num th-center">Liquidado</th><th class="num th-center">Pago</th><th class="num th-center">Saldo</th><th class="num th-center">A pagar</th><th class="th-center">Demanda</th></tr></thead>
       <tbody>${m.empenhos.map(linhaEmp).join('') || `<tr><td colspan="9" class="muted" style="padding:24px 26px;">Nenhum empenho para os filtros.</td></tr>`}</tbody>
-    </table></div>
-    <p class="form-nota ig-nota">Saldo: o saldo do empenho, como no SIAFI — valor − cancelado − liquidado (no exercício, empenhado − liquidado; em restos a pagar não processados, inscrito − cancelado − liquidado; os processados já entram liquidados). A pagar: liquidado − pago. Demanda: <span class="emp-ico ok">${ICO_DEM_OK}</span> ligada a uma demanda registrada no GEDI (pelo ID do GEDI na descrição da NE ou pelo processo); <span class="emp-ico alerta">${ICO_DEM_ALERTA}</span> processo de mais de uma demanda; <span class="emp-ico nao">${ICO_DEM_NAO}</span> sem demanda. Clique no número do empenho para ver os demais dados e a linha do tempo.</p>`;
+      ${m.nEmp ? `<tfoot><tr><td colspan="3">Total${m.nEmp > m.empenhos.length ? ` dos ${igNum(m.nEmp)} empenhos` : ''}</td><td class="num">${igNumCel(t.empenhado)}</td><td class="num">${igNumCel(t.liquidado)}</td><td class="num">${igNumCel(t.pago)}</td><td class="num">${igNumCel(t.saldo)}</td><td class="num">${igNumCel(t.aPagar)}</td><td></td></tr></tfoot>` : ''}
+    </table></div>`;
 }
+// v6.44 · valor sem "R$" (zero vira "—")
+const igNumFmt = v => (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const igNumCel = v => Math.abs(Number(v) || 0) < 0.005 ? '<span class="muted">—</span>' : igNumFmt(v);
 // ícone da coluna Demanda (o ID da demanda vai na dica)
 const ICO_DEM_OK = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-const ICO_DEM_ALERTA = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 6v8M12 18.5v.5"/></svg>';
-const ICO_DEM_NAO = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>';
+// v6.44: processo de mais de uma demanda = "?" (qual delas?), em laranja; antes, "!"
+const ICO_DEM_ALERTA = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9.2a3.1 3.1 0 0 1 6 .9c0 2-3 2.6-3 4.6"/><path d="M12 18.6v.2"/></svg>';
+// v6.44: sem demanda = corrente partida (o empenho não está ligado a uma demanda do GEDI); antes, um círculo vazio
+const ICO_DEM_NAO = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.84 12.25l1.72-1.71a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M5.17 11.75l-1.71 1.71a5 5 0 0 0 7.07 7.07l1.71-1.71"/><path d="M8 2v3M2 8h3M16 22v-3M22 16h-3"/></svg>';
 function iconeDemandaNE(x){
   if(x && x.demanda){ const id = x.demanda.id || x.demanda.idBase; return `<span class="emp-ico ok" role="img" aria-label="Demanda ${escapeAttr(id)}" title="Demanda ${escapeAttr(id)} (${escapeAttr(x.via)})">${ICO_DEM_OK}</span>`; }
   if(x && x.ambiguas) return `<span class="emp-ico alerta" role="img" aria-label="Processo de ${x.ambiguas.length} demandas" title="O processo é de ${x.ambiguas.length} demandas; escreva o ID do GEDI na descrição da NE">${ICO_DEM_ALERTA}</span>`;
