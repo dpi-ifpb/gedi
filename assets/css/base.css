@@ -313,3 +313,16 @@ select:not([multiple]):not([size]):disabled{
 .smul-atalhos button{border:0; background:none; padding:2px 0; font:inherit; font-weight:600; color:var(--c2); cursor:pointer;}
 .smul-atalhos button:hover{text-decoration:underline;}
 .tb-cartao .filter-bar .filter-field .smul-btn{min-height:44px; padding-top:9px; padding-bottom:9px; padding-left:11px; background-color:#FFFFFF; font-size:14.5px;}
+
+/* ================= dica do GEDI (v6.46, nucleo/dica.js) =================
+ * Padrão do GEDI: grafite (#2A2130), texto branco, fonte simples (sem negrito), cantos de 8 px, sombra suave e seta
+ * para o elemento. Sempre dentro da tela: perto da borda, a dica se desloca para o centro e a seta segue o gatilho. */
+.gedi-dica{position:fixed; z-index:2000; max-width:min(340px, calc(100vw - 16px)); padding:8px 11px; border-radius:8px;
+  background:#2A2130; color:#FFFFFF; font-family:'Plus Jakarta Sans', system-ui, sans-serif; font-size:13px; font-weight:400;
+  line-height:1.45; letter-spacing:0; text-transform:none; white-space:pre-line; box-shadow:0 8px 24px rgba(42,33,48,.24); pointer-events:none;
+  animation:gediDica .12s ease-out;}
+.gedi-dica[hidden]{display:none;}
+.gedi-dica::after{content:''; position:absolute; left:var(--seta-x, 50%); top:100%; transform:translateX(-50%); border:6px solid transparent; border-top-color:#2A2130;}
+.gedi-dica.baixo::after{top:auto; bottom:100%; border-top-color:transparent; border-bottom-color:#2A2130;}
+@keyframes gediDica{from{opacity:0; transform:translateY(3px);} to{opacity:1; transform:none;}}
+@media (prefers-reduced-motion:reduce){ .gedi-dica{animation:none;} }

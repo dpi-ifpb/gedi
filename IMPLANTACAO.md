@@ -1,3 +1,19 @@
+# Atualização v6.46.0 · Unidade na lista de Empenhos e dicas no padrão do GEDI (28/12/2026)
+
+## O que muda
+- **Orçamento → Empenhos**: nova coluna **Unidade**, após Ação: o código da UGR (sem UGR, o da UG), com o nome na dica. No PDF, "código - nome"; Unidade também entra na ordem dos registros.
+- **Dicas**: em todo o GEDI, a caixinha cinza do navegador vira a dica do GEDI — grafite, texto branco, com seta — e nunca sai da tela (perto da borda, vai para o centro). Em celulares não há dica.
+- Tabela de Empenhos um pouco mais compacta (espaçamento e números) para as dez colunas caberem.
+
+## Implantação
+Só o site; sem mudança de dados ou regras. Faça o merge e confira se o `versao.json` mostra **6.46.0**.
+
+## Conferência
+- Empenhos: passe o mouse no código da Unidade (nome na dica) e no ícone de filtro, no canto direito (a dica inteira na tela).
+
+---
+
+
 # Atualização v6.45.0 · Ordem dos registros no PDF (27/12/2026)
 
 ## O que muda
