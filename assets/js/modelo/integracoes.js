@@ -345,6 +345,9 @@ const IG_RP_NOMES = { '0': 'Financeira', '1': 'Primária obrigatória', '2': 'Pr
 const igUoDe = uo => uo || '26417';
 const igOrigemDe = (uo, rp) => igUoDe(uo) !== '26417' ? 'outros' : ['6', '7', '8', '9'].includes(String(rp)) ? 'emendas' : 'ifpb';
 const igRpsDe = f => Array.isArray(f.rps) ? f.rps : f.todas ? null : TG.RP_ACOMPANHADOS;   // f.todas: compatibilidade
+// v6.48 · Unidade ou setor: uma lista (mais de uma unidade); aceita o valor antigo, um texto só
+const igUnidadesDe = f => Array.isArray(f.unidade) ? f.unidade : f.unidade ? [f.unidade] : [];
+const igUnidadeEm = (f, chave) => { const u = igUnidadesDe(f); return !u.length || u.includes(chave); };
 function igLinhaPassa(f, uo, rp){
   const o = igOrigemDe(uo, rp), rps = igRpsDe(f);
   if(o !== 'outros' && rps && rps.length && !rps.includes(String(rp))) return false;
@@ -397,7 +400,7 @@ function modeloExecucao(linhas, f, ano, vis){
   const ordem = g => g.chave === 'u:RE' ? 0 : g.chave.startsWith('u:') ? 1 : g.chave.startsWith('s:') ? 2 : 3;
   const grupos = [...porGrupo.values()].sort((a, b) => ordem(a) - ordem(b) || a.nome.localeCompare(b.nome));
   // filtros de linha → empenhos
-  const filtradas = base.filter(l => igAcaoEm(f, l.acao) && (!f.unidade || atrib(l.ug, l.ugr).chave === f.unidade));
+  const filtradas = base.filter(l => igAcaoEm(f, l.acao) && igUnidadeEm(f, atrib(l.ug, l.ugr).chave));
   const tot = filtradas.reduce(somarExecucao, execucaoVazia());
   const todosEmp = TG.resumoEmpenhos(linhas, ano);
   const vinc = vinculosDemandasTG([...todosEmp.values()]);
@@ -446,7 +449,7 @@ function modeloMovimentos(linhas, ev, f, ano, vis, m){
     if(!igAcaoEm(f, e ? e.acao : '')) return;
     const a = m.atrib(e ? e.ug : l.ne.slice(0, 6), e ? e.ugr : '');
     if(vis !== null && !vis.includes(a.unidade)) return;
-    if(f.unidade && a.chave !== f.unidade) return;
+    if(!igUnidadeEm(f, a.chave)) return;
     if(termo){
       if(!e) return;
       if(!textoNE.has(l.ne)) textoNE.set(l.ne, TG.norm(`${e.ne} ${TG.numeroCurtoNE(e.ne)} ${e.processo} ${e.favorecido} ${e.favorecidoNome} ${e.descricao} ${[...e.naturezas].join(' ')}`));

@@ -1,3 +1,18 @@
+# Atualização v6.48.0 · Empenhos de mais de uma unidade (28/12/2026)
+
+## O que muda
+- **Orçamento → Empenhos e Execuções**: o filtro **Unidade ou setor** aceita mais de uma unidade (etiquetas com o nome curto). A lista, o total e o PDF consideram todas as escolhidas; no PDF, o filtro lista as unidades.
+- Nas **Execuções**, clicar numa linha da tabela acrescenta a unidade ao filtro; clicar de novo tira.
+
+## Implantação
+Só o site; sem mudança de dados ou regras. Faça o merge e confira se o `versao.json` mostra **6.48.0**.
+
+## Conferência
+- Empenhos → Filtro → Unidade ou setor: escolha duas unidades; o total de empenhos é a soma das duas.
+
+---
+
+
 # Atualização v6.47.0 · Panorama Financeiro e RAP Parados (28/12/2026)
 
 ## O que muda

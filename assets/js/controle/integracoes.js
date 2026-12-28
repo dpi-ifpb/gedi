@@ -176,6 +176,8 @@ function igFiltro(grupo, campo, valor){
 }
 // clicar de novo na mesma linha desmarca
 function igAlternar(grupo, campo, valor){ igFiltro(grupo, campo, IG[grupo][campo] === valor ? '' : valor); }
+// v6.48 · nas Execuções, clicar numa unidade a acrescenta ao filtro (ou tira, se já estava): mais de uma unidade
+function igAlternarUnidade(chave){ const u = igUnidadesDe(IG.ex); igFiltro('ex', 'unidade', u.includes(chave) ? u.filter(x => x !== chave) : [...u, chave]); }
 // o detalhe de um empenho abre como tela própria (Orçamento › Empenhos › Empenho …), como os detalhes do Panorama
 function igVerNE(ne){
   if(paginaAtual !== 'empenhos'){ IG.abrirNE = ne; switchPage('empenhos'); return; }   // vindo de outra tela (ex.: Panorama)
@@ -187,12 +189,11 @@ function igVerNE(ne){
 function igFecharNE(){ IG.ex.ne = ''; renderTelaTG(); }
 // Execuções e Empenhos: limpar filtros (volta aos empenhos do exercício)
 // v6.43: filtros por pergunta (ver modelo/integracoes.js); padrão: empenhos do exercício, resultados primários acompanhados
-const EX_PADRAO = () => ({ anos: [String(IG.ano || new Date().getFullYear())], saldo: '', mov: '', demanda: '', origem: [], rps: [...TG.RP_ACOMPANHADOS], unidade: '', acao: [], busca: '', ne: '', dia: '' });
+const EX_PADRAO = () => ({ anos: [String(IG.ano || new Date().getFullYear())], saldo: '', mov: '', demanda: '', origem: [], rps: [...TG.RP_ACOMPANHADOS], unidade: [], acao: [], busca: '', ne: '', dia: '' });
 function igLimparEx(){ IG.ex = EX_PADRAO(); renderTelaTG(); }
 // unidade e ação: caixas digitáveis
 function igExCombo(id){
-  const uni = /UniC$/.test(id);
-  igFiltro('ex', uni ? 'unidade' : 'acao', uni ? valorCombo(id) || '' : valorCombo(id) || []);   // ação: lista cumulativa
+  igFiltro('ex', /UniC$/.test(id) ? 'unidade' : 'acao', valorCombo(id) || []);   // unidade (v6.48) e ação: listas cumulativas
 }
 // v6.43: Ano do empenho, Origem do crédito e Resultado primário (seleção múltipla com caixas de marcar)
 function igExSelecao(id){
@@ -206,7 +207,7 @@ function igMovDia(dia){ IG.ex.dia = IG.ex.dia === dia ? '' : dia; renderTelaTG()
 function igFiltrosTexto(f, m, ano){
   const lista = (v, nada) => v && v.length ? v.join(', ') : nada;
   const anos = (f.anos || []).map(a => a === 'rp' ? 'Restos a pagar (todos os anos)' : Number(a) === ano ? `${a} (exercício)` : `${a} (restos a pagar)`);
-  const uni = f.unidade ? ((m.grupos.find(g => g.chave === f.unidade) || {}).nome || f.unidade) : '';
+  const uni = igUnidadesDe(f).map(k => (m.grupos.find(g => g.chave === k) || {}).nome || k).join(', ');
   const acoes = (Array.isArray(f.acao) ? f.acao : f.acao ? [f.acao] : []).map(a => `${a}${descricaoAcao(a) ? ' - ' + descricaoAcao(a) : ''}`);
   const SALDO = { liquidar: 'Com saldo a liquidar', pagar: 'Com saldo a pagar', algum: 'Com saldo a liquidar ou a pagar', sem: 'Sem saldo' };
   const r = [
