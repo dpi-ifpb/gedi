@@ -101,7 +101,8 @@ const MODULOS = [
   // Cada panorama mantém os perfis de antes (quem lê o módulo vê o panorama dele); o Leitor de Obras vê o de Obras;
   // o PNP é de todos. Os leitores dos panoramas de Orçamento e da Assistência virão com os resumos pré-calculados.
   { id: 'panoramas', titulo: 'Panoramas', telas: [
-    { pagina: 'panorama', nome: 'Orçamento e Finanças', icone: 'panorama', perfis: P_ORC },   // título: "Panorama Orçamentário e Financeiro"
+    { pagina: 'panorama', nome: 'Orçamento', icone: 'panorama', perfis: P_ORC },   // título: "Panorama Orçamentário" (v6.47; antes, "Orçamentário e Financeiro")
+    { pagina: 'panoramaFin', nome: 'Financeiro', icone: 'financeiro', perfis: P_ORC },   // v6.47; título: "Panorama Financeiro" (restos a pagar e contratos)
     { pagina: 'assistPanorama', nome: 'Assistência Estudantil', icone: 'beneficios', perfis: P_ASSIST },
     { pagina: 'obras', nome: 'Obras', icone: 'obras', perfis: P_OBRAS },   // título: "Panorama das Obras"
     { pagina: 'panoramaPnp', nome: 'PNP', icone: 'base', perfis: P_INDICADORES },   // v6.34; título: "Panorama da Plataforma Nilo Peçanha"
@@ -175,6 +176,7 @@ const ICONES_MENU = {
   simulador: 'M9 3h6v4H9zM4 7h16v14H4zM8 12h8M8 16h5',
   cadastros: 'M4 6h16M4 12h16M4 18h10M18 16a2 2 0 1 0 0 4 2 2 0 1 0 0-4',
   panorama: 'M3 12s3.5-6.5 9-6.5 9 6.5 9 6.5-3.5 6.5-9 6.5S3 12 3 12zM12 9.25a2.75 2.75 0 1 0 0 5.5 2.75 2.75 0 0 0 0-5.5z',
+  financeiro: 'M4 7.5h16v10H4zM4 11h16M7.5 14.5h3M15.5 7.5V5.5h-7v2',   // v6.47: carteira (Panorama Financeiro)
   peca: 'M4 5h16v14H4zM4 10h16M10 10v9M15 10v9',
   dotacoes: 'M5 3h14v18H5zM9 7h6M9 11h6M9 15h4',
   balanco: 'M12 3v18M5 21h14M4 8h16M7 8l-3 7h6zM17 8l-3 7h6z',

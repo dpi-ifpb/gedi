@@ -1,3 +1,22 @@
+# Atualização v6.47.0 · Panorama Financeiro e RAP Parados (28/12/2026)
+
+## O que muda
+- **Panoramas**: o "Orçamento e Finanças" vira **Panorama Orçamentário** (menu: Orçamento). Novo **Panorama Financeiro** (menu: Financeiro), com os **restos a pagar** e os **contratos** — os cartões de contratos saíram do Orçamentário.
+- **Abas numa caixa à direita**: Principal (alertas e um resumo de cada tema), Restos a Pagar e Contratos. Padrão dos panoramas daqui em diante (README).
+- **Abas das telas** (seletor segmentado, em todo o GEDI) e as dos panoramas: mais baixas, arredondadas, com fundo creme e uma linha fina entre os itens.
+- **RAP Parados**: restos a pagar sem nenhuma liquidação no ano, enquanto um empenho do ano do **mesmo processo** (mesmo favorecido, UG, natureza e ação) já está sendo liquidado. Cartão na Principal e desdobramento com a lista por processo.
+- Desdobramentos com título próprio: "RAP Parados", "Contratos".
+
+## Implantação
+Só o site; sem mudança de dados ou regras. Os perfis que veem o Panorama Orçamentário veem o Financeiro. Faça o merge e confira se o `versao.json` mostra **6.47.0**.
+
+## Conferência
+- Panoramas → Financeiro: abas à direita; RAP Parados abre a lista dos pares.
+- Panoramas → Orçamento: sem os cartões de contratos.
+
+---
+
+
 # Atualização v6.46.0 · Unidade na lista de Empenhos e dicas no padrão do GEDI (28/12/2026)
 
 ## O que muda

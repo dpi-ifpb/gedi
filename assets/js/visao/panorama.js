@@ -14,9 +14,10 @@ const PAN_COR_ALERTA = { 'pan-alerta': 'bt-suave pan-bt-alerta', 'pan-semdir': '
 const panNum = valor => { const m = /^R\$\s?(-?[\d.]+,\d{2})$/.exec(String(valor).trim());
   if(!m) return valor; const n = Number(m[1].replace(/\./g, '').replace(',', '.'));
   return Math.abs(n) >= 1e6 ? `<span title="${escapeAttr(valor)}">R$ ${eixoMilhoes(n)}</span>` : valor; };
-const panBt = ({ tela, rotulo, valor, sub, ir, cls, col, extra }) => {
+// fn (v6.47): a função que abre o detalhe (panIr no Orçamentário, pfIr no Financeiro)
+const panBt = ({ tela, rotulo, valor, sub, ir, cls, col, extra, fn = 'panIr' }) => {
   const cor = PAN_COR_ALERTA[cls] || cls || '';
-  const clica = tela ? ` role="button" tabindex="0" onclick="panIr('${tela}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();panIr('${tela}')}"` : '';
+  const clica = tela ? ` role="button" tabindex="0" onclick="${fn}('${tela}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${fn}('${tela}')}"` : '';
   return `<section class="bt ${col || ''} ${cor}${tela ? ' pnp-clica pan-bt-ir' : ''}"${clica}><div class="bt-cab"><h3>${rotulo}</h3></div>
     <div class="bt-num">${panNum(valor)}</div>${extra || ''}<div class="bt-sub">${sub}</div>${tela && ir ? `<div class="pnp-ver">${ir} ›</div>` : ''}</section>`;
 };
@@ -539,3 +540,4 @@ function desenharPanEmpenhos(E){
   // todas as unidades: barras aninhadas em HTML (htmlEmpAninhadas), sem Chart.js
   desenharEmpCategorias(E);
 }
+

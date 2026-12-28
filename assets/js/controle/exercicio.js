@@ -6,7 +6,7 @@
  * usuário), volta ao ano corrente, como todos os filtros.
  */
 const EXERCICIO_CHAVE = 'gedi.exercicio';
-const PAGINAS_COM_EXERCICIO = ['sobre', 'panorama', 'peca', 'integracoes', 'dotacoes', 'creditos', 'execucoes', 'empenhos', 'balanco', 'lista', 'pagamentos', 'assistPanorama', 'beneficios'];
+const PAGINAS_COM_EXERCICIO = ['sobre', 'panorama', 'panoramaFin', 'peca', 'integracoes', 'dotacoes', 'creditos', 'execucoes', 'empenhos', 'balanco', 'lista', 'pagamentos', 'assistPanorama', 'beneficios'];
 const EXERCICIO = { ano: (() => {
   try { const v = parseInt(sessionStorage.getItem(EXERCICIO_CHAVE), 10); if(v >= 2000 && v <= 2100) return v; } catch(e){}
   return new Date().getFullYear();
