@@ -188,8 +188,14 @@ async function ctDesenharEmpenhos(ct, b, tok){
   if(typeof CG !== 'undefined' && !CG.docs){ try { await cgCarregar(); } catch(e){ /* sem o ContratosGov, liga sem o processo */ } }
   if(tok !== CTS.desenho || !document.getElementById('ctEmpenhos')) return;
   const lig = x ? ctVinculos(b, x).porContrato.get(ct.ug + '|' + ct.cc) || [] : [];
-  el.innerHTML = htmlCtEmpenhos(ct, lig, { ano: b.ano, temExecucao: !!(x && x.lote), podeDecidir: podeDecidirVinculo(), aba: CTS.abaEmp && CTS.abaEmp.ct === ct.ug + '|' + ct.cc ? CTS.abaEmp.aba : null });
-  ctDesenharPagamentos(ct, lig.filter(v => ctViaCerta(v.via)), b, x, tok);
+  // v6.50: o pago (bruto) e o líquido de cada empenho vêm dos pagamentos por documento (partes somadas, no navegador)
+  let pd = null;
+  try { pd = await pdSomadasDoAno(b.ano); } catch(e){ console.warn('Pagamentos por documento:', e); }
+  if(tok !== CTS.desenho || !document.getElementById('ctEmpenhos')) return;
+  const natDe = ne => (lig.find(v => v.e.ne === ne) || { e: {} }).e.natureza;
+  const pagoDe = pd && pd.porNE ? (ne => pd.porNE.has(ne) ? pdValores(pd.porNE, [ne], ct.fav, natDe) : null) : null;
+  el.innerHTML = htmlCtEmpenhos(ct, lig, { ano: b.ano, temExecucao: !!(x && x.lote), podeDecidir: podeDecidirVinculo(), aba: CTS.abaEmp && CTS.abaEmp.ct === ct.ug + '|' + ct.cc ? CTS.abaEmp.aba : null, pagoDe });
+  ctDesenharPagamentos(ct, lig.filter(v => ctViaCerta(v.via)), b, x, tok, pd, natDe);
 }
 /* v6.49 · pagamentos do contrato: pelos empenhos associados, o executado (bruto), o pago ao contratado (líquido) e as
  * retenções, do relatório "Pagamentos por documento" — só as partes somadas do lote, uma vez (ficam no navegador) */
@@ -197,20 +203,21 @@ async function pdSomadasDoAno(ano){
   if(CTS.pd && CTS.pd.ano === ano) return CTS.pd;
   if(!IG.lotes) IG.lotes = await Repo.integracoes.listarLotes(podeVerDotacao());
   const lote = loteVigenteEm(IG.lotes, 'documentos', ano);
-  CTS.pd = { ano, lote, porNE: lote ? pdPorNE(await Repo.pagDocs.somadas(lote)) : null };
+  CTS.pd = { ano, lote, porNE: lote ? pdPorNE(await Repo.pagDocs.somadas(lote), (lote.resumo || {}).comTipoOB) : null };
   return CTS.pd;
 }
-async function ctDesenharPagamentos(ct, assoc, b, x, tok){
+async function ctDesenharPagamentos(ct, assoc, b, x, tok, pd, natDe){
   const el = document.getElementById('ctPagamentos');
   if(!el || typeof IG === 'undefined') return;
-  let pd;
-  try { pd = await pdSomadasDoAno(b.ano); }
-  catch(e){ if(tok === CTS.desenho) el.innerHTML = estadoErro(traduzirErro(e)); return; }
+  if(!pd){
+    try { pd = await pdSomadasDoAno(b.ano); }
+    catch(e){ if(tok === CTS.desenho) el.innerHTML = estadoErro(traduzirErro(e)); return; }
+  }
   if(tok !== CTS.desenho || !document.getElementById('ctPagamentos')) return;
   const nes = assoc.map(v => v.e.ne);
   const exec = assoc.reduce((s, v) => { const val = ctValoresNE(v.e); s.pago += val.pago; s.aPagar += v.e.aPagarNE || 0; return s; }, { pago: 0, aPagar: 0 });
   el.innerHTML = htmlCtPagamentos(ct, { ano: b.ano, lote: pd.lote, temExecucao: !!(x && x.lote), nAssoc: assoc.length,
-    r: pd.porNE ? pdValores(pd.porNE, nes, ct.fav) : null, exec, ateExec: x && x.lote ? (x.lote.resumo || {}).cobreAte : null });
+    r: pd.porNE ? pdValores(pd.porNE, nes, ct.fav, natDe) : null, exec, ateExec: x && x.lote ? (x.lote.resumo || {}).cobreAte : null });
 }
 // confirmar ou descartar uma sugestão (da tela do contrato ou do detalhe do empenho)
 async function ctDecidirVinculo(ne, ug, cc, d){

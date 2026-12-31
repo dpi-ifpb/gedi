@@ -14,7 +14,8 @@ Itens pedidos e ainda não implementados, na ordem combinada. Ao implementar um 
 - **Ações das tabelas da Administração**: tabelas com vários botões por linha podem adotar o ícone ⋯ da v6.42.1 (não pedido ainda).
 - **Caixa de dados das Demandas**: converter para `htmlCaixaDados` (acordeão e rótulo suave), hoje dentro do formulário de análise.
 - **Empenhos × contratos** (v6.41 entrega a ligação por UG + favorecido + processo e as decisões): com o ContratosGov de todas as UGs, o processo resolve boa parte das sugestões. Na execução de 2026, 745 empenhos ficaram com ligação direta e 635 com sugestão a confirmar (quase todos fornecedores com mais de um contrato na mesma UG). Avaliar confirmação em lote por contrato, se o volume continuar alto.
-- **Pagamentos por documento** (v6.49 entrega contrato e empenho): levar o pago ao contratado e as retenções à lista de Contratos e ao Panorama Financeiro; rótulo próprio para os depósitos em conta vinculada (OB ao Banco do Brasil/Caixa nos contratos de mão de obra), se confirmado.
+- **Pagamentos por documento** (v6.50 entrega o Panorama e o contrato): levar o pago ao contratado à lista de Contratos; conferir os R$ 23,8 mi pagos a "outros favorecidos" em empenhos cujo favorecido é uma UG (descentralizações?) e as OB Judicial pagas ao CNPJ do próprio contratado (hoje contam como líquido).
+- **Catálogo de elementos gráficos** (v6.50): aplicar aos demais panoramas (Orçamentário, Assistência, PNP, Obras), variando cor e formato dos cartões.
 - **Executado acumulado das obras:** importar os relatórios "Contratos" de 2022 a 2025 (um por ano) quando o Tesouro Gerencial voltar; o cálculo já os usa.
 - **Início:** os cartões de obras da tela inicial ainda usam a execução física do ObrasGov; alinhar com o Panorama das Obras (execução financeira e atualização devida).
 - **Prazo de atualização do ObrasGov:** confirmar o prazo da norma e trocar o limite de 45 dias, se for o caso.

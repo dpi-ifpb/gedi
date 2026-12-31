@@ -115,7 +115,7 @@ function resumoDaImportacao(p){
   else if(p.tipo === 'execucao'){ resumo.empenhos = p.empenhos; resumo.empenhado = somaC('empenhado'); resumo.liquidado = somaC('liquidado'); resumo.pago = somaC('pago'); resumo.rpPago = Math.round((somaC('rppPago') + somaC('rpnpPago')) * 100) / 100; }
   else if(p.tipo === 'eventos'){ resumo.empenhado = somaC('empenhado'); }
   else if(p.tipo === 'pagamentos'){ resumo.pago = somaC('valor'); resumo.obs = p.obs; resumo.pessoasFisicas = Object.keys(p.privado || {}).length; }
-  else if(p.tipo === 'documentos'){ resumo.pago = somaC('valor'); resumo.empenhos = p.empenhos; resumo.documentos = p.nDocs; resumo.porTipo = p.porTipo || {}; }
+  else if(p.tipo === 'documentos'){ resumo.pago = somaC('valor'); resumo.empenhos = p.empenhos; resumo.documentos = p.nDocs; resumo.porTipo = p.porTipo || {}; resumo.porMes = p.porMes || {}; resumo.comTipoOB = !!p.comTipoOB; }
   else if(p.tipo === 'contratos'){ const x = totaisDaPrevia(p); resumo.contratos = x.contratos; resumo.aExecutar = x.aExecutar; resumo.executado = x.executado; resumo.ultimoMes = p.ultimoMes || 0; }
   else if(p.tipo === 'contratosId'){ resumo.contratos = p.contratos; resumo.anos = p.anos || []; resumo.pessoasFisicas = p.pessoasFisicas || 0; }
   else resumo.atualizada = Math.round(p.linhas.reduce((s, l) => s + TG.atualizada(l), 0) * 100) / 100;

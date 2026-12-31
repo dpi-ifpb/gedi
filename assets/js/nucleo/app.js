@@ -75,11 +75,14 @@ function ligarSetaRolar(area, botao, opcoes){
   });
 })();
 function marcarMenuAtivo(){
-  PAGES.forEach(p => { const n = document.getElementById(idNav(p)); if(n) n.classList.toggle('active', p === paginaAtual); });
+  // v6.50: um detalhe aberto a partir de outra tela (ex.: empenho de um contrato) mantém marcada a tela de origem
+  const ativa = typeof menuDeOrigem === 'function' ? (menuDeOrigem() || paginaAtual) : paginaAtual;
+  PAGES.forEach(p => { const n = document.getElementById(idNav(p)); if(n) n.classList.toggle('active', p === ativa); });
 }
 // trilha (breadcrumb) acima do título da tela: módulo › tela › … Só aparece quando há itens além da tela
 // (a tela de entrada do módulo não precisa). raizOnclick: código do clique que volta à tela.
-function definirTrilha(pagina, raizOnclick, itens){
+// prefixo (v6.50): a trilha da tela de origem, quando o item foi aberto a partir dela (substitui módulo › tela)
+function definirTrilha(pagina, raizOnclick, itens, prefixo){
   const esq = document.querySelector(`#page-${pagina} .topbar-left`);
   if(!esq) return;
   let nav = esq.querySelector('.trilha');
@@ -87,7 +90,7 @@ function definirTrilha(pagina, raizOnclick, itens){
   const m = MODULO_DA_PAGINA[pagina], t = TELA_DA_PAGINA[pagina];
   const tem = itens && itens.length;
   nav.hidden = !tem;
-  nav.innerHTML = tem ? htmlTrilha([...(m && m.titulo ? [{ rotulo: m.titulo }] : []), { rotulo: t ? t.nome : pagina, onclick: raizOnclick }, ...itens]) : '';
+  nav.innerHTML = tem ? htmlTrilha([...(prefixo && prefixo.length ? prefixo : [...(m && m.titulo ? [{ rotulo: m.titulo }] : []), { rotulo: t ? t.nome : pagina, onclick: raizOnclick }]), ...itens]) : '';
   // v6.41: no detalhe, o título é o do item aberto (ex.: "Empenho 2026NE000043"); ao voltar, o da tela
   const h1 = esq.querySelector('h1');
   if(h1){
@@ -107,7 +110,8 @@ function definirTrilha(pagina, raizOnclick, itens){
 }
 // faixa do topo: só o módulo (a tela já está no título)
 function atualizarFaixa(){
-  const m = MODULO_DA_PAGINA[paginaAtual], t = TELA_DA_PAGINA[paginaAtual];
+  const pg = (typeof menuDeOrigem === 'function' && menuDeOrigem()) || paginaAtual;   // v6.50: o módulo da tela de origem
+  const m = MODULO_DA_PAGINA[pg], t = TELA_DA_PAGINA[pg];
   const el = document.getElementById('faixaModulo');
   if(el) el.textContent = m && m.titulo ? m.titulo : (t ? t.nome : '');
   if(typeof desenharSeletorExercicio === 'function') desenharSeletorExercicio();
@@ -129,7 +133,7 @@ function switchPage(page){
   if(page === 'ajuda' && typeof renderAjuda === 'function') renderAjuda();
   if(page === 'integracoes' && typeof renderIntegracoes === 'function') renderIntegracoes();
   // telas de dados do Tesouro Gerencial; Empenhos sempre começa na lista (o detalhe de um empenho é uma tela à parte)
-  if(['dotacoes', 'creditos', 'execucoes', 'empenhos', 'balanco'].includes(page) && typeof renderTelaTG === 'function'){ if(page === 'empenhos' && typeof IG !== 'undefined'){ if(!IG.ex && typeof EX_PADRAO === 'function'){ IG.ex = EX_PADRAO(); IG.exAno = IG.ano; } if(IG.ex) IG.ex.ne = IG.abrirNE || ''; IG.abrirNE = ''; } renderTelaTG(); }
+  if(['dotacoes', 'creditos', 'execucoes', 'empenhos', 'balanco'].includes(page) && typeof renderTelaTG === 'function'){ if(page === 'empenhos' && typeof IG !== 'undefined'){ if(!IG.ex && typeof EX_PADRAO === 'function'){ IG.ex = EX_PADRAO(); IG.exAno = IG.ano; } if(IG.ex) IG.ex.ne = IG.abrirNE || ''; if(!IG.abrirNE) IG.origemNE = null; IG.abrirNE = ''; } renderTelaTG(); }
   if(page === 'panorama' && typeof renderPanorama === 'function'){ if(typeof PAN !== 'undefined') PAN.tela = 'resumo'; renderPanorama(); }
   if(page === 'peca' && typeof renderPeca === 'function') renderPeca();
   if(page === 'pagamentos' && typeof renderPagamentos === 'function') renderPagamentos();

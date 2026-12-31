@@ -1,3 +1,24 @@
+# Atualização v6.50.0 · Panorama Financeiro: Pagamentos; bruto e líquido nos contratos; trilha pelo caminho (31/12/2026)
+
+## O que muda
+- **Panorama Financeiro → aba Pagamentos** (do relatório "Pagamentos por documento"): para onde foi o pago (fluxo), quanto chegou líquido às empresas, o que não chegou ao fornecedor, retenções por guia, retido por natureza, pago por mês e por unidade. Na **Principal**, o resumo e o alerta **Pagamentos sem documento** (pago na execução diferente da soma dos documentos).
+- **Cores e formatos novos** nos cartões de todas as abas (degradês suaves e tons claros) e um **catálogo de elementos gráficos** reutilizável (README).
+- **Contrato**: cartões **Pago (bruto)**, **Pago ao contratado (líquido)** e **Retido e pago a terceiros**; na tabela de empenhos, colunas **Pago (bruto)** e **Líquido** (sem a coluna do Portal, que fica no detalhe do empenho).
+- **Pago aos bancos** pelo **OB – Tipo**: OB Fatura conta como pago ao fornecedor; OB Judicial, como conta vinculada ou depósito judicial.
+- **Trilha pelo caminho usado**: o empenho aberto de um contrato mostra "Financeiro › Contratos › contrato › Empenho"; de um desdobramento do Panorama, a trilha dele. Da lista de empenhos, continua "Orçamento › Empenhos".
+
+## Implantação
+1. Faça o merge e confira se o `versao.json` mostra **6.50.0**. Sem mudança nas regras do Firestore nem no Apps Script.
+2. **Tesouro Gerencial**: acrescente a coluna **OB – Tipo** ao relatório "Pagamentos por documento" (se ainda não estiver no relatório agendado). Sem ela, o pago aos bancos é lido pela natureza do empenho.
+
+## Conferência
+- Panoramas → Financeiro → Pagamentos: o fluxo soma o total do relatório; a Principal mostra "Pagamentos sem documento".
+- Um contrato com empenhos associados: os três cartões e as colunas Pago (bruto) e Líquido.
+- Abra um empenho a partir do contrato: a trilha começa em "Financeiro › Contratos".
+
+---
+
+
 # Atualização v6.49.1 · Motivo da remoção sem quebrar a tabela de Importações (31/12/2026)
 
 ## O que muda

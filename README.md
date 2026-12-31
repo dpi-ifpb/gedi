@@ -378,13 +378,14 @@ Dois relatórios do Tesouro Gerencial, com os filtros **Órgão UGE = 26417** e 
 
 ### 6.4A Pagamentos por documento (v6.49)
 
-Relatório **Pagamentos por documento** (`documentos`): cada pagamento das NEs pelo documento que o fez. Filtros **Ano Lançamento** = exercício, **Órgão UGE = 26417** (os mesmos das Execuções; entram os créditos de outros órgãos) e **Item Informação 34, 38 e 46**; o Resultado Primário 0 e 1 (folha) pode ficar de fora. Linhas: UG Executora, UG Responsável, Favorecido Doc., Item Informação, Resultado Primário Lei, NE CCor, OB – Dia Saque Bacen, **Dia Lançamento**, OB, Ação Governo, Fonte Recursos Detalhada, Natureza Despesa Detalhada, **Documento**, Doc – Observação; métrica **Movim. Líquido – Moeda Origem (Item Informação)** (a métrica em R$ não aceita o Dia Lançamento). Chega por e-mail, como os demais (importação automática), ou pelo envio manual.
+Relatório **Pagamentos por documento** (`documentos`): cada pagamento das NEs pelo documento que o fez. Filtros **Ano Lançamento** = exercício, **Órgão UGE = 26417** (os mesmos das Execuções; entram os créditos de outros órgãos) e **Item Informação 34, 38 e 46**; o Resultado Primário 0 e 1 (folha) pode ficar de fora. Linhas: UG Executora, UG Responsável, Favorecido Doc., Item Informação, Resultado Primário Lei, NE CCor, OB – Dia Saque Bacen, **Dia Lançamento**, OB, **OB – Tipo** (v6.50), Ação Governo, Fonte Recursos Detalhada, Natureza Despesa Detalhada, **Documento**, Doc – Observação; métrica **Movim. Líquido – Moeda Origem (Item Informação)** (a métrica em R$ não aceita o Dia Lançamento). Chega por e-mail, como os demais (importação automática), ou pelo envio manual.
 
-- **Tipo do documento**: posições 16–17 do número — OB, NS, DF (DARF), DR (DAR), GR (GRU), GP (GPS). Guias = retenções; OB e NS contam pelo favorecido: o do empenho (líquido) ou outro (conta vinculada, ISS, trabalhadores na rescisão…). A glosa não aparece (não é liquidada nem paga).
+- **Tipo do documento**: posições 16–17 do número — OB, NS, DF (DARF), DR (DAR), GR (GRU), GP (GPS). Guias = retenções; OB e NS contam pelo favorecido: o do empenho (líquido) ou outro (ISS, trabalhadores na rescisão…). A glosa não aparece (não é liquidada nem paga).
+- **Pago ao banco (BB 00.000.000/0001-91, Caixa 00.360.305/0001-04)** (v6.50), pelo **OB – Tipo**: OB Fatura = fatura paga pelo código de barras (energia, água, TIC…), conta como **líquido** ao fornecedor; OB Judicial = **conta vinculada ou depósito judicial** (retido); as demais = "via banco". Sem a coluna (lotes anteriores), pela natureza detalhada do empenho (3.3.90.39.43/44/58 = fatura; 3.3.90.37 = conta vinculada). Gravado só para os pagamentos aos bancos (campo `modo`, no fim da linha: lotes antigos seguem válidos).
 - **Ligação com a execução**: empenho + **dia do lançamento** (exata); a soma dos documentos do dia é conferida com o pagamento da execução (pago, restos a pagar pagos, cancelamentos). Na importação de 29/12/2026: 3.788 de 3.788 empenhos e 10.122 de 10.122 pagamentos conferem. Documentos que se anulam no dia (emitido e cancelado) aparecem juntos, sem alerta.
 - **Armazenamento** (`modelo/importacao.js · plano`): as partes começam pelas linhas **somadas** por NE × tipo × favorecido × item (`resumo.partesSomadas`, ~6) e seguem com os **documentos um a um**, em ordem de NE (`resumo.cortes` = primeiro NE de cada parte; linhas marcadas com "#"). ~27 partes por importação. Contratos e empenhos leem só as somadas; o detalhe do empenho, só a parte da sua faixa (`Repo.pagDocs`). Cada parte lida fica no navegador (lote importado não muda).
 - **Pessoa física**: nem CPF nem nome. Documentos a pessoa física um a um só nos empenhos que pagam também a CNPJ/UG; nos demais, só somados ("PF").
-- **Telas**: no **contrato**, "Pagamentos em AAAA" pelos empenhos associados — barra aninhada executado (bruto) ⊃ pago (bruto) ⊃ pago ao contratado (líquido) e as retenções por guia; aviso se execução e documentos estiverem em datas diferentes. No **empenho**, a linha "Pagamentos por documento" na caixa de dados e, na **linha do tempo**, os documentos dentro de cada pagamento (padrão abaixo).
+- **Telas**: no **contrato**, "Pagamentos em AAAA" pelos empenhos associados — cartões Pago (bruto), Pago ao contratado (líquido) e Retido e pago a terceiros, a barra das partes e as retenções por guia; na tabela de empenhos do contrato, as colunas **Pago (bruto)** e **Líquido** (v6.50; o Portal fica no detalhe do empenho). No **Panorama Financeiro**, a aba **Pagamentos** (v6.50) e, na Principal, o resumo e o alerta "Pagamentos sem documento" (pago na execução ≠ soma dos documentos). Aviso se execução e documentos estiverem em datas diferentes. No **empenho**, a linha "Pagamentos por documento" na caixa de dados e, na **linha do tempo**, os documentos dentro de cada pagamento (padrão abaixo).
 - O relatório **Ordens bancárias** continua (Assistência Estudantil e exportação com CPF).
 
 ### 6.5 Próximas etapas
@@ -723,6 +724,24 @@ Desenvolvido para a DPI/REITORIA do IFPB. Sugestões: dpi@ifpb.edu.br.
 - **Situações** (`cgSituacao`): encerrado (data de encerramento ou Inativo), vencido sem encerramento (vigência terminada e Ativo), a vencer (até 90 dias), vigente. **Alertas** (`cgAlertasDe`, `CG_ALERTAS`) em Financeiro → Contratos, clicáveis.
 - **Aviso mensal**: janela no login de quem importa (`cgAvisoMensal`, fechável, volta a cada sessão até a importação do mês) e e-mail no começo do mês (Apps Script, `avisarContratosGov`).
 - **Leituras**: 1 (meta) + 1 por UG acompanhada, compartilhadas entre Contratos e Integrações.
+
+## Catálogo de elementos gráficos dos panoramas (v6.50)
+Peças sem biblioteca em `visao/graficos-svg.js`, para variar **cor, formato e tamanho** dos cartões — ajuda a reconhecer cada cartão e a perceber mudanças. Recebem números já calculados; as cores vêm de quem chama.
+
+| Peça | Para quê | Onde |
+|---|---|---|
+| `svgFluxo` (Sankey) | de onde para onde vai um total (2–3 colunas); fundo branco | Financeiro › Pagamentos: "Para onde foi o pago" |
+| `svgArcoSegmentado` | meio-arco em blocos: % de uma meta | Pagamentos: "Chegou líquido às empresas"; Principal: resumo |
+| `svgMostrador` | círculo escuro "solto" (sem cartão): arco do % e pontos no restante | Pagamentos: "Não chegou ao fornecedor" |
+| `svgAneis` | anéis concêntricos: comparar 3–5 percentuais | Pagamentos: retido por natureza |
+| `htmlBolhas` | bolhas proporcionais: 3–5 parcelas de um total | Pagamentos: retenções por guia |
+| `htmlBarrasDestaque` | barras finas com uma em destaque e etiqueta | Pagamentos: pago por mês |
+| `svgAnel`, `svgMedidor` (anteriores) | anel pontilhado; medidor | RAP, Contratos |
+
+**Cores** além da paleta base: degradês suaves com texto branco (`gd-noite`, `gd-laranja`, `gd-petroleo`, `gd-indigo`) e tons claros (`tn-ceu`, `tn-lilas`, `tn-pessego`, `tn-mostarda`, `tn-menta`); por cartão em `PF_CORES` (`visao/panorama-fin.js`). Gráficos de leitura fina (fluxo, listas com barras) ficam em fundo branco.
+
+## Trilha pelo caminho usado (v6.50)
+Um detalhe aberto a partir de outra tela leva a trilha dela: o empenho aberto de um contrato fica "Financeiro › Contratos › contrato › Empenho …" (cada item volta ao ponto certo; menu e módulo do topo ficam os da origem); de um desdobramento do Panorama, "Panoramas › Panorama Financeiro › RAP Parados › Empenho …". Aberto da lista, "Orçamento › Empenhos › Empenho …". `origemDoEmpenho` / `igVoltarOrigem` em `controle/integracoes.js`; `definirTrilha(…, prefixo)`.
 
 ## Documentos na linha do tempo (v6.49) — padrão
 - O detalhe de um movimento fica **na própria linha**, sem repetir o valor: um documento → tipo (etiqueta), número curto e destino logo abaixo do nome do movimento.

@@ -83,23 +83,106 @@ function pfBlocos(vm){
       <div class="bt-cab"><h3>Contratos a executar por categoria</h3><span class="bt-mini">valor e contratos</span></div>
       <div class="bt-bens">${cats.map(x => `<div class="bt-ben"><div class="bt-ben-r"><span>${escapeHtml(x.nome)}</span><b>${pfMi(x.aExecutar)} · ${igNum(x.contratos)}</b></div><div class="bt-ben-trilho"><i style="width:${Math.max(3, x.aExecutar / maxK * 100).toFixed(1)}%"></i></div></div>`).join('')}</div></section>`;
   }
+  // v6.50 · Pagamentos (relatório "Pagamentos por documento"): elementos do catálogo (visao/graficos-svg.js), cartões coloridos
+  const pg = vm.pg;
+  if(pg && pg.grupos.pj.pago){
+    const G = pg.grupos, pj = G.pj, base = pj.pago || 1, pctLiq = pj.liquido / base * 100;
+    const ret = g => g.retencoes + g.vinculada + g.banco + g.outros;
+    // fluxo: o pago → grupos de favorecido do empenho → destino do dinheiro
+    const grupos = [['pj', 'Empresas', '#9A5487'], ['ug', 'UGs', '#B08BC4'], ['pf', 'Pessoas físicas', '#C9A9C0']].filter(([k]) => G[k].pago > 0);
+    const destinos = [['liquido', 'Líquido ao favorecido', '#4DA157'], ['retencoes', 'Retenções (guias)', '#E07A4F'], ['vinculada', 'Conta vinculada ou depósito judicial', '#138A7E'], ['banco', 'Via banco', '#C9B6E4'], ['outros', 'Outros favorecidos', '#B8AAB4']];
+    const tot = grupos.reduce((s, [k]) => s + G[k].pago, 0);
+    const dest = destinos.map(([k, rot, cor]) => ({ k, rot, cor, v: grupos.reduce((s, [g]) => s + G[g][k], 0) })).filter(d => d.v > 0.005);
+    const fluxo = svgFluxo(
+      [[{ id: 'pago', rotulo: 'Pago', sub: `${pfMi(tot)} · 100%`, cor: '#2A1745' }],
+       grupos.map(([k, rot, cor]) => ({ id: k, rotulo: rot, sub: `${pfMi(G[k].pago)} · ${asP0(G[k].pago / tot * 100)}`, cor })),
+       dest.map(d => ({ id: d.k, rotulo: d.rot, sub: `${pfMi(d.v)} · ${asP0(d.v / tot * 100)}`, cor: d.cor }))],
+      [...grupos.map(([k]) => ({ de: 'pago', para: k, valor: G[k].pago })),
+       ...grupos.flatMap(([g]) => dest.map(d => ({ de: g, para: d.k, valor: G[g][d.k], cor: d.k === 'liquido' ? 'rgba(77,161,87,.18)' : 'rgba(224,122,79,.18)' })))],
+      { fmt: v => pfMi(v), H: 300 });
+    B.pgFluxo = `<section class="bt bt-c8">
+      <div class="bt-cab"><h3>Para onde foi o pago</h3><span class="bt-mini">${igNum(pj.nes + G.ug.nes + G.pf.nes)} empenhos · até ${igData(vm.pgAte)}</span></div>
+      <div class="gs-fluxo-caixa">${fluxo}</div></section>`;
+    B.pgArco = `<section class="bt bt-c4 gd-noite">
+      <div class="bt-cab"><h3>Chegou líquido às empresas</h3></div>
+      <div class="gs-arco-caixa">${svgArcoSegmentado(pctLiq, { rotulo: 'Líquido do pago a empresas', sub: 'do pago a empresas', cor: '#F4A27C', trilho: 'rgba(255,255,255,.22)', corTexto: '#FFFFFF' })}</div>
+      <div class="pg-par"><div><span>Líquido</span><b>${pfMi(pj.liquido)}</b></div><div><span>Pago (bruto)</span><b>${pfMi(pj.pago)}</b></div></div>
+      ${pj.fatura ? `<div class="bt-sub">inclui ${pfMi(pj.fatura)} de faturas pagas ao banco arrecadador (OB Fatura)</div>` : ''}</section>`;
+    const pRet = ret(pj) / base * 100;
+    // mostrador "solto", sem o cartão em volta (v6.50)
+    B.pgDial = `<section class="bt bt-c3 pg-solto" title="${escapeAttr(`Do pago a empresas, não chegou ao fornecedor: ${fmtBRL(ret(pj))} — retenções, conta vinculada ou depósito judicial, via banco e outros favorecidos`)}">
+      ${svgMostrador(pRet, { rotulo: ['não chegou', 'ao fornecedor'], sub: pfMi(ret(pj)) })}</section>`;
+    const guias = Object.entries(pj.guias).filter(([, v]) => v > 0.005);
+    const corG = { DF: '#FFFFFF', DR: '#1F4E79', GR: '#9A5487', GP: '#2E8B57' }, txtG = { DF: '#B4471A' };
+    B.pgBolhas = `<section class="bt bt-c4 gd-laranja">
+      <div class="bt-cab"><h3>Retenções por guia</h3><span class="bt-mini">${pfMi(pj.retencoes)}</span></div>
+      <div class="gs-bolhas-caixa">${htmlBolhas([...guias.map(([t, v]) => ({ rotulo: PD_GUIAS[t] || t, valor: v, texto: pfCurto(v), cor: corG[t] || '#7A6A82', corTexto: txtG[t] })),
+        ...(pj.vinculada > 0.005 ? [{ rotulo: 'Conta vinculada ou depósito judicial', valor: pj.vinculada, texto: pfCurto(pj.vinculada), cor: '#138A7E' }] : [])], { tamanho: 230 })}</div>
+      <div class="bt-sub">${guias.map(([t, v]) => `${PD_GUIAS[t] || t} ${pfMi(v)}`).join(' · ')}${pj.vinculada ? ` · conta vinculada ou depósito judicial ${pfMi(pj.vinculada)}` : ''}</div></section>`;
+    const nats = pg.porNatureza.filter(x => x.pago >= 1e5).map(x => ({ ...x, p: (x.retencoes + x.vinculada) / (x.pago || 1) * 100 })).sort((a, b) => b.p - a.p).slice(0, 4);
+    const corN = ['#FF9F6B', '#F4D35E', '#8FE3CF', '#C9B6E4'];
+    B.pgAneis = `<section class="bt bt-c5 gd-petroleo pg-aneis-card">
+      <div class="bt-cab"><h3>Retido por natureza</h3><span class="bt-mini">retenções, conta vinculada e depósito judicial</span></div>
+      <div class="pg-aneis">${svgAneis(nats.map((x, i) => ({ rotulo: pgNatCurta(x), pct: x.p, cor: corN[i], dica: `${pgNatCurta(x)}: ${asP0(x.p)} de ${fmtBRL(x.pago)}` })))}
+        <ul class="pg-aneis-leg">${nats.map((x, i) => `<li><i style="background:${corN[i]}"></i><span>${escapeHtml(pgNatCurta(x))}</span><b>${asP0(x.p)}</b></li>`).join('')}</ul></div></section>`;
+    if(pg.porMes.length){
+      const mx = pg.porMes.reduce((m, x, i) => x.pago > pg.porMes[m].pago ? i : m, 0);
+      B.pgMeses = `<section class="bt bt-c7 pg-cor-mostarda">
+        <div class="bt-cab"><h3>Pago por mês</h3><span class="bt-mini">maior: ${nomeMes(pg.porMes[mx].mes)} · guias na dica</span></div>
+        ${htmlBarrasDestaque(pg.porMes.map(m => ({ rotulo: nomeMes(m.mes).slice(0, 3), valor: m.pago, dica: `${nomeMes(m.mes)}: pago ${fmtBRL(m.pago)} · guias ${fmtBRL(m.guias)}` })), { cor: '#7A4B00', base: '#E9C96A', etiqueta: v => pfCurto(v) })}</section>`;
+    }
+    const unis = pg.porUnidade.slice(0, 6), maxU = Math.max(...unis.map(u => u.pago), 1);
+    B.pgUnidades = `<section class="bt bt-c5 pf-cats">
+      <div class="bt-cab"><h3>Pago a empresas por unidade</h3><span class="bt-mini">${unis.length < pg.porUnidade.length ? `as ${unis.length} maiores · ` : ''}% retido</span></div>
+      <div class="bt-bens">${unis.map(u => `<div class="bt-ben${u.unidade ? '' : ' sem'}" title="${escapeAttr(`Líquido ${fmtBRL(u.liquido)} · retido ${fmtBRL(u.retencoes)}${u.vinculada ? ` · conta vinculada ${fmtBRL(u.vinculada)}` : ''}${u.banco ? ` · via banco ${fmtBRL(u.banco)}` : ''}${u.outros ? ` · outros ${fmtBRL(u.outros)}` : ''}`)}"><div class="bt-ben-r"><span>${escapeHtml(nomeUnidadeCurto(nomeUnidade(u.unidade)) || 'Sem unidade identificada')}</span><b>${pfMi(u.pago)} · ${asP0(ret(u) / (u.pago || 1) * 100)}</b></div><div class="bt-ben-trilho pg-trilho" style="width:${Math.max(3, u.pago / maxU * 100).toFixed(1)}%"><i class="pg-liq" style="width:${(u.liquido / (u.pago || 1) * 100).toFixed(1)}%"></i><i class="pg-ret" style="width:${(u.retencoes / (u.pago || 1) * 100).toFixed(1)}%"></i><i class="pg-vinc" style="width:${((u.vinculada + u.banco) / (u.pago || 1) * 100).toFixed(1)}%"></i></div></div>`).join('')}</div></section>`;
+    B.pgResumo = `<section class="bt bt-c6 gd-noite pnp-clica pan-bt-ir" role="button" tabindex="0" onclick="pfAba('pagamentos')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pfAba('pagamentos')}">
+      <div class="bt-cab"><h3>Pagamentos a empresas</h3><span class="bt-mini">pago ${pfMi(pj.pago)} · até ${igData(vm.pgAte)}</span></div>
+      <div class="pg-resumo">${svgArcoSegmentado(pctLiq, { rotulo: 'Líquido do pago a empresas', sub: 'chegou líquido', cor: '#F4A27C', trilho: 'rgba(255,255,255,.22)', corTexto: '#FFFFFF', blocos: 14 })}
+        <div class="bt-sub">retido ${pfMi(pj.retencoes)}${pj.vinculada ? ` · conta vinculada ou depósito judicial ${pfMi(pj.vinculada)}` : ''}${pj.banco ? ` · via banco ${pfMi(pj.banco)}` : ''}${pj.outros ? ` · outros favorecidos ${pfMi(pj.outros)}` : ''}</div></div>
+      <div class="pnp-ver">Ver os pagamentos ›</div></section>`;
+    const c = pg.conf;
+    B.pgConf = panBt({ tela: 'pgConf', fn: 'pfIr', rotulo: 'Pagamentos sem documento', valor: igNum(c.dif.length),
+      extra: `<div class="pf-parado-valor">empenho${c.dif.length === 1 ? '' : 's'} · ${pfMi(c.dif.reduce((s, x) => s + x.execucao - x.documentos, 0))} <span>de diferença</span></div>`,
+      sub: `o pago na execução diferente da soma dos documentos · ${igNum(c.iguais)} de ${igNum(c.nes)} empenhos conferem`,
+      ir: c.dif.length ? 'Ver os empenhos' : 'Ver', cls: c.dif.length ? 'pan-alerta' : '', col: 'bt-c3' });
+  }
   return B;
+}
+const pgNatCurta = x => { const c = x.natureza; return `${c.slice(0, 1)}.${c.slice(1, 2)}.${c.slice(2, 4)}.${c.slice(4, 6)}${x.nome ? ' · ' + x.nome : ''}`; };
+// desdobramento: os empenhos em que o pago da execução difere da soma dos documentos
+function htmlPfPgConf(vm, pg){
+  const c = pg.conf;
+  if(!c.dif.length) return `<div class="aviso-box discreto"><p>Os ${igNum(c.nes)} empenhos com pagamento em ${vm.ano} conferem: o pago na execução é igual à soma dos documentos.${c.foraDoRelatorio ? ` ${igNum(c.foraDoRelatorio)} empenho(s) de resultado primário 0 ou 1 (folha) ficam fora do relatório.` : ''}</p></div>`;
+  return `<div class="panel"><div class="table-wrap"><table class="tabela-padrao">
+    <thead><tr><th>Empenho</th><th class="num th-center">Pago na execução</th><th class="num th-center">Documentos</th><th class="num th-center">Diferença</th></tr></thead>
+    <tbody>${c.dif.sort((a, b) => Math.abs(b.execucao - b.documentos) - Math.abs(a.execucao - a.documentos)).map(x => `<tr class="linha-clica" onclick="igVerNE('${escapeAttr(x.ne)}')"><td class="mono">${escapeHtml(TG.numeroCurtoNE(x.ne))}<div class="fase-pct">UG ${escapeHtml(x.ne.slice(0, 6))}</div></td><td class="num">${fmtBRLCell(x.execucao)}</td><td class="num">${fmtBRLCell(x.documentos)}</td><td class="num">${fmtBRLCell(x.execucao - x.documentos)}</td></tr>`).join('')}</tbody>
+  </table></div></div>`;
 }
 const pfCurto = v => v >= 1e6 ? (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mi' : Math.round(v / 1e3).toLocaleString('pt-BR') + ' mil';
 // as abas: Principal sempre primeiro; os temas depois
-const PF_ABAS = [['principal', 'Principal'], ['rap', 'Restos a Pagar'], ['contratos', 'Contratos']];
+/* v6.50 · cores dos cartões dos temas (além da paleta base): degradês (gd-*, texto branco) e tons claros (tn-*).
+ * Variar cor, formato e tamanho ajuda a reconhecer cada cartão e perceber mudanças. */
+const PF_CORES = { rapResumo: 'tn-ceu', ctResumo: 'tn-lilas', rapPartes: 'tn-pessego', rapMeses: 'tn-mostarda', rapUnidades: 'tn-menta',
+  ctAExecutar: 'gd-indigo', ctExecutado: 'gd-petroleo', ctMeses: 'tn-ceu', ctCats: 'tn-pessego' };
+const pfComCor = (html, k) => html && PF_CORES[k] ? html.replace(/class="bt /, `class="bt ${PF_CORES[k]} `).replace(/\bbt-cor\b(?! ?-)/, '').replace(/\bbt-escuro\b/, '') : html;
+const PF_ABAS = [['principal', 'Principal'], ['rap', 'Restos a Pagar'], ['contratos', 'Contratos'], ['pagamentos', 'Pagamentos']];
 function htmlPanoramaFin(vm){
-  const B = pfBlocos(vm), junta = ks => ks.map(k => B[k]).filter(Boolean).join('');
+  const B = pfBlocos(vm);
+  Object.keys(B).forEach(k => { B[k] = pfComCor(B[k], k); });
+  const junta = ks => ks.map(k => B[k]).filter(Boolean).join('');
   if(!Object.keys(B).length) return `<div class="aviso-box discreto"><p>Sem restos a pagar nem contratos importados para ${vm.ano}. As importações ficam em Integrações.</p></div>`;
-  const temRap = !!B.rapMedidor, temCt = !!B.ctAExecutar;
+  const temRap = !!B.rapMedidor, temCt = !!B.ctAExecutar, temPg = !!B.pgFluxo;
   // um tema só: tudo junto, sem abas
-  if(!(temRap && temCt)) return `<div class="bento pf-bento">${junta(['rapParados', 'rapSemMov', 'rapMedidor', 'rapPartes', 'rapAnos', 'rapMeses', 'rapUnidades', 'ctParados', 'ctSemAno', 'ctAExecutar', 'ctExecutado', 'ctMeses', 'ctCats'])}</div>`;
+  if([temRap, temCt, temPg].filter(Boolean).length < 2) return `<div class="bento pf-bento">${junta(['rapParados', 'rapSemMov', 'rapMedidor', 'rapPartes', 'rapAnos', 'rapMeses', 'rapUnidades', 'ctParados', 'ctSemAno', 'ctAExecutar', 'ctExecutado', 'ctMeses', 'ctCats', 'pgConf', 'pgFluxo', 'pgArco', 'pgDial', 'pgBolhas', 'pgAneis', 'pgMeses', 'pgUnidades'])}</div>`;
   const aba = PF_ABAS.some(([id]) => id === vm.aba) ? vm.aba : 'principal';
-  const nav = `<nav class="pf-nav" role="tablist" aria-label="Temas do Panorama Financeiro">${PF_ABAS.map(([id, rot]) => `<button type="button" role="tab" class="pf-nav-b ${aba === id ? 'ativa' : ''}" aria-selected="${aba === id}" onclick="pfAba('${id}')">${rot}</button>`).join('')}</nav>`;
+  const tem = { principal: true, rap: temRap, contratos: temCt, pagamentos: temPg };
+  const nav = `<nav class="pf-nav" role="tablist" aria-label="Temas do Panorama Financeiro">${PF_ABAS.filter(([id]) => tem[id]).map(([id, rot]) => `<button type="button" role="tab" class="pf-nav-b ${aba === id ? 'ativa' : ''}" aria-selected="${aba === id}" onclick="pfAba('${id}')">${rot}</button>`).join('')}</nav>`;
   // nas abas dos temas, larguras próprias para a grade fechar sem vãos
   const larg = (k, c) => B[k] ? B[k].replace(/\bbt-c\d+\b/, c) : '';
   const corpo = aba === 'rap' ? [B.rapMedidor, larg('rapPartes', 'bt-c8'), larg('rapAnos', 'bt-c8'), B.rapMeses, B.rapUnidades].filter(Boolean).join('')
     : aba === 'contratos' ? [larg('ctAExecutar', 'bt-c6'), larg('ctExecutado', 'bt-c6'), B.ctMeses, B.ctCats].filter(Boolean).join('')
+    : aba === 'pagamentos' ? [B.pgFluxo, B.pgArco, B.pgDial, B.pgBolhas, B.pgAneis, B.pgMeses || '', larg('pgUnidades', B.pgMeses ? 'bt-c5' : 'bt-c12')].filter(Boolean).join('')
+    : temPg ? [junta(['rapParados', 'rapSemMov', 'ctParados', 'ctSemAno']), larg('pgConf', 'bt-c4'), larg('rapResumo', 'bt-c8'), B.ctResumo || '', B.pgResumo].join('')   // a grade fecha sem vãos
     : junta(['rapParados', 'rapSemMov', 'ctParados', 'ctSemAno', 'rapResumo', 'ctResumo']);   // Principal: os sensíveis e um resumo de cada tema
   return `<div class="pf-layout">${nav}<div class="bento pf-bento pf-aba-${aba}">${corpo}</div></div>`;
 }

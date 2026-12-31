@@ -179,14 +179,43 @@ function igAlternar(grupo, campo, valor){ igFiltro(grupo, campo, IG[grupo][campo
 // v6.48 · nas Execuções, clicar numa unidade a acrescenta ao filtro (ou tira, se já estava): mais de uma unidade
 function igAlternarUnidade(chave){ const u = igUnidadesDe(IG.ex); igFiltro('ex', 'unidade', u.includes(chave) ? u.filter(x => x !== chave) : [...u, chave]); }
 // o detalhe de um empenho abre como tela própria (Orçamento › Empenhos › Empenho …), como os detalhes do Panorama
+/* v6.50 · trilha pelo caminho usado: aberto de um contrato, "Financeiro › Contratos › Contrato … › Empenho …"; de um
+ * panorama, "Panoramas › Panorama Financeiro › RAP Parados › Empenho …". A origem guarda a tela e o estado para voltar. */
+function origemDoEmpenho(){
+  const p = paginaAtual, m = MODULO_DA_PAGINA[p], t = TELA_DA_PAGINA[p];
+  if(!t) return null;
+  // níveis: o estado a restaurar em cada item da trilha (0 = a tela de entrada)
+  const niveis = [{}], trilha = [...(m && m.titulo ? [{ rotulo: m.titulo }] : []), { rotulo: t.nome, onclick: 'igVoltarOrigem(0)' }];
+  const nivel = (rotulo, estado) => { niveis.push(estado); trilha.push({ rotulo, onclick: `igVoltarOrigem(${niveis.length - 1})` }); };
+  if(p === 'contratos' && typeof CTS !== 'undefined'){
+    if(CTS.fila) nivel('Empenhos a associar', { fila: { ...CTS.fila } });
+    if(CTS.detalhe){
+      const ct = CTS.base && (CTS.base.contratos || []).find(c => c.ug + '|' + c.cc === CTS.detalhe);
+      nivel(ct ? (ct.num || ct.cc) : 'Contrato', { fila: CTS.fila ? { ...CTS.fila } : null, detalhe: CTS.detalhe });
+    }
+  }
+  if(p === 'panoramaFin' && typeof PF !== 'undefined' && PF_TELAS[PF.tela]) nivel(PF_TELAS[PF.tela], { tela: PF.tela });
+  return { pagina: p, niveis, trilha };
+}
+// volta à tela de origem, no nível escolhido da trilha
+function igVoltarOrigem(i){
+  const o = IG.origemNE; IG.origemNE = null;
+  if(!o) return igFecharNE();
+  const e = o.niveis[i] || {};
+  if(o.pagina === 'contratos'){ CTS.fila = e.fila || null; CTS.detalhe = e.detalhe || null; }
+  if(o.pagina === 'panoramaFin') PF.tela = e.tela || 'resumo';
+  if(IG.ex) IG.ex.ne = '';
+  switchPage(o.pagina);
+}
+const menuDeOrigem = () => typeof paginaAtual !== 'undefined' && paginaAtual === 'empenhos' && typeof IG !== 'undefined' && IG.origemNE && IG.ex && IG.ex.ne ? IG.origemNE.pagina : null;
 function igVerNE(ne){
-  if(paginaAtual !== 'empenhos'){ IG.abrirNE = ne; switchPage('empenhos'); return; }   // vindo de outra tela (ex.: Panorama)
+  if(paginaAtual !== 'empenhos'){ IG.origemNE = origemDoEmpenho(); IG.abrirNE = ne; switchPage('empenhos'); return; }   // vindo de outra tela (contrato, Panorama)
   IG.ex.ne = ne;
   renderTelaTG();
   const main = document.querySelector('.main'); if(main) main.scrollTop = 0;
   window.scrollTo(0, 0);
 }
-function igFecharNE(){ IG.ex.ne = ''; renderTelaTG(); }
+function igFecharNE(){ IG.ex.ne = ''; IG.origemNE = null; renderTelaTG(); marcarMenuAtivo(); atualizarFaixa(); }
 // Execuções e Empenhos: limpar filtros (volta aos empenhos do exercício)
 // v6.43: filtros por pergunta (ver modelo/integracoes.js); padrão: empenhos do exercício, resultados primários acompanhados
 const EX_PADRAO = () => ({ anos: [String(IG.ano || new Date().getFullYear())], saldo: '', mov: '', demanda: '', origem: [], rps: [...TG.RP_ACOMPANHADOS], unidade: [], acao: [], busca: '', ne: '', dia: '' });
@@ -585,16 +614,17 @@ async function abaEmpenhos(el){
       try {
         const f = detalhe.e.favorecido || '', fav = /^\d{6}$/.test(f) ? 'UG' + f : f;
         let docs = await Repo.pagDocs.doNE(lote, detalhe.ne), porNE;
-        if(docs.length) porNE = pdPorNE(docs.map(d => ({ ...d, n: 1 })));
+        if(docs.length) porNE = pdPorNE(docs.map(d => ({ ...d, n: 1 })), (lote.resumo || {}).comTipoOB);
         else porNE = typeof pdSomadasDoAno === 'function' ? (await pdSomadasDoAno(IG.ano)).porNE : null;   // pessoa física: só somados
-        detalhe.pd = { lote, docs, r: porNE && porNE.has(detalhe.ne) ? pdValores(porNE, [detalhe.ne], fav) : null };
+        detalhe.pd = { lote, docs, r: porNE && porNE.has(detalhe.ne) ? pdValores(porNE, [detalhe.ne], fav, () => detalhe.e.natureza) : null };
       } catch(err){ console.warn('Pagamentos por documento:', err); }
       if(paginaAtual !== 'empenhos' || tok !== IG.desenho) return;
     }
   }
   // detalhe de um empenho: tela própria, com a trilha Orçamento › Empenhos › Empenho …
   definirTrilha('empenhos', 'igFecharNE()', detalhe ? [{ rotulo: `Empenho ${TG.numeroCurtoNE(IG.ex.ne)}`, titulo: `Empenho ${TG.numeroCurtoNE(IG.ex.ne)}`,
-    link: { href: typeof ctLinkPortalNE === 'function' ? ctLinkPortalNE(IG.ex.ne) : '', texto: 'Portal da Transparência', dica: 'Abre o empenho no Portal da Transparência. Um empenho novo pode levar alguns dias para aparecer lá.' } }] : []);
+    link: { href: typeof ctLinkPortalNE === 'function' ? ctLinkPortalNE(IG.ex.ne) : '', texto: 'Portal da Transparência', dica: 'Abre o empenho no Portal da Transparência. Um empenho novo pode levar alguns dias para aparecer lá.' } }] : [],
+    detalhe && IG.origemNE ? IG.origemNE.trilha : null);
   if(detalhe){ el.innerHTML = htmlDetalheNE(detalhe); return; }
   // "Movimentados no último dia / nos últimos 7 dias": o que mudou no empenhado, pelos eventos
   const mv = ['ultimo', '7dias'].includes(IG.ex.mov) ? modeloMovimentos(linhas, ev, IG.ex, IG.ano, unidadesVisiveisOrc(), m) : null;
