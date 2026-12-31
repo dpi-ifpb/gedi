@@ -731,7 +731,7 @@ Peças sem biblioteca em `visao/graficos-svg.js`, para variar **cor, formato e t
 | Peça | Para quê | Onde |
 |---|---|---|
 | `svgFluxo` (Sankey) | de onde para onde vai um total (2–3 colunas); fundo branco | Financeiro › Pagamentos: "Para onde foi o pago" |
-| `svgArcoSegmentado` | meio-arco em blocos: % de uma meta | Pagamentos: "Chegou líquido às empresas"; Principal: resumo |
+| `svgArcoSegmentado` | **contador** (padrão, v6.50.2): meio-arco de 17 blocos arredondados, os preenchidos em tons crescentes da cor — o mesmo `svgMedidor` de "RAP pagos" e da Assistência; número e texto por cima | Pagamentos: "Chegou líquido às empresas"; Principal: resumo |
 | `svgMostrador` | círculo escuro "solto" (sem cartão): arco do % e pontos no restante | Pagamentos: "Não chegou ao fornecedor" |
 | `svgAneis` | anéis concêntricos: comparar 3–5 percentuais | Pagamentos: retido por natureza |
 | `htmlBolhas` | bolhas proporcionais: 3–5 parcelas de um total | Pagamentos: retenções por guia |

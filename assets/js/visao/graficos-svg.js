@@ -1,6 +1,6 @@
 /* ================= Catálogo de elementos gráficos dos panoramas (v6.50) =================
  * Peças em SVG/HTML, sem biblioteca, para variar o formato dos cartões (README · "Catálogo de elementos gráficos"):
- *   svgArcoSegmentado  — meio-arco em blocos (meta, % atingido)
+ *   svgArcoSegmentado  — contador: meio-arco em blocos arredondados (padrão = svgMedidor; % de uma meta)
  *   svgAneis           — anéis concêntricos (comparar 3–5 percentuais)
  *   svgFluxo           — fluxo (Sankey): de onde para onde vai um total, em 2 ou 3 colunas
  *   htmlBolhas         — bolhas proporcionais (3–5 parcelas de um total)
@@ -11,21 +11,12 @@
 const gsNum = v => (Math.round(v * 10) / 10).toLocaleString('pt-BR');
 const gsEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// meio-arco em blocos: pct 0–100; blocos preenchidos na cor, os demais na cor do trilho
-function svgArcoSegmentado(pct, { blocos = 18, cor = '#E07A4F', trilho = 'rgba(255,255,255,.55)', rotulo = '', sub = '', corTexto = '#2A1745' } = {}){
-  const W = 240, H = 150, cx = 120, cy = 128, r = 96, esp = 30, n = Math.max(0, Math.min(blocos, Math.round(pct / 100 * blocos)));
-  const passo = 180 / blocos, folga = 2.2;
-  const ponto = (a, rr) => [cx + rr * Math.cos(a * Math.PI / 180), cy + rr * Math.sin(a * Math.PI / 180)];
-  const seg = i => {
-    const a0 = 180 + i * passo + folga, a1 = 180 + (i + 1) * passo - folga;
-    const [x0, y0] = ponto(a0, r + esp / 2), [x1, y1] = ponto(a1, r + esp / 2), [x2, y2] = ponto(a1, r - esp / 2), [x3, y3] = ponto(a0, r - esp / 2);
-    return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A${r + esp / 2} ${r + esp / 2} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)} A${r - esp / 2} ${r - esp / 2} 0 0 0 ${x3.toFixed(1)} ${y3.toFixed(1)} Z" fill="${i < n ? cor : trilho}" stroke="${i < n ? cor : trilho}" stroke-width="5" stroke-linejoin="round"/>`;
-  };
-  return `<svg class="gs-arco" viewBox="0 0 ${W} ${H}" role="img" aria-label="${gsEsc(`${rotulo || 'Percentual'}: ${gsNum(pct)}%`)}">
-    ${Array.from({ length: blocos }, (_, i) => seg(i)).join('')}
-    <text x="${cx}" y="${cy - 18}" text-anchor="middle" class="gs-arco-num" fill="${corTexto}">${gsNum(pct)}%</text>
-    ${sub ? `<text x="${cx}" y="${cy + 2}" text-anchor="middle" class="gs-arco-sub" fill="${corTexto}">${gsEsc(sub)}</text>` : ''}
-  </svg>`;
+// contador (meio-arco em blocos): o PADRÃO do GEDI é o do svgMedidor (visao/assistencia.js) — 17 blocos arredondados,
+// os preenchidos em tons crescentes da cor (v6.50.2: um só estilo, o de "RAP pagos" e da Assistência). Número e texto
+// por cima, como nos cartões da Assistência.
+function svgArcoSegmentado(pct, { cor = '#E07A4F', trilho = 'rgba(255,255,255,.16)', rotulo = '', sub = '', corTexto = '#2A1745' } = {}){
+  return `<div class="bt-medidor-caixa gs-contador" role="img" aria-label="${gsEsc(`${rotulo || 'Percentual'}: ${gsNum(pct)}%`)}">${svgMedidor(pct, cor, trilho)}
+    <div class="bt-medidor-txt" style="color:${corTexto}"><b style="color:${corTexto}">${gsNum(pct)}%</b>${sub ? `<span style="color:${corTexto}">${gsEsc(sub)}</span>` : ''}</div></div>`;
 }
 
 // anéis concêntricos: itens = [{ rotulo, pct (0–100 do anel), cor, dica }]; do maior (fora) para o menor (dentro)

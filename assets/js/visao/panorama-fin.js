@@ -105,7 +105,7 @@ function pfBlocos(vm){
       <div class="gs-fluxo-caixa">${fluxo}</div></section>`;
     B.pgArco = `<section class="bt bt-c4 gd-noite">
       <div class="bt-cab"><h3>Chegou líquido às empresas</h3></div>
-      <div class="gs-arco-caixa">${svgArcoSegmentado(pctLiq, { rotulo: 'Líquido do pago a empresas', sub: 'do pago a empresas', cor: '#F4A27C', trilho: 'rgba(255,255,255,.22)', corTexto: '#FFFFFF' })}</div>
+      <div class="gs-arco-caixa">${svgArcoSegmentado(pctLiq, { rotulo: 'Líquido do pago a empresas', sub: 'do pago a empresas', cor: '#F4A27C', trilho: 'rgba(255,255,255,.16)', corTexto: '#FFFFFF' })}</div>
       <div class="pg-par"><div><span>Líquido</span><b>${pfMi(pj.liquido)}</b></div><div><span>Pago (bruto)</span><b>${pfMi(pj.pago)}</b></div></div>
       ${pj.fatura ? `<div class="bt-sub">inclui ${pfMi(pj.fatura)} de faturas pagas ao banco arrecadador (OB Fatura)</div>` : ''}</section>`;
     const pRet = ret(pj) / base * 100;
@@ -137,7 +137,7 @@ function pfBlocos(vm){
       <div class="bt-bens">${unis.map(u => `<div class="bt-ben${u.unidade ? '' : ' sem'}" title="${escapeAttr(`Líquido ${fmtBRL(u.liquido)} · retido ${fmtBRL(u.retencoes)}${u.vinculada ? ` · conta vinculada ${fmtBRL(u.vinculada)}` : ''}${u.banco ? ` · via banco ${fmtBRL(u.banco)}` : ''}${u.outros ? ` · outros ${fmtBRL(u.outros)}` : ''}`)}"><div class="bt-ben-r"><span>${escapeHtml(nomeUnidadeCurto(nomeUnidade(u.unidade)) || 'Sem unidade identificada')}</span><b>${pfMi(u.pago)} · ${asP0(ret(u) / (u.pago || 1) * 100)}</b></div><div class="bt-ben-trilho pg-trilho" style="width:${Math.max(3, u.pago / maxU * 100).toFixed(1)}%"><i class="pg-liq" style="width:${(u.liquido / (u.pago || 1) * 100).toFixed(1)}%"></i><i class="pg-ret" style="width:${(u.retencoes / (u.pago || 1) * 100).toFixed(1)}%"></i><i class="pg-vinc" style="width:${((u.vinculada + u.banco) / (u.pago || 1) * 100).toFixed(1)}%"></i></div></div>`).join('')}</div></section>`;
     B.pgResumo = `<section class="bt bt-c6 gd-noite pnp-clica pan-bt-ir" role="button" tabindex="0" onclick="pfAba('pagamentos')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pfAba('pagamentos')}">
       <div class="bt-cab"><h3>Pagamentos a empresas</h3><span class="bt-mini">pago ${pfMi(pj.pago)} · até ${igData(vm.pgAte)}</span></div>
-      <div class="pg-resumo">${svgArcoSegmentado(pctLiq, { rotulo: 'Líquido do pago a empresas', sub: 'chegou líquido', cor: '#F4A27C', trilho: 'rgba(255,255,255,.22)', corTexto: '#FFFFFF', blocos: 14 })}
+      <div class="pg-resumo">${svgArcoSegmentado(pctLiq, { rotulo: 'Líquido do pago a empresas', sub: 'chegou líquido', cor: '#F4A27C', trilho: 'rgba(255,255,255,.16)', corTexto: '#FFFFFF' })}
         <div class="bt-sub">retido ${pfMi(pj.retencoes)}${pj.vinculada ? ` · conta vinculada ou depósito judicial ${pfMi(pj.vinculada)}` : ''}${pj.banco ? ` · via banco ${pfMi(pj.banco)}` : ''}${pj.outros ? ` · outros favorecidos ${pfMi(pj.outros)}` : ''}</div></div>
       <div class="pnp-ver">Ver os pagamentos ›</div></section>`;
     const c = pg.conf;
