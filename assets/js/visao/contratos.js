@@ -100,25 +100,47 @@ function htmlContratoDetalhe(ct, vm){
  * executado (bruto) ⊃ pago (bruto) ⊃ pago ao contratado (líquido), e as retenções recolhidas por guia */
 function htmlPdRetencoes(r, rotuloFav){
   const itens = [...Object.entries(r.guias).filter(([, v]) => Math.abs(v) >= 0.005).sort((a, b) => b[1] - a[1]).map(([t, v]) => [PD_GUIAS[t] || t, v]),
+    ...(Math.abs(r.vinculada || 0) >= 0.005 ? [['Conta vinculada ou depósito judicial', r.vinculada]] : []),
+    ...(Math.abs(r.banco || 0) >= 0.005 ? [['Via banco', r.banco]] : []),
     ...(Math.abs(r.outros) >= 0.005 ? [[`Pago a outros favorecidos`, r.outros]] : [])];
   const pct = pdPctRetido(r);
   return `<div class="pd-ret"><span class="pd-ret-rot">Retido e pago a terceiros${pct != null ? ` · ${ctPct(pct)} do pago bruto` : ''}</span>
-    ${itens.length ? `<ul class="pd-ret-lista">${itens.map(([n, v]) => `<li>${escapeHtml(n)} <b class="num">${fmtBRL(v)}</b></li>`).join('')}</ul>` : `<span class="muted">nenhuma retenção nos pagamentos de ${escapeHtml(rotuloFav)}</span>`}</div>`;
+    ${itens.length ? `<ul class="pd-ret-lista">${itens.map(([n, v]) => `<li>${escapeHtml(n)} <b class="num">${fmtBRL(v)}</b></li>`).join('')}</ul>` : `<span class="muted">nenhuma retenção nos pagamentos ${escapeHtml(rotuloFav)}</span>`}</div>`;
+}
+// dica do líquido: o que não chegou ao favorecido
+function pdDicaLiquido(r){
+  const p = [`Pago (bruto) ${fmtBRL(r.pago)}`, `líquido ${fmtBRL(r.liquido)}${r.fatura ? ` (inclui ${fmtBRL(r.fatura)} de fatura paga ao banco)` : ''}`];
+  if(r.retencoes) p.push(`retenções ${fmtBRL(r.retencoes)}`);
+  if(r.vinculada) p.push(`conta vinculada ou depósito judicial ${fmtBRL(r.vinculada)}`);
+  if(r.banco) p.push(`via banco ${fmtBRL(r.banco)}`);
+  if(r.outros) p.push(`outros favorecidos ${fmtBRL(r.outros)}`);
+  return p.join(' · ');
 }
 function htmlCtPagamentos(ct, o){
   const tit = `<h2 class="titulo-n2 sem-caixa">Pagamentos em ${o.ano}</h2>`;
   if(!o.lote) return `${tit}<p class="muted">Sem o relatório “Pagamentos por documento” de ${o.ano}: com ele, aparecem aqui o pago ao contratado (líquido) e as retenções. Envie em Integrações → Tesouro Gerencial.</p>`;
   if(!o.temExecucao || !o.nAssoc) return `${tit}<p class="muted">Os pagamentos saem dos empenhos associados ao contrato: ${o.temExecucao ? 'nenhum associado ainda.' : `falta a execução de ${o.ano}.`}</p>`;
-  const r = o.r, executado = Math.max(o.exec.pago + o.exec.aPagar, r.pago);   // relatórios em datas diferentes: o pago não passa do total
-  const dif = Math.abs(r.pago - o.exec.pago) >= 1;
+  const r = o.r, dif = Math.abs(r.pago - o.exec.pago) >= 1;
   const ateDoc = (o.lote.resumo || {}).cobreAte, ateEx = o.ateExec;
+  const retido = r.retencoes + r.vinculada + r.banco + r.outros, base = r.pago || 1;
+  const partes = [['Líquido ao contratado', r.liquido, 'pg-liq'], ['Retenções (guias)', r.retencoes, 'pg-ret'], ['Conta vinculada ou depósito judicial', r.vinculada, 'pg-vinc'], ['Via banco', r.banco, 'pg-banco'], ['Outros favorecidos', r.outros, 'pg-out']].filter(p => Math.abs(p[1]) >= 0.005);
   return `${tit}
+    ${dif ? `<div class="aviso-caixa aviso-cancelada pd-aviso"><strong>Execução e documentos em datas diferentes</strong><p>O pago pelos documentos (${fmtBRL(r.pago)}, até ${igData(ateDoc)}) difere do pago na execução (${fmtBRL(o.exec.pago)}${ateEx ? `, até ${igData(ateEx)}` : ''}). Envie os dois relatórios do mesmo dia para que se confiram.</p></div>` : ''}
+    <div class="bento ct-bento pd-cards">
+      <section class="bt bt-c4 pd-card-bruto"><div class="bt-cab"><h3>Pago (bruto)</h3></div>
+        <div class="bt-num" title="${escapeAttr(fmtBRL(r.pago))}">${ctMi(r.pago)}</div>
+        <div class="bt-sub">${igNum(r.n)} documento(s) de ${igNum(o.nAssoc)} empenho(s) associado(s)</div></section>
+      <section class="bt bt-c4 pd-card-liq"><div class="bt-cab"><h3>Pago ao contratado (líquido)</h3></div>
+        <div class="bt-num" title="${escapeAttr(fmtBRL(r.liquido))}">${ctMi(r.liquido)}</div>
+        <div class="bt-sub">${ctPct(r.liquido / base)} do bruto${r.fatura ? ` · inclui ${ctMi(r.fatura)} de fatura paga ao banco` : ''}</div></section>
+      <section class="bt bt-c4 pd-card-ret"><div class="bt-cab"><h3>Retido e pago a terceiros</h3></div>
+        <div class="bt-num" title="${escapeAttr(fmtBRL(retido))}">${ctMi(retido)}</div>
+        <div class="bt-sub">${ctPct(retido / base)} do bruto</div></section>
+    </div>
     <div class="panel pd-pag">
-      ${dif ? `<div class="aviso-caixa aviso-cancelada pd-aviso"><strong>Execução e documentos em datas diferentes</strong><p>O pago pelos documentos (${fmtBRL(r.pago)}, até ${igData(ateDoc)}) difere do pago na execução (${fmtBRL(o.exec.pago)}${ateEx ? `, até ${igData(ateEx)}` : ''}). Envie os dois relatórios do mesmo dia para que se confiram.</p></div>` : ''}
-      ${htmlBarraNE(executado, r.pago, r.liquido, ['Executado nos empenhos (bruto)', 'Pago (bruto)', 'Pago ao contratado (líquido)'])}
-      ${htmlPdRetencoes(r, 'o contratado')}
-      <p class="ne-barra-nota">Pelos ${igNum(o.nAssoc)} empenho(s) associado(s), restos a pagar inclusive · executado = pago + liquidado a pagar · ${igNum(r.n)} documento(s) de pagamento até ${igData(ateDoc)}.
-        A glosa não aparece: o valor glosado não é liquidado nem pago.</p>
+      <div class="bt-tipos-barra pf-barra" role="img" aria-label="${escapeAttr(partes.map(p => `${p[0]}: ${fmtBRL(p[1])}`).join('; '))}">${partes.map(([n, v, c]) => { const pc = v / base * 100; return `<span class="${c}" style="flex-basis:${Math.max(0, pc).toFixed(2)}%" title="${escapeAttr(`${n}: ${fmtBRL(v)}`)}">${pc >= 9 ? Math.round(pc) + '%' : ''}</span>`; }).join('')}</div>
+      ${htmlPdRetencoes(r, 'ao contratado')}
+      <p class="ne-barra-nota">Pelos empenhos associados, restos a pagar inclusive; documentos até ${igData(ateDoc)}. Executado e pago na execução: ${fmtBRL(o.exec.pago + o.exec.aPagar)} executado (liquidado), ${fmtBRL(o.exec.pago)} pago. A glosa não aparece: o valor glosado não é liquidado nem pago.</p>
     </div>`;
 }
 
@@ -159,17 +181,17 @@ function htmlCtEmpenhos(ct, lig, o){
   const via = x => `<td title="${escapeAttr(CT_VIAS[x.via].dica)}">${escapeHtml(CT_VIAS[x.via].nome)}</td>`;
   const ne = e => `<td><button type="button" class="link-tabela" title="Ver os dados e a linha do tempo do empenho" onclick="igVerNE('${escapeAttr(e.ne)}')">${escapeHtml(TG.numeroCurtoNE(e.ne))}</button></td><td class="ct-centro">${htmlIcoRAP(e)}</td>`;
   // Associados: valores completos; com permissão, ✕ desfaz a ligação ("Não é deste contrato")
+  // v6.50: pago (bruto) e líquido ao contratado (pagamentos por documento); o Portal fica no detalhe do empenho
+  const liq = e => { const p = o.pagoDe && o.pagoDe(e.ne); return p ? `<td class="num" title="${escapeAttr(pdDicaLiquido(p))}">${fmtBRLCell(p.liquido)}</td>` : `<td class="num muted" title="${o.pagoDe ? 'Sem pagamento no relatório Pagamentos por documento' : 'Sem o relatório Pagamentos por documento'}">—</td>`; };
   const linhaAssoc = x => { const e = x.e, v = ctValoresNE(e); return `<tr>${o.podeDecidir ? `<td class="ct-centro ct-col-acoes">${htmlBotoesVinculo(x, ct, true)}</td>` : ''}${ne(e)}<td class="ct-centro">${nat(e)}</td>${via(x)}
-      <td class="num">${fmtBRLCell(v.valor)}</td><td class="num">${fmtBRLCell(v.liquidado)}</td><td class="num">${fmtBRLCell(v.pago)}</td><td class="num">${fmtBRLCell(v.saldo)}</td>
-      <td class="ct-centro">${htmlLinkPortalNE(e.ne, '')}</td></tr>`; };
+      <td class="num">${fmtBRLCell(v.valor)}</td><td class="num">${fmtBRLCell(v.liquidado)}</td><td class="num">${fmtBRLCell(v.pago)}</td>${liq(e)}<td class="num">${fmtBRLCell(v.saldo)}</td></tr>`; };
   const linhaSug = x => { const e = x.e, v = ctValoresNE(e); return `<tr>${o.podeDecidir ? `<td class="ct-centro ct-col-acoes">${htmlBotoesVinculo(x, ct)}</td>` : ''}${ne(e)}<td class="ct-centro">${nat(e)}</td>${via(x)}
-      <td class="num">${fmtBRLCell(v.valor)}</td><td class="num">${fmtBRLCell(v.saldo)}</td>
-      <td class="ct-centro">${htmlLinkPortalNE(e.ne, '')}</td></tr>`; };
+      <td class="num">${fmtBRLCell(v.valor)}</td><td class="num">${fmtBRLCell(v.pago)}</td>${liq(e)}<td class="num">${fmtBRLCell(v.saldo)}</td></tr>`; };
   const dec = o.podeDecidir ? '<th class="th-center ct-centro ct-col-acoes">Ações</th>' : '';
-  const cabAssoc = `<thead><tr>${dec}<th>Empenho</th><th class="th-center ct-centro">RAP</th><th class="th-center ct-centro">Natureza da despesa</th><th>Ligação</th><th class="num th-center">Valor</th><th class="num th-center">Liquidado</th><th class="num th-center">Pago</th><th class="num th-center">Saldo</th><th class="th-center ct-centro">Portal</th></tr></thead>`;
-  const cabSug = `<thead><tr>${dec}<th>Empenho</th><th class="th-center ct-centro">RAP</th><th class="th-center ct-centro">Natureza da despesa</th><th>Ligação</th><th class="num th-center">Valor</th><th class="num th-center">Saldo</th><th class="th-center ct-centro">Portal</th></tr></thead>`;
-  const total = l => { const t = l.reduce((s, x) => { const v = ctValoresNE(x.e); s.valor += v.valor; s.liquidado += v.liquidado; s.pago += v.pago; s.saldo += v.saldo; return s; }, { valor: 0, liquidado: 0, pago: 0, saldo: 0 });
-    return `<tfoot><tr><td colspan="${o.podeDecidir ? 5 : 4}">Total · ${l.length} empenho(s)</td><td class="num">${fmtBRLCell(t.valor)}</td><td class="num">${fmtBRLCell(t.liquidado)}</td><td class="num">${fmtBRLCell(t.pago)}</td><td class="num">${fmtBRLCell(t.saldo)}</td><td></td></tr></tfoot>`; };
+  const cabAssoc = `<thead><tr>${dec}<th>Empenho</th><th class="th-center ct-centro">RAP</th><th class="th-center ct-centro">Natureza da despesa</th><th>Ligação</th><th class="num th-center">Valor</th><th class="num th-center">Liquidado</th><th class="num th-center">Pago (bruto)</th><th class="num th-center">Líquido</th><th class="num th-center">Saldo</th></tr></thead>`;
+  const cabSug = `<thead><tr>${dec}<th>Empenho</th><th class="th-center ct-centro">RAP</th><th class="th-center ct-centro">Natureza da despesa</th><th>Ligação</th><th class="num th-center">Valor</th><th class="num th-center">Pago (bruto)</th><th class="num th-center">Líquido</th><th class="num th-center">Saldo</th></tr></thead>`;
+  const total = l => { const t = l.reduce((s, x) => { const v = ctValoresNE(x.e), p = o.pagoDe && o.pagoDe(x.e.ne); s.valor += v.valor; s.liquidado += v.liquidado; s.pago += v.pago; s.liq += p ? p.liquido : 0; s.saldo += v.saldo; return s; }, { valor: 0, liquidado: 0, pago: 0, liq: 0, saldo: 0 });
+    return `<tfoot><tr><td colspan="${o.podeDecidir ? 5 : 4}">Total · ${l.length} empenho(s)</td><td class="num">${fmtBRLCell(t.valor)}</td><td class="num">${fmtBRLCell(t.liquidado)}</td><td class="num">${fmtBRLCell(t.pago)}</td><td class="num">${o.pagoDe ? fmtBRLCell(t.liq) : '—'}</td><td class="num">${fmtBRLCell(t.saldo)}</td></tr></tfoot>`; };
   const semFav = ct.tipoFav === 'PF' || !ct.fav;
   const aba = o.aba === 'confirmar' || (!o.aba && !certas.length && sug.length) ? 'confirmar' : 'associados';
   const abas = [['associados', 'Associados', certas.length], ['confirmar', 'A confirmar', sug.length]];

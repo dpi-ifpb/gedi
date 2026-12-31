@@ -503,7 +503,7 @@ function htmlDetalheNE(d){
       e.descricao && ['Descrição', escapeHtml(e.descricao)],
       ...valores,
       d.dadosAte && d.dadosAte.dia && ['Dados do Tesouro Gerencial', `lançamentos até ${igData(d.dadosAte.dia)}${d.dadosAte.em ? ` (importação de ${igData(d.dadosAte.em)})` : ''} <span class="ne-ate">· o SIAFI e o Portal da Transparência podem estar em outra data</span>`],
-      d.pd && d.pd.r && ['Pagamentos por documento', `<span class="pd-liq">Pago ao favorecido (líquido) <b class="num">${fmtBRL(d.pd.r.liquido)}</b> de ${fmtBRL(d.pd.r.pago)} pagos (bruto)</span>${htmlPdRetencoes(d.pd.r, 'o favorecido')}`],
+      d.pd && d.pd.r && ['Pagamentos por documento', `<span class="pd-liq">Pago ao favorecido (líquido) <b class="num">${fmtBRL(d.pd.r.liquido)}</b> de ${fmtBRL(d.pd.r.pago)} pagos (bruto)</span>${htmlPdRetencoes(d.pd.r, 'ao favorecido')}`],
       d.contratos && docFav && ['Contrato', htmlNeContratos(d)],
       ['Demanda no GEDI', `<span class="ne-dem"><span>${dem}</span>${d.podeAssociar && !(vinc && vinc.demanda) ? htmlAssociarNE(d) : ''}</span>`],
     ] })}
@@ -521,7 +521,7 @@ function htmlDetalheNE(d){
 // documento, com a parte de cada um. Soma dos documentos ≠ pagamento: a diferença, com o valor exato.
 function htmlLinhasTempoNE(tl, d){
   const cols = tl.exercicio ? 3 : 1, f = d.e.favorecido || '';
-  const destino = x => PD_GUIAS[x.tipo] ? 'retenção' : x.fav === 'PF' ? 'a pessoa física' : x.fav === f || x.fav === 'UG' + f ? 'ao favorecido' : x.fav.length === 14 ? `a ${formatarCNPJ(x.fav)}` : x.fav.startsWith('UG') ? `à UG ${x.fav.slice(2)}` : 'a outro favorecido';
+  const destino = x => PD_GUIAS[x.tipo] ? 'retenção' : x.modo === 'F' ? 'fatura (banco arrecadador)' : x.modo === 'J' ? 'OB judicial (conta vinculada ou depósito judicial)' : x.fav === 'PF' ? 'a pessoa física' : x.fav === f || x.fav === 'UG' + f ? 'ao favorecido' : x.fav.length === 14 ? `a ${formatarCNPJ(x.fav)}` : x.fav.startsWith('UG') ? `à UG ${x.fav.slice(2)}` : 'a outro favorecido';
   const docTxt = x => `<span class="pd-doc-tipo ${x.tipo === 'OB' ? 'ob' : ''}">${escapeHtml(PD_GUIAS[x.tipo] || x.tipo)}</span><span class="mono">${escapeHtml(pdNumeroCurto(x.doc))}</span> ${escapeHtml(destino(x))}${x.valor < 0 ? ' · <span class="pd-canc">cancelamento ou devolução</span>' : ''}${x.saque && x.saque !== x.dia ? ` · saque ${igData(x.saque).slice(0, 5)}` : ''}`;
   const saldos = m => tl.exercicio ? `<td class="num">${fmtBRLCell(m.saldoEmpenho)}</td><td class="num">${fmtBRLCell(m.aLiquidar)}</td><td class="num">${fmtBRLCell(m.aPagar)}</td>` : `<td class="num">${fmtBRLCell(m.saldoRP)}</td>`;
   let grupo = 0;

@@ -1185,3 +1185,71 @@ i.pf-pago, i.pf-apagar, i.pf-aliquidar, i.pf-cancelado{display:inline-block; wid
 /* v6.49.1 · notas sob o arquivo (motivo da remoção, revisão): quebram dentro da coluna e não herdam o riscado */
 .ig-arq .ig-nota{display:inline-block; width:100%; margin-top:4px; font-size:12.5px; line-height:1.4; color:var(--ink-soft); white-space:normal; overflow-wrap:anywhere; text-decoration:none;}
 .ig-arq .ig-nota.ig-motivo-rev{color:#9A4410;}
+/* v6.50 · Panorama Financeiro, aba Pagamentos */
+.pg-liq{background:#4DA157;} .pg-ret{background:#E18C5C;} .pg-vinc{background:#8E6BBF;} .pg-out{background:#B8AAB4;}
+i.pg-liq, i.pg-ret, i.pg-vinc, i.pg-out{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px;}
+.pg-trilho{display:flex; overflow:hidden;}
+.pg-trilho i{display:block; height:100%; width:auto; margin:0; border-radius:0; flex:none;}
+.bt-ben-trilho.pg-trilho i.pg-ret, .bt-ben-trilho.pg-trilho i.pg-vinc, .bt-ben-trilho.pg-trilho i.pg-liq{border-radius:0;}
+.pg-mes{display:flex; flex-direction:column-reverse; width:100%; border-radius:8px; overflow:hidden;}
+.pg-mes i{display:block; width:100%; margin:0; border-radius:0; flex:0 0 auto;}
+.pg-mes i.pg-liq{flex:1 1 auto;}
+.pg-leg{display:inline-block; width:9px; height:9px; border-radius:2px; margin:0 4px 0 8px; vertical-align:baseline;}
+.bt-ben-trilho.pg-trilho i.pg-liq{background:#4DA157;} .bt-ben-trilho.pg-trilho i.pg-ret{background:#E18C5C;} .bt-ben-trilho.pg-trilho i.pg-vinc{background:#8E6BBF;}
+.bt-mes-trilho .pg-mes i.pg-liq{background:#4DA157;} .bt-mes-trilho .pg-mes i.pg-ret{background:#E18C5C;}
+.pf-cats .bt-ben-r{min-width:0;} .pf-cats .bt-ben-r span{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} .pf-cats .bt-ben-r b{flex:none;}
+.pf-cats .bt-bens{grid-template-columns:minmax(0, 1fr);} .pf-cats .bt-ben{min-width:0;} .bento > .bt{min-width:0;}
+.pd-cards{margin-bottom:14px;}
+.bt.pd-card-bruto{background:#2A1745; color:#fff;} .bt.pd-card-bruto h3, .bt.pd-card-bruto .bt-sub, .bt.pd-card-bruto .bt-num{color:#fff;}
+.bt.pd-card-liq{background:#E3F1E5;} .bt.pd-card-liq .bt-num{color:#2F6B39;}
+.bt.pd-card-ret{background:#FBE7DC;} .bt.pd-card-ret .bt-num{color:#A4501F;}
+.pg-banco{background:#C9B6E4;} i.pg-banco{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px;}
+/* v6.50 · catálogo de elementos gráficos (visao/graficos-svg.js) e cores dos cartões dos panoramas */
+.bt.pg-cor-creme{background:#F4EEE8;} .bt.pg-cor-coral{background:#F4B595;} .bt.pg-cor-lilas{background:#E6DDF3;} .bt.pg-cor-verde{background:#E1F0E3;}
+.bt.pg-cor-coral h3, .bt.pg-cor-coral .bt-mini, .bt.pg-cor-coral .bt-sub{color:#2A1745;}
+.gs-fluxo-caixa{margin-top:10px; overflow:hidden;} .gs-fluxo{width:100%; height:auto; display:block;}
+.gs-fluxo-rot{font-size:15px; font-weight:600; fill:#2A1745;} .gs-fluxo-sub{font-size:13px; fill:#6E6175;}
+.gs-arco-caixa{display:flex; justify-content:center; margin:6px 0 4px;} .gs-arco{width:100%; max-width:300px; height:auto;}
+.gs-arco-num{font-size:34px; font-weight:800; font-family:inherit;} .gs-arco-sub{font-size:12px; opacity:.8;}
+.pg-par{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;}
+.pg-par > div{background:rgba(255,255,255,.55); border-radius:14px; padding:10px 12px;} .pg-par span{display:block; font-size:12.5px; color:#4B2A5C;} .pg-par b{font-size:18px; color:#2A1745;}
+.gs-bolhas-caixa{display:flex; justify-content:center; margin:6px 0;}
+.gs-bolhas{position:relative; max-width:100%;}
+.gs-bolha{position:absolute; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; box-shadow:0 0 0 3px #E6DDF3; line-height:1.15;}
+.gs-bolha b{font-size:15px;} .gs-bolha small{font-size:11px; opacity:.9; padding:0 6px;}
+.pg-aneis{display:flex; align-items:center; gap:18px; margin-top:8px;} .gs-aneis{width:170px; height:170px; flex:none;}
+.pg-aneis-leg{list-style:none; margin:0; padding:0; display:grid; gap:9px; min-width:0; flex:1;}
+.pg-aneis-leg li{display:grid; grid-template-columns:12px minmax(0,1fr) auto; gap:8px; align-items:center; font-size:13px; color:#EDE6F2;}
+.pg-aneis-leg i{width:12px; height:12px; border-radius:50%;} .pg-aneis-leg span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} .pg-aneis-leg b{color:#fff; font-size:15px;}
+.gs-barras{display:flex; align-items:flex-end; gap:8px; height:190px; margin-top:26px;}
+.gs-barra{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; position:relative; min-width:0;}
+.gs-barra i{display:block; width:100%; max-width:16px; border-radius:99px;} .gs-barra em{font-style:normal; font-size:11.5px; color:#4B5E4F; margin-top:6px;}
+.gs-etq{position:absolute; top:-24px; background:#2F6B39; color:#fff; font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:99px; white-space:nowrap;}
+.gs-barra.ativa em{font-weight:700; color:#2F6B39;}
+.pg-resumo{display:grid; grid-template-columns:minmax(0, 220px) minmax(0, 1fr); gap:16px; align-items:center;}
+@media (max-width:700px){ .pg-aneis{flex-direction:column;} .pg-resumo{grid-template-columns:1fr;} }
+/* v6.50 · cores além da paleta base e o mostrador solto */
+.bt.pg-cor-ceu{background:#D7E7F7;} .bt.pg-cor-ceu .gs-bolha{box-shadow:0 0 0 3px #D7E7F7;}
+.bt.pg-cor-petroleo{background:#0E4A4C; color:#E4F4F1;} .bt.pg-cor-petroleo h3{color:#fff;} .bt.pg-cor-petroleo .bt-mini{color:#A9D6CF;}
+.bt.pg-cor-petroleo .pg-aneis-leg li{color:#D2ECE7;}
+.bt.pg-cor-mostarda{background:#F6E3A6;} .bt.pg-cor-mostarda .gs-barra em{color:#6B4A0A;} .bt.pg-cor-mostarda .gs-etq{background:#7A4B00;} .bt.pg-cor-mostarda .gs-barra.ativa em{color:#7A4B00;}
+.bt.pg-cor-rosa{background:#F9DDE3;} .bt.pg-cor-rosa .bt-ben-trilho{background:rgba(255,255,255,.7);}
+.bt.pg-solto{background:transparent; box-shadow:none; border:0; padding:0; display:flex; align-items:center; justify-content:center;}
+.gs-mostrador{width:100%; max-width:250px; height:auto;}
+.gs-most-num{font-size:32px; font-weight:700; fill:#fff; font-family:inherit;} .gs-most-rot{font-size:12px; fill:#EDE6F2;} .gs-most-sub{font-size:12px; fill:#B9AFC2;}
+/* v6.50 · degradês suaves (texto branco) e tons claros para os cartões dos panoramas */
+.bt.gd-noite{background:linear-gradient(145deg, #241339 0%, #4A2A72 100%); color:#fff;}
+.bt.gd-laranja{background:linear-gradient(145deg, #C9592B 0%, #EE9A63 100%); color:#fff;}
+.bt.gd-petroleo{background:linear-gradient(145deg, #0C4547 0%, #2C7D74 100%); color:#fff;}
+.bt.gd-indigo{background:linear-gradient(145deg, #3B2E9A 0%, #6A5BD0 100%); color:#fff;}
+.bt[class*="gd-"] .bt-cab h3, .bt[class*="gd-"] .bt-num, .bt[class*="gd-"] .pnp-ver, .bt[class*="gd-"] .pf-parado-valor{color:#fff;}
+.bt[class*="gd-"] .bt-sub, .bt[class*="gd-"] .bt-mini, .bt[class*="gd-"] .pf-num-rot{color:rgba(255,255,255,.85);}
+.bt.gd-noite .pg-par > div{background:rgba(255,255,255,.12);} .bt.gd-noite .pg-par span{color:rgba(255,255,255,.8);} .bt.gd-noite .pg-par b{color:#fff;}
+.bt.gd-laranja .gs-bolha{box-shadow:0 0 0 3px rgba(255,255,255,.35);}
+.bt.gd-petroleo .pg-aneis-leg li{color:#D2ECE7;}
+.bt.tn-ceu{background:linear-gradient(160deg, #E4EFFA 0%, #CFE1F4 100%);} .bt.tn-lilas{background:linear-gradient(160deg, #F1ECF9 0%, #E2D8F2 100%);}
+.bt.tn-pessego{background:linear-gradient(160deg, #FCEFE6 0%, #F7DCCB 100%);} .bt.tn-mostarda{background:linear-gradient(160deg, #FAEDC4 0%, #F3DD94 100%);}
+.bt.tn-menta{background:linear-gradient(160deg, #E8F5EC 0%, #D3EBDB 100%);}
+.bt[class*="tn-"] .bt-ben-trilho{background:rgba(255,255,255,.75);}
+.bt.tn-mostarda .bt-mes-trilho i{background:#E1B94A;} .bt.tn-mostarda .bt-mes-trilho i.atual{background:#7A4B00;}
+.bt.tn-ceu .bt-mes-trilho i{background:#A9C7EE;} .bt.tn-ceu .bt-mes-trilho i.atual{background:#2E5BD8;}

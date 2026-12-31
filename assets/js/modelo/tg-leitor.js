@@ -53,6 +53,7 @@ const TG = (() => {
     'Natureza Despesa Detalhada': ['natureza', 'naturezaNome'],
     'OB - Dia Saque Bacen':  ['saque'],   // v6.49: o dia do lançamento (quando vem) é o 'dia'; sem ele, o saque
     'OB':                    ['ob'],
+    'OB - Tipo':             ['obTipo'],   // v6.50: OB Fatura, OB Judicial, OBC… (pagamentos por documento)
     'Fonte Recursos Detalhada': ['fonte', 'fonteNome'],
     'Item Informação':       ['item', 'itemNome'],
     'Conta Corrente':        ['cc'],
@@ -152,8 +153,8 @@ const TG = (() => {
       nome: 'Pagamentos por documento',
       descricao: 'Pagamentos das NEs do IFPB por documento (OB ao favorecido e guias das retenções: DARF, DAR, GRU), somados por NE, tipo de documento e favorecido. Sem dados de pessoas físicas.',
       obrigatorios: ['Documento', 'Dia Lançamento', 'NE CCor', 'Favorecido Doc.', 'UG Executora', 'Item Informação'],
-      opcionais: ['UG Responsável', 'OB - Dia Saque Bacen', 'OB', 'Resultado Primário Lei', 'Ação Governo', 'Fonte Recursos Detalhada', 'Natureza Despesa Detalhada', 'Doc - Observação'],
-      chave: ['ne', 'tipo', 'fav', 'item'],
+      opcionais: ['UG Responsável', 'OB - Dia Saque Bacen', 'OB', 'OB - Tipo', 'Resultado Primário Lei', 'Ação Governo', 'Fonte Recursos Detalhada', 'Natureza Despesa Detalhada', 'Doc - Observação'],
+      chave: ['ne', 'tipo', 'fav', 'item', 'modo'],
       substitui: true,
     },
     // v6.37: contratos pelas contas de controle 8.1.2.3.1 (filtro: Órgão UGE 26417, Conta Contábil começando com 81231)
@@ -490,15 +491,21 @@ const TG = (() => {
         if(reg.dia && (!ultimoDia || reg.dia > ultimoDia)) ultimoDia = reg.dia;
         const d = digitos(reg.ugFavorecida);
         const fav = d.length === 14 ? d : d.length === 11 ? 'PF' : d.length === 6 ? 'UG' + d : 'OUTRO';
-        const linha = { ne, ug: ne.slice(0, 6), tipo: m[2], fav, item: /restos/i.test(reg.itemNome || '') ? 'rp' : 'exercicio', valor: v, n: 1 };
+        // v6.50 · OB ao banco (BB/Caixa): o tipo da OB diz o que é — F = fatura (código de barras: pagamento ao fornecedor),
+        // J = OB judicial (depósito em conta vinculada ou judicial); vazio = outra (só guardado para os bancos)
+        const ot = String(reg.obTipo || '').toUpperCase(); if(reg.obTipo !== undefined) res.comTipoOB = true;
+        const modo = ['00000000000191', '00360305000104'].includes(fav) && (m[2] === 'OB' || m[2] === 'NS') ? (/FATURA/.test(ot) ? 'F' : /JUDICIAL/.test(ot) ? 'J' : '') : '';
+        const linha = { ne, ug: ne.slice(0, 6), tipo: m[2], fav, item: /restos/i.test(reg.itemNome || '') ? 'rp' : 'exercicio', valor: v, n: 1, modo };
         res.docs = res.docs || new Set(); res.docs.add(doc);
+        // v6.50 · total por mês do lançamento e tipo de documento (o mês a mês do Panorama Financeiro, no próprio lote)
+        if(reg.dia){ const mes = String(Number(reg.dia.slice(5, 7))); res.porMes = res.porMes || {}; const pm = res.porMes[mes] = res.porMes[mes] || {}; pm[m[2]] = Math.round(((pm[m[2]] || 0) + v) * 100) / 100; }
         // documento a documento (para a linha do tempo do empenho); os de pessoa física só nos empenhos que pagam também
         // a CNPJ/UG (ex.: rescisão paga direto aos trabalhadores), e sem CPF nem nome — ver o filtro no fim da leitura
         {
           res.porDoc = res.porDoc || new Map();
           const kd = ne + '|' + doc + '|' + (reg.dia || ''), jd = res.porDoc.get(kd);   // dia do lançamento: o do pagamento na execução
           if(jd) jd.valor = Math.round((jd.valor + v) * 100) / 100;
-          else res.porDoc.set(kd, { ne, doc, dia: reg.dia || '', saque: dataISO(reg.saque) || '', fav, item: linha.item, valor: v });
+          else res.porDoc.set(kd, { ne, doc, dia: reg.dia || '', saque: dataISO(reg.saque) || '', fav, item: linha.item, valor: v, modo });
         }
         const k = chaveDe(linha, rel.chave), ja = porChave.get(k);   // somar é o esperado aqui (sem o aviso de repetidas)
         if(ja){ ja.valor = Math.round((ja.valor + v) * 100) / 100; ja.n++; } else porChave.set(k, linha);
@@ -758,7 +765,7 @@ const TG = (() => {
     execucao: ['dia', 'ne', 'ugr', 'natureza', 'pi', 'fonte', 'rp', 'uo', 'acao', 'po', ...CAMPOS_EXECUCAO],
     eventos: ['dia', 'ne', 'evento', ...CAMPOS_EVENTOS],
     pagamentos: ['dia', 'ob', 'ug', 'ugr', 'tipoDoc', 'doc', 'favorecido', 'item', 'rp', 'acao', 'fonte', 'natureza', 'ne', 'obs', 'valor'],
-    documentos: ['ne', 'tipo', 'fav', 'item', 'valor', 'n'],
+    documentos: ['ne', 'tipo', 'fav', 'item', 'valor', 'n', 'modo'],   // modo (v6.50) no fim
     contratos: ['ug', 'conta', 'cc', 'mes', 'movim', 'saldo'],
     contratosId: ['ug', 'cc', 'fav', 'favNome', 'obs', 'valor'],
   };
@@ -782,7 +789,7 @@ const TG = (() => {
     const texto = linhas.map(l => campos.map(c => {
       const v = l[c]; if(v == null) return '';
       return String(v).replace(/[\t\n\r]/g, ' ');
-    }).join('\t'));
+    }).join('\t')).map(t => tipo === 'documentos' ? t.replace(/\t+$/, '') : t);   // v6.50: sem campos vazios no fim
     const nomes = {};
     NOMES[tipo].forEach(([cod, nome, pai, dic]) => {
       const d = nomes[dic || cod] = nomes[dic || cod] || {};
@@ -799,7 +806,7 @@ const TG = (() => {
    * "#\tNE\tdocumento\tdia do lançamento\tdia do saque\tfavorecido\titem\tvalor", em ordem de NE — cada parte cobre uma faixa de NEs,
    * e o detalhe do empenho lê só a parte (ou as duas) da faixa dele. */
   const MARCA_DOC = '#';
-  const CAMPOS_DOC = ['ne', 'doc', 'dia', 'saque', 'fav', 'item', 'valor'];
+  const CAMPOS_DOC = ['ne', 'doc', 'dia', 'saque', 'fav', 'item', 'valor', 'modo'];   // modo (v6.50) no fim: lotes antigos seguem válidos
   const compactarDocs = docs => docs.slice().sort((a, b) => a.ne < b.ne ? -1 : a.ne > b.ne ? 1 : (a.dia || '9') < (b.dia || '9') ? -1 : (a.dia || '9') > (b.dia || '9') ? 1 : a.doc < b.doc ? -1 : 1)
     .map(d => [MARCA_DOC, ...CAMPOS_DOC.map(c => String(d[c] == null ? '' : d[c]))].join('\t'));
   const expandirDocs = textos => textos.filter(t => t.startsWith(MARCA_DOC + '\t')).map(t => {
