@@ -56,7 +56,7 @@ function htmlImportacoes(vm){
           <td>${igDataHora(l.em)}<div>${origemDoLote(l)}</div></td>
           <td>${TG.RELATORIOS_TG[l.tipo] ? TG.RELATORIOS_TG[l.tipo].nome : l.tipo}</td>
           <td style="text-align:center;">${l.ano}</td>
-          <td class="desc-cell ig-arq">${escapeHtml(l.arquivo)}${l.status === 'revisao' && l.motivosRevisao.length ? `<div class="fase-pct ig-motivo-rev">${l.motivosRevisao.map(escapeHtml).join('; ')}</div>` : ''}${l.status === 'removido' && l.motivo ? `<div class="fase-pct" style="font-family:inherit;">Motivo da remoção: ${escapeHtml(l.motivo)}</div>` : ''}${l.partesDescartadas ? `<div class="fase-pct" style="font-family:inherit;">Linhas descartadas (importação antiga); o resumo foi mantido.</div>` : ''}</td>
+          <td class="desc-cell ig-arq">${escapeHtml(l.arquivo)}${l.status === 'revisao' && l.motivosRevisao.length ? `<span class="ig-nota ig-motivo-rev">${l.motivosRevisao.map(escapeHtml).join('; ')}</span>` : ''}${l.status === 'removido' && l.motivo ? `<span class="ig-nota">Motivo da remoção: ${escapeHtml(l.motivo)}</span>` : ''}${l.partesDescartadas ? `<span class="ig-nota">Linhas descartadas (importação antiga); o resumo foi mantido.</span>` : ''}</td>
           <td class="num">${igNum(r.linhas)}</td>
           <td>${mud}</td>
           <td style="text-align:center;">${igData(r.cobreAte)}</td>
