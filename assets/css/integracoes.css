@@ -1253,3 +1253,4 @@ i.pg-liq, i.pg-ret, i.pg-vinc, i.pg-out{display:inline-block; width:10px; height
 .bt[class*="tn-"] .bt-ben-trilho{background:rgba(255,255,255,.75);}
 .bt.tn-mostarda .bt-mes-trilho i{background:#E1B94A;} .bt.tn-mostarda .bt-mes-trilho i.atual{background:#7A4B00;}
 .bt.tn-ceu .bt-mes-trilho i{background:#A9C7EE;} .bt.tn-ceu .bt-mes-trilho i.atual{background:#2E5BD8;}
+.pg-resumo .gs-contador{margin:0;} .gs-arco-caixa .gs-contador{max-width:300px;}

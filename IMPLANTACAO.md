@@ -1,3 +1,17 @@
+# Atualização v6.50.2 · Contador padrão nos panoramas (31/12/2026)
+
+## O que muda
+- **Panorama Financeiro**: "Chegou líquido às empresas" (aba Pagamentos) e o resumo de Pagamentos (aba Principal) usam o mesmo contador de "RAP pagos" e da Assistência — 17 blocos arredondados, os preenchidos em tons crescentes da cor. Esse passa a ser o contador padrão do GEDI (README · Catálogo de elementos gráficos).
+
+## Implantação
+Só o site; sem mudança de dados ou regras. Faça o merge e confira se o `versao.json` mostra **6.50.2**.
+
+## Conferência
+- Panoramas → Financeiro → Pagamentos: o contador de "Chegou líquido às empresas" igual ao de "RAP pagos".
+
+---
+
+
 # Atualização v6.50.1 · Correção: segundo envio do "Pagamentos por documento" (31/12/2026)
 
 ## O que muda
