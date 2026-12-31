@@ -1,3 +1,17 @@
+# Atualização v6.50.1 · Correção: segundo envio do "Pagamentos por documento" (31/12/2026)
+
+## O que muda
+- **Integrações → Enviar arquivo**: o "Pagamentos por documento" voltou a ser aceito quando já há um lote do relatório no exercício. A conferência com o lote vigente (novas, alteradas, que saíram) não conhecia o campo de valor do tipo novo e parava com "Cannot read properties of undefined (reading 'map')". O primeiro envio do ano não passava por essa conferência, por isso o erro só apareceu no segundo.
+
+## Implantação
+Só o site; sem mudança de dados ou regras. Faça o merge, confira se o `versao.json` mostra **6.50.1** e envie de novo o arquivo (Ctrl+Shift+R no navegador, se ainda aparecer a versão anterior).
+
+## Conferência
+- Enviar arquivo → "Pagamentos por documento" com o OB – Tipo: a prévia compara com o lote de hoje e importa.
+
+---
+
+
 # Atualização v6.50.0 · Panorama Financeiro: Pagamentos; bruto e líquido nos contratos; trilha pelo caminho (31/12/2026)
 
 ## O que muda
