@@ -6,7 +6,7 @@
 const IG_MANTER_LINHAS = 10;   // importações por relatório e exercício que guardam as linhas
 // execuções são grandes e chegam todo dia: guardam-se as linhas das 5 mais recentes; ordens bancárias (com CPF à
 // parte), só a vigente e a anterior
-const igManter = tipo => tipo === 'pagamentos' ? 2 : ['execucao', 'eventos'].includes(tipo) ? 5 : ['contratos', 'contratosId'].includes(tipo) ? 3 : IG_MANTER_LINHAS;
+const igManter = tipo => ['pagamentos', 'documentos'].includes(tipo) ? 2 : ['execucao', 'eventos'].includes(tipo) ? 5 : ['contratos', 'contratosId'].includes(tipo) ? 3 : IG_MANTER_LINHAS;
 
 /* ---------------- situação de uma fonte importada (a mesma regra em todas as telas) ----------------
  * A fonte está em dia quando foi conferida hoje: importação nova ou arquivo recebido idêntico ao vigente (sem
@@ -69,7 +69,7 @@ function motivosDeRevisao(tipo, resumo, vigente){
   const base = v.linhas || 0;
   if(base && r.sairam && r.sairam / base * 100 > LIMITES_REVISAO.sairamPct)
     m.push(`${r.sairam} linha(s) da importação vigente não vieram (${(r.sairam / base * 100).toFixed(1).replace('.', ',')}%)`);
-  const campo = tipo === 'dotacao' ? 'atualizada' : tipo === 'execucao' || tipo === 'eventos' ? 'empenhado' : tipo === 'pagamentos' ? 'pago' : null;
+  const campo = tipo === 'dotacao' ? 'atualizada' : tipo === 'execucao' || tipo === 'eventos' ? 'empenhado' : tipo === 'pagamentos' || tipo === 'documentos' ? 'pago' : null;
   if(campo && v[campo] > 0 && r[campo] != null && (v[campo] - r[campo]) / v[campo] * 100 > LIMITES_REVISAO.quedaPct)
     m.push(`o total ${campo === 'atualizada' ? 'da dotação atualizada' : campo === 'pago' ? 'pago' : 'empenhado'} caiu ${((v[campo] - r[campo]) / v[campo] * 100).toFixed(1).replace('.', ',')}%`);
   if(r.cobreAte && v.cobreAte && r.cobreAte < v.cobreAte) m.push(`os dados vão até ${r.cobreAte.split('-').reverse().join('/')}, antes da vigente (${v.cobreAte.split('-').reverse().join('/')})`);
@@ -115,6 +115,7 @@ function resumoDaImportacao(p){
   else if(p.tipo === 'execucao'){ resumo.empenhos = p.empenhos; resumo.empenhado = somaC('empenhado'); resumo.liquidado = somaC('liquidado'); resumo.pago = somaC('pago'); resumo.rpPago = Math.round((somaC('rppPago') + somaC('rpnpPago')) * 100) / 100; }
   else if(p.tipo === 'eventos'){ resumo.empenhado = somaC('empenhado'); }
   else if(p.tipo === 'pagamentos'){ resumo.pago = somaC('valor'); resumo.obs = p.obs; resumo.pessoasFisicas = Object.keys(p.privado || {}).length; }
+  else if(p.tipo === 'documentos'){ resumo.pago = somaC('valor'); resumo.empenhos = p.empenhos; resumo.documentos = p.nDocs; resumo.porTipo = p.porTipo || {}; }
   else if(p.tipo === 'contratos'){ const x = totaisDaPrevia(p); resumo.contratos = x.contratos; resumo.aExecutar = x.aExecutar; resumo.executado = x.executado; resumo.ultimoMes = p.ultimoMes || 0; }
   else if(p.tipo === 'contratosId'){ resumo.contratos = p.contratos; resumo.anos = p.anos || []; resumo.pessoasFisicas = p.pessoasFisicas || 0; }
   else resumo.atualizada = Math.round(p.linhas.reduce((s, l) => s + TG.atualizada(l), 0) * 100) / 100;
@@ -128,6 +129,7 @@ function totaisDaPrevia(p){
   if(p.tipo === 'nc') return { documentos: new Set(p.linhas.map(l => l.documento)).size };
   if(p.tipo === 'execucao') return { empenhos: p.empenhos, empenhado: soma('empenhado'), liquidado: soma('liquidado'), pago: soma('pago'), rpPago: soma('rppPago') + soma('rpnpPago') };
   if(p.tipo === 'pagamentos') return { obs: p.obs, pago: soma('valor'), pessoasFisicas: Object.keys(p.privado || {}).length };
+  if(p.tipo === 'documentos') return { documentos: p.nDocs, empenhos: p.empenhos, pago: soma('valor'), porTipo: p.porTipo || {} };
   // contratos: saldo no último mês de cada contrato, nas contas "em execução" (…01) e "executados" (…02)
   if(p.tipo === 'contratos'){
     const ult = new Map();

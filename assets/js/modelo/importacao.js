@@ -11,7 +11,7 @@
 const IMPORTACAO = (() => {
   // limites do zip recebido (proteção contra arquivos malformados ou "bombas" de compressão)
   const LIMITES = { arquivosNoZip: 10, bytesZip: 30e6, bytesCSV: 150e6, bytesTotal: 300e6 };
-  const ORDEM = { dotacao: 0, nc: 1, execucao: 2, eventos: 3, pagamentos: 4, contratosId: 5, contratos: 6 };
+  const ORDEM = { dotacao: 0, nc: 1, execucao: 2, eventos: 3, pagamentos: 4, documentos: 5, contratosId: 6, contratos: 7 };
   const ehZip = b => b && b.length > 4 && b[0] === 0x50 && b[1] === 0x4B && b[2] === 0x03 && b[3] === 0x04;
   const ehPlanilhaExcel = nome => /\.xlsx$/i.test(nome || '');
 
@@ -78,6 +78,14 @@ const IMPORTACAO = (() => {
     const partes = [];
     for(let i = 0; i < linhas.length; i += TG_PARTES_POR_DOC) partes.push(linhas.slice(i, i + TG_PARTES_POR_DOC));
     if(!partes.length) partes.push([]);
+    // v6.49 · pagamentos por documento: as linhas somadas primeiro (o que contratos e empenhos leem); depois, em partes
+    // próprias, os documentos em ordem de NE, com o primeiro NE de cada parte no resumo (o detalhe lê só a sua faixa)
+    if(r.tipo === 'documentos'){
+      resumo.partesSomadas = partes.length;
+      resumo.cortes = [];
+      const docs = TG.compactarDocs(r.documentos || []);
+      for(let i = 0; i < docs.length; i += TG_PARTES_POR_DOC){ partes.push(docs.slice(i, i + TG_PARTES_POR_DOC)); resumo.cortes.push(docs[i].split('\t')[1]); }
+    }
     // ordens bancárias: o CPF completo (OB → CPF) vai para pag_privado/{id}/partes, que nenhum navegador lê
     const privado = [];
     if(r.tipo === 'pagamentos' && r.privado){

@@ -1,3 +1,24 @@
+# Atualização v6.49.0 · Pagamentos por documento: líquido, retenções e documentos (30/12/2026)
+
+## O que muda
+- **Integrações → Tesouro Gerencial**: novo relatório **Pagamentos por documento** (cartão próprio nas Importações; descrição, filtros e colunas na aba "Como funciona"). Entra por e-mail, como os demais, ou pelo envio manual.
+- **Financeiro → Contratos → contrato**: bloco **Pagamentos em 2026**, pelos empenhos associados: executado (bruto), pago (bruto) e **pago ao contratado (líquido)** numa barra aninhada, e as **retenções** por guia (DARF, DAR, GRU) e o pago a outros favorecidos (conta vinculada, ISS…).
+- **Orçamento → Empenhos → empenho**: linha **Pagamentos por documento** na caixa de dados e, na **linha do tempo**, os documentos de cada pagamento (OB, NS, DARF, DAR, GRU) — um documento na própria linha; vários, recolhidos em "N documentos ▸", que abre na tabela. Ligação exata pelo empenho e pelo dia do lançamento, com a soma conferida com a execução.
+- Pessoa física: nem CPF nem nome são gravados.
+
+## Implantação
+1. **Regras do Firestore**: publique `firebase/firestore.rules` (o tipo `documentos` em `tg_lotes`, para quem lê o orçamento).
+2. Faça o merge e confira se o `versao.json` mostra **6.49.0**. O Apps Script carrega o modelo do site publicado: o `Codigo.js` não muda.
+3. **Tesouro Gerencial**: o relatório "Pagamentos por documento" com **Ano Lançamento** = 2026, **Órgão UGE = 26417**, **Item Informação 34, 38 e 46**, **Dia Lançamento** e **Documento** nas linhas e a métrica **Movim. Líquido – Moeda Origem (Item Informação)**. Inclua-o no e-mail da importação automática.
+
+## Conferência
+- Integrações → Importações: o cartão "Pagamentos por documento" com a data dos dados.
+- Um contrato com empenhos associados: o bloco de pagamentos; a soma do pago (bruto) igual ao pago dos empenhos.
+- O empenho 2026NE000026 (UG 158469): todos os pagamentos com documentos, sem ⚠.
+
+---
+
+
 # Atualização v6.48.0 · Empenhos de mais de uma unidade (28/12/2026)
 
 ## O que muda

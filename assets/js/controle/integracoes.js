@@ -267,7 +267,7 @@ async function avisoAssociacoesTG(){
 }
 function abaImportacoes(el){
   const lotes = IG.lotes || [], ano = IG.ano;
-  const tipos = [...(podeVerDotacao() ? ['dotacao'] : []), 'nc', 'execucao', 'eventos', 'contratos'];
+  const tipos = [...(podeVerDotacao() ? ['dotacao'] : []), 'nc', 'execucao', 'eventos', 'contratos', 'documentos'];
   setTimeout(avisoAssociacoesTG, 0);
   el.innerHTML = '<div id="igAvisoAssoc"></div>' + htmlImportacoes({
     lotes, ano, podeEnviar: podeImportarTG(),
@@ -577,6 +577,20 @@ async function abaEmpenhos(el){
     detalhe.contratos = await contratosDoEmpenho(detalhe.e, IG.ano);
     detalhe.podeDecidir = typeof podeDecidirVinculo === 'function' && podeDecidirVinculo();
     if(paginaAtual !== 'empenhos' || tok !== IG.desenho) return;
+  }
+  // v6.49 · os documentos de pagamento do empenho: só a parte do lote com a faixa desta NE (fica no navegador)
+  if(detalhe){
+    const tok = IG.desenho, lote = loteVigente('documentos', IG.ano);
+    if(lote){
+      try {
+        const f = detalhe.e.favorecido || '', fav = /^\d{6}$/.test(f) ? 'UG' + f : f;
+        let docs = await Repo.pagDocs.doNE(lote, detalhe.ne), porNE;
+        if(docs.length) porNE = pdPorNE(docs.map(d => ({ ...d, n: 1 })));
+        else porNE = typeof pdSomadasDoAno === 'function' ? (await pdSomadasDoAno(IG.ano)).porNE : null;   // pessoa física: só somados
+        detalhe.pd = { lote, docs, r: porNE && porNE.has(detalhe.ne) ? pdValores(porNE, [detalhe.ne], fav) : null };
+      } catch(err){ console.warn('Pagamentos por documento:', err); }
+      if(paginaAtual !== 'empenhos' || tok !== IG.desenho) return;
+    }
   }
   // detalhe de um empenho: tela própria, com a trilha Orçamento › Empenhos › Empenho …
   definirTrilha('empenhos', 'igFecharNE()', detalhe ? [{ rotulo: `Empenho ${TG.numeroCurtoNE(IG.ex.ne)}`, titulo: `Empenho ${TG.numeroCurtoNE(IG.ex.ne)}`,

@@ -86,12 +86,40 @@ function htmlContratoDetalhe(ct, vm){
         <div class="bt-sub">executado ÷ (executado + a executar)</div></section>
     </div>
 
+    <div id="ctPagamentos"></div>
+
     ${htmlIndicador({ id: 'ctDet', titulo: '', altura: 300,
       descricao: 'Executado em cada mês (colunas), executado acumulado no ano e saldo a executar no fim do mês (linhas).',
       tabela: `<table class="sem-ordenacao"><thead><tr><th>Mês</th><th class="num">Executado no mês</th><th class="num">Executado no ano</th><th class="num">A executar</th></tr></thead><tbody>${meses}</tbody></table>` })}
 
     <h2 class="titulo-n2 sem-caixa">Empenhos</h2>
     <div id="ctEmpenhos">${estadoCarregando('Lendo os empenhos do exercício…')}</div>`;
+}
+
+/* v6.49 · pagamentos do contrato (relatório "Pagamentos por documento"), pelos empenhos associados:
+ * executado (bruto) ⊃ pago (bruto) ⊃ pago ao contratado (líquido), e as retenções recolhidas por guia */
+function htmlPdRetencoes(r, rotuloFav){
+  const itens = [...Object.entries(r.guias).filter(([, v]) => Math.abs(v) >= 0.005).sort((a, b) => b[1] - a[1]).map(([t, v]) => [PD_GUIAS[t] || t, v]),
+    ...(Math.abs(r.outros) >= 0.005 ? [[`Pago a outros favorecidos`, r.outros]] : [])];
+  const pct = pdPctRetido(r);
+  return `<div class="pd-ret"><span class="pd-ret-rot">Retido e pago a terceiros${pct != null ? ` · ${ctPct(pct)} do pago bruto` : ''}</span>
+    ${itens.length ? `<ul class="pd-ret-lista">${itens.map(([n, v]) => `<li>${escapeHtml(n)} <b class="num">${fmtBRL(v)}</b></li>`).join('')}</ul>` : `<span class="muted">nenhuma retenção nos pagamentos de ${escapeHtml(rotuloFav)}</span>`}</div>`;
+}
+function htmlCtPagamentos(ct, o){
+  const tit = `<h2 class="titulo-n2 sem-caixa">Pagamentos em ${o.ano}</h2>`;
+  if(!o.lote) return `${tit}<p class="muted">Sem o relatório “Pagamentos por documento” de ${o.ano}: com ele, aparecem aqui o pago ao contratado (líquido) e as retenções. Envie em Integrações → Tesouro Gerencial.</p>`;
+  if(!o.temExecucao || !o.nAssoc) return `${tit}<p class="muted">Os pagamentos saem dos empenhos associados ao contrato: ${o.temExecucao ? 'nenhum associado ainda.' : `falta a execução de ${o.ano}.`}</p>`;
+  const r = o.r, executado = Math.max(o.exec.pago + o.exec.aPagar, r.pago);   // relatórios em datas diferentes: o pago não passa do total
+  const dif = Math.abs(r.pago - o.exec.pago) >= 1;
+  const ateDoc = (o.lote.resumo || {}).cobreAte, ateEx = o.ateExec;
+  return `${tit}
+    <div class="panel pd-pag">
+      ${dif ? `<div class="aviso-caixa aviso-cancelada pd-aviso"><strong>Execução e documentos em datas diferentes</strong><p>O pago pelos documentos (${fmtBRL(r.pago)}, até ${igData(ateDoc)}) difere do pago na execução (${fmtBRL(o.exec.pago)}${ateEx ? `, até ${igData(ateEx)}` : ''}). Envie os dois relatórios do mesmo dia para que se confiram.</p></div>` : ''}
+      ${htmlBarraNE(executado, r.pago, r.liquido, ['Executado nos empenhos (bruto)', 'Pago (bruto)', 'Pago ao contratado (líquido)'])}
+      ${htmlPdRetencoes(r, 'o contratado')}
+      <p class="ne-barra-nota">Pelos ${igNum(o.nAssoc)} empenho(s) associado(s), restos a pagar inclusive · executado = pago + liquidado a pagar · ${igNum(r.n)} documento(s) de pagamento até ${igData(ateDoc)}.
+        A glosa não aparece: o valor glosado não é liquidado nem pago.</p>
+    </div>`;
 }
 
 // confirmar (✓) ou descartar (✕) uma sugestão: botões compactos, com o texto na dica e no leitor de tela

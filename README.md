@@ -376,6 +376,17 @@ Dois relatórios do Tesouro Gerencial, com os filtros **Órgão UGE = 26417** e 
 - **Telas:** Financeiro → **Contratos** (lista que começa nos contratos **em execução**, com filtros de unidade executora, situação e várias categorias; o % executado na célula do executado; o detalhe em tela própria, com CNPJ e natureza da despesa em campos próprios). **Situações:** em execução (há saldo a executar), parado há 3 meses ou mais, sem execução no ano e **concluído** (saldo a executar zerado: todo o contratado foi executado ou o saldo foi baixado no SIAFI). O total "a executar" não aparece no resumo da lista: a lista é do exercício, e os contratos são de vários anos e, no **Panorama de Orçamento e Finanças**, os cartões de contratos e a tela Contratos (por categoria e mês a mês).
 - **Anos:** ficam no GEDI os contratos dos exercícios importados. Para a análise completa de um exercício, importam-se os documentos dos anos anteriores de que ele precisa (ex.: as identificações dos anos em que os contratos ainda com saldo foram firmados; os relatórios "Contratos" dos anos anteriores, para o executado acumulado das obras).
 
+### 6.4A Pagamentos por documento (v6.49)
+
+Relatório **Pagamentos por documento** (`documentos`): cada pagamento das NEs pelo documento que o fez. Filtros **Ano Lançamento** = exercício, **Órgão UGE = 26417** (os mesmos das Execuções; entram os créditos de outros órgãos) e **Item Informação 34, 38 e 46**; o Resultado Primário 0 e 1 (folha) pode ficar de fora. Linhas: UG Executora, UG Responsável, Favorecido Doc., Item Informação, Resultado Primário Lei, NE CCor, OB – Dia Saque Bacen, **Dia Lançamento**, OB, Ação Governo, Fonte Recursos Detalhada, Natureza Despesa Detalhada, **Documento**, Doc – Observação; métrica **Movim. Líquido – Moeda Origem (Item Informação)** (a métrica em R$ não aceita o Dia Lançamento). Chega por e-mail, como os demais (importação automática), ou pelo envio manual.
+
+- **Tipo do documento**: posições 16–17 do número — OB, NS, DF (DARF), DR (DAR), GR (GRU), GP (GPS). Guias = retenções; OB e NS contam pelo favorecido: o do empenho (líquido) ou outro (conta vinculada, ISS, trabalhadores na rescisão…). A glosa não aparece (não é liquidada nem paga).
+- **Ligação com a execução**: empenho + **dia do lançamento** (exata); a soma dos documentos do dia é conferida com o pagamento da execução (pago, restos a pagar pagos, cancelamentos). Na importação de 29/12/2026: 3.788 de 3.788 empenhos e 10.122 de 10.122 pagamentos conferem. Documentos que se anulam no dia (emitido e cancelado) aparecem juntos, sem alerta.
+- **Armazenamento** (`modelo/importacao.js · plano`): as partes começam pelas linhas **somadas** por NE × tipo × favorecido × item (`resumo.partesSomadas`, ~6) e seguem com os **documentos um a um**, em ordem de NE (`resumo.cortes` = primeiro NE de cada parte; linhas marcadas com "#"). ~27 partes por importação. Contratos e empenhos leem só as somadas; o detalhe do empenho, só a parte da sua faixa (`Repo.pagDocs`). Cada parte lida fica no navegador (lote importado não muda).
+- **Pessoa física**: nem CPF nem nome. Documentos a pessoa física um a um só nos empenhos que pagam também a CNPJ/UG; nos demais, só somados ("PF").
+- **Telas**: no **contrato**, "Pagamentos em AAAA" pelos empenhos associados — barra aninhada executado (bruto) ⊃ pago (bruto) ⊃ pago ao contratado (líquido) e as retenções por guia; aviso se execução e documentos estiverem em datas diferentes. No **empenho**, a linha "Pagamentos por documento" na caixa de dados e, na **linha do tempo**, os documentos dentro de cada pagamento (padrão abaixo).
+- O relatório **Ordens bancárias** continua (Assistência Estudantil e exportação com CPF).
+
 ### 6.5 Próximas etapas
 
 - **Fila de não conciliados**: NEs sem ID nem processo reconhecível, para o gestor ligar à demanda; e a tela Execução da demanda passando a mostrar as NEs do SIAFI no lugar do lançamento manual.
@@ -712,6 +723,11 @@ Desenvolvido para a DPI/REITORIA do IFPB. Sugestões: dpi@ifpb.edu.br.
 - **Situações** (`cgSituacao`): encerrado (data de encerramento ou Inativo), vencido sem encerramento (vigência terminada e Ativo), a vencer (até 90 dias), vigente. **Alertas** (`cgAlertasDe`, `CG_ALERTAS`) em Financeiro → Contratos, clicáveis.
 - **Aviso mensal**: janela no login de quem importa (`cgAvisoMensal`, fechável, volta a cada sessão até a importação do mês) e e-mail no começo do mês (Apps Script, `avisarContratosGov`).
 - **Leituras**: 1 (meta) + 1 por UG acompanhada, compartilhadas entre Contratos e Integrações.
+
+## Documentos na linha do tempo (v6.49) — padrão
+- O detalhe de um movimento fica **na própria linha**, sem repetir o valor: um documento → tipo (etiqueta), número curto e destino logo abaixo do nome do movimento.
+- Vários → botão "N documentos ▸" que **abre e recolhe as sub-linhas na própria tabela** (↳, com a parte de cada um). Começam recolhidas. Não usar popup para detalhe (regra de navegação).
+- Diferença entre a soma e o movimento: ⚠ com o valor exato; diferença compensada exatamente em outro dia: ↔ com o outro dia.
 
 ## Empenhos × contratos e Portal da Transparência (v6.41, revisto na v6.42)
 - **Ligação** (`ctVincularEmpenhos` em `modelo/contratos.js`, calculada na tela; só as decisões são gravadas): cada empenho da execução (UG emitente = 6 primeiros dígitos da NE, favorecido, processo) com os contratos da mesma UG e do mesmo contratado. Nunca pela descrição nem pela natureza.

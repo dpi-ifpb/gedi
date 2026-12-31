@@ -43,6 +43,7 @@ const TG = (() => {
     'PI':                    ['pi', 'piNome'],
     'Conta Contábil':        ['conta', 'contaNome'],
     'Documento Origem':      ['documento'],
+    'Documento':             ['docPag'],   // v6.49: o documento que pagou (OB, DF, DR, GR…), no relatório Pagamentos por documento
     'Doc - Observação':      ['observacao'],
     'NE CCor':               ['ne'],
     'NE CCor - Descrição':   ['descricao'],
@@ -50,7 +51,7 @@ const TG = (() => {
     'NE CCor - Núm. Processo': ['processo'],
     'NE CCor - Favorecido':  ['favorecido', 'favorecidoNome'],
     'Natureza Despesa Detalhada': ['natureza', 'naturezaNome'],
-    'OB - Dia Saque Bacen':  ['dia'],
+    'OB - Dia Saque Bacen':  ['saque'],   // v6.49: o dia do lançamento (quando vem) é o 'dia'; sem ele, o saque
     'OB':                    ['ob'],
     'Fonte Recursos Detalhada': ['fonte', 'fonteNome'],
     'Item Informação':       ['item', 'itemNome'],
@@ -141,6 +142,18 @@ const TG = (() => {
       obrigatorios: ['OB - Dia Saque Bacen', 'OB', 'UG Executora', 'Favorecido Doc.', 'Ação Governo'],
       opcionais: ['UG Responsável', 'Item Informação', 'Resultado Primário Lei', 'NE CCor', 'Fonte Recursos Detalhada', 'Natureza Despesa Detalhada', 'Doc - Observação'],
       chave: ['ob', 'item', 'acao', 'fonte', 'natureza', 'ne', 'ugr'],
+      substitui: true,
+    },
+    /* v6.49 · Pagamentos por documento: cada pagamento das NEs do IFPB pelo documento que o fez — OB (ao favorecido) e as
+     * guias das retenções (DF/DARF, DR/DAR, GR/GRU, GP/GPS). Itens: Despesas pagas (controle empenho), que traz a NE, e
+     * Restos a pagar pagos. Guardado já somado por NE × tipo de documento × favorecido × item, sem o número nem a data
+     * de cada documento: ~4,8 mil linhas (5 partes) no lugar de ~83 mil. Pessoa física: nem CPF nem nome — vira "PF". */
+    documentos: {
+      nome: 'Pagamentos por documento',
+      descricao: 'Pagamentos das NEs do IFPB por documento (OB ao favorecido e guias das retenções: DARF, DAR, GRU), somados por NE, tipo de documento e favorecido. Sem dados de pessoas físicas.',
+      obrigatorios: ['Documento', 'Dia Lançamento', 'NE CCor', 'Favorecido Doc.', 'UG Executora', 'Item Informação'],
+      opcionais: ['UG Responsável', 'OB - Dia Saque Bacen', 'OB', 'Resultado Primário Lei', 'Ação Governo', 'Fonte Recursos Detalhada', 'Natureza Despesa Detalhada', 'Doc - Observação'],
+      chave: ['ne', 'tipo', 'fav', 'item'],
       substitui: true,
     },
     // v6.37: contratos pelas contas de controle 8.1.2.3.1 (filtro: Órgão UGE 26417, Conta Contábil começando com 81231)
@@ -402,9 +415,9 @@ const TG = (() => {
     // qual relatório é?
     const tem = g => cab.grupos.includes(g);
     if(tem('Conta Corrente')) return lerContratos(linhas, cab, res);
-    res.tipo = tem('OB') && tem('Favorecido Doc.') ? 'pagamentos' : tem('NE CCor') ? (tem('Evento') && !tem('Natureza Despesa Detalhada') ? 'eventos' : 'execucao')
+    res.tipo = tem('Documento') && tem('Favorecido Doc.') ? 'documentos' : tem('OB') && tem('Favorecido Doc.') ? 'pagamentos' : tem('NE CCor') ? (tem('Evento') && !tem('Natureza Despesa Detalhada') ? 'eventos' : 'execucao')
       : tem('Documento Origem') || tem('Conta Contábil') ? 'nc' : (tem('Evento') || tem('Dia Lançamento') ? 'dotacao' : null);
-    if(!res.tipo){ res.erros.push('As colunas não correspondem a nenhum relatório conhecido (Dotações, Créditos, Execuções, Execuções – eventos, Ordens bancárias, Contratos ou Contratos e identificações).'); return res; }
+    if(!res.tipo){ res.erros.push('As colunas não correspondem a nenhum relatório conhecido (Dotações, Créditos, Execuções, Execuções – eventos, Ordens bancárias, Pagamentos por documento, Contratos ou Contratos e identificações).'); return res; }
     if(res.tipo === 'execucao' && tem('Evento')) res.erros.push('O relatório de execuções não deve ter a coluna Evento: ela derruba as colunas de liquidado e pago. Os eventos vêm no relatório "Execuções – eventos", só com Dia Lançamento, NE CCor e Evento.');
     if(res.tipo === 'execucao' && tem('Documento Origem')) res.erros.push('Retire a coluna Documento Origem do relatório de execuções: ela repete a NE de origem e multiplica o arquivo (cada pagamento de bolsa vira uma linha).');
     const rel = RELATORIOS_TG[res.tipo];
@@ -461,9 +474,36 @@ const TG = (() => {
       if(!r || r.every(c => !String(c).trim())) continue;
       const reg = {};
       campos.forEach((c, j) => { if(c) reg[c.campo] = limparTexto(r[j]); });
+      if(reg.dia === undefined && reg.saque !== undefined) reg.dia = reg.saque;
       const ndLinha = i + 1;
       reg.dia = dataISO(reg.dia);
       if(!reg.dia && res.tipo === 'pagamentos'){ res.ignoradas++; continue; }   // OB sem dia de saque ("NAO SE APLICA")
+      if(res.tipo === 'documentos'){
+        // o ano é o do documento (as guias não têm dia de saque); o "até" é o último saque de OB
+        const doc = String(reg.docPag || '').trim(), m = /^\d{11}(\d{4})([A-Z]{2})\d{6}$/.exec(doc);
+        const ne = String(reg.ne || '').trim();
+        const v = numeroBR(r[vals[0].col]);
+        if(Number.isNaN(v)){ res.erros.push(`Linha ${ndLinha}: valor que não é número.`); if(res.erros.length > 20) break; continue; }
+        if(!m || !/^\d{11}\d{4}NE\d{6}$/.test(ne) || !v){ res.ignoradas++; continue; }
+        const anoDoc = reg.dia ? reg.dia.slice(0, 4) : m[1];   // o ano do lançamento (ou o do documento)
+        anos[anoDoc] = (anos[anoDoc] || 0) + 1;
+        if(reg.dia && (!ultimoDia || reg.dia > ultimoDia)) ultimoDia = reg.dia;
+        const d = digitos(reg.ugFavorecida);
+        const fav = d.length === 14 ? d : d.length === 11 ? 'PF' : d.length === 6 ? 'UG' + d : 'OUTRO';
+        const linha = { ne, ug: ne.slice(0, 6), tipo: m[2], fav, item: /restos/i.test(reg.itemNome || '') ? 'rp' : 'exercicio', valor: v, n: 1 };
+        res.docs = res.docs || new Set(); res.docs.add(doc);
+        // documento a documento (para a linha do tempo do empenho); os de pessoa física só nos empenhos que pagam também
+        // a CNPJ/UG (ex.: rescisão paga direto aos trabalhadores), e sem CPF nem nome — ver o filtro no fim da leitura
+        {
+          res.porDoc = res.porDoc || new Map();
+          const kd = ne + '|' + doc + '|' + (reg.dia || ''), jd = res.porDoc.get(kd);   // dia do lançamento: o do pagamento na execução
+          if(jd) jd.valor = Math.round((jd.valor + v) * 100) / 100;
+          else res.porDoc.set(kd, { ne, doc, dia: reg.dia || '', saque: dataISO(reg.saque) || '', fav, item: linha.item, valor: v });
+        }
+        const k = chaveDe(linha, rel.chave), ja = porChave.get(k);   // somar é o esperado aqui (sem o aviso de repetidas)
+        if(ja){ ja.valor = Math.round((ja.valor + v) * 100) / 100; ja.n++; } else porChave.set(k, linha);
+        continue;
+      }
       if(!reg.dia){ res.erros.push(`Linha ${ndLinha}: data inválida ou vazia.`); if(res.erros.length > 20) break; continue; }
       anos[reg.dia.slice(0, 4)] = (anos[reg.dia.slice(0, 4)] || 0) + 1;
       if(!ultimoDia || reg.dia > ultimoDia) ultimoDia = reg.dia;
@@ -558,9 +598,10 @@ const TG = (() => {
     }
     res.linhas = [...porChave.values()];
     const anosLista = Object.keys(anos).sort();
-    if(res.tipo === 'pagamentos'){
+    if(res.tipo === 'pagamentos' || res.tipo === 'documentos'){
       res.ano = anosLista.length ? Number(anosLista.reduce((m, a) => anos[a] > anos[m] ? a : m)) : null;
-      if(anosLista.length > 1) res.avisos.push(`Há pagamentos com saque fora de ${res.ano} (${anosLista.filter(a => Number(a) !== res.ano).map(a => `${anos[a]} em ${a}`).join(', ')}): entram no exercício ${res.ano}, o ano de pagamento do relatório.`);
+      if(anosLista.length > 1 && res.tipo === 'documentos') res.avisos.push(`Há documentos emitidos fora de ${res.ano} (${anosLista.filter(a => Number(a) !== res.ano).map(a => `${anos[a]} linha(s) de ${a}`).join(', ')}): entram no exercício ${res.ano}, o ano de pagamento do relatório.`);
+      else if(anosLista.length > 1) res.avisos.push(`Há pagamentos com saque fora de ${res.ano} (${anosLista.filter(a => Number(a) !== res.ano).map(a => `${anos[a]} em ${a}`).join(', ')}): entram no exercício ${res.ano}, o ano de pagamento do relatório.`);
     } else {
       if(anosLista.length > 1) res.erros.push(`O arquivo mistura anos (${anosLista.join(', ')}). Envie um arquivo por exercício.`);
       res.ano = anosLista.length ? Number(anosLista[anosLista.length - 1]) : null;
@@ -579,6 +620,15 @@ const TG = (() => {
       res.obs = new Set(res.linhas.map(l => l.ob)).size;
       const cpfs = Object.keys(res.privado || {}).length;
       if(cpfs) res.avisos.push(`${cpfs} ordem(ns) bancária(s) a pessoa física: o CPF fica mascarado na tela; o completo é guardado à parte, só para a exportação com código por e-mail.`);
+    }
+    if(res.tipo === 'documentos'){
+      res.empenhos = new Set(res.linhas.map(l => l.ne)).size;
+      res.porTipo = {}; res.linhas.forEach(l => { const t = res.porTipo[l.tipo] = res.porTipo[l.tipo] || { n: 0, valor: 0 }; t.n += l.n; t.valor = Math.round((t.valor + l.valor) * 100) / 100; });
+      res.nDocs = res.docs ? res.docs.size : 0; delete res.docs;
+      const docs = res.porDoc ? [...res.porDoc.values()].filter(d => Math.abs(d.valor) >= 0.005) : []; delete res.porDoc;
+      const comPJ = new Set(docs.filter(d => d.fav !== 'PF').map(d => d.ne));
+      res.documentos = docs.filter(d => d.fav !== 'PF' || comPJ.has(d.ne));
+      if(res.linhas.some(l => l.fav === 'PF')) res.avisos.push('Pagamentos a pessoas físicas entram somados por empenho, sem CPF nem nome.');
     }
     if(res.tipo === 'execucao'){
       res.empenhos = new Set(res.linhas.map(l => l.ne)).size;
@@ -708,10 +758,11 @@ const TG = (() => {
     execucao: ['dia', 'ne', 'ugr', 'natureza', 'pi', 'fonte', 'rp', 'uo', 'acao', 'po', ...CAMPOS_EXECUCAO],
     eventos: ['dia', 'ne', 'evento', ...CAMPOS_EVENTOS],
     pagamentos: ['dia', 'ob', 'ug', 'ugr', 'tipoDoc', 'doc', 'favorecido', 'item', 'rp', 'acao', 'fonte', 'natureza', 'ne', 'obs', 'valor'],
+    documentos: ['ne', 'tipo', 'fav', 'item', 'valor', 'n'],
     contratos: ['ug', 'conta', 'cc', 'mes', 'movim', 'saldo'],
     contratosId: ['ug', 'cc', 'fav', 'favNome', 'obs', 'valor'],
   };
-  const NUMERICOS = new Set([...CAMPOS_DOTACAO, 'valor', ...CAMPOS_EXECUCAO, 'mes', 'movim', 'saldo']);
+  const NUMERICOS = new Set([...CAMPOS_DOTACAO, 'valor', ...CAMPOS_EXECUCAO, 'mes', 'movim', 'saldo', 'n']);
   // dicionário de NEs (execução): linhas que começam com "@", gravadas junto com as demais
   const CAMPOS_NE = ['descricao', 'processo', 'favorecido', 'favorecidoNome'];
   const MARCA_NE = '@';
@@ -722,6 +773,7 @@ const TG = (() => {
     execucao: [['ug', 'ugNome'], ['ugr', 'ugrNome'], ['natureza', 'naturezaNome'], ['pi', 'piNome'], ['rp', 'rpNome'], ['acao', 'acaoNome'], ['po', 'poNome', 'acao']],
     eventos: [['evento', 'eventoNome']],
     pagamentos: [['ug', 'ugNome'], ['ugr', 'ugrNome'], ['rp', 'rpNome'], ['acao', 'acaoNome'], ['fonte', 'fonteNome'], ['natureza', 'naturezaNome']],
+    documentos: [],
     contratos: [['ug', 'ugNome'], ['conta', 'contaNome']],
     contratosId: [['ug', 'ugNome']],
   };
@@ -743,8 +795,22 @@ const TG = (() => {
     }
     return { linhas: texto, nomes };
   }
+  /* v6.49 · documentos de pagamento, um por linha, depois das linhas somadas do lote "documentos" (marca "#"):
+   * "#\tNE\tdocumento\tdia do lançamento\tdia do saque\tfavorecido\titem\tvalor", em ordem de NE — cada parte cobre uma faixa de NEs,
+   * e o detalhe do empenho lê só a parte (ou as duas) da faixa dele. */
+  const MARCA_DOC = '#';
+  const CAMPOS_DOC = ['ne', 'doc', 'dia', 'saque', 'fav', 'item', 'valor'];
+  const compactarDocs = docs => docs.slice().sort((a, b) => a.ne < b.ne ? -1 : a.ne > b.ne ? 1 : (a.dia || '9') < (b.dia || '9') ? -1 : (a.dia || '9') > (b.dia || '9') ? 1 : a.doc < b.doc ? -1 : 1)
+    .map(d => [MARCA_DOC, ...CAMPOS_DOC.map(c => String(d[c] == null ? '' : d[c]))].join('\t'));
+  const expandirDocs = textos => textos.filter(t => t.startsWith(MARCA_DOC + '\t')).map(t => {
+    const p = t.split('\t'), d = {};
+    CAMPOS_DOC.forEach((c, i) => { d[c] = p[i + 1] || ''; });
+    d.valor = Number(d.valor) || 0; d.tipo = d.doc.slice(15, 17); d.ug = d.ne.slice(0, 6);
+    return d;
+  });
   function expandir(tipo, textos, nomes){
     const campos = CAMPOS_GRAVADOS[tipo];
+    if(tipo === 'documentos') textos = textos.filter(t => !t.startsWith(MARCA_DOC + '\t'));
     const n = nomes || {};
     let dicNE = null;
     if(tipo === 'execucao'){
@@ -768,6 +834,7 @@ const TG = (() => {
       NOMES[tipo].forEach(([cod, nome, pai, dic]) => { const d = n[dic || cod] || {}; l[nome] = d[pai ? `${l[pai]}.${l[cod]}` : l[cod]] || ''; });
       if(tipo === 'dotacao') l.tipoEvento = tipoEvento(l.evento);
       if(tipo === 'eventos') l.tipoMov = tipoMovEmpenho(l.evento);
+      if(tipo === 'documentos') l.ug = l.ne.slice(0, 6);
       return l;
     });
   }
@@ -777,6 +844,10 @@ const TG = (() => {
     for(let i = 0; i < lista.length; i += tamanho) out.push(lista.slice(i, i + tamanho));
     return out.length ? out : [[]];
   }
+
+  // tipos de documento de pagamento (posições 16–17 do número do documento)
+  const DOCS_PAG = { OB: 'Ordem bancária', DF: 'DARF', DR: 'DAR', GR: 'GRU', GP: 'GPS', NS: 'Nota de sistema', PF: 'Programação financeira' };
+  const nomeDocPag = t => DOCS_PAG[t] ? `${t} · ${DOCS_PAG[t]}` : t;
 
   /* ---------------- análises ---------------- */
   const soma = (a, b) => Math.round(((a || 0) + (b || 0)) * 100) / 100;
@@ -981,7 +1052,7 @@ const TG = (() => {
 
   return {
     ITENS_EXECUCAO, ITENS_EVENTOS, CAMPOS_EXECUCAO, CAMPOS_EVENTOS, CAMPOS_VALOR, TIPOS_MOV_EMPENHO, EVENTOS_EMPENHO, tipoMovEmpenho,
-    idsGediDe, ehCPF, digitos, mascararTexto, norm, planilhaParaTexto, idadeDoSaldo, indisponivelPorNatureza, diasEntre, anoDaNE, numeroCurtoNE, resumoEmpenhos, conferirEventos, linhaDoTempoNE,
+    nomeDocPag, compactarDocs, expandirDocs, idsGediDe, ehCPF, digitos, mascararTexto, norm, planilhaParaTexto, idadeDoSaldo, indisponivelPorNatureza, diasEntre, anoDaNE, numeroCurtoNE, resumoEmpenhos, conferirEventos, linhaDoTempoNE,
     RELATORIOS_TG, ITENS_DOTACAO, ITENS_IGNORADOS, GRUPOS, EVENTOS, TIPOS_EVENTO, RP_NOMES, RP_ACOMPANHADOS, CAMPOS_GRAVADOS,
     decodificar, lerCSV, numeroBR, dataISO, limparTexto, lerRelatorio, conferir, compactar, expandir, emPartes,
     resumoDotacao, creditoPorUG, descentralizadoPelaSetorial, tipoEvento, atualizada, ehRecebido, ehDestaque, ehOutroOrgao, UO_IFPB, chaveDe,
