@@ -73,6 +73,8 @@ function porTipo(banco){
   });
   await p.addInitScript(() => { window.__LOGIN_AS = 'admin@ifpb.edu.br'; window.__SEED = { 'usuarios/admin@ifpb.edu.br': { perfis: ['administrador'] } }; });
   await p.goto(BASE + '/index.html');
+  await p.waitForTimeout(1500);
+  await p.evaluate(() => { if(typeof cgFecharAviso === 'function' && document.getElementById('cgAviso')) cgFecharAviso(); });   // aviso do ContratosGov (v6.40)
   await p.waitForFunction(() => document.getElementById('authGate').style.display === 'none' && document.querySelector('#railNav .nav-item'), null, { timeout: 15000 });
   await p.evaluate(() => { switchPage('integracoes'); irAbaTG('enviar'); });
   await p.setInputFiles('#igArquivo', ZIPS);
@@ -81,7 +83,7 @@ function porTipo(banco){
     if(!tem) break;
     const antes = await p.evaluate(() => Object.keys(window.__STORE).filter(k => /^tg_lotes\/[^/]+$/.test(k)).length);
     await p.click('#igConfirmar');
-    await p.waitForFunction(n => Object.keys(window.__STORE).filter(k => /^tg_lotes\/[^/]+$/.test(k)).length > n, antes, { timeout: 60000 });
+    await p.waitForFunction(n => Object.keys(window.__STORE).filter(k => /^tg_lotes\/[^/]+$/.test(k)).length > n, antes, { timeout: 240000 });
     await p.waitForTimeout(800);
     const fila = await p.evaluate(() => IG.fila.length + (IG.previa ? 1 : 0));
     if(!fila && !(await p.$('#igConfirmar'))) break;

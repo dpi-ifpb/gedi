@@ -1055,6 +1055,40 @@ const Repo = (() => {
    *   partes, com o CPF já mascarado (tg-leitor.js). Leem: quem vê o Financeiro e o gestor da assistência.
    * pag_privado/{id}/partes/{pNNN}: { texto: 'OB\tCPF\nOB\tCPF…' }, o CPF completo. Nenhum navegador lê (regras); só a
    *   conta do GEDI, no serviço de exportação do Apps Script, que confere a permissão e o código enviado por e-mail. */
+  /* ---------------- v6.49 · pagamentos por documento ----------------
+   * tg_lotes/{id} (tipo documentos) e as partes: primeiro as linhas somadas por NE × documento × favorecido × item
+   *   (resumo.partesSomadas partes, ~5), depois os documentos um a um em ordem de NE (resumo.cortes = primeiro NE de cada
+   *   parte). Lote importado não muda: cada parte lida fica no navegador (CacheLocal), sem prazo.
+   *   Contratos e empenhos leem só as partes somadas; o detalhe de um empenho, só a parte (ou as duas) da sua faixa. */
+  const pagDocs = {
+    async vigente(ano){
+      const l = (await integracoes.lotesDosTipos(['documentos'])).filter(x => x.status === 'ativo' && Number(x.ano) === Number(ano));
+      return l[0] || null;
+    },
+    async parte(lote, i){
+      const id = 'p' + String(i).padStart(3, '0'), chave = `tg:${lote.id}:${id}`;
+      const g = await CacheLocal.ler(chave); if(Array.isArray(g)) return g;
+      const d = await db().collection('tg_lotes').doc(lote.id).collection('partes').doc(id).get();
+      const linhas = d.exists ? d.data().linhas || [] : [];
+      CacheLocal.gravar(chave, linhas);
+      return linhas;
+    },
+    // as linhas somadas (todas as NEs do exercício)
+    async somadas(lote){
+      const n = (lote.resumo || {}).partesSomadas || lote.partes;
+      const partes = await Promise.all(Array.from({ length: n }, (_, i) => this.parte(lote, i)));
+      return TG.expandir('documentos', partes.flat(), lote.nomes);
+    },
+    // os documentos de um empenho
+    async doNE(lote, ne){
+      const r = lote.resumo || {}, cortes = r.cortes || [], base = r.partesSomadas || 0;
+      const ix = [];
+      cortes.forEach((c, i) => { const prox = cortes[i + 1]; if(c <= ne && (!prox || prox >= ne)) ix.push(i); });
+      const partes = await Promise.all(ix.map(i => this.parte(lote, base + i)));
+      return TG.expandirDocs(partes.flat()).filter(d => d.ne === ne);
+    },
+  };
+
   const pagamentos = {
     // importação vigente do relatório "Ordens bancárias" (tg_lotes, tipo pagamentos) do exercício
     async vigente(ano){
@@ -1243,7 +1277,7 @@ const Repo = (() => {
 
   return {
     contratosGov,
-    automatica, obras, pagamentos, contratos, config, assistencia, emailAtual,
+    automatica, obras, pagamentos, pagDocs, contratos, config, assistencia, emailAtual,
     pnp, usoLeituras, usuarios, unidades, ugrs, pecas, origens, acoes, ptres, posicoes, financiadores, transferencias, despesas, historico,
     aplicarDadosBasicos, ID_REGEX, ID_LEGADO_REGEX, montarIdBase, idCompleto, codificarBeneficiarias,
     decodificarBeneficiarias, precisaTransferencia, statusTransferencia, TIPOS_TRANSF, integracoes,

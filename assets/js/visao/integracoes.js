@@ -109,7 +109,10 @@ function tabelaAmostra(tipo, itens, alterada){
   const max = 100, lista = itens.slice(0, max);
   if(!lista.length) return '<p class="muted">Nenhuma.</p>';
   let cab, linha;
-  if(tipo === 'pagamentos'){
+  if(tipo === 'documentos'){
+    cab = '<th>Empenho</th><th>Documento</th><th>Favorecido</th><th>Item</th><th class="num th-center">Documentos</th><th class="num th-center">Valor</th>';
+    linha = l => `<td class="mono">${escapeHtml(TG.numeroCurtoNE(l.ne))}<div class="fase-pct">UG ${escapeHtml(l.ne.slice(0, 6))}</div></td><td>${escapeHtml(TG.nomeDocPag(l.tipo))}</td><td class="mono">${escapeHtml(l.fav.length === 14 ? formatarCNPJ(l.fav) : l.fav === 'PF' ? 'pessoa física' : l.fav)}</td><td>${l.item === 'rp' ? 'Restos a pagar' : 'Exercício'}</td><td class="num">${igNum(l.n)}</td><td class="num">${fmtBRLCell(l.valor)}</td>`;
+  } else if(tipo === 'pagamentos'){
     cab = '<th>Dia do saque</th><th>OB</th><th>Unidade</th><th>Favorecido</th><th>Ação</th><th class="num th-center">Valor</th>';
     linha = l => `<td>${igData(l.dia)}</td><td class="mono">${escapeHtml(l.ob.slice(-12))}</td><td>${escapeHtml(nomeDaUG(l.ug, l.ugNome))}</td><td>${escapeHtml(l.tipoDoc === 'CNPJ' ? formatarCNPJ(l.doc) : l.doc)} · ${escapeHtml(l.favorecido)}</td><td>${escapeHtml(l.acao)}</td><td class="num">${fmtBRLCell(l.valor)}</td>`;
   } else if(tipo === 'execucao' || tipo === 'eventos'){
@@ -143,6 +146,7 @@ function htmlPrevia(p, fila){
   const tot = p.tipo === 'nc' ? `${igNum(x.documentos)} notas de crédito`
     : p.tipo === 'execucao' ? `${igNum(x.empenhos)} empenhos: empenhado ${igBRL(x.empenhado)}, liquidado ${igBRL(x.liquidado)} e pago ${igBRL(x.pago)} no exercício; restos a pagar pagos ${igBRL(x.rpPago)}`
     : p.tipo === 'pagamentos' ? `${igNum(x.obs)} ordens bancárias pagas, ${igBRL(x.pago)}, das quais ${igNum(x.pessoasFisicas)} a pessoas físicas (CPF mascarado; o completo fica à parte, só para a exportação)`
+    : p.tipo === 'documentos' ? `${igNum(x.documentos)} documentos de pagamento de ${igNum(x.empenhos)} empenhos, ${igBRL(x.pago)}: ${Object.entries(x.porTipo).sort((a, b) => b[1].valor - a[1].valor).map(([t, v]) => `${t} ${igBRL(v.valor)}`).join(' · ')}`
     : p.tipo === 'contratos' ? `${igNum(x.contratos)} contratos: ${igBRL(x.aExecutar)} a executar e ${igBRL(x.executado)} executados no exercício`
     : p.tipo === 'contratosId' ? `identificação de ${igNum(x.contratos)} contratos, lançamentos de ${x.anos.length > 1 ? `${x.anos[0]} a ${x.anos[x.anos.length - 1]}` : x.anos[0]}${x.pessoasFisicas ? ` (${igNum(x.pessoasFisicas)} linha(s) de pessoa física, sem CPF, nome nem observação)` : ''}`
     : p.tipo === 'eventos' ? `${igNum(x.emissoes)} emissões, ${igNum(x.reforcos)} reforços e ${igNum(x.anulacoes)} anulações de empenho, além de ${igNum(x.cancelamentosRP)} cancelamentos de restos a pagar`
@@ -499,6 +503,7 @@ function htmlDetalheNE(d){
       e.descricao && ['Descrição', escapeHtml(e.descricao)],
       ...valores,
       d.dadosAte && d.dadosAte.dia && ['Dados do Tesouro Gerencial', `lançamentos até ${igData(d.dadosAte.dia)}${d.dadosAte.em ? ` (importação de ${igData(d.dadosAte.em)})` : ''} <span class="ne-ate">· o SIAFI e o Portal da Transparência podem estar em outra data</span>`],
+      d.pd && d.pd.r && ['Pagamentos por documento', `<span class="pd-liq">Pago ao favorecido (líquido) <b class="num">${fmtBRL(d.pd.r.liquido)}</b> de ${fmtBRL(d.pd.r.pago)} pagos (bruto)</span>${htmlPdRetencoes(d.pd.r, 'o favorecido')}`],
       d.contratos && docFav && ['Contrato', htmlNeContratos(d)],
       ['Demanda no GEDI', `<span class="ne-dem"><span>${dem}</span>${d.podeAssociar && !(vinc && vinc.demanda) ? htmlAssociarNE(d) : ''}</span>`],
     ] })}
@@ -507,15 +512,52 @@ function htmlDetalheNE(d){
       <thead><tr><th>Dia</th><th>Movimento</th><th class="num th-center">Valor</th>${tl.exercicio
         ? '<th class="num th-center">Empenhado</th><th class="num th-center">A liquidar</th><th class="num th-center">A pagar</th>'
         : '<th class="num th-center">Saldo de restos a pagar</th>'}</tr></thead>
-      <tbody>${[...tl.movimentos].reverse().map(m => `<tr${m.semEvento ? ' class="ig-antes"' : ''}>
+      <tbody>${htmlLinhasTempoNE(tl, d)}</tbody>
+    </table></div>
+    ${d.pd && d.pd.docs.length ? '<p class="ne-barra-nota">Em cada pagamento, os documentos que o fizeram (relatório “Pagamentos por documento”), ligados pelo empenho e pelo dia do lançamento; a soma é conferida com o pagamento da execução. O dia do saque aparece quando é outro. Pessoa física: sem CPF nem nome.</p>' : ''}`;
+}
+// v6.49 · movimentos do empenho; cada pagamento mostra, dentro da própria linha, o(s) documento(s) que o fizeram
+// (OB, DARF, DAR, GRU), pela ligação NE + dia do lançamento, sem repetir o valor. Vários documentos: uma sub-linha por
+// documento, com a parte de cada um. Soma dos documentos ≠ pagamento: a diferença, com o valor exato.
+function htmlLinhasTempoNE(tl, d){
+  const cols = tl.exercicio ? 3 : 1, f = d.e.favorecido || '';
+  const destino = x => PD_GUIAS[x.tipo] ? 'retenção' : x.fav === 'PF' ? 'a pessoa física' : x.fav === f || x.fav === 'UG' + f ? 'ao favorecido' : x.fav.length === 14 ? `a ${formatarCNPJ(x.fav)}` : x.fav.startsWith('UG') ? `à UG ${x.fav.slice(2)}` : 'a outro favorecido';
+  const docTxt = x => `<span class="pd-doc-tipo ${x.tipo === 'OB' ? 'ob' : ''}">${escapeHtml(PD_GUIAS[x.tipo] || x.tipo)}</span><span class="mono">${escapeHtml(pdNumeroCurto(x.doc))}</span> ${escapeHtml(destino(x))}${x.valor < 0 ? ' · <span class="pd-canc">cancelamento ou devolução</span>' : ''}${x.saque && x.saque !== x.dia ? ` · saque ${igData(x.saque).slice(0, 5)}` : ''}`;
+  const saldos = m => tl.exercicio ? `<td class="num">${fmtBRLCell(m.saldoEmpenho)}</td><td class="num">${fmtBRLCell(m.aLiquidar)}</td><td class="num">${fmtBRLCell(m.aPagar)}</td>` : `<td class="num">${fmtBRLCell(m.saldoRP)}</td>`;
+  let grupo = 0;
+  // v6.49: vários documentos ficam recolhidos; "N documentos ▸" abre as sub-linhas ali mesmo (sem popup)
+  const botao = (n, g, rot) => `<button type="button" class="pd-abrir" aria-expanded="false" onclick="pdAlternarDocs(this, ${g})">${rot || `${n} documentos`}<span class="pd-seta" aria-hidden="true">▸</span></button>`;
+  const subLinhas = (docs, g) => docs.map(x => `<tr class="pd-doc" data-pd="${g}" hidden><td></td><td>↳ ${docTxt(x)}</td><td class="num pd-parte">${fmtBRLCell(x.valor)}</td><td colspan="${cols}"></td></tr>`).join('');
+  const temDocs = d.pd && d.pd.docs.length;
+  const mov = x => {
+    const m = x.mov, docs = x.docs, um = docs && docs.length === 1 && !x.dif;
+    const aviso = !temDocs || !docs || x.dif == null ? ''
+      : !docs.length ? `<div class="pd-no-mov pd-sem" title="O relatório “Pagamentos por documento” não tem documento lançado neste dia para este empenho.">⚠ sem documento no relatório</div>`
+      : x.dif && x.compensa ? `<div class="pd-no-mov pd-comp" title="Os documentos e o pagamento da execução estão em dias diferentes; somados os dois dias, conferem.">↔ ${fmtBRL(Math.abs(x.dif))} ${x.dif > 0 ? 'em documento lançado' : 'de pagamento registrado'} em ${igData(x.compensa)}</div>`
+      : x.dif ? `<div class="pd-no-mov pd-sem" title="A soma dos documentos lançados neste dia não é igual ao pagamento da execução.">⚠ documentos somam ${fmtBRL(m.valor - x.dif)}: diferença de ${fmtBRL(x.dif)}</div>` : '';
+    const g = ++grupo;
+    const extra = !temDocs || !docs || !docs.length ? '' : um ? `<div class="pd-no-mov">${docTxt(docs[0])}</div>` : `<div class="pd-no-mov">${botao(docs.length, g)}</div>`;
+    return `<tr${m.semEvento ? ' class="ig-antes"' : ''}>
         <td>${m.dia.endsWith('-01-01') && !tl.exercicio ? 'abertura' : igData(m.dia)}</td>
-        <td><b>${escapeHtml(m.nome)}</b></td>
-        <td class="num">${fmtBRLCell(m.valor)}</td>
-        ${tl.exercicio ? `<td class="num">${fmtBRLCell(m.saldoEmpenho)}</td><td class="num">${fmtBRLCell(m.aLiquidar)}</td><td class="num">${fmtBRLCell(m.aPagar)}</td>` : `<td class="num">${fmtBRLCell(m.saldoRP)}</td>`}
-      </tr>`).join('')}</tbody>
-    </table></div>`;
+        <td><b>${escapeHtml(m.nome)}</b>${extra}${aviso}</td>
+        <td class="num">${fmtBRLCell(m.valor)}</td>${saldos(m)}
+      </tr>${docs && docs.length && !um ? subLinhas(docs, g) : ''}`;
+  };
+  if(!temDocs) return [...tl.movimentos].reverse().map(m => mov({ mov: m, docs: null })).join('');
+  const ate = d.dadosAte && d.dadosAte.dia;
+  // documentos num dia sem pagamento na execução; os que se anulam no dia (emitido e cancelado) não mexem no pago
+  const solto = x => { const g = ++grupo, soma = x.docs.reduce((s, y) => s + y.valor, 0), zero = Math.abs(soma) < 0.005, muitos = x.docs.length > 1;
+    const nota = zero ? '' : ate && x.dia > ate ? `lançado depois dos dados da execução (até ${igData(ate)})` : x.compensa ? `↔ pagamento registrado em ${igData(x.compensa)}` : '⚠ sem pagamento neste dia na execução';
+    return `<tr class="pd-doc pd-solto${zero ? ' pd-zero' : ''}"><td>${igData(x.dia)}</td><td>${muitos ? botao(x.docs.length, g, zero ? `${x.docs.length} documentos que se anulam no dia` : '') : docTxt(x.docs[0])}${nota ? `<div class="pd-no-mov">${nota}</div>` : ''}</td><td class="num pd-parte">${fmtBRLCell(soma)}</td><td colspan="${cols}"></td></tr>${muitos ? subLinhas(x.docs, g) : ''}`; };
+  return pdLinhaDoTempo(tl.movimentos, d.pd.docs).map(x => x.mov ? mov(x) : solto(x)).join('');
 }
 
+// abre ou recolhe os documentos de um pagamento (sub-linhas da mesma tabela)
+function pdAlternarDocs(bt, g){
+  const abrir = bt.getAttribute('aria-expanded') !== 'true';
+  bt.setAttribute('aria-expanded', String(abrir));
+  bt.closest('table').querySelectorAll(`tr[data-pd="${g}"]`).forEach(tr => { tr.hidden = !abrir; });
+}
 // v6.42 · barra aninhada do empenho: o total (cinza) contém o liquidado (azul), que contém o pago (verde)
 function htmlBarraNE(total, liq, pago, nomes){
   const pc = (x, y) => y > 0 ? Math.min(100, Math.max(0, x / y * 100)) : 0;
