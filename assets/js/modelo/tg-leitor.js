@@ -102,7 +102,7 @@ const TG = (() => {
   };
   // campos de valor de cada relatório (para somar repetidos e comparar com a importação vigente)
   const CAMPOS_VALOR = { dotacao: CAMPOS_DOTACAO, nc: ['valor'], execucao: CAMPOS_EXECUCAO, eventos: CAMPOS_EVENTOS, pagamentos: ['valor'],
-    contratos: ['movim', 'saldo'], contratosId: ['valor'] };
+    documentos: ['valor'], contratos: ['movim', 'saldo'], contratosId: ['valor'] };   // documentos: v6.50.1 (faltava; quebrava a conferência)
 
   const RELATORIOS_TG = {
     dotacao: {
@@ -740,7 +740,7 @@ const TG = (() => {
   // compara os registros novos com os da importação em vigor: novas, alteradas, que saíram e iguais
   function conferir(tipo, novas, vigentes){
     const rel = RELATORIOS_TG[tipo];
-    const valoresDe = l => CAMPOS_VALOR[tipo].map(c => l[c] || 0).join('|');
+    const valoresDe = l => (CAMPOS_VALOR[tipo] || ['valor']).map(c => l[c] || 0).join('|');
     const antes = new Map((vigentes || []).map(l => [chaveDe(l, rel.chave), l]));
     const r = { novas: [], alteradas: [], sairam: [], iguais: 0 };
     const vistas = new Set();
