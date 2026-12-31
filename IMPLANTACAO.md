@@ -1,3 +1,17 @@
+# Atualização v6.49.1 · Motivo da remoção sem quebrar a tabela de Importações (31/12/2026)
+
+## O que muda
+- **Integrações → Tesouro Gerencial → Importações**: o motivo da remoção, os motivos de revisão e o aviso de linhas descartadas quebram dentro da coluna do arquivo, sem invadir as outras colunas, e não ficam riscados (só o nome do arquivo removido fica riscado).
+
+## Implantação
+Só o site; sem mudança de dados ou regras. Faça o merge e confira se o `versao.json` mostra **6.49.1**.
+
+## Conferência
+- Importações: a linha removida de "Pagamentos por documento" mostra o motivo em várias linhas, dentro da coluna.
+
+---
+
+
 # Atualização v6.49.0 · Pagamentos por documento: líquido, retenções e documentos (30/12/2026)
 
 ## O que muda
