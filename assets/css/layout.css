@@ -235,6 +235,7 @@ body{font-size:15.5px; line-height:1.55;}
 .aviso-ajuste{background:#FFEAD8; color:#5A2C0C; border-color:#F5D3B5;}
 .aviso-cancelada{background:#FCE5E1; color:#7A2416; border-color:#F3C7BF;}
 .aviso-info{background:#EFE7F7; color:#2A1458; border-color:#DDD0EE;}
+.aviso-ok{background:#E6F4EA; color:#1D5B33; border-color:#C4E3CD;}   /* v6.51.2: situação normal (ex.: arquivo já importado) */
 @media (max-width:768px){
   .seg{width:100%;} .seg-b{flex:1; justify-content:center; padding:0 8px;}
 }

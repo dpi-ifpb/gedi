@@ -75,6 +75,7 @@ function porTipo(banco){
   await p.goto(BASE + '/index.html');
   await p.waitForTimeout(1500);
   await p.evaluate(() => { if(typeof cgFecharAviso === 'function' && document.getElementById('cgAviso')) cgFecharAviso(); });   // aviso do ContratosGov (v6.40)
+  await p.waitForTimeout(1500); await p.evaluate(() => { if(typeof tgFecharAvisoAno === 'function' && document.getElementById('tgAvisoAno')) tgFecharAvisoAno(false); });   // lembrete do ano (v6.51.1)
   await p.waitForFunction(() => document.getElementById('authGate').style.display === 'none' && document.querySelector('#railNav .nav-item'), null, { timeout: 15000 });
   await p.evaluate(() => { switchPage('integracoes'); irAbaTG('enviar'); });
   await p.setInputFiles('#igArquivo', ZIPS);

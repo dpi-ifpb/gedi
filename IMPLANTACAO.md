@@ -1,3 +1,16 @@
+# Atualização v6.51.2 · Correção da leitura das Execuções e cores dos avisos (01/01/2027)
+
+## O que muda
+- **Correção urgente**: desde a v6.51.0, a leitura do relatório de **Execuções** parava com o erro "lista is not defined" (uma linha da contagem de pessoas físicas dos Compromissos a pagar ficou, por engano, na leitura da execução). As Execuções não entravam, nem no envio manual nem na importação automática. A linha volta para o lugar certo; os demais relatórios não foram afetados.
+- **Integrações → Enviar arquivo**: o arquivo idêntico ao da importação vigente aparece numa caixa **verde**, "Já importado: nada a atualizar", e não mais em vermelho, como se fosse um erro. Os avisos informativos (por exemplo, "pagamentos a pessoas físicas entram somados…") passam a uma caixa neutra, "Para saber". Os erros que impedem a importação continuam em laranja.
+- Nenhuma regra muda: o arquivo idêntico continua sem ser importado de novo, e a importação vigente fica registrada como conferida.
+
+## Implantação
+Só o site. Faça o merge e confira se o `versao.json` mostra **6.51.2**. Depois, **reenvie o relatório de Execuções** (ou aguarde o próximo e-mail), porque os de hoje não entraram.
+
+---
+
+
 # Atualização v6.51.1 · Lembrete do ano nos relatórios do Tesouro Gerencial (01/01/2027)
 
 ## O que muda
