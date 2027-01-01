@@ -1,3 +1,24 @@
+# Atualização v6.51.0 · Compromissos a pagar (01/01/2027)
+
+## O que muda
+- **Financeiro → Compromissos a pagar** (tela nova): o que foi liquidado e ainda não foi pago ou recolhido, do relatório "Compromissos a pagar" do Tesouro Gerencial. Cartões de vencidos (com faixas de atraso), vencem no dia, próximos 7 dias e retenções e encargos a recolher; alerta de juros de mora; grupos (fornecedores, pessoas físicas, retenções, folha, regularizações, pendências de anos anteriores); **busca pela nota fiscal**, documento hábil, processo, empenho ou credor; empenho e contrato ligados; PDF; conferência com o liquidado a pagar das Execuções.
+- **Panorama Financeiro → Principal**: cartões "Compromissos vencidos" e "Vencem em até 7 dias".
+- **Integrações**: o relatório é reconhecido no envio manual e na importação automática (corrige o erro "Não encontrei o cabeçalho…" do e-mail de hoje). As linhas repetidas por nota fiscal contam uma vez; pessoa física só com CPF mascarado, sem nome nem nota.
+
+## Implantação
+1. **Regras do Firestore**: publique `firebase/firestore.rules` (o tipo `compromissos` em `tg_lotes` e nas partes). Sem isso, a importação é recusada.
+2. Faça o merge e confira se o `versao.json` mostra **6.51.0**. O Apps Script não muda (lê o modelo do site).
+3. **Tesouro Gerencial**: mantenha o relatório "Compromissos a pagar" como está (estrutura no README, 6.4B), agendado por e-mail todo dia.
+4. Reenvie o e-mail de hoje ou importe o arquivo manualmente (Integrações → Enviar arquivo).
+
+## Conferência
+- Integrações: a prévia mostra ~2.400 compromissos em aberto e o total sem repetições (31/12/2026: R$ 126.688.277,26; o arquivo soma R$ 126.904.994,76).
+- Financeiro → Compromissos a pagar: cartões, busca por uma nota fiscal conhecida e a conferência com as Execuções no fim da tela.
+- Panoramas → Financeiro → Principal: os dois cartões novos.
+
+---
+
+
 # Atualização v6.50.2 · Contador padrão nos panoramas (31/12/2026)
 
 ## O que muda

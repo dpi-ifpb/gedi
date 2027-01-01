@@ -109,7 +109,10 @@ function tabelaAmostra(tipo, itens, alterada){
   const max = 100, lista = itens.slice(0, max);
   if(!lista.length) return '<p class="muted">Nenhuma.</p>';
   let cab, linha;
-  if(tipo === 'documentos'){
+  if(tipo === 'compromissos'){
+    cab = '<th>Documento hábil</th><th>Situação</th><th>Tipo</th><th>Credor</th><th>Vencimento</th><th class="num th-center">Valor</th>';
+    linha = l => `<td class="mono">${escapeHtml(l.dh.slice(6))}<div class="fase-pct">UG ${escapeHtml(l.dh.slice(0, 6))}</div></td><td>${escapeHtml(l.sit)}</td><td>${escapeHtml(CP_COMP[l.comp] || l.comp)}</td><td class="mono">${escapeHtml(l.credor.length === 14 ? formatarCNPJ(l.credor) : l.credor)}</td><td>${igData(l.venc)}</td><td class="num">${fmtBRLCell(l.valor)}</td>`;
+  } else if(tipo === 'documentos'){
     cab = '<th>Empenho</th><th>Documento</th><th>Favorecido</th><th>Item</th><th class="num th-center">Documentos</th><th class="num th-center">Valor</th>';
     linha = l => `<td class="mono">${escapeHtml(TG.numeroCurtoNE(l.ne))}<div class="fase-pct">UG ${escapeHtml(l.ne.slice(0, 6))}</div></td><td>${escapeHtml(TG.nomeDocPag(l.tipo))}</td><td class="mono">${escapeHtml(l.fav.length === 14 ? formatarCNPJ(l.fav) : l.fav === 'PF' ? 'pessoa física' : l.fav)}</td><td>${l.item === 'rp' ? 'Restos a pagar' : 'Exercício'}</td><td class="num">${igNum(l.n)}</td><td class="num">${fmtBRLCell(l.valor)}</td>`;
   } else if(tipo === 'pagamentos'){
@@ -147,6 +150,7 @@ function htmlPrevia(p, fila){
     : p.tipo === 'execucao' ? `${igNum(x.empenhos)} empenhos: empenhado ${igBRL(x.empenhado)}, liquidado ${igBRL(x.liquidado)} e pago ${igBRL(x.pago)} no exercício; restos a pagar pagos ${igBRL(x.rpPago)}`
     : p.tipo === 'pagamentos' ? `${igNum(x.obs)} ordens bancárias pagas, ${igBRL(x.pago)}, das quais ${igNum(x.pessoasFisicas)} a pessoas físicas (CPF mascarado; o completo fica à parte, só para a exportação)`
     : p.tipo === 'documentos' ? `${igNum(x.documentos)} documentos de pagamento de ${igNum(x.empenhos)} empenhos, ${igBRL(x.pago)}: ${Object.entries(x.porTipo).sort((a, b) => b[1].valor - a[1].valor).map(([t, v]) => `${t} ${igBRL(v.valor)}`).join(' · ')}`
+    : p.tipo === 'compromissos' ? `${igNum(p.linhas.length)} compromissos em aberto de ${igNum(x.documentosHabeis)} documentos hábeis, ${igBRL(x.aPagar)}: líquido ${igBRL(x.porComp.L)}, retenções ${igBRL(x.porComp.D)} e encargos ${igBRL(x.porComp.E)}${Math.abs(x.brutoArquivo - x.aPagar) >= 0.005 ? ` (o arquivo soma ${igBRL(x.brutoArquivo)} porque repete o compromisso para cada nota fiscal; o valor conta uma vez)` : ''}`
     : p.tipo === 'contratos' ? `${igNum(x.contratos)} contratos: ${igBRL(x.aExecutar)} a executar e ${igBRL(x.executado)} executados no exercício`
     : p.tipo === 'contratosId' ? `identificação de ${igNum(x.contratos)} contratos, lançamentos de ${x.anos.length > 1 ? `${x.anos[0]} a ${x.anos[x.anos.length - 1]}` : x.anos[0]}${x.pessoasFisicas ? ` (${igNum(x.pessoasFisicas)} linha(s) de pessoa física, sem CPF, nome nem observação)` : ''}`
     : p.tipo === 'eventos' ? `${igNum(x.emissoes)} emissões, ${igNum(x.reforcos)} reforços e ${igNum(x.anulacoes)} anulações de empenho, além de ${igNum(x.cancelamentosRP)} cancelamentos de restos a pagar`

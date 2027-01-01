@@ -1254,3 +1254,39 @@ i.pg-liq, i.pg-ret, i.pg-vinc, i.pg-out{display:inline-block; width:10px; height
 .bt.tn-mostarda .bt-mes-trilho i{background:#E1B94A;} .bt.tn-mostarda .bt-mes-trilho i.atual{background:#7A4B00;}
 .bt.tn-ceu .bt-mes-trilho i{background:#A9C7EE;} .bt.tn-ceu .bt-mes-trilho i.atual{background:#2E5BD8;}
 .pg-resumo .gs-contador{margin:0;} .gs-arco-caixa .gs-contador{max-width:300px;}
+
+/* ---------- v6.51 · Compromissos a pagar ---------- */
+.cp-cards{grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));}
+.cp-card{border:0; text-align:left; cursor:pointer; font:inherit; color:inherit; transition:box-shadow .15s, transform .15s;}
+.cp-card:hover{transform:translateY(-1px); box-shadow:0 6px 18px rgba(42,20,88,.10);}
+.cp-card.ativo{box-shadow:0 0 0 2px #2A1458 inset;}
+.cp-card .kpi-value{font-size:22px;}
+.cp-vencido{background:linear-gradient(160deg, #FCE7E1 0%, #F7D2C7 100%);} .cp-vencido .kpi-value{color:#9A2E1E;}
+.cp-hoje{background:linear-gradient(160deg, #FFF3DA 0%, #FCE3B3 100%);} .cp-hoje .kpi-value{color:#8A5A00;}
+.cp-semana{background:linear-gradient(160deg, #E4EFFA 0%, #CFE1F4 100%);} .cp-semana .kpi-value{color:#1F4FA3;}
+.cp-recolher{background:linear-gradient(160deg, #F1ECF9 0%, #E2D8F2 100%);} .cp-recolher .kpi-value{color:#4B2C8A;}
+.cp-faixas{margin:-4px 0 12px;}
+.ct-alerta.ativo{box-shadow:0 0 0 2px #2A1458 inset;}
+.cp-mora{background:#FCE3DC; color:#9A2E1E;}
+.cp-sit{display:inline-block; margin-top:3px; padding:1px 8px; border-radius:99px; font-size:11.5px; white-space:nowrap; background:#ECEAF1; color:#3B2F57;}
+.cp-sit-vencido{background:#FCE3DC; color:#9A2E1E;} .cp-sit-hoje{background:#FFF1D6; color:#8A5A00;} .cp-sit-semana{background:#E4EFFA; color:#1F4FA3;}
+.cp-sit-recolher{background:#F1ECF9; color:#4B2C8A;}
+.cp-tabela td{vertical-align:top;}
+.cp-tabela tr.cp-D td, .cp-tabela tr.cp-E td{background:#FBFAFD;}
+.cp-sitnome{font-family:inherit; max-width:220px; white-space:normal;}
+.cp-nf{font-size:12px; max-width:150px; overflow-wrap:anywhere;}
+.cp-nfs summary{cursor:pointer; color:#6E6175; font-family:'Plus Jakarta Sans', system-ui, sans-serif; font-size:11.5px;}
+.cp-proc{font-size:12px; white-space:nowrap;}
+.cp-rateio{display:inline-block; padding:1px 8px; border-radius:99px; background:#F1ECF9; color:#4B2C8A; font-size:11.5px;}
+.cp-conf{margin-top:18px; padding:14px 18px;}
+.cp-conf summary{cursor:pointer; line-height:1.5;}
+.cp-umanf{display:block; white-space:nowrap;}
+.cp-tabela .cp-proc{font-size:11.5px;}
+.cp-tabela{font-size:13.5px;}
+.cp-tabela .desc-cell{max-width:230px;}
+.cp-tabela .cp-sitnome{min-width:150px;}
+.cp-tabela td .fase-pct .link-tabela{font-size:12px;}
+.cp-tabela th, .cp-tabela td{padding-left:10px; padding-right:10px;}
+.cp-tabela th:first-child, .cp-tabela td:first-child{padding-left:18px;}
+.cp-tabela .cp-sitnome{min-width:120px; max-width:180px;}
+.cp-tabela .desc-cell{max-width:200px;}

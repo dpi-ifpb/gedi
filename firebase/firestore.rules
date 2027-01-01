@@ -399,9 +399,9 @@ service cloud.firestore {
     match /tg_lotes/{id} {
       // ordens bancárias (pagamentos, CPF mascarado): quem lê o orçamento e o gestor da assistência, que lê também
       // dotação, créditos e execuções (o panorama da assistência mostra a execução das ações dela)
-      allow read: if importador() || (leitorOrc() && (resource.data.tipo in ['nc', 'execucao', 'eventos', 'pagamentos', 'contratos', 'contratosId', 'documentos'] || visaoSistemica()))
+      allow read: if importador() || (leitorOrc() && (resource.data.tipo in ['nc', 'execucao', 'eventos', 'pagamentos', 'contratos', 'contratosId', 'documentos', 'compromissos'] || visaoSistemica()))
         || (assistencia() && resource.data.tipo in ['pagamentos', 'dotacao', 'nc', 'execucao']);
-      allow create: if novo().tipo in ['dotacao', 'nc', 'execucao', 'eventos', 'pagamentos', 'contratos', 'contratosId', 'documentos'] && novo().ano is int && novo().ano >= 2000 && novo().ano <= 2100
+      allow create: if novo().tipo in ['dotacao', 'nc', 'execucao', 'eventos', 'pagamentos', 'contratos', 'contratosId', 'documentos', 'compromissos'] && novo().ano is int && novo().ano >= 2000 && novo().ano <= 2100
         && novo().arquivo is string && novo().digital is string
         && novo().resumo is map && novo().partes is int && novo().partes > 0 && novo().partes <= 200
         && (novo().tipo != 'pagamentos' || admin() || importador())
@@ -431,7 +431,7 @@ service cloud.firestore {
 
       match /partes/{parte} {
         allow read: if importador() || (leitorOrc() && (visaoSistemica()
-          || get(/databases/$(database)/documents/tg_lotes/$(id)).data.tipo in ['nc', 'execucao', 'eventos', 'pagamentos', 'contratos', 'contratosId', 'documentos']))
+          || get(/databases/$(database)/documents/tg_lotes/$(id)).data.tipo in ['nc', 'execucao', 'eventos', 'pagamentos', 'contratos', 'contratosId', 'documentos', 'compromissos']))
           || (assistencia() && get(/databases/$(database)/documents/tg_lotes/$(id)).data.tipo in ['pagamentos', 'dotacao', 'nc', 'execucao']);
         allow create: if (orcaSistemico() || importador()) && parte.matches('^p[0-9]{3}$')
           && request.resource.data.keys().hasOnly(['linhas']) && request.resource.data.linhas is list
