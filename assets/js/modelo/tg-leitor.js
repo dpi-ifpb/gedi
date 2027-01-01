@@ -666,8 +666,7 @@ const TG = (() => {
     }
     if(res.tipo === 'execucao'){
       res.empenhos = new Set(res.linhas.map(l => l.ne)).size;
-      res.pessoasFisicas = lista.filter(l => l.pf).length;
-    if(res.pessoasFisicas) res.avisos.push(`${res.pessoasFisicas} linha(s) de empenhos a pessoa física: o CPF, o nome e o texto da descrição não são guardados (só o ID do GEDI, se estiver na descrição).`);
+      if(res.pessoasFisicas) res.avisos.push(`${res.pessoasFisicas} linha(s) de empenhos a pessoa física: o CPF, o nome e o texto da descrição não são guardados (só o ID do GEDI, se estiver na descrição).`);
     }
     return res;
   }
@@ -838,6 +837,7 @@ const TG = (() => {
     if(nfDivergente) res.avisos.push(`${nfDivergente} compromisso(s) com valores diferentes entre as notas fiscais: ficou o maior. Confira no SIAFI.`);
     const rateados = lista.filter(l => l.rateio).length;
     if(rateados) res.avisos.push(`${rateados} dedução(ões) ou encargo(s) de documentos com mais de um empenho: divididos entre os empenhos na proporção do líquido (aparecem como retenção do documento).`);
+    res.pessoasFisicas = lista.filter(l => l.pf).length;   // v6.51.2: a contagem ficou, por engano, na leitura da execução
     if(res.pessoasFisicas) res.avisos.push(`${res.pessoasFisicas} compromisso(s) com credor pessoa física: o CPF fica mascarado; o nome e o documento de origem não são guardados.`);
     lista.forEach(l => { delete l.repeticoes; delete l.pf; });
     if(!lista.length) res.erros.push('O arquivo não tem nenhum compromisso com valor a realizar.');

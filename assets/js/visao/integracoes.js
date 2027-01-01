@@ -180,10 +180,10 @@ function htmlPrevia(p, fila){
       </dl>
       <p class="ig-tot">Este arquivo traz ${tot}.</p>
       ${naFila}
-      ${lista('Avisos', p.avisos, 'aviso-cancelada')}
+      ${lista('Para saber', p.avisos, 'aviso-info')}
       ${htmlCruz}
       ${htmlPendenciasTG(p.linhas, p.ano, rel.nome.toLowerCase())}
-      ${p.identico ? `<div class="aviso-caixa aviso-cancelada"><strong>Este arquivo é idêntico ao da importação vigente</strong><p>Ele já foi importado em ${igDataHora(p.vigente.em)}. Não há nada a atualizar${p.vigente.conferidoEm ? ': a importação vigente fica registrada como conferida agora, sem mudanças, e a etiqueta do relatório nos Panoramas fica verde, com a data de hoje' : ''}.</p></div>` : `
+      ${p.identico ? `<div class="aviso-caixa aviso-ok"><strong>Já importado: nada a atualizar</strong><p>Este arquivo é idêntico ao da importação vigente, feita em ${igDataHora(p.vigente.em)}${p.vigente.conferidoEm ? '. Ela fica registrada como conferida agora, sem mudanças, e a etiqueta do relatório nos Panoramas fica verde, com a data de hoje' : ''}.</p></div>` : `
       <h4 class="ig-h4">Conferência com ${p.vigente ? `a importação vigente (${igDataHora(p.vigente.em)})` : 'o que já está no GEDI'}</h4>
       ${p.anoNovo ? `<p class="form-nota">Primeira importação de ${rel.nome.toLowerCase()} para ${p.ano}: todas as linhas entram como novas.</p>` : ''}
       <div class="kpi-row ig-conf">
