@@ -1,7 +1,7 @@
 /* ================= Assistência Estudantil — HTML ================= */
 const nomeBeneficio = (cfg, c) => { const b = (cfg.beneficios || []).find(x => x.codigo === c); return b ? b.nome : ''; };
 const fmtP = v => `${(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
-const asSemExecucao = `<div class="aviso-box"><span>Sem dotação, créditos ou execuções importados do Tesouro Gerencial para este exercício.</span></div>`;
+const asSemExecucao = ``;   // v6.52: a faixa padrão da tela (falta de importação) já avisa
 
 // faixas de execução (v6.24): cor do cartão pelo percentual — empenhado sobre o crédito, liquidado sobre o empenhado,
 // pago sobre o liquidado. Laranja (abaixo de 50%) → amarelo (50% a 75%) → verde-claro (75% a 90%) → verde (90% ou mais).

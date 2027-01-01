@@ -139,6 +139,7 @@ function switchPage(page){
   if(page === 'pagamentos' && typeof renderPagamentos === 'function') renderPagamentos();
   if(page === 'contratos' && typeof renderContratos === 'function') renderContratos();
   if(page === 'compromissos' && typeof renderCompromissos === 'function') renderCompromissos();
+  if(typeof avisoFaltaTG === 'function') avisoFaltaTG(page);   // v6.52: relatório do Tesouro Gerencial que falta para a tela
   if(page === 'assistPanorama' && typeof renderAssistPanorama === 'function') renderAssistPanorama();
   if(page === 'panoramaFin' && typeof renderPanoramaFin === 'function') renderPanoramaFin();
   if(page === 'beneficios' && typeof renderBeneficios === 'function') renderBeneficios();

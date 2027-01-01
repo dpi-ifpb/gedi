@@ -1,3 +1,22 @@
+# Atualização v6.52.0 · Tela de entrada, fonte do texto e aviso de importação que falta (01/01/2027)
+
+## O que muda
+- **Tela de entrada**: a área colorida fica só com a ilustração, menor (640 px) e centralizada no pé. Na coluna branca, no alto, a logo do IFPB e o título "Gestão Estratégica e Desenvolvimento Institucional" lado a lado, no estilo do título das telas (Oswald, caixa alta, preto). A logo usa uma versão recortada, sem margem própria, e o título ocupa toda a largura que sobra. O aviso de acesso, o botão do Google e o contato ficam no pé. Sem o subtítulo.
+- **Fonte do texto**: Source Sans 3, mais leve, no texto corrido, nas tabelas e nos campos. Os títulos seguem em Plus Jakarta Sans e Oswald. Os rótulos das fichas, como "EMPENHO · UG EXECUTORA", deixam a fonte de código e passam à do texto, em seminegrito. Os textos auxiliares pequenos ganham 1 px.
+- **Importação que falta**: nas telas que dependem do Tesouro Gerencial, uma faixa padrão logo abaixo do título diz qual relatório falta no exercício escolhido (por exemplo, "Execuções de 2027"), com o link para as importações. No início do ano, lembra de trocar o ano nos relatórios agendados. Telas: Panoramas Orçamento, Financeiro e Assistência Estudantil; Balanço, Créditos, Dotações, Empenhos, Execuções e Peça; Contratos, Pagamentos, Benefícios e Compromissos a pagar.
+- **Arquivo que não carregou**: se a página abrir durante a publicação de uma versão nova e algum arquivo do GEDI não carregar, aparece "Parte do GEDI não carregou… Recarregar", em vez de erros como "TG is not defined".
+
+## Implantação
+Só o site. Faça o merge e confira se o `versao.json` mostra **6.52.0**. Recarregue a página com Ctrl+Shift+R (Cmd+Shift+R no Mac) para pegar a fonte nova.
+
+## Conferência
+- Sair e ver a tela de entrada (computador e celular).
+- Trocar o exercício para 2027: a faixa aparece em Empenhos, Panoramas etc.
+- Abrir um empenho: a ficha com a fonte nova e os rótulos sem a fonte de código.
+
+---
+
+
 # Atualização v6.51.2 · Correção da leitura das Execuções e cores dos avisos (01/01/2027)
 
 ## O que muda

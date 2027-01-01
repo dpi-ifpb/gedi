@@ -121,6 +121,8 @@ function traduzirErro(e){
   const code = e && e.code;
   if(code === 'permission-denied') return 'Seu perfil não tem permissão para esta operação (ou algum campo não passou na validação do servidor).';
   if(code === 'unavailable') return 'Sem conexão com o banco de dados. Verifique sua internet e tente novamente.';
+  // v6.52: parte do código não carregou (em geral, a página abriu durante a publicação de uma versão nova)
+  if(e && e.name === 'ReferenceError' && / is not defined$/.test(e.message || '')) return 'Parte do GEDI não carregou, provavelmente durante uma atualização. Recarregue a página (Ctrl+Shift+R ou Cmd+Shift+R).';
   return (e && e.message) || 'Erro inesperado.';
 }
 

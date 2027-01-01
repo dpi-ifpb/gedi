@@ -283,6 +283,31 @@ async function igImprimirEmpenhos(){
 // das Execuções para os Empenhos, com os mesmos filtros (e a unidade escolhida)
 function igVerEmpenhos(){ switchPage('empenhos'); }
 
+/* ---------------- relatório que falta para a tela (v6.52) ----------------
+ * Nas telas que dependem do Tesouro Gerencial, uma faixa no alto quando o exercício escolhido não tem a importação de
+ * algum relatório de que a tela precisa. Usa a lista de importações já guardada no navegador (sem leitura nova). */
+const TG_DA_TELA = {
+  panorama: ['dotacao', 'nc', 'execucao'], panoramaFin: ['execucao'], assistPanorama: ['dotacao', 'nc', 'execucao'],
+  balanco: ['dotacao', 'nc', 'execucao'], creditos: ['nc'], dotacoes: ['dotacao'], empenhos: ['execucao'], execucoes: ['execucao'],
+  peca: ['dotacao', 'nc'], contratos: ['execucao'], pagamentos: ['pagamentos'], beneficios: ['pagamentos'], compromissos: ['compromissos'],
+};
+async function avisoFaltaTG(pagina){
+  const pag = document.getElementById('page-' + pagina);
+  document.querySelectorAll('.aviso-falta-tg').forEach(x => x.remove());
+  const tipos = TG_DA_TELA[pagina];
+  if(!pag || !tipos) return;
+  const ano = EXERCICIO.ano;
+  let lotes; try { lotes = await Repo.integracoes.listarLotes(true); } catch(e){ return; }
+  if(paginaAtual !== pagina || EXERCICIO.ano !== ano) return;
+  // compromissos a pagar: a fotografia mais recente, de qualquer ano
+  const falta = tipos.filter(t => t === 'compromissos' ? !lotes.some(l => l.tipo === t && l.status === 'ativo' && !l.partesDescartadas) : !loteVigenteEm(lotes, t, ano));
+  document.querySelectorAll('.aviso-falta-tg').forEach(x => x.remove());
+  if(!falta.length) return;
+  const anoNovo = ano === new Date().getFullYear() && new Date().getMonth() < 3 && tgRelatoriosDoAnoNovo(lotes, ano).some(p => falta.includes(p.tipo));
+  const topo = pag.querySelector('.topbar');
+  if(topo) topo.insertAdjacentHTML('afterend', htmlAvisoFaltaTG(falta, ano, anoNovo, podeImportarTG()));
+}
+
 /* ---------------- lembrete da virada do ano (v6.51.1) ----------------
  * No login de quem importa: se algum relatório filtrado pelo ano ainda não trouxe o ano novo, uma janela fechável
  * (volta a cada acesso até a primeira importação do ano de cada um). Depois do aviso do ContratosGov, se houver. */

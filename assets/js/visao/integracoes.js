@@ -761,3 +761,14 @@ function htmlTgAvisoAnoNovo(pend, ano){
 }
 const htmlTgFaixaAnoNovo = (pend, ano) => `<div class="aviso-box tg-ano-novo"><div><b>Início de ${ano}: atualize o ano dos relatórios do Tesouro Gerencial.</b> Ainda trazem ${ano - 1}:${tgListaAnoNovo(pend, ano)}</div></div>`;
 
+/* v6.52 · faixa da tela quando falta a importação de um relatório do Tesouro Gerencial no exercício escolhido */
+function htmlAvisoFaltaTG(falta, ano, anoNovo, importa){
+  const nomes = falta.map(t => `“${(TG.RELATORIOS_TG[t] || {}).nome || t}”`);
+  const lista = nomes.length > 1 ? nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1] : nomes[0];
+  const semAno = falta.length === 1 && falta[0] === 'compromissos';
+  return `<div class="aviso-box aviso-falta-tg" role="status"><span>
+    <b>Falta a importação ${falta.length > 1 ? 'dos relatórios' : 'do relatório'} ${escapeHtml(lista)}${semAno ? '' : ` de ${ano}`}.</b> Os valores desta tela que ${falta.length > 1 ? 'dependem deles' : 'dependem dele'} ficam vazios ou incompletos.${anoNovo ? ` No início do ano, confira se os relatórios agendados no Tesouro Gerencial já estão com o filtro de ${ano}.` : ''}
+    ${importa ? ' <button type="button" class="link-tabela" onclick="IG.aba = \'importacoes\'; switchPage(\'integracoes\')">Ver as importações</button>' : ' Fale com quem importa os relatórios na DPI.'}
+  </span></div>`;
+}
+
