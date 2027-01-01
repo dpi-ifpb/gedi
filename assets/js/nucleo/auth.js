@@ -211,7 +211,8 @@ function showApp(label){
   // toda sessão começa no Início (switchPage confere o perfil); o #auditoria do endereço, se permitido, vem depois
   if(typeof switchPage === 'function') switchPage('sobre');
   if(typeof abrirPaginaPelaUrl === 'function') abrirPaginaPelaUrl();
-  if(typeof cgAvisoMensal === 'function') cgAvisoMensal();   // v6.40: aviso mensal do Contratos.gov.br (só quem importa)
+  // v6.40: aviso mensal do Contratos.gov.br; v6.51.1: lembrete do ano nos relatórios do TG (só quem importa; um depois do outro)
+  Promise.resolve(typeof cgAvisoMensal === 'function' ? cgAvisoMensal() : null).finally(() => { if(typeof tgAvisoAnoNovo === 'function') tgAvisoAnoNovo(); });
   startInactivityWatch();
 }
 

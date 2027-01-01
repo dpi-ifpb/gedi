@@ -1,3 +1,19 @@
+# Atualização v6.51.1 · Lembrete do ano nos relatórios do Tesouro Gerencial (01/01/2027)
+
+## O que muda
+- **Virada do ano**: quem importa vê, ao entrar, uma janela "Atualize o ano dos relatórios" com os relatórios do Tesouro Gerencial filtrados pelo ano que ainda trazem o ano anterior (Dotações, Créditos, Execuções, Execuções – eventos, Ordens bancárias, Pagamentos por documento, Contratos; e Contratos e identificações, que pedem o ano novo na lista de anos). O aviso volta a cada acesso até chegar a primeira importação do ano novo de cada relatório; se houver também o aviso do ContratosGov, aparece depois dele.
+- **Integrações → Tesouro Gerencial → Importações**: a mesma lista numa faixa no alto, enquanto houver pendência.
+- Compromissos a pagar não entram (não têm filtro de ano).
+
+## Implantação
+Só o site; sem mudança de dados, regras ou Apps Script. Faça o merge e confira se o `versao.json` mostra **6.51.1**.
+
+## Conferência
+- Entrar como quem importa: a janela lista os relatórios ainda em 2026. Depois de importar um relatório de 2027, ele sai da lista.
+
+---
+
+
 # Atualização v6.51.0 · Compromissos a pagar (01/01/2027)
 
 ## O que muda

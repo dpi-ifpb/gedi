@@ -542,3 +542,20 @@ function rpParados(empenhos, ano, atrib){
     fornecedores: new Set(lista.map(g => g.favorecido)).size, novos: lista.reduce((s, g) => s + g.novos.length, 0),
     liquidadoNovos: lista.reduce((s, g) => s + g.liquidadoNovos, 0) };
 }
+
+/* v6.51.1 · virada do ano: relatórios do Tesouro Gerencial filtrados pelo ano (Ano Lançamento, exercício…) que ainda
+ * trazem o ano anterior. Pendente = o tipo tem importação ativa do ano anterior e nenhuma do ano novo. As identificações
+ * de contratos (vários anos por arquivo) ficam pendentes enquanto o ano novo não estiver entre os anos do arquivo.
+ * Compromissos a pagar não têm filtro de ano. */
+const TG_FILTRO_ANO = {
+  dotacao: 'o ano do lançamento', nc: 'o ano de emissão', execucao: 'o ano do lançamento', eventos: 'o ano do lançamento',
+  pagamentos: 'o ano do lançamento', documentos: 'o ano do lançamento', contratos: 'o exercício', contratosId: 'acrescentar o ano à lista de anos',
+};
+function tgRelatoriosDoAnoNovo(lotes, ano){
+  const ativos = (lotes || []).filter(l => l.status === 'ativo' && !l.partesDescartadas);
+  const anosDe = l => l.tipo === 'contratosId' && ((l.resumo || {}).anos || []).length ? l.resumo.anos.map(Number) : [Number(l.ano)];
+  return Object.keys(TG_FILTRO_ANO).filter(t => {
+    const ls = ativos.filter(l => l.tipo === t);
+    return ls.some(l => anosDe(l).includes(ano - 1)) && !ls.some(l => anosDe(l).some(a => a >= ano));
+  }).map(t => ({ tipo: t, nome: (TG.RELATORIOS_TG[t] || {}).nome || t, filtro: TG_FILTRO_ANO[t] }));
+}

@@ -359,6 +359,8 @@ O Tesouro Gerencial envia as submissões dos relatórios, em zip, ao e-mail inst
 - **Acompanhamento.** A aba mostra a próxima verificação, a última e o resultado de cada uma (importadas, em revisão, idênticas, erros).
 - **Resumo por e-mail** (v6.37). A cada verificação (agenda ou "Verificar agora"), a conta do GEDI manda um e-mail a **todos os administradores ativos**: o que foi importado (com a data dos dados), o que ficou em revisão, os idênticos, os erros e os relatórios que **não chegaram** nesta verificação. Só nomes de arquivo, contagens e datas, nenhum dado dos relatórios. A frequência de cada relatório é controlada no próprio Tesouro Gerencial (agendamento das submissões): o que não está na caixa simplesmente não é importado, e o e-mail avisa.
 
+- **Virada do ano (v6.51.1)**: os relatórios filtrados pelo ano precisam do ano novo no Tesouro Gerencial. Enquanto um tipo tiver importação ativa do ano anterior e nenhuma do ano novo (`tgRelatoriosDoAnoNovo`), quem importa vê a janela "Atualize o ano dos relatórios" ao entrar (a cada sessão, depois do aviso do ContratosGov) e uma faixa nas Importações. Contratos e identificações: pendente enquanto o ano novo não estiver entre os anos do arquivo. Compromissos a pagar não têm filtro de ano.
+
 ### 6.4 Contratos (v6.37)
 
 Dois relatórios do Tesouro Gerencial, com os filtros **Órgão UGE = 26417** e **Conta Contábil (Número como texto) começa com 81231** (contas de controle de contratos do PCASP; a 71231 repete o total sem o contrato e é ignorada):
