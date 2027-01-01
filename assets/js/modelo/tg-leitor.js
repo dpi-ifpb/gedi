@@ -58,6 +58,21 @@ const TG = (() => {
     'Item Informação':       ['item', 'itemNome'],
     'Conta Corrente':        ['cc'],
     'Mês Lançamento':        ['mesLanc'],
+    // v6.51 · Compromissos a pagar (documento hábil do SIAFI, compromissos pendentes de realização)
+    'DH - UG Emitente':      ['ug', 'ugNome'],
+    'DH - Doc. Origem':      ['docOrigem'],
+    'Documento Hábil':       ['dh'],
+    'DH - Situação':         ['sit', 'sitNome'],
+    'Compr. - Tipo Doc. Realização': ['real', 'realNome'],
+    'Compr. - Tipo':         ['comp', 'compNome'],
+    'DH Item - Nota Empenho':['ne'],
+    'DH - Credor':           ['credor', 'credorNome'],
+    'DH - Dia Emissão':      ['emissao'],
+    'DH - Dia Ateste':       ['ateste'],
+    'DH Item - Fonte Recursos Det.': ['fonte'],
+    'DH Item - Natureza Despesa Det.': ['natureza'],
+    'DH - Dia Vencimento':   ['venc'],
+    'DH - Processo':         ['processo'],
   };
 
   // itens de informação do relatório de dotação (código → campo do GEDI)
@@ -102,7 +117,7 @@ const TG = (() => {
   };
   // campos de valor de cada relatório (para somar repetidos e comparar com a importação vigente)
   const CAMPOS_VALOR = { dotacao: CAMPOS_DOTACAO, nc: ['valor'], execucao: CAMPOS_EXECUCAO, eventos: CAMPOS_EVENTOS, pagamentos: ['valor'],
-    documentos: ['valor'], contratos: ['movim', 'saldo'], contratosId: ['valor'] };   // documentos: v6.50.1 (faltava; quebrava a conferência)
+    documentos: ['valor'], contratos: ['movim', 'saldo'], contratosId: ['valor'], compromissos: ['valor'] };   // documentos: v6.50.1 (faltava; quebrava a conferência)
 
   const RELATORIOS_TG = {
     dotacao: {
@@ -173,6 +188,17 @@ const TG = (() => {
       opcionais: ['Doc - Observação'],
       chave: ['ug', 'cc', 'fav', 'obs'],
       substitui: true,   // cada arquivo substitui o que tem o mesmo primeiro ano do filtro
+    },
+    /* v6.51 · Compromissos a pagar: a fotografia dos compromissos dos documentos hábeis pendentes de realização (o que foi
+     * liquidado e ainda não foi pago ou recolhido), de todos os tipos e anos. Métrica Realizável. Cada compromisso é
+     * líquido (ao credor), dedução (retenção) ou encargo (patronal). Guarda só os que têm valor. */
+    compromissos: {
+      nome: 'Compromissos a pagar',
+      descricao: 'Compromissos dos documentos hábeis pendentes de realização (líquido ao credor, deduções e encargos), com vencimento, situação, empenho e nota fiscal. Pessoa física: CPF mascarado, sem nome nem documento de origem.',
+      obrigatorios: ['Documento Hábil', 'DH - Situação', 'Compr. - Tipo', 'DH Item - Nota Empenho', 'DH - Credor', 'DH - Dia Vencimento'],
+      opcionais: ['DH - UG Emitente', 'DH - Doc. Origem', 'Compr. - Tipo Doc. Realização', 'DH - Dia Emissão', 'DH - Dia Ateste', 'DH Item - Fonte Recursos Det.', 'DH Item - Natureza Despesa Det.', 'DH - Processo'],
+      chave: ['dh', 'sit', 'comp', 'real', 'ne', 'credor', 'fonte', 'natureza', 'venc', 'emissao', 'ateste', 'processo'],
+      substitui: true,   // cada arquivo é a situação do dia: substitui o anterior
     },
   };
 
@@ -416,6 +442,7 @@ const TG = (() => {
     // qual relatório é?
     const tem = g => cab.grupos.includes(g);
     if(tem('Conta Corrente')) return lerContratos(linhas, cab, res);
+    if(tem('Documento Hábil')) return lerCompromissos(linhas, cab, res);
     res.tipo = tem('Documento') && tem('Favorecido Doc.') ? 'documentos' : tem('OB') && tem('Favorecido Doc.') ? 'pagamentos' : tem('NE CCor') ? (tem('Evento') && !tem('Natureza Despesa Detalhada') ? 'eventos' : 'execucao')
       : tem('Documento Origem') || tem('Conta Contábil') ? 'nc' : (tem('Evento') || tem('Dia Lançamento') ? 'dotacao' : null);
     if(!res.tipo){ res.erros.push('As colunas não correspondem a nenhum relatório conhecido (Dotações, Créditos, Execuções, Execuções – eventos, Ordens bancárias, Pagamentos por documento, Contratos ou Contratos e identificações).'); return res; }
@@ -639,7 +666,8 @@ const TG = (() => {
     }
     if(res.tipo === 'execucao'){
       res.empenhos = new Set(res.linhas.map(l => l.ne)).size;
-      if(res.pessoasFisicas) res.avisos.push(`${res.pessoasFisicas} linha(s) de empenhos a pessoa física: o CPF, o nome e o texto da descrição não são guardados (só o ID do GEDI, se estiver na descrição).`);
+      res.pessoasFisicas = lista.filter(l => l.pf).length;
+    if(res.pessoasFisicas) res.avisos.push(`${res.pessoasFisicas} linha(s) de empenhos a pessoa física: o CPF, o nome e o texto da descrição não são guardados (só o ID do GEDI, se estiver na descrição).`);
     }
     return res;
   }
@@ -724,6 +752,99 @@ const TG = (() => {
     return res;
   }
 
+  /* ---------------- compromissos a pagar (v6.51) ----------------
+   * Uma linha por compromisso × documento de origem: o TG repete o compromisso, com o valor inteiro, para cada nota
+   * fiscal do documento hábil. A leitura junta as linhas que só diferem pela nota (o valor conta uma vez; as notas ficam
+   * numa lista). Zeros (compromissos já realizados) saem. Dedução e encargo não têm empenho (ficam no documento, não no
+   * item): ganham o empenho do documento quando ele tem um só; com vários, a parte de cada empenho, na proporção do
+   * líquido em aberto (campo "rateio": "NE=valor NE=valor"). Pessoa física: CPF mascarado, sem nome e sem nota. */
+  const MASCARA_CPF = d => `***.${d.slice(3, 6)}.${d.slice(6, 9)}-**`;
+  const NE_OK = ne => /^\d{11}\d{4}NE\d{6}$/.test(ne);
+  function lerCompromissos(linhas, cab, res){
+    res.tipo = 'compromissos';
+    const rel = RELATORIOS_TG.compromissos, tem = g => cab.grupos.includes(g);
+    const faltam = rel.obrigatorios.filter(g => !tem(g));
+    if(faltam.length) res.erros.push(`Faltam colunas obrigatórias no relatório de ${rel.nome}: ${faltam.join(', ')}.`);
+    const ultima = (linhas[cab.linha] || []).length - 1, met = norm(linhas[cab.linha][ultima]);
+    if(!/realizavel/.test(met)) res.erros.push('A métrica do relatório de compromissos precisa ser "Realizável".');
+    if(res.erros.length) return res;
+    const col = {}; cab.colunas.forEach((c, i) => { if(c && col[c.campo] == null) col[c.campo] = i; });
+    const val = (r, c) => col[c] == null ? '' : limparTexto(r[col[c]]);
+    const semInfo = t => !t || /^-[789]$/.test(t) || /^sem informacao$/i.test(t);
+    const grupos = new Map(), nesDoDH = new Map();
+    let brutoTotal = 0, nfDivergente = 0;
+    for(let i = cab.linha + 1; i < linhas.length; i++){
+      const r = linhas[i], nd = i + 1;
+      if(!r || r.every(c => !String(c).trim())) continue;
+      const dh = val(r, 'dh');
+      if(!/^\d{11}\d{4}[A-Z]{2}\d{6}$/.test(dh)){ res.ignoradas++; continue; }
+      const v = numeroBR(r[ultima]);
+      if(Number.isNaN(v)){ res.erros.push(`Linha ${nd}: valor que não é número.`); if(res.erros.length > 20) break; continue; }
+      const ne = val(r, 'ne');
+      if(NE_OK(ne)){ const s = nesDoDH.get(dh) || nesDoDH.set(dh, new Set()).get(dh); s.add(ne); }
+      if(!v){ res.ignoradas++; continue; }
+      brutoTotal += v;
+      const d = digitos(val(r, 'credor')), pf = d.length === 11;
+      const l = {
+        ug: val(r, 'ug') || dh.slice(0, 6), ugNome: val(r, 'ugNome'), dh, sit: val(r, 'sit'), sitNome: val(r, 'sitNome'),
+        comp: (val(r, 'comp') || 'L').slice(0, 1), real: semInfo(val(r, 'real')) ? '' : val(r, 'real'), realNome: val(r, 'realNome'),
+        ne: NE_OK(ne) ? ne : '', credor: pf ? MASCARA_CPF(d) : d.length === 14 || d.length === 6 ? d : (semInfo(val(r, 'credor')) ? '' : val(r, 'credor')),
+        credorNome: pf ? '' : val(r, 'credorNome'), emissao: dataISO(val(r, 'emissao')) || '', ateste: dataISO(val(r, 'ateste')) || '',
+        venc: dataISO(val(r, 'venc')) || '', fonte: semInfo(val(r, 'fonte')) ? '' : val(r, 'fonte'), natureza: semInfo(val(r, 'natureza')) ? '' : val(r, 'natureza'),
+        processo: semInfo(val(r, 'processo')) ? '' : val(r, 'processo'), valor: v, pf,
+      };
+      // a nota entra na chave interna mesmo de pessoa física (para desfazer a repetição), mas só é guardada de PJ/UG
+      const nf = semInfo(val(r, 'docOrigem')) ? '' : val(r, 'docOrigem').replace(/\s+/g, ' ');
+      const k = chaveDe(l, rel.chave);
+      let g = grupos.get(k);
+      if(!g){ g = { l, porNF: new Map() }; grupos.set(k, g); }
+      g.porNF.set(nf, soma(g.porNF.get(nf), v));
+    }
+    // uma linha por compromisso: o valor de uma nota (todas trazem o mesmo); notas em lista
+    const lista = [];
+    grupos.forEach(g => {
+      const vs = [...g.porNF.values()], nfs = g.l.pf ? [] : [...g.porNF.keys()].filter(Boolean);
+      if(vs.some(x => Math.abs(x - vs[0]) >= 0.005)) nfDivergente++;
+      g.l.valor = Math.max(...vs); g.l.nfs = nfs.join(' ');
+      g.l.repeticoes = g.porNF.size;
+      lista.push(g.l);
+    });
+    // dedução e encargo sem empenho: o do documento (um) ou a parte de cada um (vários), pelo líquido em aberto
+    const liqPorDH = new Map();
+    lista.forEach(l => { if(l.comp === 'L' && l.ne){ const m = liqPorDH.get(l.dh) || liqPorDH.set(l.dh, new Map()).get(l.dh); m.set(l.ne, soma(m.get(l.ne), l.valor)); } });
+    lista.forEach(l => {
+      l.rateio = '';
+      if(l.ne) return;
+      const nes = [...(nesDoDH.get(l.dh) || [])];
+      if(nes.length === 1){ l.ne = nes[0]; return; }
+      if(nes.length > 1){
+        const pesos = liqPorDH.get(l.dh), tot = pesos ? [...pesos.values()].reduce((a, b) => a + b, 0) : 0;
+        let resto = l.valor;
+        l.rateio = nes.map((ne, i) => {
+          const p = i === nes.length - 1 ? resto : Math.round(l.valor * (tot ? (pesos.get(ne) || 0) / tot : 1 / nes.length) * 100) / 100;
+          resto = soma(resto, -p); return `${ne}=${p}`;
+        }).join(' ');
+      }
+    });
+    res.linhas = lista;
+    res.brutoArquivo = Math.round(brutoTotal * 100) / 100;
+    res.total = Math.round(lista.reduce((s, l) => s + l.valor, 0) * 100) / 100;
+    const emis = lista.map(l => l.emissao).filter(Boolean).sort();
+    res.cobreAte = emis.length ? emis[emis.length - 1] : null;
+    res.ano = res.cobreAte ? Number(res.cobreAte.slice(0, 4)) : null;
+    res.documentosHabeis = new Set(lista.map(l => l.dh)).size;
+    const repetidos = lista.filter(l => l.repeticoes > 1).length;
+    if(repetidos) res.avisos.push(`${repetidos} compromisso(s) vieram repetidos, uma vez para cada documento de origem (nota fiscal): o valor conta uma vez (arquivo ${fmtNum(res.brutoArquivo)}; sem as repetições ${fmtNum(res.total)}).`);
+    if(nfDivergente) res.avisos.push(`${nfDivergente} compromisso(s) com valores diferentes entre as notas fiscais: ficou o maior. Confira no SIAFI.`);
+    const rateados = lista.filter(l => l.rateio).length;
+    if(rateados) res.avisos.push(`${rateados} dedução(ões) ou encargo(s) de documentos com mais de um empenho: divididos entre os empenhos na proporção do líquido (aparecem como retenção do documento).`);
+    if(res.pessoasFisicas) res.avisos.push(`${res.pessoasFisicas} compromisso(s) com credor pessoa física: o CPF fica mascarado; o nome e o documento de origem não são guardados.`);
+    lista.forEach(l => { delete l.repeticoes; delete l.pf; });
+    if(!lista.length) res.erros.push('O arquivo não tem nenhum compromisso com valor a realizar.');
+    return res;
+  }
+  const fmtNum = v => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
   // UGR vazia, '-8'/'-9' (sem informação) ou igual à UG executora = sem UGR
   const ugrDe = reg => { const u = String(reg.ugr || '').trim(); return /^\d{6}$/.test(u) && u !== reg.ug ? u : ''; };
   const chaveDe = (l, campos) => campos.map(c => l[c] || '').join('|');
@@ -768,6 +889,7 @@ const TG = (() => {
     documentos: ['ne', 'tipo', 'fav', 'item', 'valor', 'n', 'modo'],   // modo (v6.50) no fim
     contratos: ['ug', 'conta', 'cc', 'mes', 'movim', 'saldo'],
     contratosId: ['ug', 'cc', 'fav', 'favNome', 'obs', 'valor'],
+    compromissos: ['dh', 'sit', 'comp', 'real', 'ne', 'credor', 'emissao', 'ateste', 'venc', 'fonte', 'natureza', 'processo', 'valor', 'ug', 'nfs', 'rateio'],
   };
   const NUMERICOS = new Set([...CAMPOS_DOTACAO, 'valor', ...CAMPOS_EXECUCAO, 'mes', 'movim', 'saldo', 'n']);
   // dicionário de NEs (execução): linhas que começam com "@", gravadas junto com as demais
@@ -783,13 +905,14 @@ const TG = (() => {
     documentos: [],
     contratos: [['ug', 'ugNome'], ['conta', 'contaNome']],
     contratosId: [['ug', 'ugNome']],
+    compromissos: [['ug', 'ugNome'], ['sit', 'sitNome'], ['real', 'realNome'], ['credor', 'credorNome']],
   };
   function compactar(tipo, linhas){
     const campos = CAMPOS_GRAVADOS[tipo];
     const texto = linhas.map(l => campos.map(c => {
       const v = l[c]; if(v == null) return '';
       return String(v).replace(/[\t\n\r]/g, ' ');
-    }).join('\t')).map(t => tipo === 'documentos' ? t.replace(/\t+$/, '') : t);   // v6.50: sem campos vazios no fim
+    }).join('\t')).map(t => tipo === 'documentos' || tipo === 'compromissos' ? t.replace(/\t+$/, '') : t);   // v6.50: sem campos vazios no fim
     const nomes = {};
     NOMES[tipo].forEach(([cod, nome, pai, dic]) => {
       const d = nomes[dic || cod] = nomes[dic || cod] || {};

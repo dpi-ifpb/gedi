@@ -24,8 +24,14 @@ async function renderPanoramaFin(){
       .finally(() => { PF.pgCarregando = false; if(paginaAtual === 'panoramaFin' && PF.pg && PF.pg.v) renderPanoramaFin(); });
   }
   const pg = PF.pg && PF.pg.chave === calc.chave ? PF.pg.v : null;
+  // v6.51 · compromissos a pagar (a importação mais recente, guardada no navegador): os vencidos na aba Principal
+  let cp = null;
+  if(podeVerPagina('compromissos')){
+    if(CP.lote === undefined) carregarCompromissos().then(() => { if(paginaAtual === 'panoramaFin' && CP.lote) renderPanoramaFin(); });
+    else if(CP.lote) cp = cpPanorama();
+  }
   if(PF.tela === 'pgConf' && !pg) PF.tela = 'resumo';
-  const vm = { ...calc.vm, r: PF.rap.r, ct, ano, aba: PF.aba, pg, pgAte: PF.pg && PF.pg.ate };
+  const vm = { ...calc.vm, r: PF.rap.r, ct, ano, aba: PF.aba, pg, pgAte: PF.pg && PF.pg.ate, cp };
   el.innerHTML = PF.tela === 'rapParados' ? htmlPfRapParados(vm, PF.rap.r.parados, PF.rapF)
     : PF.tela === 'pgConf' ? htmlPfPgConf(vm, pg)
     : PF.tela === 'contratos' ? htmlPanContratos(vm, ct)

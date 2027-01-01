@@ -138,6 +138,7 @@ function switchPage(page){
   if(page === 'peca' && typeof renderPeca === 'function') renderPeca();
   if(page === 'pagamentos' && typeof renderPagamentos === 'function') renderPagamentos();
   if(page === 'contratos' && typeof renderContratos === 'function') renderContratos();
+  if(page === 'compromissos' && typeof renderCompromissos === 'function') renderCompromissos();
   if(page === 'assistPanorama' && typeof renderAssistPanorama === 'function') renderAssistPanorama();
   if(page === 'panoramaFin' && typeof renderPanoramaFin === 'function') renderPanoramaFin();
   if(page === 'beneficios' && typeof renderBeneficios === 'function') renderBeneficios();

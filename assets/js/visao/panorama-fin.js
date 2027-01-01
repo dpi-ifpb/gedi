@@ -146,6 +146,14 @@ function pfBlocos(vm){
       sub: `o pago na execução diferente da soma dos documentos · ${igNum(c.iguais)} de ${igNum(c.nes)} empenhos conferem`,
       ir: c.dif.length ? 'Ver os empenhos' : 'Ver', cls: c.dif.length ? 'pan-alerta' : '', col: 'bt-c3' });
   }
+  // v6.51 · compromissos a pagar: vencidos e os que vencem nos próximos dias (líquido aos credores)
+  if(vm.cp){
+    const r = vm.cp.r, fx = CP_FAIXAS.filter(x => r.faixas[x.id].n).map(x => `${x.nome} ${pfMi(r.faixas[x.id].v)}`).join(' · ');
+    B.cpVencidos = panBt({ tela: 'vencido', fn: 'cpAbrirFiltrado', rotulo: 'Compromissos vencidos', valor: fmtBRL(r.vencido.v),
+      sub: `${igNum(r.vencido.n)} compromisso(s) de líquido a credores${fx ? ' · ' + fx : ''} · situação de ${igData(vm.cp.hoje)}`, ir: 'Ver os compromissos', cls: r.vencido.n ? 'pan-alerta' : '', col: 'bt-c6' });
+    B.cpProximos = panBt({ tela: 'proximos', fn: 'cpAbrirFiltrado', rotulo: 'Vencem em até 7 dias', valor: fmtBRL(cpSoma(r.hoje.v, r.semana.v)),
+      sub: `${igNum(r.hoje.n + r.semana.n)} compromisso(s), ${pfMi(r.hoje.v)} no dia · retenções e encargos a recolher ${pfMi(r.recolher.v)}`, ir: 'Ver', col: 'bt-c6' });
+  }
   return B;
 }
 const pgNatCurta = x => { const c = x.natureza; return `${c.slice(0, 1)}.${c.slice(1, 2)}.${c.slice(2, 4)}.${c.slice(4, 6)}${x.nome ? ' · ' + x.nome : ''}`; };
@@ -182,8 +190,8 @@ function htmlPanoramaFin(vm){
   const corpo = aba === 'rap' ? [B.rapMedidor, larg('rapPartes', 'bt-c8'), larg('rapAnos', 'bt-c8'), B.rapMeses, B.rapUnidades].filter(Boolean).join('')
     : aba === 'contratos' ? [larg('ctAExecutar', 'bt-c6'), larg('ctExecutado', 'bt-c6'), B.ctMeses, B.ctCats].filter(Boolean).join('')
     : aba === 'pagamentos' ? [B.pgFluxo, B.pgArco, B.pgDial, B.pgBolhas, B.pgAneis, B.pgMeses || '', larg('pgUnidades', B.pgMeses ? 'bt-c5' : 'bt-c12')].filter(Boolean).join('')
-    : temPg ? [junta(['rapParados', 'rapSemMov', 'ctParados', 'ctSemAno']), larg('pgConf', 'bt-c4'), larg('rapResumo', 'bt-c8'), B.ctResumo || '', B.pgResumo].join('')   // a grade fecha sem vãos
-    : junta(['rapParados', 'rapSemMov', 'ctParados', 'ctSemAno', 'rapResumo', 'ctResumo']);   // Principal: os sensíveis e um resumo de cada tema
+    : temPg ? [junta(['rapParados', 'rapSemMov', 'ctParados', 'ctSemAno', 'cpVencidos', 'cpProximos']), larg('pgConf', 'bt-c4'), larg('rapResumo', 'bt-c8'), B.ctResumo || '', B.pgResumo].join('')   // a grade fecha sem vãos
+    : junta(['rapParados', 'rapSemMov', 'ctParados', 'ctSemAno', 'cpVencidos', 'cpProximos', 'rapResumo', 'ctResumo']);   // Principal: os sensíveis e um resumo de cada tema
   return `<div class="pf-layout">${nav}<div class="bento pf-bento pf-aba-${aba}">${corpo}</div></div>`;
 }
 

@@ -1089,6 +1089,18 @@ const Repo = (() => {
     },
   };
 
+  // v6.51 · compromissos a pagar: a fotografia mais recente (relatório do dia), de qualquer exercício. As partes ficam no
+  // navegador (CacheLocal): a mesma importação não é lida duas vezes.
+  const compromissos = {
+    async vigente(){
+      const l = (await integracoes.lotesDosTipos(['compromissos'])).filter(x => x.status === 'ativo' && !x.partesDescartadas)
+        .sort((a, b) => (Number(b.ano) - Number(a.ano)) || String((b.resumo || {}).cobreAte || '').localeCompare(String((a.resumo || {}).cobreAte || '')));
+      return l[0] || null;
+    },
+    async linhas(lote){
+      return TG.expandir('compromissos', await integracoes.lerPartes(lote.id, true), lote.nomes);
+    },
+  };
   const pagamentos = {
     // importação vigente do relatório "Ordens bancárias" (tg_lotes, tipo pagamentos) do exercício
     async vigente(ano){
@@ -1277,7 +1289,7 @@ const Repo = (() => {
 
   return {
     contratosGov,
-    automatica, obras, pagamentos, pagDocs, contratos, config, assistencia, emailAtual,
+    automatica, obras, pagamentos, pagDocs, compromissos, contratos, config, assistencia, emailAtual,
     pnp, usoLeituras, usuarios, unidades, ugrs, pecas, origens, acoes, ptres, posicoes, financiadores, transferencias, despesas, historico,
     aplicarDadosBasicos, ID_REGEX, ID_LEGADO_REGEX, montarIdBase, idCompleto, codificarBeneficiarias,
     decodificarBeneficiarias, precisaTransferencia, statusTransferencia, TIPOS_TRANSF, integracoes,
