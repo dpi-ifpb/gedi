@@ -22,11 +22,11 @@
 .entrada-forma{flex:1 1 400px; min-width:0; box-sizing:border-box; padding:clamp(40px, 7vh, 72px) 32px clamp(32px, 6vh, 56px);
   display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:40px; background:#FFFFFF;}
 /* v6.52: logo e título lado a lado no alto (título no estilo do título das telas); o acesso no pé */
-.forma-cab{width:100%; max-width:400px; display:flex; align-items:center; gap:12px; container-type:inline-size;}
+.forma-cab{width:100%; max-width:400px; display:flex; align-items:center; justify-content:center; gap:16px; container-type:inline-size;}   /* v6.52: o mesmo espaço dos dois lados do fio; o conjunto centralizado na coluna */
 /* logo recortada (sem margem própria); o título ocupa o resto da largura: "DESENVOLVIMENTO" cabe numa linha (~8 em) */
 .forma-logo{display:block; flex:none; height:auto; width:clamp(76px, 27cqw, 104px);}
-.forma-titulo{flex:1; min-width:0; padding-left:12px; border-left:2px solid #E7DDE8; font-family:'Oswald', 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size:clamp(18px, calc((73cqw - 26px) / 8.1), 36px); line-height:1.06; font-weight:700; text-transform:uppercase; letter-spacing:0; color:#000000;}
+.forma-titulo{flex:0 1 auto; min-width:0; padding-left:16px; border-left:1.5px solid #F1ECF2; font-family:'Oswald', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size:clamp(18px, calc((73cqw - 34px) / 7.6), 38px); line-height:1.06; font-weight:700; text-transform:uppercase; letter-spacing:0; color:#000000;}
 .forma-caixa{width:100%; max-width:400px; margin-top:0;}
 .forma-caixa h2{font-size:22px; font-weight:700; letter-spacing:.005em; color:var(--c1);}
 .auth-google-btn{
