@@ -283,6 +283,30 @@ async function igImprimirEmpenhos(){
 // das Execuções para os Empenhos, com os mesmos filtros (e a unidade escolhida)
 function igVerEmpenhos(){ switchPage('empenhos'); }
 
+/* ---------------- lembrete da virada do ano (v6.51.1) ----------------
+ * No login de quem importa: se algum relatório filtrado pelo ano ainda não trouxe o ano novo, uma janela fechável
+ * (volta a cada acesso até a primeira importação do ano de cada um). Depois do aviso do ContratosGov, se houver. */
+const TG_AVISO_ANO_VISTO = 'gedi.tgAvisoAnoVisto';
+async function tgAvisoAnoNovo(){
+  if(typeof podeImportarTG !== 'function' || !podeImportarTG()) return;
+  const ano = new Date().getFullYear();
+  try { if(sessionStorage.getItem(TG_AVISO_ANO_VISTO) === String(ano)) return; } catch(e){}
+  if(document.getElementById('cgAviso')){ tgAvisoAnoNovo.depois = true; return; }   // mostra quando o outro fechar
+  let lotes; try { lotes = await Repo.integracoes.listarLotes(true); } catch(e){ return; }
+  const pend = tgRelatoriosDoAnoNovo(lotes, ano);
+  if(!pend.length || document.getElementById('tgAvisoAno') || document.getElementById('cgAviso')) return;
+  document.body.insertAdjacentHTML('beforeend', htmlTgAvisoAnoNovo(pend, ano));
+  const b = document.querySelector('#tgAvisoAno .acao-btn'); if(b) b.focus();
+  document.addEventListener('keydown', tgAvisoAnoEsc);
+}
+function tgAvisoAnoEsc(e){ if(e.key === 'Escape') tgFecharAvisoAno(false); }
+function tgFecharAvisoAno(ir){
+  const el = document.getElementById('tgAvisoAno'); if(el) el.remove();
+  document.removeEventListener('keydown', tgAvisoAnoEsc);
+  try { sessionStorage.setItem(TG_AVISO_ANO_VISTO, String(new Date().getFullYear())); } catch(e){}
+  if(ir){ IG.aba = 'importacoes'; switchPage('integracoes'); }
+}
+
 /* ---------------- aba: importações ---------------- */
 // importação automática (ou outra pessoa) trouxe execução com associações a revisar: aviso no alto das Importações
 async function avisoAssociacoesTG(){
@@ -296,9 +320,10 @@ async function avisoAssociacoesTG(){
 }
 function abaImportacoes(el){
   const lotes = IG.lotes || [], ano = IG.ano;
+  const anoNovo = new Date().getFullYear(), pendAno = podeImportarTG() ? tgRelatoriosDoAnoNovo(lotes, anoNovo) : [];
   const tipos = [...(podeVerDotacao() ? ['dotacao'] : []), 'nc', 'execucao', 'eventos', 'contratos', 'documentos'];
   setTimeout(avisoAssociacoesTG, 0);
-  el.innerHTML = '<div id="igAvisoAssoc"></div>' + htmlImportacoes({
+  el.innerHTML = (pendAno.length ? htmlTgFaixaAnoNovo(pendAno, anoNovo) : '') + '<div id="igAvisoAssoc"></div>' + htmlImportacoes({
     lotes, ano, podeEnviar: podeImportarTG(),
     situacoes: new Map(lotes.map(l => [l.id, situacaoDoLote(lotes, l)])),
     cartoes: [...tipos.map(t => [t, ano ? loteVigente(t, ano) : null]),

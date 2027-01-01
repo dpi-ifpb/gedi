@@ -106,4 +106,5 @@ function cgFecharAviso(importar){
   document.removeEventListener('keydown', cgAvisoEsc);
   try { sessionStorage.setItem(CG_AVISO_VISTO, cgMesAtual()); } catch(e){}
   if(importar){ CG.aba = 'enviar'; switchPage('contratosgov'); }
+  else if(typeof tgAvisoAnoNovo === 'function' && tgAvisoAnoNovo.depois){ tgAvisoAnoNovo.depois = false; tgAvisoAnoNovo(); }   // v6.51.1
 }

@@ -745,3 +745,19 @@ function htmlAssociacoes(vm){
         <td class="as-acoes">${r.a.some(x => x.tipo === 'distribuicao') ? `<button type="button" class="linha-btn destaque" onclick="abrirAnalise('${escapeAttr(r.d.docId)}')">Distribuir</button>` : ''}</td></tr>`).join('')}</tbody>
     </table></div>` : '<p class="muted">Nenhuma demanda precisa de ajuste.</p>'}`;
 }
+
+/* v6.51.1 · lembrete da virada do ano: os relatórios do Tesouro Gerencial filtrados pelo ano que ainda trazem o anterior */
+const tgListaAnoNovo = (pend, ano) => `<ul>${pend.map(p => `<li><b>${escapeHtml(p.nome)}</b> · ${p.tipo === 'contratosId' ? `acrescente ${ano} à lista de anos` : `troque ${escapeHtml(p.filtro)} para ${ano}`}</li>`).join('')}</ul>`;
+function htmlTgAvisoAnoNovo(pend, ano){
+  return `<div class="cg-modal-fundo" id="tgAvisoAno" role="dialog" aria-modal="true" aria-labelledby="tgAvisoAnoTit">
+    <div class="cg-modal">
+      <p class="cg-modal-sobre">Tesouro Gerencial · início de ${ano}</p>
+      <h2 id="tgAvisoAnoTit">Atualize o ano dos relatórios</h2>
+      <p>Estes relatórios são exportados com o filtro do ano e ainda trazem ${ano - 1}. No Tesouro Gerencial, troque o ano nos relatórios agendados:</p>
+      ${tgListaAnoNovo(pend, ano)}
+      <p class="muted">Os dados de ${ano - 1} continuam no GEDI (escolha o exercício no alto da tela). Nos primeiros dias o relatório de ${ano} pode vir vazio, até os primeiros lançamentos. O aviso aparece a cada acesso até chegar a primeira importação de ${ano} de cada um. O "Compromissos a pagar" não tem filtro de ano.</p>
+      <div class="cg-modal-acoes"><button type="button" class="acao-btn" onclick="tgFecharAvisoAno(true)">Ver as importações</button><button type="button" class="acao-btn secundario" onclick="tgFecharAvisoAno(false)">Fechar e continuar</button></div>
+    </div></div>`;
+}
+const htmlTgFaixaAnoNovo = (pend, ano) => `<div class="aviso-box tg-ano-novo"><div><b>Início de ${ano}: atualize o ano dos relatórios do Tesouro Gerencial.</b> Ainda trazem ${ano - 1}:${tgListaAnoNovo(pend, ano)}</div></div>`;
+

@@ -1290,3 +1290,7 @@ i.pg-liq, i.pg-ret, i.pg-vinc, i.pg-out{display:inline-block; width:10px; height
 .cp-tabela th:first-child, .cp-tabela td:first-child{padding-left:18px;}
 .cp-tabela .cp-sitnome{min-width:120px; max-width:180px;}
 .cp-tabela .desc-cell{max-width:200px;}
+
+/* v6.51.1 · lembrete da virada do ano */
+.tg-ano-novo ul{margin:6px 0 0; padding-left:20px;}
+.tg-ano-novo li{margin:2px 0;}
