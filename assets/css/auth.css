@@ -10,13 +10,13 @@
 }
 .entrada-vitrine{
   flex:999 1 560px; min-width:0; box-sizing:border-box; height:100vh; min-height:620px; padding:48px 56px 0;
-  display:flex; flex-direction:column; align-items:center; justify-content:flex-end; background-color:#FEF3ED; overflow:hidden;   /* v6.52: só a ilustração, no mesmo tom do fundo dela */
+  display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-end; background-color:#FEF3ED; overflow:hidden;   /* v6.52: só a ilustração, no mesmo tom do fundo dela */
 }
 .marca{display:flex; flex-direction:column; line-height:1.2;}
 .marca-nome{font-weight:800; font-size:22px; letter-spacing:.06em; color:var(--c1);}
 .marca-sub{font-family:'JetBrains Mono', ui-monospace, monospace; font-size:11.5px; letter-spacing:.14em; text-transform:uppercase; color:#6B5F69; margin-top:2px;}
 /* ilustração recortada no desenho */
-.entrada-ilustracao{flex:none; display:block; margin:0; width:min(640px, 82%); height:auto;}   /* v6.52: menor (640 px), centralizada no pé da coluna */   /* 855 px de largura (10% menor que os 950 px anteriores), altura proporcional, no pé da coluna */
+.entrada-ilustracao{flex:none; display:block; margin:0 0 0 -56px; width:min(640px, 82%); height:auto;}   /* v6.52: menor (640 px), no canto de baixo à esquerda, encostada na borda */   /* 855 px de largura (10% menor que os 950 px anteriores), altura proporcional, no pé da coluna */
 
 /* coluna branca: logo e login juntos, centralizados na vertical; o aviso de acesso restrito vem antes do botão */
 .entrada-forma{flex:1 1 400px; min-width:0; box-sizing:border-box; padding:clamp(40px, 7vh, 72px) 32px clamp(32px, 6vh, 56px);
