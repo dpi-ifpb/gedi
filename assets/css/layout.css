@@ -4,6 +4,7 @@
  */
 :root{
   --mono:'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
+  --texto:'Source Sans 3', system-ui, sans-serif;   /* v6.52: texto corrido, tabelas e campos (mais leve); títulos seguem em Plus Jakarta Sans e Oswald */
   --rail-w:264px; --rail-w-fechado:76px;
 }
 body{font-size:15.5px; line-height:1.55;}
@@ -393,7 +394,7 @@ button.tm-bloco:focus-visible{outline:none;} button.tm-bloco:focus-visible .tm-i
 .tb-bt .filtros-n{position:absolute; top:2px; right:1px; min-width:17px; height:17px; padding:0 4px; box-sizing:border-box; border-radius:999px; background:var(--c2); color:#FFFFFF; font:700 10.5px/17px var(--mono); text-align:center;}
 .tb-busca{display:flex; align-items:center; gap:8px; flex:0 1 380px; min-width:220px; min-height:42px; padding:0 4px 0 12px; box-sizing:border-box; border:1px solid var(--c2); border-radius:10px; background:#FFFFFF; color:#8C8090;}
 .tb-busca[hidden]{display:none;}
-.tb-busca input{flex:1; min-width:0; border:0; outline:0; background:transparent; font:14.5px 'Plus Jakarta Sans', system-ui, sans-serif; color:var(--ink);}
+.tb-busca input{flex:1; min-width:0; border:0; outline:0; background:transparent; font:15.5px var(--texto); color:var(--ink);}
 .tb-busca input::-webkit-search-cancel-button{display:none;}
 .tb-busca-x{border:0; background:none; color:#8C8090; font-size:19px; line-height:1; padding:4px 8px; cursor:pointer;}
 .tb-busca-x:hover{color:var(--c1);}

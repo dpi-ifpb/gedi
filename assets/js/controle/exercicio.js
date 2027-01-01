@@ -46,5 +46,6 @@ function mudarExercicio(v){
   if(typeof listaFiltros !== 'undefined') listaFiltros.ano = String(ano);
   const render = { sobre: 'renderInicio', panorama: 'renderPanorama', peca: 'renderPeca', integracoes: 'renderIntegracoes', dotacoes: 'renderTelaTG', creditos: 'renderTelaTG', execucoes: 'renderTelaTG', empenhos: 'renderTelaTG', balanco: 'renderTelaTG', lista: 'renderLista', pagamentos: 'renderPagamentos', contratos: 'renderContratos', assistPanorama: 'renderAssistPanorama', beneficios: 'renderBeneficios' }[paginaAtual];
   if(render && typeof window[render] === 'function') window[render]();
+  if(typeof avisoFaltaTG === 'function') avisoFaltaTG(paginaAtual);   // v6.52
   desenharSeletorExercicio();
 }

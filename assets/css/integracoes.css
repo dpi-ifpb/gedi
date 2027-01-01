@@ -35,7 +35,7 @@
 .ig-soltar small{color:#6B5F69; font-size:13.5px; max-width:60ch;}
 .ig-res{margin-top:16px; padding:20px 22px; border-radius:16px;}
 .ig-dl{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px 24px; margin:6px 0 0;}
-.ig-dl dt{font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#6B5F69;}
+.ig-dl dt{font-family:var(--texto); font-size:12.5px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:#6B5F69;}
 .ig-dl dd{margin:2px 0 0; font-weight:600; overflow-wrap:anywhere;}
 .ig-conf{grid-template-columns:repeat(4, minmax(0, 1fr)); margin-bottom:14px;}
 .ig-det{margin-top:10px; border:1px solid var(--border); border-radius:12px; overflow:hidden;}
@@ -862,7 +862,7 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 }
 .pnp-panorama .bt > .pnp-so-ifpb{align-self:flex-start;}
 /* ---------- Financeiro → Contratos (v6.37) ---------- */
-.ct-doc, .ct-cod .link-tabela{font-family:'JetBrains Mono', ui-monospace, monospace; font-size:14.5px; white-space:nowrap;}
+.ct-doc, .ct-cod .link-tabela{font-family:'JetBrains Mono', ui-monospace, monospace; font-size:13px; white-space:nowrap;}   /* v6.52: 13 px ao lado da Source Sans 3 */
 .ct-tabela td.ct-cod{white-space:nowrap;}
 .ct-tabela td:nth-child(2){min-width:220px;}
 .ct-tabela td.num, .ct-tabela th.num{white-space:nowrap;}
@@ -1034,7 +1034,7 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .dl-campos.cx-2col > .campo-linha{display:grid; grid-column:1 / -1; grid-template-columns:subgrid; row-gap:10px;}
 @media (max-width:760px){ .dl-campos.cx-2col{grid-template-columns:1fr;} .dl-campos.cx-2col > .campo-linha{display:contents;} }
 .dl-campos .campo{display:flex; align-items:baseline; gap:8px; line-height:1.5;}
-.dl-campos .campo > .rot{flex:none; max-width:48%; font-family:var(--mono); font-size:12px; font-weight:500; text-transform:uppercase; letter-spacing:.08em; color:#9A5487;}   /* o magenta, mais suave */
+.dl-campos .campo > .rot{flex:none; max-width:48%; font-family:var(--texto); font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:#9A5487;}   /* v6.52: sem a fonte de código */   /* o magenta, mais suave */
 .dl-campos .campo > .rot::after{content:':';}
 .dl-campos .campo > .val{flex:1; min-width:0; font-size:15.5px; color:var(--ink); overflow-wrap:anywhere;}
 @media (max-width:640px){ .dl-campos .campo{flex-direction:column; gap:2px;} .dl-campos .campo > .rot{max-width:none;} }
@@ -1294,3 +1294,7 @@ i.pg-liq, i.pg-ret, i.pg-vinc, i.pg-out{display:inline-block; width:10px; height
 /* v6.51.1 · lembrete da virada do ano */
 .tg-ano-novo ul{margin:6px 0 0; padding-left:20px;}
 .tg-ano-novo li{margin:2px 0;}
+
+/* v6.52 · faixa da tela quando falta a importação de um relatório do TG (entre o título e o conteúdo) */
+.aviso-falta-tg{margin:16px 32px 0;}
+@media (max-width:768px){ .aviso-falta-tg{margin:12px 16px 0;} }

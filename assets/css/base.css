@@ -24,7 +24,7 @@
   *{box-sizing:border-box; margin:0; padding:0;}
   html,body{height:100%;}
   body{
-    font-family:'Plus Jakarta Sans', system-ui, sans-serif;
+    font-family:var(--texto);   /* v6.52: Source Sans 3 no texto; títulos em Plus Jakarta Sans e Oswald */
     background:#FFFFFF;
     color:var(--ink);
     display:flex;
@@ -148,7 +148,7 @@
     text-transform:none; letter-spacing:normal; font-size:14px; font-weight:400; color:var(--ink);
   }
   .filter-field input, .filter-field select{
-    font-family:'Plus Jakarta Sans', system-ui, sans-serif; font-size:14px; color:var(--ink); background:var(--surface);
+    font-family:var(--texto); font-size:15px; color:var(--ink); background:var(--surface);
     border:1px solid var(--border); border-radius:9px; padding:8px 10px; outline:none;
   }
   .filter-field input:focus, .filter-field select:focus{border-color:var(--c2);}
@@ -173,7 +173,7 @@
   .multiselect{position:relative; min-width:200px;}
   .multiselect-trigger{
     width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px;
-    font-family:'Plus Jakarta Sans', system-ui, sans-serif; font-size:14px; color:var(--ink); background:var(--surface);
+    font-family:var(--texto); font-size:15px; color:var(--ink); background:var(--surface);
     border:1px solid var(--border); border-radius:9px; padding:8px 10px; min-height:38px; cursor:pointer; text-align:left;
   }
   .multiselect-trigger:hover{border-color:var(--c1);}
@@ -318,7 +318,7 @@ select:not([multiple]):not([size]):disabled{
  * Padrão do GEDI: grafite (#2A2130), texto branco, fonte simples (sem negrito), cantos de 8 px, sombra suave e seta
  * para o elemento. Sempre dentro da tela: perto da borda, a dica se desloca para o centro e a seta segue o gatilho. */
 .gedi-dica{position:fixed; z-index:2000; max-width:min(340px, calc(100vw - 16px)); padding:8px 11px; border-radius:8px;
-  background:#2A2130; color:#FFFFFF; font-family:'Plus Jakarta Sans', system-ui, sans-serif; font-size:13px; font-weight:400;
+  background:#2A2130; color:#FFFFFF; font-family:var(--texto); font-size:14px; font-weight:400;
   line-height:1.45; letter-spacing:0; text-transform:none; white-space:pre-line; box-shadow:0 8px 24px rgba(42,33,48,.24); pointer-events:none;
   animation:gediDica .12s ease-out;}
 .gedi-dica[hidden]{display:none;}
