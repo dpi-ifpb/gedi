@@ -3,7 +3,7 @@
 ## O que muda
 - A coluna branca fica mais larga, com 480 px em vez de 400 px.
 - A logo e o título ficaram menores, na mesma proporção.
-- O conjunto da logo com o título fica centralizado, com o mesmo espaço até as duas bordas.
+- O conjunto da logo com o título fica centralizado, com o mesmo espaço até as duas bordas, e a logo fica mais afastada do título (24 px de cada lado do fio).
 
 ## Implantação
 Só o site. Faça o merge e confira se o `versao.json` mostra **6.52.1**.
