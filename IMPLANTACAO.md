@@ -1,3 +1,27 @@
+# Atualização v6.53.0 · Ordenação e unidades em Compromissos a pagar; trilha em barra sempre visível (02/01/2027)
+
+## O que muda
+**Compromissos a pagar**
+- **Ordenação pelas colunas.** Clique no título de qualquer coluna:
+  - o primeiro clique ordena em ordem crescente, o segundo em decrescente e o terceiro volta à ordem padrão (vencidos primeiro);
+  - "Valor" começa do maior;
+  - a ordem vale para toda a lista filtrada, não só para a página que está na tela;
+  - o PDF sai na mesma ordem da tela.
+- **Unidades atendidas pela Reitoria.** A unidade do compromisso passa a vir do empenho, pela UG e pela UGR registradas na execução. Assim, um compromisso emitido pela Reitoria para Pedras de Fogo, por exemplo, passa a contar como Pedras de Fogo, e essas unidades aparecem no filtro. Se o empenho não estiver na execução importada, vale a UG emitente.
+- **Filtro "Documento hábil" retirado.** As siglas não têm uma correspondência oficial direta que permita dar nome a todas.
+
+**Trilha (em todas as telas que têm trilha)**
+- A trilha passa a ser uma barra própria no alto da área de conteúdo, com 7 px acima e abaixo do texto.
+- Ao rolar a tela, a barra continua visível, presa logo abaixo da faixa do topo.
+- O título fica 18 px abaixo da barra.
+- O espaço entre o título e o conteúdo diminuiu 3 px em todas as telas.
+
+## Implantação
+Só o site. Faça o merge e confira se o `versao.json` mostra **6.53.0**.
+
+---
+
+
 # Atualização v6.52.2 · Mesmo tamanho de fonte em todas as tabelas (01/01/2027)
 
 ## O que muda

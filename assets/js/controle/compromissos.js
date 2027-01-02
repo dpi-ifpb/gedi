@@ -4,13 +4,28 @@
  * com o liquidado a pagar da execução (o relatório de Execuções já lido pelo GEDI, também guardado no navegador).
  */
 const CP = { lote: undefined, linhas: null, erro: null, desenho: 0, pagina: 1, carga: null,
-  f: { busca: '', unidade: '', situacao: '', comp: '', tipoDH: '', grupo: '', mora: false },
-  contratos: null, conf: null };
-const CP_F_PADRAO = () => ({ busca: '', unidade: '', situacao: '', comp: '', tipoDH: '', grupo: '', mora: false });
+  f: { busca: '', unidade: '', situacao: '', comp: '', grupo: '', mora: false },
+  contratos: null, conf: null, ordem: null, unidadeNE: null };
+const CP_F_PADRAO = () => ({ busca: '', unidade: '', situacao: '', comp: '', grupo: '', mora: false });
 // o dia do relatório: o da importação (os vencimentos são contados até ele)
 const cpHoje = lote => { const e = lote && lote.em; const d = e && e.toDate ? e.toDate() : e ? new Date(e) : new Date(); return isNaN(d) ? new Date().toLocaleDateString('sv-SE') : d.toLocaleDateString('sv-SE'); };
 const cpAno = () => (CP.lote && Number(CP.lote.ano)) || EXERCICIO.ano;
-const unidadeDoCompromisso = l => (unidadeDaExecucao(l.ug, null, cpAno()) || {}).unidade || '';
+// a unidade: a do empenho na execução (UG e UGR: a Reitoria executando para um campus vai para o campus); sem o
+// empenho na execução, a da UG emitente
+const unidadeDoCompromisso = l => (CP.unidadeNE && l.ne && CP.unidadeNE.get(l.ne)) || (unidadeDaExecucao(l.ug, null, cpAno()) || {}).unidade || '';
+// ordem da tabela: a coluna escolhida (crescente → decrescente → padrão; valores começam do maior)
+function cpValorDe(l, campo){
+  if(campo === 'unidade') return nomeUnidade(unidadeDoCompromisso(l)) || '';
+  if(campo === 'credor') return l.credorNome || l.credor || '';
+  if(campo === 'ne') return l.ne || (l.rateio ? 'retenção' : '');
+  return l[campo] == null ? '' : l[campo];
+}
+function cpOrdenar(titulo){
+  const o = CP.ordem, inicio = titulo === 'Valor' ? -1 : 1;
+  CP.ordem = !o || o.titulo !== titulo ? { titulo, dir: inicio } : o.dir === inicio ? { titulo, dir: -inicio } : null;
+  CP.pagina = 1; renderCompromissos();
+}
+const cpOrdemAtual = (hoje, ano) => (CP.ordem && cpOrdemPorColuna(CP.ordem.titulo, CP.ordem.dir, cpValorDe)) || cpOrdem(hoje, ano);
 
 async function carregarCompromissos(){
   if(CP.lote !== undefined) return;
@@ -42,7 +57,7 @@ async function renderCompromissos(){
   // sem grupo escolhido, a lista e os cartões deixam de fora as regularizações e as pendências de anos anteriores
   // (ficam nos grupos, a um clique); os cartões seguem os filtros da tela, menos o vencimento
   const atuais = CP.f.grupo || CP.f.busca ? base : base.filter(l => !['regularizacoes', 'antigos'].includes(cpGrupo(l, ano)));
-  const filtradas = cpFiltrar(atuais, CP.f, hoje, ano, unidadeDoCompromisso).sort(cpOrdem(hoje, ano));
+  const filtradas = cpFiltrar(atuais, CP.f, hoje, ano, unidadeDoCompromisso).sort(cpOrdemAtual(hoje, ano));
   const paraCartoes = cpFiltrar(atuais, { ...CP.f, situacao: '', mora: false }, hoje, ano, unidadeDoCompromisso);
   const paginas = Math.max(1, Math.ceil(filtradas.length / PAG_POR_PAGINA));
   if(CP.pagina > paginas) CP.pagina = paginas;
@@ -51,9 +66,8 @@ async function renderCompromissos(){
     totalValor: filtradas.reduce((s, l) => cpSoma(s, l.valor), 0),
     linhas: filtradas.slice((CP.pagina - 1) * PAG_POR_PAGINA, CP.pagina * PAG_POR_PAGINA),
     r: cpResumo(paraCartoes, hoje, ano), rg: cpResumo(base, hoje, ano),
-    unidades: [...new Set(base.map(unidadeDoCompromisso).filter(Boolean))].sort((a, b) => nomeUnidade(a).localeCompare(nomeUnidade(b))),
-    tiposDH: [...new Set(base.map(l => l.dh.slice(15, 17)))].sort(),
-    unidadeDe: unidadeDoCompromisso, contratos: CP.contratos, conf: CP.conf,
+    unidades: [...new Set(base.map(unidadeDoCompromisso).filter(Boolean))].sort((a, b) => nomeUnidadeCurto(nomeUnidade(a)).localeCompare(nomeUnidadeCurto(nomeUnidade(b)), 'pt-BR')),
+    unidadeDe: unidadeDoCompromisso, contratos: CP.contratos, conf: CP.conf, ordem: CP.ordem,
   });
   if(!CP.conf) cpLigacoes();
 }
@@ -64,6 +78,8 @@ async function cpLigacoes(){
   try {
     const x = typeof ctExecucaoDoAno === 'function' ? await ctExecucaoDoAno(ano) : null;
     if(CP.lote !== lote) return;
+    // a unidade de cada empenho pela execução (UG e UGR)
+    if(x) CP.unidadeNE = new Map(x.empenhos.map(e => [e.ne, (unidadeDaExecucao(e.ug, e.ugr, ano) || {}).unidade || '']).filter(([, u]) => u));
     CP.conf = { ano, ate: x && x.lote ? (x.lote.resumo || {}).cobreAte : null, r: x && x.lote ? cpConferir(cpVisiveis(), x.empenhos) : null };
     if(x && podeVerPagina('contratos')){
       await carregarContratos(ano);
@@ -96,16 +112,16 @@ function cpPagina(n){ CP.pagina = n; renderCompromissos(); const t = document.qu
 async function cpPdf(){
   const hoje = cpHoje(CP.lote), ano = cpAno();
   const base = cpVisiveis(), atuais = CP.f.grupo || CP.f.busca ? base : base.filter(l => !['regularizacoes', 'antigos'].includes(cpGrupo(l, ano)));
-  const lista = cpFiltrar(atuais, CP.f, hoje, ano, unidadeDoCompromisso).sort(cpOrdem(hoje, ano));
+  const lista = cpFiltrar(atuais, CP.f, hoje, ano, unidadeDoCompromisso).sort(cpOrdemAtual(hoje, ano));
   const campos = [{ id: 'venc', rotulo: 'Vencimento' }, { id: 'unidade', rotulo: 'Unidade' }, { id: 'credor', rotulo: 'Credor' }, { id: 'valor', rotulo: 'Valor', num: true }];
-  const crit = await escolherOrdemPdf({ chave: 'compromissos', campos, ordemTela: 'vencidos primeiro, depois pelo vencimento' });
+  const crit = await escolherOrdemPdf({ chave: 'compromissos', campos, ordemTela: CP.ordem ? `${CP.ordem.titulo}, ${CP.ordem.dir > 0 ? 'crescente' : 'decrescente'}` : 'vencidos primeiro, depois pelo vencimento' });
   if(crit === null) return;
   const valorDe = (l, c) => c === 'unidade' ? nomeUnidade(unidadeDoCompromisso(l)) : c === 'credor' ? (l.credorNome || l.credor) : l[c];
-  const ord = crit.length ? ordenarPorCriterios(lista, crit, valorDe) : lista;
+  const ord = crit.length ? ordenarPorCriterios(lista, crit, valorDe) : lista;   // sem critério: a ordem da tela
   const f = CP.f, filtros = [
     f.grupo && { rotulo: 'Grupo', valor: CP_GRUPO_NOME[f.grupo] }, f.situacao && { rotulo: 'Vencimento', valor: f.situacao },
     f.comp && { rotulo: 'Tipo', valor: CP_COMP[f.comp] }, f.unidade && { rotulo: 'Unidade', valor: nomeUnidade(f.unidade) },
-    f.tipoDH && { rotulo: 'Documento hábil', valor: f.tipoDH }, f.busca && { rotulo: 'Busca', valor: f.busca },
+    f.busca && { rotulo: 'Busca', valor: f.busca },
     !f.grupo && { rotulo: 'Fora da lista', valor: 'regularizações e pendências de anos anteriores' },
     crit.length && { rotulo: 'Ordem', valor: textoOrdemPdf(crit, campos) }].filter(Boolean);
   await gerarPdfTabela({

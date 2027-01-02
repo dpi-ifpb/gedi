@@ -39,6 +39,20 @@ function ordemDaTabela(tab){
   const col = titulosDasColunas(tab).indexOf(e.titulo);
   return col < 0 ? null : { col, dir: e.dir };
 }
+/* v6.53: tabela paginada cuja ordem é da tela (toda a lista, não só a página): data-ordenar="função" recebe o título da
+ * coluna clicada; data-ordem="título|1" (ou -1) diz a coluna e o sentido atuais, para marcar o título */
+function prepararOrdemDaTela(tab){
+  const fn = tab.dataset.ordenar, [tit, dir] = String(tab.dataset.ordem || '').split('|');
+  tab.dataset.ordenavel = '1'; tab.classList.add('tab-ordenavel');
+  [...tab.tHead.rows[tab.tHead.rows.length - 1].cells].forEach(th => {
+    const t = th.textContent.trim(); if(!t) return;
+    th.tabIndex = 0; th.title = 'Ordenar por esta coluna';
+    th.setAttribute('aria-sort', t === tit ? (Number(dir) > 0 ? 'ascending' : 'descending') : 'none');
+    const ir = () => { if(typeof window[fn] === 'function') window[fn](t); };
+    th.addEventListener('click', ir);
+    th.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); ir(); } });
+  });
+}
 function tabelaOrdenavel(tab){
   if(tab.classList.contains('sem-ordenacao') || !tab.tHead || tab.tBodies.length !== 1) return false;
   const cab = tab.tHead.rows[tab.tHead.rows.length - 1];
@@ -79,6 +93,7 @@ function ordenarPelaColuna(th){
 }
 function prepararTabelas(raiz){
   (raiz || document).querySelectorAll('table:not([data-ordenavel])').forEach(tab => {
+    if(tab.dataset.ordenar && tab.tHead){ prepararOrdemDaTela(tab); return; }
     if(!tabelaOrdenavel(tab)) return;
     tab.dataset.ordenavel = '1';
     tab.classList.add('tab-ordenavel');

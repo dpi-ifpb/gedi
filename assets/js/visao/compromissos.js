@@ -59,11 +59,10 @@ function htmlCompromissos(vm){
       <div class="filter-field"><label for="cpUnidade">Unidade</label><select id="cpUnidade" onchange="cpFiltro('unidade', this.value)"><option value="">Todas</option>${opt(vm.unidades.map(u => [u, nomeUnidadeCurto(nomeUnidade(u))]), f.unidade)}</select></div>
       <div class="filter-field"><label for="cpSituacao">Vencimento</label><select id="cpSituacao" onchange="cpFiltro('situacao', this.value)"><option value="">Todos</option>${opt([['vencido', 'Vencidos'], ['hoje', 'Vencem no dia'], ['semana', 'Próximos 7 dias'], ['proximos', 'No dia e nos próximos 7 dias'], ['aVencer', 'Depois de 7 dias'], ['recolher', 'A recolher']], f.situacao)}</select></div>
       <div class="filter-field"><label for="cpComp">Tipo</label><select id="cpComp" onchange="cpFiltro('comp', this.value)"><option value="">Todos</option>${opt(Object.entries(CP_COMP), f.comp)}</select></div>
-      <div class="filter-field"><label for="cpTipoDH">Documento hábil</label><select id="cpTipoDH" onchange="cpFiltro('tipoDH', this.value)"><option value="">Todos</option>${opt(vm.tiposDH.map(t => [t, t]), f.tipoDH)}</select></div>
       <button type="button" class="filter-clear" onclick="cpLimpar()">Limpar filtros</button>
     </div>
     <div class="result-count">${igNum(vm.total)} compromisso(s) · ${fmtBRL(vm.totalValor)}${f.grupo ? ' · ' + escapeHtml(CP_GRUPO_NOME[f.grupo]) : f.busca ? ' · em todos os grupos' : ' · sem regularizações e pendências de anos anteriores (nos grupos acima)'}</div>
-    <div class="panel"><div class="tabela-wrap"><table class="cp-tabela sem-ordenacao">
+    <div class="panel"><div class="tabela-wrap"><table class="cp-tabela" data-ordenar="cpOrdenar" data-ordem="${vm.ordem ? escapeAttr(vm.ordem.titulo + '|' + vm.ordem.dir) : ''}">
       <thead><tr><th>Vencimento</th><th>Unidade</th><th>Documento hábil · processo</th><th>Situação</th><th>Credor</th><th>Nota fiscal</th><th>Empenho</th><th class="num">Valor</th></tr></thead>
       <tbody>${vm.linhas.map(linha).join('') || '<tr><td colspan="8" class="muted">Nenhum compromisso nos filtros.</td></tr>'}</tbody>
     </table></div></div>
