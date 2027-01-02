@@ -433,7 +433,7 @@ table.zb-js tbody tr.zb-par{background:#FAF6F2;}
 }
 
 /* v6.24 · sub-abas (segundo nível de uma seção): texto com sublinhado na cor de destaque */
-tr.linha-sub td{background:#FBF8F6; font-size:14px; color:#5E5160;}
+tr.linha-sub td{background:#FBF8F6; color:#5E5160;}
 tr.linha-sub td:first-child{padding-left:30px;}
 
 /* ---------- caixas de conteúdo (v6.24, protótipo) ----------

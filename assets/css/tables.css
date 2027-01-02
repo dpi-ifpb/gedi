@@ -18,7 +18,11 @@
   /* Table */
   /* tabelas (projeto gráfico): células em 15,5px em todas as tabelas; sem bordas; o cabeçalho pinta a linha inteira
      (sem frestas claras entre as colunas) */
+  /* v6.52.2: todas as tabelas no mesmo tamanho: 15,5 px no texto (Source Sans 3), 14 px nos códigos em fonte de código
+     (parecem do mesmo tamanho), 12,5 px na segunda linha das células (.fase-pct) e 12 px nos títulos das colunas */
   table{width:100%; border-collapse:separate; border-spacing:0; font-size:15.5px;}
+  table td .ct-doc, table td .link-tabela.mono{font-size:14px;}
+  table td .link-tabela.mono{font-family:var(--mono);}
   table td, table th{border:0;}
   thead tr{background:var(--tab-cab);}
   thead th{
