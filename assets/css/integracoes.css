@@ -41,7 +41,7 @@
 .ig-det{margin-top:10px; border:1px solid var(--border); border-radius:12px; overflow:hidden;}
 .ig-det summary{padding:12px 16px; cursor:pointer; font-weight:600; background:#FBF7F4;}
 .ig-det .panel{border-radius:0;}
-.ig-amostra table{font-size:15.5px;}
+.ig-amostra table{font-size:13.5px;}
 .ig-antes td{color:#6B5F69;}
 .ig-botoes{display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top:18px;}
 
@@ -664,7 +664,7 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .emp-ico.alerta{background:#FDE2CF; color:#9A4410;}
 .emp-ico.nao{color:#B8AAB4;}
 .ig-emp tfoot td{font-weight:700; white-space:nowrap; border-top:2px solid var(--c1); background:#F4ECE6; padding-top:12px; padding-bottom:12px;}
-.ig-emp .link-tabela, .mov-tab .link-tabela{font-family:var(--mono); white-space:nowrap;}
+.ig-emp .link-tabela, .mov-tab .link-tabela{font-family:var(--mono); font-size:12.5px; white-space:nowrap;}
 .ne-resumo .as-resumo-grade{grid-template-columns:repeat(4, minmax(0, 1fr)) !important;}
 .ne-resumo .as-val.num{font-weight:700;}
 /* caixa de dados (padrão do GEDI, v6.30.1): rótulo de 12,5px na cor dos rótulos dos formulários e valor de 16,5px —
@@ -686,7 +686,7 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .pnp-base td:first-child{min-width:260px;}
 
 .pnp-base tr.pnp-ifpb td{font-weight:700;}
-.pnp-base tr.pnp-ifpb td:first-child{font-size:15px;}
+.pnp-base tr.pnp-ifpb td:first-child{}
 .pnp-base .pnp-prov{text-decoration:line-through; text-decoration-thickness:1.5px;}   /* RAP geral do Extrator: falta registrar a RAPP */
 .pnp-rapp-tab{overflow-x:auto;}
 .pnp-rapp-tab input.pnp-num{width:130px; text-align:right; height:34px; padding:0 10px; border:1px solid var(--border); border-radius:8px; font:inherit;}
@@ -714,7 +714,7 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .pnp-curvas .tabela-rolagem{overflow-x:auto;}
 .pnp-curvas td.pnp-ano{font-weight:700; color:var(--tab-cab);}
 .pnp-curvas tr.pnp-sel td{background:var(--tab-selecao) !important;}
-.pnp-curvas table{font-size:14.5px;}
+.pnp-curvas table{}   /* v6.52.2: o tamanho padrão das tabelas */
 .pnp-panorama .bt-escuro .bt-num{color:#FFFFFF;} .pnp-panorama .bt-escuro .bt-sub{color:rgba(255,255,255,.8);}
 .pnp-curvas th, .pnp-curvas td{padding-left:10px !important; padding-right:10px !important;}
 .pnp-curvas td:first-child, .pnp-curvas th:first-child{padding-left:20px !important; white-space:nowrap;}
@@ -862,7 +862,7 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 }
 .pnp-panorama .bt > .pnp-so-ifpb{align-self:flex-start;}
 /* ---------- Financeiro → Contratos (v6.37) ---------- */
-.ct-doc, .ct-cod .link-tabela{font-family:'JetBrains Mono', ui-monospace, monospace; font-size:13px; white-space:nowrap;}   /* v6.52: 13 px ao lado da Source Sans 3 */
+.ct-doc, .ct-cod .link-tabela{font-family:'JetBrains Mono', ui-monospace, monospace; font-size:12.5px; white-space:nowrap;}
 .ct-tabela td.ct-cod{white-space:nowrap;}
 .ct-tabela td:nth-child(2){min-width:220px;}
 .ct-tabela td.num, .ct-tabela th.num{white-space:nowrap;}
@@ -1104,7 +1104,7 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .pdf-ordem-tela{margin:0; color:var(--ink-soft); line-height:1.5;}
 .pdf-ordem-pe{display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 16px; margin-top:2px;}
 @media (max-width:560px){ .pdf-ordem-linha{grid-template-columns:24px minmax(0, 1fr) 34px;} .pdf-ordem-linha select:nth-of-type(2){grid-column:2;} }
-.ig-emp td.num{font-size:14.5px;}   /* v6.46: com a coluna Unidade, os valores um pouco menores para a tabela caber */
+.ig-emp td.num{}   /* v6.46: com a coluna Unidade, os valores um pouco menores para a tabela caber */
 .ig-emp th.th-center:last-child{padding-left:4px; padding-right:12px;}
 /* v6.47 · restos a pagar parados: em cada célula de empenhos, um por linha (número e valor) */
 .rpp-lista{white-space:nowrap;}
@@ -1160,18 +1160,18 @@ i.pf-pago, i.pf-apagar, i.pf-aliquidar, i.pf-cancelado{display:inline-block; wid
 .pd-ret-rot{color:#9A5487; font-weight:600;}
 .pd-ret-lista{list-style:none; display:flex; flex-wrap:wrap; gap:4px 18px; margin:0; padding:0;}
 .pd-ret-lista li{white-space:nowrap;}
-.ig-tempo tr.pd-doc td{color:#5B4E63; font-size:14px; background:#FBF9F7;}
+.ig-tempo tr.pd-doc td{color:#5B4E63; background:#FBF9F7;}
 .ig-tempo tr.pd-doc td:first-child{padding-left:22px;}
 .pd-doc-tipo{display:inline-block; min-width:34px; padding:1px 6px; margin-right:6px; border-radius:999px; background:#EEE8F1; color:#5B4E63; font-size:12px; font-weight:600; text-align:center;}
 .pd-doc-tipo.ob{background:#E3F1E5; color:#2F6B39;}
-.ig-tempo tr.pd-sep td{font-weight:600; color:#9A5487; background:#F6F2EF; font-size:13.5px;}
+.ig-tempo tr.pd-sep td{font-weight:600; color:#9A5487; background:#F6F2EF;}
 .pd-liq{display:block;}
 .pd-aviso{margin:0 0 14px;}
 
 .pd-dia-valor{cursor:help;}
 .pd-no-mov{margin-top:3px; font-size:13.5px; font-weight:400; color:#5B4E63;}
 .pd-no-mov.pd-sem{color:#A4501F; cursor:help;}
-.ig-tempo td.pd-parte{color:#6E6175; font-size:13.5px;}
+.ig-tempo td.pd-parte{color:#6E6175;}
 .ig-tempo tr.pd-solto td{background:#FFF8EC;}
 .ig-tempo th:nth-child(2){min-width:360px;}
 .ig-tempo tr.pd-doc td{padding-top:5px; padding-bottom:5px;}
@@ -1268,24 +1268,22 @@ i.pg-liq, i.pg-ret, i.pg-vinc, i.pg-out{display:inline-block; width:10px; height
 .cp-faixas{margin:-4px 0 12px;}
 .ct-alerta.ativo{box-shadow:0 0 0 2px #2A1458 inset;}
 .cp-mora{background:#FCE3DC; color:#9A2E1E;}
-.cp-sit{display:inline-block; margin-top:3px; padding:1px 8px; border-radius:99px; font-size:11.5px; white-space:nowrap; background:#ECEAF1; color:#3B2F57;}
+.cp-sit{display:inline-block; margin-top:3px; padding:1px 8px; border-radius:99px; font-size:12px; white-space:nowrap; background:#ECEAF1; color:#3B2F57;}
 .cp-sit-vencido{background:#FCE3DC; color:#9A2E1E;} .cp-sit-hoje{background:#FFF1D6; color:#8A5A00;} .cp-sit-semana{background:#E4EFFA; color:#1F4FA3;}
 .cp-sit-recolher{background:#F1ECF9; color:#4B2C8A;}
 .cp-tabela td{vertical-align:top;}
 .cp-tabela tr.cp-D td, .cp-tabela tr.cp-E td{background:#FBFAFD;}
 .cp-sitnome{font-family:inherit; max-width:220px; white-space:normal;}
-.cp-nf{font-size:12px; max-width:150px; overflow-wrap:anywhere;}
-.cp-nfs summary{cursor:pointer; color:#6E6175; font-family:'Plus Jakarta Sans', system-ui, sans-serif; font-size:11.5px;}
+.cp-nf{max-width:150px; overflow-wrap:anywhere;}
+.cp-nfs summary{cursor:pointer; color:#6E6175; font-size:12.5px;}
 .cp-proc{font-size:12px; white-space:nowrap;}
-.cp-rateio{display:inline-block; padding:1px 8px; border-radius:99px; background:#F1ECF9; color:#4B2C8A; font-size:11.5px;}
+.cp-rateio{display:inline-block; padding:1px 8px; border-radius:99px; background:#F1ECF9; color:#4B2C8A; font-size:12px;}
 .cp-conf{margin-top:18px; padding:14px 18px;}
 .cp-conf summary{cursor:pointer; line-height:1.5;}
 .cp-umanf{display:block; white-space:nowrap;}
-.cp-tabela .cp-proc{font-size:11.5px;}
-.cp-tabela{font-size:13.5px;}
 .cp-tabela .desc-cell{max-width:230px;}
 .cp-tabela .cp-sitnome{min-width:150px;}
-.cp-tabela td .fase-pct .link-tabela{font-size:12px;}
+.cp-tabela td .fase-pct .link-tabela{font-size:inherit;}
 .cp-tabela th, .cp-tabela td{padding-left:10px; padding-right:10px;}
 .cp-tabela th:first-child, .cp-tabela td:first-child{padding-left:18px;}
 .cp-tabela .cp-sitnome{min-width:120px; max-width:180px;}
@@ -1298,3 +1296,4 @@ i.pg-liq, i.pg-ret, i.pg-vinc, i.pg-out{display:inline-block; width:10px; height
 /* v6.52 · faixa da tela quando falta a importação de um relatório do TG (entre o título e o conteúdo) */
 .aviso-falta-tg{margin:16px 32px 0;}
 @media (max-width:768px){ .aviso-falta-tg{margin:12px 16px 0;} }
+
