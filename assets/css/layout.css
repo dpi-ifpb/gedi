@@ -92,6 +92,14 @@ body{font-size:15.5px; line-height:1.55;}
 .topbar-left > .trilha, .form-topo > .trilha{position:absolute; left:0; right:0; bottom:100%; margin:0 0 2px !important; flex-wrap:nowrap; overflow:hidden; white-space:nowrap;}
 .topbar-left > .trilha > *, .form-topo > .trilha > *{flex:none;}
 .topbar-left > .trilha [aria-current], .form-topo > .trilha [aria-current]{flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis;}
+/* v6.53: a trilha é uma barra própria no alto da área de conteúdo (7 px acima e abaixo do texto), sempre visível: ao rolar,
+   fica presa logo abaixo da faixa do topo */
+.main .trilha:not(.topbar-left .trilha):not(.form-topo .trilha){position:sticky; top:var(--faixa-altura, 73px); z-index:15; margin:0 !important;
+  flex-wrap:nowrap; overflow:hidden; white-space:nowrap; padding:7px 32px; background:#FBF9FB; border-bottom:1px solid #ECE6EE;}
+.main .trilha:not(.topbar-left .trilha) a{min-height:0;}
+.main .trilha:not(.topbar-left .trilha) > *{flex:none;}
+.main .trilha:not(.topbar-left .trilha) [aria-current]{flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis;}
+.trilha:not([hidden]) + .topbar{padding-top:18px !important;}   /* mais espaço da barra ao título */
 @media (max-width:768px){ .topbar-left > .trilha, .form-topo > .trilha{right:auto; width:max-content; max-width:calc(100vw - 32px);} }
 
 /* ---------- hierarquia de títulos ----------
@@ -195,6 +203,8 @@ body{font-size:15.5px; line-height:1.55;}
   .faixa{padding:10px 14px; gap:12px;}
   .faixa-divisor, .faixa-escopo{display:none;}
   .topbar{padding:24px 16px 6px !important;}
+  .main .trilha:not(.topbar-left .trilha):not(.form-topo .trilha){padding:7px 16px;}
+  .main .trilha:not(.topbar-left .trilha){padding:7px 16px;}
   .content{padding:12px 16px 40px;}
   .form-pagina{padding:18px 14px 40px;}
   .form-pagina .form-grid{grid-template-columns:1fr;}
@@ -369,7 +379,7 @@ button.tm-bloco:focus-visible{outline:none;} button.tm-bloco:focus-visible .tm-i
 .filter-bar:has(.combo-multi) > .filter-clear{align-self:flex-start; margin:var(--filtro-clear-topo, 30px) 0 0 4px;}
 
 /* v6.21 · espaço padrão depois do título da tela (ou da trilha, quando há) até o primeiro componente */
-.topbar + .content{padding-top:34px;}
+.topbar + .content{padding-top:31px;}   /* v6.53: 3 px a menos */
 .topbar + .content > :first-child{margin-top:0 !important;}
 .form-topo{margin-bottom:22px;}
 /* textos que descrevem o conteúdo da tabela (contagens, totais): na cor do título */

@@ -124,7 +124,6 @@ function cpFiltrar(linhas, f, hoje, ano, unidadeDe){
     (!f.situacao || cpSituacao(l, hoje).id === f.situacao || (f.situacao === 'proximos' && ['hoje', 'semana'].includes(cpSituacao(l, hoje).id))) &&
     (!f.comp || l.comp === f.comp) &&
     (!f.unidade || unidadeDe(l) === f.unidade) &&
-    (!f.tipoDH || cpTipoDH(l) === f.tipoDH) &&
     (!f.mora || /^DSP97/.test(l.sit || '')) &&
     cpBusca(l, f.busca));
 }
@@ -135,5 +134,17 @@ function cpOrdem(hoje, ano){
   const fim = l => ['regularizacoes', 'antigos'].includes(cpGrupo(l, ano)) ? 1 : 0;
   return (a, b) => { const sa = cpSituacao(a, hoje), sb = cpSituacao(b, hoje);
     return fim(a) - fim(b) || peso[sa.id] - peso[sb.id] || String(a.venc || '9').localeCompare(String(b.venc || '9')) || b.valor - a.valor; };
+}
+/* v6.53: ordem escolhida pelo título da coluna (toda a lista filtrada, não só a página). valorDe: (linha, campo) → valor */
+const CP_COLUNAS = { 'Vencimento': 'venc', 'Unidade': 'unidade', 'Documento hábil · processo': 'dh', 'Situação': 'sit', 'Credor': 'credor', 'Nota fiscal': 'nfs', 'Empenho': 'ne', 'Valor': 'valor' };
+function cpOrdemPorColuna(titulo, dir, valorDe){
+  const campo = CP_COLUNAS[titulo];
+  if(!campo) return null;
+  return (a, b) => {
+    const va = valorDe(a, campo), vb = valorDe(b, campo), vaz = v => v === '' || v == null;
+    if(vaz(va) || vaz(vb)) return vaz(va) && vaz(vb) ? 0 : vaz(va) ? 1 : -1;   // vazios no fim
+    const c = typeof va === 'number' && typeof vb === 'number' ? va - vb : String(va).localeCompare(String(vb), 'pt-BR', { sensitivity: 'base', numeric: true });
+    return dir * c || b.valor - a.valor;
+  };
 }
 if(typeof module !== 'undefined') module.exports = { cpGrupo, cpSituacao, cpResumo, cpConferir, cpFiltrar, cpBusca, cpOrdem, cpPartes, CP_GRUPOS };

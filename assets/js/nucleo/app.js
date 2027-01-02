@@ -79,14 +79,24 @@ function marcarMenuAtivo(){
   const ativa = typeof menuDeOrigem === 'function' ? (menuDeOrigem() || paginaAtual) : paginaAtual;
   PAGES.forEach(p => { const n = document.getElementById(idNav(p)); if(n) n.classList.toggle('active', p === ativa); });
 }
+// altura da faixa do topo (fixa): a barra da trilha fica presa logo abaixo dela
+function alturaDaFaixa(){
+  const f = document.querySelector('.faixa');
+  if(f) document.documentElement.style.setProperty('--faixa-altura', f.offsetHeight + 'px');
+}
+window.addEventListener('resize', () => alturaDaFaixa());
 // trilha (breadcrumb) acima do título da tela: módulo › tela › … Só aparece quando há itens além da tela
 // (a tela de entrada do módulo não precisa). raizOnclick: código do clique que volta à tela.
 // prefixo (v6.50): a trilha da tela de origem, quando o item foi aberto a partir dela (substitui módulo › tela)
 function definirTrilha(pagina, raizOnclick, itens, prefixo){
-  const esq = document.querySelector(`#page-${pagina} .topbar-left`);
+  const pg = document.getElementById(`page-${pagina}`), esq = pg && pg.querySelector('.topbar-left');
   if(!esq) return;
-  let nav = esq.querySelector('.trilha');
-  if(!nav){ nav = document.createElement('nav'); nav.className = 'trilha'; nav.setAttribute('aria-label', 'Você está em'); esq.prepend(nav); }
+  // v6.53: a trilha é uma barra própria, antes do .topbar, que fica presa logo abaixo da faixa do topo ao rolar
+  let nav = pg.querySelector('.trilha');
+  if(!nav){ nav = document.createElement('nav'); nav.className = 'trilha'; nav.setAttribute('aria-label', 'Você está em'); }
+  const topo = esq.closest('.topbar');
+  if(nav.nextElementSibling !== topo) topo.parentNode.insertBefore(nav, topo);
+  alturaDaFaixa();
   const m = MODULO_DA_PAGINA[pagina], t = TELA_DA_PAGINA[pagina];
   const tem = itens && itens.length;
   nav.hidden = !tem;
