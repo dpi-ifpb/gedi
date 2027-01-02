@@ -19,15 +19,15 @@
 .entrada-ilustracao{flex:none; display:block; margin:0 0 0 -56px; width:min(640px, 82%); height:auto;}   /* v6.52: menor (640 px), no canto de baixo à esquerda, encostada na borda */   /* 855 px de largura (10% menor que os 950 px anteriores), altura proporcional, no pé da coluna */
 
 /* coluna branca: logo e login juntos, centralizados na vertical; o aviso de acesso restrito vem antes do botão */
-.entrada-forma{flex:1 1 400px; min-width:0; box-sizing:border-box; padding:clamp(40px, 7vh, 72px) 32px clamp(32px, 6vh, 56px);
+.entrada-forma{flex:1 1 480px; min-width:0; box-sizing:border-box; padding:clamp(40px, 7vh, 72px) 32px clamp(32px, 6vh, 56px);
   display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:40px; background:#FFFFFF;}
 /* v6.52: logo e título lado a lado no alto (título no estilo do título das telas); o acesso no pé */
-.forma-cab{width:100%; max-width:400px; display:flex; align-items:center; justify-content:center; gap:16px; container-type:inline-size;}   /* v6.52: o mesmo espaço dos dois lados do fio; o conjunto centralizado na coluna */
+.forma-cab{width:100%; max-width:440px; display:flex; align-items:center; justify-content:center; gap:16px; container-type:inline-size;}   /* v6.52: o mesmo espaço dos dois lados do fio; o conjunto centralizado na coluna */
 /* logo recortada (sem margem própria); o título ocupa o resto da largura: "DESENVOLVIMENTO" cabe numa linha (~8 em) */
-.forma-logo{display:block; flex:none; height:auto; width:clamp(76px, 27cqw, 104px);}
-.forma-titulo{flex:0 1 auto; min-width:0; padding-left:16px; border-left:1.5px solid #F1ECF2; font-family:'Oswald', 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size:clamp(18px, calc((73cqw - 34px) / 7.6), 38px); line-height:1.06; font-weight:700; text-transform:uppercase; letter-spacing:0; color:#000000;}
-.forma-caixa{width:100%; max-width:400px; margin-top:0;}
+.forma-logo{display:block; flex:none; height:auto; width:clamp(60px, 18cqw, 78px);}   /* v6.52.1: menor */
+.forma-titulo{flex:none; width:8.2em; min-width:0; padding-left:16px; border-left:1.5px solid #F1ECF2; font-family:'Oswald', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size:clamp(18px, 5.9cqw, 26px);   /* v6.52.1: proporcional à logo */ line-height:1.06; font-weight:700; text-transform:uppercase; letter-spacing:0; color:#000000;}
+.forma-caixa{width:100%; max-width:440px; margin-top:0;}
 .forma-caixa h2{font-size:22px; font-weight:700; letter-spacing:.005em; color:var(--c1);}
 .auth-google-btn{
   margin-top:18px; display:flex; align-items:center; justify-content:center; gap:12px; width:100%; min-height:50px;

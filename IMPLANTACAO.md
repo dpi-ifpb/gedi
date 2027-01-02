@@ -1,3 +1,16 @@
+# Atualização v6.52.1 · Ajuste da tela de entrada (01/01/2027)
+
+## O que muda
+- A coluna branca fica mais larga, com 480 px em vez de 400 px.
+- A logo e o título ficaram menores, na mesma proporção.
+- O conjunto da logo com o título fica centralizado, com o mesmo espaço até as duas bordas.
+
+## Implantação
+Só o site. Faça o merge e confira se o `versao.json` mostra **6.52.1**.
+
+---
+
+
 # Atualização v6.52.0 · Tela de entrada, fonte do texto e aviso de importação que falta (01/01/2027)
 
 ## O que muda
