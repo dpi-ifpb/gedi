@@ -41,7 +41,7 @@
 .ig-det{margin-top:10px; border:1px solid var(--border); border-radius:12px; overflow:hidden;}
 .ig-det summary{padding:12px 16px; cursor:pointer; font-weight:600; background:#FBF7F4;}
 .ig-det .panel{border-radius:0;}
-.ig-amostra table{font-size:15.5px;}
+.ig-amostra table{font-size:13.5px;}
 .ig-antes td{color:#6B5F69;}
 .ig-botoes{display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top:18px;}
 
@@ -664,7 +664,7 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 .emp-ico.alerta{background:#FDE2CF; color:#9A4410;}
 .emp-ico.nao{color:#B8AAB4;}
 .ig-emp tfoot td{font-weight:700; white-space:nowrap; border-top:2px solid var(--c1); background:#F4ECE6; padding-top:12px; padding-bottom:12px;}
-.ig-emp .link-tabela, .mov-tab .link-tabela{font-family:var(--mono); font-size:14px; white-space:nowrap;}
+.ig-emp .link-tabela, .mov-tab .link-tabela{font-family:var(--mono); font-size:12.5px; white-space:nowrap;}
 .ne-resumo .as-resumo-grade{grid-template-columns:repeat(4, minmax(0, 1fr)) !important;}
 .ne-resumo .as-val.num{font-weight:700;}
 /* caixa de dados (padrão do GEDI, v6.30.1): rótulo de 12,5px na cor dos rótulos dos formulários e valor de 16,5px —
@@ -862,7 +862,7 @@ fieldset.form-field{border:0; padding:0; margin:0 0 14px; min-width:0;}
 }
 .pnp-panorama .bt > .pnp-so-ifpb{align-self:flex-start;}
 /* ---------- Financeiro → Contratos (v6.37) ---------- */
-.ct-doc, .ct-cod .link-tabela{font-family:'JetBrains Mono', ui-monospace, monospace; font-size:14px; white-space:nowrap;}
+.ct-doc, .ct-cod .link-tabela{font-family:'JetBrains Mono', ui-monospace, monospace; font-size:12.5px; white-space:nowrap;}
 .ct-tabela td.ct-cod{white-space:nowrap;}
 .ct-tabela td:nth-child(2){min-width:220px;}
 .ct-tabela td.num, .ct-tabela th.num{white-space:nowrap;}

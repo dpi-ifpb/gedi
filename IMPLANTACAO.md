@@ -1,9 +1,9 @@
 # Atualização v6.52.2 · Mesmo tamanho de fonte em todas as tabelas (01/01/2027)
 
 ## O que muda
-Todas as tabelas passam a usar os mesmos tamanhos:
-- **15,5 px no texto das células.** Compromissos a pagar estava em 13,5 px; a linha do tempo, as linhas de detalhe, a PNP e os valores de Empenhos tinham de 13,5 a 14,5 px.
-- **14 px nos códigos em fonte de código**, como empenho e CNPJ. Nesse tamanho eles parecem do mesmo tamanho do texto.
+Todas as tabelas passam a usar o tamanho da tabela de Compromissos a pagar:
+- **13,5 px no texto das células.** Antes, a maioria das tabelas usava 15,5 px, e algumas tinham de 14 a 14,5 px.
+- **12,5 px nos códigos em fonte de código**, como empenho e CNPJ.
 - **12,5 px na segunda linha das células.**
 - **12 px nos selos e nos títulos das colunas.**
 
